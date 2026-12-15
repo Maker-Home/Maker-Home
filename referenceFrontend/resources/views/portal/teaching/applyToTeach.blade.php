@@ -1,8 +1,8 @@
 {{--
-    Interested in teaching a program (App\Http\Controllers\Portal\Teaching\ShowApplyToTeach, EVT-18, EVT-41,
+    Interested in teaching a class (App\Http\Controllers\Portal\Teaching\ShowApplyToTeach, EVT-18, EVT-41,
     POR-12), a page of its own made for a phone (<x-modal-page>), where a person applies to teach a program
     or offers to teach what needs a teacher. Program, a dropdown ($choices, App\Support\Portal\TeachingChoice)
-    in two groups: "Needs a teacher", the programs and classes that need a teacher, then "All programs", every
+    in two groups: "Needs a teacher", the programs and classes that need a teacher, then "All classes", every
     other program offered, so none is listed twice; a group with no line is left out. A line that cannot be
     chosen is drawn disabled, and where none can be, the dropdown is drawn disabled with a sentence that
     says so. $chosen is chosen at the start, and what was chosen comes back after a refusal.
@@ -21,7 +21,7 @@
     $picked = $faults->form === $form ? (string) old('pick', $chosen) : $chosen;
     $groups = array_filter([
         TeachingChoice::NEEDS_TEACHER => array_values(array_filter($choices, static fn (TeachingChoice $choice): bool => $choice->needsTeacher)),
-        TeachingChoice::ALL_PROGRAMS => array_values(array_filter($choices, static fn (TeachingChoice $choice): bool => ! $choice->needsTeacher)),
+        TeachingChoice::ALL_CLASSES => array_values(array_filter($choices, static fn (TeachingChoice $choice): bool => ! $choice->needsTeacher)),
     ]);
     $none = array_filter($choices, static fn (TeachingChoice $choice): bool => ! $choice->disabled) === [];
     $offerPrograms = array_values(array_map(static fn (TeachingChoice $choice): string => $choice->value, array_filter($choices, static fn (TeachingChoice $choice): bool => $choice->makes === TeachingChoice::OFFER_PROGRAM && ! $choice->disabled)));
@@ -37,9 +37,9 @@
     <x-modal-page :title="$title" id="applyToTeach" testid="applyToTeachForm" save="Send"
                   :back="$back" :action="$action" :refusal="$faults->refusalFor($form)">
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <x-field :form="$form" :faults="$faults" field="pick" id="applyToTeach-pick" label="Program" type="select" required :disabled="$none" testid="applyProgram"
+        <x-field :form="$form" :faults="$faults" field="pick" id="applyToTeach-pick" label="Class" type="select" required :disabled="$none" testid="applyProgram"
                  :hint="$none ? TeachingChoice::NONE : null">
-            <option value="" @selected($picked === '')>Choose a program</option>
+            <option value="" @selected($picked === '')>Choose a class</option>
             @foreach ($groups as $groupLabel => $group)
                 <optgroup label="{{ $groupLabel }}">
                     @foreach ($group as $choice)

@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 /**
  * `DELETE /portal/teaching/offers/{teachingOfferId}`: Withdraw, on an open offer of the person's under its
  * program in "Programs you teach" (`withdrawTeachingOffer`, docs/design.md EVT-18), behind the kit's
- * "are you sure". Classes comes back and says "Offer withdrawn" once; a refusal is shown at its top, in
+ * "are you sure". The Teaching page comes back and says "Offer withdrawn" once; a refusal is shown at its top, in
  * the server's words.
  */
 final readonly class WithdrawTeachingOffer
@@ -26,13 +26,13 @@ final readonly class WithdrawTeachingOffer
     /** The field of a row's Withdraw that names its offer, so that after a refusal only that row carries the tag that was sent. */
     public const string OFFER = 'teachingOfferId';
 
-    /** What Classes says once the offer is withdrawn. */
+    /** What the Teaching page says once the offer is withdrawn. */
     public const string WITHDRAWN = 'Offer withdrawn';
 
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  UrlGenerator  $urls  The page of classes.
+     * @param  UrlGenerator  $urls  The Teaching page.
      */
     public function __construct(
         private ApiClient $api,
@@ -48,7 +48,7 @@ final readonly class WithdrawTeachingOffer
      */
     public function __invoke(Request $request, string $teachingOfferId): RedirectResponse
     {
-        $teaching = $this->urls->route('portal.classes');
+        $teaching = $this->urls->route('portal.teaching');
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'withdrawTeachingOffer', self::FORM, $teaching);

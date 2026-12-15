@@ -9,15 +9,15 @@ use App\ApiClient\Session;
 use App\ApiClient\TeachingOffer;
 
 /**
- * One line of the dropdown of "Interested in teaching a program" (docs/design.md EVT-18, EVT-41, POR-12),
+ * One line of the dropdown of "Interested in teaching a class" (docs/design.md EVT-18, EVT-41, POR-12),
  * and what choosing it makes. The dropdown has two groups.
  *
- * - **Needs a teacher:** each program that needs more instructors (`needsMoreInstructors`, EVT-41's rule,
- *   the programs the card "Programs that need teachers" lists to everyone), by name, then each coming class
+ * - **Needs a teacher:** each program that needs more instructors (`needsMoreInstructors`, EVT-41's rule),
+ *   by name, then each coming class
  *   with no instructor, by its start, named with its day. A program or class of a program the person is certified to teach, being on its
  *   list of instructors, makes an offer to teach ({@see self::OFFER_PROGRAM}, {@see self::OFFER_CLASS});
  *   any other makes an instructor application for its program ({@see self::APPLY}).
- * - **All programs:** every other program the person may be offered, by name: no program they are on the
+ * - **All classes:** every other program the person may be offered, by name: no program they are on the
  *   list of instructors of, and none whose application stands in the first group.
  *
  * A program applied for reads "(applied)" and one offered for "(offered)", and each is drawn disabled, as is
@@ -31,7 +31,7 @@ final readonly class TeachingChoice
     public const string NEEDS_TEACHER = 'Needs a teacher';
 
     /** The dropdown's second group. */
-    public const string ALL_PROGRAMS = 'All programs';
+    public const string ALL_CLASSES = 'All classes';
 
     /** What makes an instructor application for a program. */
     public const string APPLY = 'apply';

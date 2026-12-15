@@ -14,8 +14,8 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * Schedule a class on the member's side (docs/design.md EVT-11, POR-12, EVT-25), with the client faked:
- * the menu's Teaching and the list's Schedule a class for a person who may schedule; the form, with the
+ * Schedule a session on the member's side (docs/design.md EVT-11, POR-12, EVT-25), with the client faked:
+ * the Teaching page's Schedule a session for a person who may schedule; the form, with the
  * end typed or worked out by the program; Schedule, which lands on the roster that says so once; a double
  * booking warned of with Schedule anyway; a refusal at its field; and a second factor not live, which
  * leads to giving it again.
@@ -74,23 +74,23 @@ final class ScheduleSessionTest extends PortalTestCase
         return ['idempotencyKey' => str_repeat('c', 32), 'programId' => A::id('laser'), 'date' => CarbonImmutable::now('UTC')->addDay()->format('Y-m-d'), 'startTime' => '18:00', 'areas' => [['areaId' => A::id('lab'), 'startsAt' => '', 'endsAt' => '']], ...$fields];
     }
 
-    public function test_classes_offers_schedule_a_class_to_a_person_who_may_schedule_one(): void
+    public function test_teaching_offers_schedule_a_session_to_a_person_who_may_schedule_one(): void
     {
         $this->signInScheduling();
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
 
-        $page = $this->get('/portal/classes');
+        $page = $this->get('/portal/teaching');
 
         self::assertPortalPage($page);
-        $page->assertSee('href="'.self::FORM.'" data-mh-modal data-mh-page data-testid="scheduleClass"', false)->assertSeeText('Schedule a class');
+        $page->assertSee('href="'.self::FORM.'" data-mh-modal data-mh-page data-testid="scheduleSession"', false)->assertSeeText('Schedule a session');
     }
 
-    public function test_the_list_offers_no_schedule_a_class_to_a_person_who_may_not(): void
+    public function test_teaching_offers_no_schedule_a_session_to_a_person_who_may_not(): void
     {
         $this->signInScheduling(false, true);
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
 
-        $this->get('/portal/classes')->assertOk()->assertDontSee('data-testid="scheduleClass"', false);
+        $this->get('/portal/teaching')->assertOk()->assertDontSee('data-testid="scheduleSession"', false);
     }
 
     public function test_the_form_draws_the_programs_and_areas_and_the_end_worked_out_or_typed_by_the_program(): void
@@ -100,7 +100,7 @@ final class ScheduleSessionTest extends PortalTestCase
         $page = $this->get('/portal/teaching/sessions/new');
 
         self::assertPortalPage($page);
-        $page->assertSeeTextInOrder(['Schedule a class', 'Program', 'Laser cutting', 'Welding', 'Date', 'Start time', 'End time', '3 hours after the start', 'Areas', 'Wood shop', 'Laser lab', 'Schedule']);
+        $page->assertSeeTextInOrder(['Schedule a session', 'Program', 'Laser cutting', 'Welding', 'Date', 'Start time', 'End time', '3 hours after the start', 'Areas', 'Wood shop', 'Laser lab', 'Schedule']);
         $page->assertSee('data-testid="endShown"', false)->assertDontSee('name="endTime"', false)->assertDontSee('data-testid="scheduleAnyway"', false);
 
         $this->get('/portal/teaching/sessions/new?programId='.A::id('weld'))->assertOk()->assertSee('name="endTime"', false)->assertDontSee('data-testid="endShown"', false);
@@ -137,7 +137,7 @@ final class ScheduleSessionTest extends PortalTestCase
         $this->signInScheduling();
         $this->api->respond('POST', '/api/v1/programs/'.A::id('laser').'/sessions', 201, C::session('made', 'Laser cutting', CarbonImmutable::now('UTC')->addDay()->setTime(18, 0), ['priceFor' => 'member']));
 
-        $this->call('POST', '/portal/teaching/sessions', self::sent(), [], [], InPlace::fromModal('http://localhost/portal/classes'))
+        $this->call('POST', '/portal/teaching/sessions', self::sent(), [], [], InPlace::fromModal('http://localhost/portal/teaching'))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/teaching/'.A::id('made'));
     }
 

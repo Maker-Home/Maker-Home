@@ -187,7 +187,7 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$closed]));
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
 
-        $page = $this->get('/portal/classes')->assertOk();
+        $page = $this->get('/portal/teaching')->assertOk();
 
         $page->assertSeeTextInOrder(['Closed class', 'This class closed 3 days after it ended. Ask an admin to submit its attendance.', 'Roster']);
         $page->assertSee('data-testid="teachingRosterDisabled"', false)->assertSee('aria-disabled="true"', false);
@@ -201,7 +201,7 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$closed]));
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
 
-        $page = $this->get('/portal/classes')->assertOk();
+        $page = $this->get('/portal/teaching')->assertOk();
 
         $page->assertSeeText('Closed class')->assertDontSeeText('This class closed')->assertDontSee('data-testid="teachingRosterDisabled"', false);
         $page->assertSee('href="http://localhost/portal/teaching/'.A::id('closedClass').'"', false);

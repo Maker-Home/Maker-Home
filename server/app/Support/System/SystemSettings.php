@@ -6,6 +6,9 @@ namespace App\Support\System;
 
 use App\Enums\SettingType;
 use App\Enums\System\LogLevel;
+use App\Http\Requests\Programs\ProgramFields;
+use App\Support\Documents\DocumentText;
+use App\Support\Documents\PlainDocumentText;
 use App\Support\Notifications\TextSettings;
 use App\Support\PublicId;
 use App\Support\SettingDeclaration;
@@ -135,14 +138,12 @@ final class SystemSettings
     public const int REASONS_TO_JOIN_MAX_LENGTH = 1000;
 
     /**
-     * What the organization says of teaching there, in its own words (POR-12, EVT-41): plain text of a few
-     * lines, each ended by a line feed, which a member who teaches nothing reads at the top of the Teaching
-     * page; empty while none is set, and the page then shows the programs that need teachers alone.
+     * What the organization says of teaching there, in its own words (POR-12, EVT-41): Markdown, the subset a
+     * program's description is written in ({@see DocumentText::DESCRIPTION_MARKDOWN}), of at most a
+     * description's length ({@see ProgramFields::DESCRIPTION_MAX}), which a person who teaches nothing reads
+     * on the Teaching page; empty while none is set.
      */
     public const string ORGANIZATION_ABOUT_TEACHING = 'organizationAboutTeaching';
-
-    /** The longest text about teaching: as long as the longest words of a text setting ({@see TextSettings::MOST_CHARACTERS}). */
-    public const int ABOUT_TEACHING_MAX_LENGTH = 1000;
 
     /** The longest postal address. */
     public const int POSTAL_ADDRESS_MAX_LENGTH = 500;
@@ -212,8 +213,8 @@ final class SystemSettings
                 ? null : 'A postal address is up to '.self::POSTAL_ADDRESS_MOST_LINES.' lines of at most '.self::POSTAL_ADDRESS_MAX_LENGTH.' characters in all, or empty.',
             self::ORGANIZATION_REASONS_TO_JOIN => static fn (string|int|bool|array $reasons): ?string => self::isPlainLines($reasons, self::REASONS_TO_JOIN_MAX_LENGTH)
                 ? null : 'The reasons to join are plain text of at most '.self::REASONS_TO_JOIN_MAX_LENGTH.' characters, or empty.',
-            self::ORGANIZATION_ABOUT_TEACHING => static fn (string|int|bool|array $about): ?string => self::isPlainLines($about, self::ABOUT_TEACHING_MAX_LENGTH)
-                ? null : 'The text about teaching is plain text of at most '.self::ABOUT_TEACHING_MAX_LENGTH.' characters, or empty.',
+            self::ORGANIZATION_ABOUT_TEACHING => static fn (string|int|bool|array $about): ?string => self::isDescription($about)
+                ? null : 'The text about teaching is Markdown of at most '.ProgramFields::DESCRIPTION_MAX.' characters, each line ended by a line feed, with no control character but a tab, or empty.',
             self::SECURITY_CONTACT => static fn (string|int|bool|array $contact): ?string => is_string($contact) && mb_strlen($contact) <= self::CONTACT_MAX_LENGTH && ($contact === '' || self::contactAddress($contact) !== null)
                 ? null : 'A security contact is an email address or an https address, or nothing; at most '.self::CONTACT_MAX_LENGTH.' characters.',
             self::STORED_LOG_LEVEL => static fn (string|int|bool|array $level): ?string => is_string($level) && LogLevel::tryFrom($level) !== null
@@ -267,6 +268,19 @@ final class SystemSettings
     {
         return is_string($value) && mb_check_encoding($value, 'UTF-8') && mb_strlen($value) <= $most
             && preg_match('/[\x00-\x09\x0B-\x1F\x7F\x{85}\x{2028}\x{2029}]/u', $value) === 0;
+    }
+
+    /**
+     * Whether a value is text as a program's description is kept: at most a description's length, holding
+     * only what a description takes ({@see PlainDocumentText::body()}), with every line ended by a line feed
+     * alone, since a setting is kept as it is sent; or empty. Text that is not UTF-8 is not a description.
+     *
+     * @param  string|int|bool|array<array-key, mixed>  $value  The value.
+     */
+    private static function isDescription(string|int|bool|array $value): bool
+    {
+        return is_string($value) && mb_check_encoding($value, 'UTF-8') && mb_strlen($value) <= ProgramFields::DESCRIPTION_MAX
+            && PlainDocumentText::body()->takes($value) && ! str_contains($value, "\r");
     }
 
     /**

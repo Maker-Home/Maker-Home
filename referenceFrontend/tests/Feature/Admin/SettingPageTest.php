@@ -132,9 +132,12 @@ final class SettingPageTest extends SystemScreenTestCase
             ->assertSeeTextInOrder(['Reasons to join', 'Shown to a person who is not signed in and opens something for members.', 'New value']);
         $reasons->assertSee("name=\"value\" rows=\"6\" autocomplete=\"off\" required aria-describedby=\"value-hint\">Tools for members.\nClasses &lt;b&gt;every&lt;/b&gt; week.</textarea>", false)
             ->assertDontSee('<b>every</b>', false);
-        $this->get('/admin/settings/organizationAboutTeaching')->assertOk()
-            ->assertSeeTextInOrder(['About teaching', 'Shown on the Classes page to a member who teaches nothing.', 'New value'])
+        $about = $this->get('/admin/settings/organizationAboutTeaching')->assertOk()
+            ->assertSeeTextInOrder(['About teaching', 'Shown on the Teaching page to a person who teaches nothing.', 'New value'])
             ->assertSee(">Members teach the classes.\nPick a program below.</textarea>", false);
+        $this->assertMatchesRegularExpression('#<textarea[^>]*name="value"[^>]*data-mh-document-editor[^>]*data-mh-document-files="\[\]"#', (string) $about->getContent(), 'About teaching is Markdown, written in the documents\' editor.');
+        $about->assertSee('<script src="/assets/documentEditor.js?v=', false);
+        $reasons->assertDontSee('data-mh-document-editor', false)->assertDontSee('documentEditor.js', false);
         $this->get('/admin/settings/organizationPostalAddress')->assertOk()->assertSee(">12 Example Street\nSpringfield</textarea>", false);
         $this->get('/admin/settings/demandCountsExpiring')->assertOk()
             ->assertSeeTextInOrder(['Count expiring certifications as class demand', 'Turn this on when more certifications expire.', 'New value']);

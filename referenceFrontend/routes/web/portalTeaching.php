@@ -1,9 +1,8 @@
 <?php
 
 /*
- * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11), which the page of classes
- * holds (routes/web/portalClasses.php, POR-8): `GET /portal/teaching`
- * answers 301 to it. Under it stand which roster to open, which Roster in the home's Utilities card asks
+ * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11): `GET /portal/teaching`, the
+ * Teaching page. Under it stand which roster to open, which Roster in the home's Utilities card asks
  * (POR-22), a class's roster (its photos are App\Http\Controllers\Photos\ShowPhoto), a person's sheet that More
  * on their row opens, each mark of the roster with its Undo, the form that names the certifications a person
  * earned, a code scanned, Add a walk-in and Close of its code (EVT-40), a signature request for a person
@@ -19,13 +18,13 @@
  * beside its card stand Start over, and Take the tour, a link, which sets the class for its guided tour; each
  * comes back to its card.
  * Withdraw takes back an offer to teach still open, and Pause my teaching or Resume my teaching marks
- * the person for a program they teach; each lands on Classes.
+ * the person for a class they teach; each lands on the Teaching page.
  * The messages about one person's registration, which Messages on their sheet and the Reply link of a
  * student's message open, and the press that sends a reply, landing back on the thread (EVT-46).
- * Interested in teaching a program (EVT-41, EVT-18) is its form, and the press that sends it, which
- * applies to teach a program or offers to teach what needs a teacher; Withdraw takes back an application
- * still open; each lands on Classes.
- * Every route but the redirect passes the sign-in door, and each marks Classes in the member's menu
+ * Interested in teaching a class (EVT-41, EVT-18) is its form, and the press that sends it, which
+ * applies to teach a class or offers to teach what needs a teacher; Withdraw takes back an application
+ * still open; each lands on the Teaching page.
+ * Every route passes the sign-in door, and each marks Teaching in the member's menu
  * (App\Providers\PortalClassesServiceProvider). App\Providers\PortalTeachingServiceProvider adds the card
  * to the member's home.
  */
@@ -71,6 +70,7 @@ use App\Http\Controllers\Portal\Teaching\ShowScheduleSession;
 use App\Http\Controllers\Portal\Teaching\ShowSessionLinks;
 use App\Http\Controllers\Portal\Teaching\ShowSessionMessage;
 use App\Http\Controllers\Portal\Teaching\ShowSessionNote;
+use App\Http\Controllers\Portal\Teaching\ShowTeaching;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingMessages;
 use App\Http\Controllers\Portal\Teaching\StartSession;
@@ -90,9 +90,8 @@ $registration = [...$session, 'registrationId' => $id];
 $checkIn = [...$registration, 'checkInId' => $id];
 $person = '/{sessionId}/registrations/{registrationId}';
 
-Route::permanentRedirect('portal/teaching', '/portal/classes');
-
 Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal.teaching')->group(function () use ($session, $registration, $checkIn, $person, $id, $practice): void {
+    Route::get('/', ShowTeaching::class)->name('');
     Route::get('/sessions/new', ShowScheduleSession::class)->name('.sessions.new');
     Route::post('/sessions', ScheduleSession::class)->name('.sessions.create');
     Route::delete('/offers/{teachingOfferId}', WithdrawTeachingOffer::class)->where('teachingOfferId', $id)->name('.offers.withdraw');

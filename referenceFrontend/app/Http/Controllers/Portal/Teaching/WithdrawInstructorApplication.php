@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 /**
  * `DELETE /portal/teaching/applications/{instructorApplicationId}`: Withdraw, on a row of "Your
  * applications" (`withdrawInstructorApplication`, docs/design.md EVT-41), behind the kit's "are you sure".
- * Classes comes back and says "Application withdrawn" once; a refusal is shown at its top, in the
+ * The Teaching page comes back and says "Application withdrawn" once; a refusal is shown at its top, in the
  * server's words.
  */
 final readonly class WithdrawInstructorApplication
@@ -26,13 +26,13 @@ final readonly class WithdrawInstructorApplication
     /** The field of a row's Withdraw that names its application, so that after a refusal only that row carries the tag that was sent. */
     public const string APPLICATION = 'instructorApplicationId';
 
-    /** What Classes says once the application is withdrawn. */
+    /** What the Teaching page says once the application is withdrawn. */
     public const string WITHDRAWN = 'Application withdrawn';
 
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  UrlGenerator  $urls  The page of classes.
+     * @param  UrlGenerator  $urls  The Teaching page.
      */
     public function __construct(
         private ApiClient $api,
@@ -48,7 +48,7 @@ final readonly class WithdrawInstructorApplication
      */
     public function __invoke(Request $request, string $instructorApplicationId): RedirectResponse
     {
-        $teaching = $this->urls->route('portal.classes');
+        $teaching = $this->urls->route('portal.teaching');
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'withdrawInstructorApplication', self::FORM, $teaching);

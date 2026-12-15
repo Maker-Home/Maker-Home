@@ -25,7 +25,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /portal/teaching/applications/new`: Interested in teaching a program, from the head of Classes
+ * `GET /portal/teaching/applications/new`: Interested in teaching a class, from the Teaching page
  * (docs/design.md EVT-18, EVT-41, POR-12), a page of its own that opens in the modal, where a person
  * applies to teach a program or offers to teach what needs a teacher. It reads the programs not retired
  * (`listPrograms`, every page up to {@see self::MOST_PAGES}), the coming classes with no instructor, today
@@ -41,7 +41,7 @@ use Psr\Clock\ClockInterface;
 final readonly class ShowApplyToTeach
 {
     /** The page's title, the words of the button that opens it. */
-    public const string TITLE = 'Interested in teaching a program';
+    public const string TITLE = 'Interested in teaching a class';
 
     /** The most programs read in one page. */
     public const int PAGE = 100;
@@ -122,7 +122,7 @@ final readonly class ShowApplyToTeach
             'faults' => FormFaults::fromSession($this->session),
             'form' => ApplyToTeach::FORM,
             'action' => $this->urls->route('portal.teaching.applications.send'),
-            'back' => $this->urls->route('portal.classes'),
+            'back' => $this->urls->route('portal.teaching'),
             'idempotencyKey' => $this->keys->forForm($request, ApplyToTeach::FORM),
         ])->render());
     }

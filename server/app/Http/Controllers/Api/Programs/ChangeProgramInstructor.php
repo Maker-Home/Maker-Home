@@ -15,7 +15,7 @@ use App\Support\Refusal;
 
 /**
  * Mark an instructor of a program active or not active for it (docs/design.md CERT-11): Pause my teaching
- * and Resume my teaching on the Classes page for oneself, and Pause teaching and Resume teaching on the
+ * and Resume my teaching on the Teaching page for oneself, and Pause teaching and Resume teaching on the
  * program's admin page for anyone. An
  * instructor marks themselves, while their second factor is live, and an admin who manages events marks
  * anyone on the list. Left out, or as it stands already, nothing changes. It announces nothing and tells

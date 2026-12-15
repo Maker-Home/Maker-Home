@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Support\Portal;
 
 use App\ApiClient\Program;
+use App\ApiClient\SessionNamed;
 use App\Enums\CalendarSeats;
 
 /**
- * One program's card on the member's page of classes (docs/design.md EVT-17), from the program as
+ * One program's card on the member's page of classes (docs/design.md EVT-17, POR-8), from the program as
  * listPrograms answers it to the person: its first category as the mark, or "Class"; its name; who can come
- * ({@see SessionRequestWords::whoCanCome()}); one line with its dot; and what its one button says. Every
- * fact is the server's; this chooses only the words.
+ * ({@see SessionRequestWords::whoCanCome()}); one line with its dot; and what its one button says; with its
+ * categories and whether a class of it is coming, by which the catalog groups and keeps it
+ * ({@see ClassCatalog}). Every fact is the server's; this chooses only the words.
  *
  * - **The line:** green, "Next class" and its day, where the server names a class coming; else amber,
  *   "You're interested", where the person has an open request for it; else grey, "Nothing scheduled".
@@ -41,6 +43,8 @@ final readonly class ProgramCard
      * @param  CalendarSeats  $dot  The dot's colour: green for a class coming, amber for asked, grey for nothing.
      * @param  string  $action  What the one button says.
      * @param  bool  $actionLeads  Whether the button is the page's main type.
+     * @param  list<array{id: string, name: string}>  $categories  Its categories, in the order the server gives them.
+     * @param  bool  $scheduled  Whether the server names a class of it coming.
      */
     public function __construct(
         public string $href,
@@ -51,6 +55,8 @@ final readonly class ProgramCard
         public CalendarSeats $dot,
         public string $action,
         public bool $actionLeads,
+        public array $categories,
+        public bool $scheduled,
     ) {}
 
     /**
@@ -81,6 +87,8 @@ final readonly class ProgramCard
             $dot,
             $leads ? self::ASK : self::DETAILS,
             $leads,
+            array_map(static fn (SessionNamed $category): array => ['id' => $category->id, 'name' => $category->name], $program->categories),
+            $next !== null,
         );
     }
 }

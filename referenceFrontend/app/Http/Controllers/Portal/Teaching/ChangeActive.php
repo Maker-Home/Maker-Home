@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
  * `PATCH /portal/teaching/programs/{programId}/instructor`: Pause my teaching or Resume my teaching, on a row of
  * "Programs you teach" (`changeProgramInstructor` for the signed-in person, docs/design.md CERT-11). One
  * press: it asks no reason and tells nobody. The form's `active` is `1` or `0`, and anything else is
- * refused with no call, as the admin's program page does. Classes comes back and says "Status saved"
+ * refused with no call, as the admin's program page does. The Teaching page comes back and says "Status saved"
  * once; a refusal, the second factor not live among them, is shown at its top in the
  * server's words, once the dialog that confirms it is you has been offered where it applies. It sends the
  * version tag the form carries ({@see RecordTags}), empty, since the person is given no row of the program's
@@ -41,7 +41,7 @@ final readonly class ChangeActive
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is signed in, the instructor marked.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  UrlGenerator  $urls  The page of classes.
+     * @param  UrlGenerator  $urls  The Teaching page.
      */
     public function __construct(
         private ApiClient $api,
@@ -58,7 +58,7 @@ final readonly class ChangeActive
      */
     public function __invoke(Request $request, string $programId): RedirectResponse
     {
-        $teaching = $this->urls->route('portal.classes');
+        $teaching = $this->urls->route('portal.teaching');
         $active = match (FormInput::sent($request, self::ACTIVE)) {
             '1' => true,
             '0' => false,

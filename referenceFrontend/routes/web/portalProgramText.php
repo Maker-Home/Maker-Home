@@ -3,7 +3,7 @@
 /*
  * Edit the program, on the member's side: the page where a person on a program's list of instructors
  * changes its description and its picture (App\Http\Controllers\Portal\Teaching\ShowProgramText), opened
- * from a class's card and from Programs you teach on Classes, and the press that saves it
+ * from a class's card and from Classes you teach on the Teaching page, and the press that saves it
  * (App\Http\Controllers\Portal\Teaching\ChangeProgramText), which lands where the page was opened from.
  * Both pass the sign-in door.
  */

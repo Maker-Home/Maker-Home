@@ -23,7 +23,7 @@
 @endphp
 <x-layouts.portal :title="ShowScheduleSession::TITLE" width="reading">
     @if ($programs === [])
-        <x-page-header :title="ShowScheduleSession::TITLE" :back="$back" back-label="Classes" />
+        <x-page-header :title="ShowScheduleSession::TITLE" :back="$back" back-label="Teaching" />
         <x-card title="Programs" id="schedulePrograms" testid="schedulePrograms">
             <x-empty icon="calendar-event" testid="noProgramToSchedule">No programs to teach</x-empty>
         </x-card>

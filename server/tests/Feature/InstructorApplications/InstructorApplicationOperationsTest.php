@@ -207,7 +207,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $this->assertCount(1, $targets);
         $this->assertSame($person->id, $targets[0]->recipient->person?->id);
         $this->assertSame($program->name, $targets[0]->parameters['program']);
-        $this->assertStringEndsWith('/portal/classes', $targets[0]->parameters['link']);
+        $this->assertStringEndsWith('/portal/teaching', $targets[0]->parameters['link']);
         $this->decline($id, ['reason' => 'Late.'], $as)->assertStatus(409)->assertJsonPath('error.code', 'applicationEnded');
     }
 

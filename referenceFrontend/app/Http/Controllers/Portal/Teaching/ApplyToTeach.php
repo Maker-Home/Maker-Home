@@ -30,10 +30,10 @@ use Illuminate\Http\Request;
  * (`pick`, {@see TeachingChoice}) says what it makes, each by its own operation:
  *
  * - **An instructor application** (`applyToTeach`, docs/design.md EVT-41), for a program, with What you know
- *   about it. Classes then says "Application sent" once.
+ *   about it. The Teaching page then says "Application sent" once.
  * - **An offer to teach a program** (`offerToTeach`, EVT-18), with the dates filled in, each read in the
  *   organization's time zone as the admin's Accept reads a start, at least one required, and What you know
- *   about it as its note. Classes then says "Offer sent" once.
+ *   about it as its note. The Teaching page then says "Offer sent" once.
  * - **An offer to teach a class** (`offerToTeach`), with What you know about it as its note and no date.
  *
  * Nothing chosen, What you know about it left empty, or an offer for a program with no date is refused at
@@ -47,14 +47,14 @@ final readonly class ApplyToTeach
     /** The form's name on its page. */
     public const string FORM = 'applyToTeach';
 
-    /** What Classes says once an application is sent. */
+    /** What the Teaching page says once an application is sent. */
     public const string SENT = 'Application sent';
 
-    /** What Classes says once an offer is sent. */
+    /** What the Teaching page says once an offer is sent. */
     public const string OFFER_SENT = 'Offer sent';
 
     /** What the form says where nothing is chosen. */
-    public const string PROGRAM_NEEDED = 'Choose a program.';
+    public const string PROGRAM_NEEDED = 'Choose a class.';
 
     /** What the form says where What you know about it is left empty. */
     public const string NOTE_NEEDED = 'Say what you know about it.';
@@ -67,7 +67,7 @@ final readonly class ApplyToTeach
      * @param  PortalPerson  $person  Who applies or offers.
      * @param  OrganizationTime  $time  Reads the dates typed.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  UrlGenerator  $urls  The form's page and Classes.
+     * @param  UrlGenerator  $urls  The form's page and the Teaching page.
      */
     public function __construct(
         private ApiClient $api,
@@ -114,7 +114,7 @@ final readonly class ApplyToTeach
             return $redirect;
         }
 
-        return $this->outcome->done($request, $this->urls->route('portal.classes'), $operation === 'offerToTeach' ? self::OFFER_SENT : self::SENT);
+        return $this->outcome->done($request, $this->urls->route('portal.teaching'), $operation === 'offerToTeach' ? self::OFFER_SENT : self::SENT);
     }
 
     /**

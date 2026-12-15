@@ -33,7 +33,7 @@ use Illuminate\Http\Request;
  *
  * Where it lands follows the server's answer, never what the form's words said, since somebody may have
  * signed up between the page and the press. A change made at once (`automatic`): a move lands on the
- * class's card, which says "Class moved" once; a cancel lands on Classes, since the person no longer
+ * class's card, which says "Class moved" once; a cancel lands on the Teaching page, since the person no longer
  * teaches the class, which says "Class canceled" once. A request that waits for an admin lands on the
  * card, which says "Request sent" once, or, where the form was drawn as one that changes the class at
  * once (its field `mayMoveOrCancel`), that somebody has signed up so the request went to an admin. A
@@ -95,7 +95,7 @@ final readonly class RequestChange
         if ($asked->automatic) {
             return $move
                 ? $this->outcome->done($request, $card, 'Class moved')
-                : $this->outcome->done($request, $this->urls->route('portal.classes'), 'Class canceled');
+                : $this->outcome->done($request, $this->urls->route('portal.teaching'), 'Class canceled');
         }
 
         return $this->outcome->done($request, $card, self::SENT);

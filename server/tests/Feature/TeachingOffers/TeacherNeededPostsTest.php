@@ -60,7 +60,7 @@ final class TeacherNeededPostsTest extends TeachingOffersTestCase
         $this->announceAndTell(HookName::ProgramTeacherNeeded, 'programId', $program);
         $posts = $this->outbox->to($programDestination);
         $this->assertCount(1, $posts);
-        $this->assertSame("{$program->name} needs a teacher: 3 people want it and no class of it is scheduled. Instructors of {$program->name} can offer to teach: ".self::FRONTEND.'/portal/classes', $posts[0]->text);
+        $this->assertSame("{$program->name} needs a teacher: 3 people want it and no class of it is scheduled. Instructors of {$program->name} can offer to teach: ".self::FRONTEND.'/portal/teaching', $posts[0]->text);
         $this->assertStringNotContainsString($teacher->display_name, $posts[0]->text);
 
         $classDestination = $this->destinationFor(TeachingOfferNotices::CLASS_NEEDS_TEACHER_TO_CHANNEL, $transport);
@@ -68,7 +68,7 @@ final class TeacherNeededPostsTest extends TeachingOffersTestCase
         $this->announceAndTell(HookName::SessionTeacherNeeded, 'sessionId', $session);
         $classPosts = $this->outbox->to($classDestination);
         $this->assertCount(1, $classPosts);
-        $this->assertMatchesRegularExpression('/^.+ on [A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}, \d{4} has no instructor yet\. Instructors of '.preg_quote($program->name, '/').' can offer to teach it: '.preg_quote(self::FRONTEND.'/portal/classes', '/').'$/', $classPosts[0]->text);
+        $this->assertMatchesRegularExpression('/^.+ on [A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}, \d{4} has no instructor yet\. Instructors of '.preg_quote($program->name, '/').' can offer to teach it: '.preg_quote(self::FRONTEND.'/portal/teaching', '/').'$/', $classPosts[0]->text);
         $this->assertCount(1, $this->outbox->to($programDestination), 'The program is not posted again.');
     }
 
@@ -106,7 +106,7 @@ final class TeacherNeededPostsTest extends TeachingOffersTestCase
         $posts = $this->outbox->to($destination);
         $this->assertCount(1, $posts);
         $this->assertStringEndsWith('can offer to teach:', $posts[0]->text);
-        $this->assertStringNotContainsString('/portal/classes', $posts[0]->text);
+        $this->assertStringNotContainsString('/portal/teaching', $posts[0]->text);
     }
 
     public function test_the_instructors_are_told_as_they_were_with_the_link(): void
@@ -119,7 +119,7 @@ final class TeacherNeededPostsTest extends TeachingOffersTestCase
         $told = $this->outbox->to($this->emailOf($teacher));
         $this->assertCount(1, $told);
         $this->assertSame("{$program->name} needs a teacher", $told[0]->subject);
-        $this->assertSame("3 people want {$program->name}, and no class of it is scheduled. You are one of its instructors. Offer to teach it, with the dates you can: ".self::FRONTEND.'/portal/classes', $told[0]->text);
+        $this->assertSame("3 people want {$program->name}, and no class of it is scheduled. You are one of its instructors. Offer to teach it, with the dates you can: ".self::FRONTEND.'/portal/teaching', $told[0]->text);
     }
 
     /**

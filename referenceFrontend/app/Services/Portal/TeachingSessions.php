@@ -105,7 +105,7 @@ final class TeachingSessions implements PooledReader
 
     /**
      * Whether the person may schedule a class of a program they are an instructor of, as the read of who is
-     * calling says: the page of classes then offers Schedule a class (EVT-11).
+     * calling says: the Teaching page then offers Schedule a session (EVT-11).
      *
      * @param  PortalPerson  $person  Who is signed in.
      */

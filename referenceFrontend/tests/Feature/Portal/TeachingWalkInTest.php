@@ -269,7 +269,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->signInTeaching();
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$this->classResponse()]));
 
-        foreach (['/portal', '/portal/classes'] as $url) {
+        foreach (['/portal', '/portal/teaching'] as $url) {
             $html = (string) $this->get($url)->assertOk()->getContent();
             $this->assertStringContainsString('<script src="/assets/', $html, $url.' draws its scripts.');
             $this->assertStringNotContainsString('walkIn.js', $html, $url);
@@ -337,18 +337,18 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->assertNull(session(TeachingWalkIns::SESSION));
     }
 
-    public function test_the_secret_is_dropped_once_its_code_runs_out_on_the_list_of_classes_and_on_the_card_of_a_class_submitted(): void
+    public function test_the_secret_is_dropped_once_its_code_runs_out_on_the_teaching_page_and_on_the_card_of_a_class_submitted(): void
     {
         $this->signInTeaching();
         $this->api->fallback('GET', '/api/v1/sessions', 200, A::list([$this->classResponse()]));
         $this->scriptClass(['attendanceSubmittedAt' => $this->now->format(C::MOMENT)]);
         $this->makeCode('first', self::SECRET);
         $this->travelTo($this->now->addMinutes(10)->subSecond());
-        $this->get('/portal/classes')->assertOk();
+        $this->get('/portal/teaching')->assertOk();
         $this->assertSame(self::SECRET, session(TeachingWalkIns::SESSION)[A::id(self::CLASS_WORD)]['secret'] ?? null, 'Kept until its code runs out.');
 
         $this->travelTo($this->now->addMinutes(10));
-        $this->get('/portal/classes')->assertOk();
+        $this->get('/portal/teaching')->assertOk();
 
         $this->assertStringNotContainsString(self::SECRET, serialize(session(TeachingWalkIns::SESSION)), 'Dropped on the list of classes.');
         $this->makeCode('second', self::OTHER_SECRET);

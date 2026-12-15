@@ -19,6 +19,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Services\Calendar\CalendarFeed;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Calendar\CalendarLines;
+use App\Support\Portal\ClassCatalog;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -39,12 +40,10 @@ use Psr\Log\LoggerInterface;
  * an instructor", with the one button Interested in teaching, which signs the visitor in and comes back to
  * the member's form (EVT-41), and in no group.
  *
- * The address keeps three words ({@see self::VIEW}, {@see self::SEARCH}, {@see self::GROUP}): the view, All
- * classes or Coming up, which keeps the programs whose next class the server names; the words searched for
- * in the name, which the server searches; and the group chosen by its chip, the programs of one category or
- * of none. A chip, a view and the search each redraw the part of the page that holds the groups in place
- * ({@see self::LIST}). The groups and the chips are those of the programs the server answered for the
- * search, so a chip stays while its group has nothing coming, and says so under its heading.
+ * The groups, the address's three words (the view, the words searched for and the group chosen by its chip)
+ * and the chips are the catalog's ({@see ClassCatalog}), as the member's Classes page has them. A chip, a
+ * view and the search each redraw the part of the page that holds the groups in place ({@see self::LIST}).
+ * A group with nothing coming says so under its heading.
  *
  * A person signed in is sent on to their own Classes page. Where the programs cannot be read the page says
  * so, never that there are none; where the classes alone cannot, the cards say nothing of seats. Like the
@@ -57,27 +56,6 @@ final readonly class ShowClasses
 
     /** The part a chip, a view and the search redraw. */
     public const string LIST = 'publicClasses';
-
-    /** The word of the address that names the view. */
-    public const string VIEW = 'view';
-
-    /** The view of the programs with a class coming. */
-    public const string COMING = 'coming';
-
-    /** The word of the address that holds the words searched for. */
-    public const string SEARCH = 'search';
-
-    /** The word of the address that names the group chosen: a category's id, or {@see self::OTHER}. */
-    public const string GROUP = 'group';
-
-    /** The group of the programs that name no category. */
-    public const string OTHER = 'other';
-
-    /** The heading of the programs that name no category. */
-    public const string OTHER_NAME = 'Other classes';
-
-    /** The fewest letters the server searches for. */
-    private const int FEWEST_LETTERS = 2;
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
@@ -108,59 +86,32 @@ final readonly class ShowClasses
         if ($this->session->isSignedIn()) {
             return new RedirectResponse($this->urls->route('portal.classes'), 303);
         }
-        $coming = $request->query(self::VIEW) === self::COMING;
-        $typed = $request->query(self::SEARCH);
-        $search = is_string($typed) ? trim($typed) : '';
-        $sent = mb_strlen($search) >= self::FEWEST_LETTERS ? $search : null;
-        $chosen = $request->query(self::GROUP);
-        $group = is_string($chosen) && $chosen !== '' ? $chosen : null;
+        $chosen = ClassCatalog::chosen($request);
+        $sent = $chosen->sent();
         $firstPrograms = $this->pool->listPrograms(search: $sent, type: ProgramType::ClassValue, limit: CalendarFeed::PAGE);
         $firstClasses = $this->pool->listSessions(state: 'published', audience: ProgramAudience::Everyone, type: ProgramType::ClassValue, coming: true, limit: CalendarFeed::PAGE);
         $this->pool->send();
         $programs = $this->programs($firstPrograms, $sent);
         $classes = $this->classes($firstClasses);
         $cards = is_array($programs) ? $this->cards($programs, is_array($classes) ? $classes : []) : [];
-        $groups = self::groups(array_values(array_filter($cards, static fn (PublicProgramCard $card): bool => ! self::inFold($card))));
+        $groups = ClassCatalog::groups(array_values(array_filter($cards, static fn (PublicProgramCard $card): bool => ! self::inFold($card))), static fn (PublicProgramCard $card): array => $card->categories);
         $page = $this->urls->route('public.classes');
-        $kept = [self::VIEW => $coming ? self::COMING : null, self::SEARCH => $search];
-        $shown = static fn (PublicProgramCard $card): bool => ! $coming || $card->scheduled();
+        $shown = static fn (PublicProgramCard $card): bool => ! $chosen->coming || $card->scheduled();
 
         return new Response($this->views->make('public.classes.index', [
             'organizationName' => $this->organization->name(),
             'unavailable' => is_array($programs) ? null : $programs,
             'count' => count(array_filter($cards, $shown)),
-            'groups' => array_map(static fn (array $one): array => [...$one, 'cards' => array_values(array_filter($one['cards'], $shown))],
-                $group === null ? $groups : array_values(array_filter($groups, static fn (array $one): bool => $one['id'] === $group))),
-            'chosen' => $group,
-            'coming' => $coming,
-            'search' => $search,
-            'chips' => [
-                ['label' => 'All', 'href' => self::url($page, $kept), 'current' => $group === null],
-                ...array_map(static fn (array $one): array => ['label' => $one['name'], 'href' => self::url($page, [...$kept, self::GROUP => $one['id']]), 'current' => $one['id'] === $group], $groups),
-            ],
-            'views' => [
-                ['label' => 'All classes', 'href' => self::url($page, [self::SEARCH => $search, self::GROUP => $group]), 'current' => ! $coming],
-                ['label' => 'Coming up', 'href' => self::url($page, [self::VIEW => self::COMING, self::SEARCH => $search, self::GROUP => $group]), 'current' => $coming],
-            ],
+            'groups' => $chosen->shown($groups, static fn (PublicProgramCard $card): bool => $card->scheduled()),
+            'chosen' => $chosen,
+            'chips' => $chosen->chips($page, $groups),
+            'views' => $chosen->views($page),
             'page' => $page,
             // The fold stands under every group, and under none chosen alone or in the view of what is coming.
-            'fold' => $group === null && ! $coming ? array_values(array_filter($cards, self::inFold(...))) : [],
+            'fold' => $chosen->group === null && ! $chosen->coming ? array_values(array_filter($cards, self::inFold(...))) : [],
             'teach' => $this->urls->route('signIn.start', ['returnTo' => $this->urls->route('portal.teaching.applications.new', [], false)]),
             'signInReturnTo' => $this->urls->route('portal.classes', [], false),
         ])->render(), 200, ['Cache-Control' => 'max-age=60, private']);
-    }
-
-    /**
-     * The page's address with the words of its query that are set.
-     *
-     * @param  string  $page  The page's address.
-     * @param  array<string, ?string>  $words  Each word of the query, null or empty where it is not set.
-     */
-    private static function url(string $page, array $words): string
-    {
-        $query = http_build_query(array_filter($words, static fn (?string $value): bool => $value !== null && $value !== ''));
-
-        return $query === '' ? $page : $page.'?'.$query;
     }
 
     /**
@@ -172,32 +123,6 @@ final readonly class ShowClasses
     private static function inFold(PublicProgramCard $card): bool
     {
         return $card->needsInstructors && ! $card->scheduled();
-    }
-
-    /**
-     * The groups: one for each category a card names, A to Z by its name, each with every card that names it,
-     * then the cards that name none, as "Other classes".
-     *
-     * @param  list<PublicProgramCard>  $cards  The cards, in the server's order.
-     * @return list<array{id: string, name: string, cards: list<PublicProgramCard>}>
-     */
-    private static function groups(array $cards): array
-    {
-        $groups = [];
-        $other = [];
-        foreach ($cards as $card) {
-            if ($card->categories === []) {
-                $other[] = $card;
-            }
-            foreach ($card->categories as $category) {
-                $groups[$category['id']] ??= ['id' => $category['id'], 'name' => $category['name'], 'cards' => []];
-                $groups[$category['id']]['cards'][] = $card;
-            }
-        }
-        $groups = array_values($groups);
-        usort($groups, static fn (array $one, array $two): int => [mb_strtolower($one['name']), $one['id']] <=> [mb_strtolower($two['name']), $two['id']]);
-
-        return $other === [] ? $groups : [...$groups, ['id' => self::OTHER, 'name' => self::OTHER_NAME, 'cards' => $other]];
     }
 
     /**

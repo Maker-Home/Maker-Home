@@ -36,7 +36,7 @@ use Illuminate\Http\Response;
 final readonly class ShowScheduleSession
 {
     /** The page's title. */
-    public const string TITLE = 'Schedule a class';
+    public const string TITLE = 'Schedule a session';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -87,7 +87,7 @@ final readonly class ShowScheduleSession
             'faults' => $faults,
             'form' => ScheduleSession::FORM,
             'action' => $this->urls->route('portal.teaching.sessions.create'),
-            'back' => $this->urls->route('portal.classes'),
+            'back' => $this->urls->route('portal.teaching'),
             'idempotencyKey' => $this->keys->forForm($request, ScheduleSession::FORM),
         ])->render());
     }

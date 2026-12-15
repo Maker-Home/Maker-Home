@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Portal;
 
 /**
- * One row of "Programs you teach" on the page of classes (docs/design.md CERT-11, POR-12): a program whose
+ * One row of "Classes you teach" on the Teaching page (docs/design.md CERT-11, POR-12): a program whose
  * list of instructors the person is on, whether they are active for it, the address that marks them
  * active or not, and Edit the program, the page of its description and picture, with whether the program
  * answers that they are on its list of instructors, so they may use it; and the person's open offers to

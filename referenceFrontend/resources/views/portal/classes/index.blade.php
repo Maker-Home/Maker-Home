@@ -1,125 +1,34 @@
 {{--
-    The page of classes (App\Http\Controllers\Portal\Classes\ShowClasses, EVT-17, POR-8, POR-12).
+    The page of classes (App\Http\Controllers\Portal\Classes\ShowClasses, EVT-17, POR-8): the catalog of the
+    classes a person can come to, as the visitor's Classes page draws it, with the person's requests beside it.
 
-    The programs, in two columns (<x-split>). The main one: a card for each program ($cards,
-    App\Support\Portal\ProgramCard), each one link to the program's page, opened in the modal. On the left the
-    mark, the name and who can come as small plain marks; on the right the one line with its dot and the one
-    button, which is part of the link, so the card has one place to press. With none, "No classes to show".
-    The kit's session card (<x-calendar.session>) is not used: it draws a line of when and where from a start
-    and an end, which a program does not have, so the card is drawn with the kit's plain parts. The side:
-    "You're interested in" ($requests), each open request by its program's name or the name typed, with the
-    days and times in one line, Message the steward on a suggestion that names an area ($request['message'],
-    drawn disabled with its words where the area has no steward yet)
-    and Not interested behind the kit's "are you sure", or "Nothing yet";
-    "Suggest a class", with the soft button that opens its form ($suggest) in the modal; and "Your
-    applications" ($applications, portal.teaching.applications) where it is not null. The side stands on
-    top on a narrow screen. A refusal of a list ($programsRefused, $requestsRefused) is drawn in its place,
-    and of Not interested in its card, in the server's words. What the last form did is drawn at the top.
+    The head has one button, Interested in teaching, a plain link to the Teaching page (POR-12).
 
-    Teaching. For an instructor ($teacher) it stands first, under the heading "Teaching": "Classes you
-    teach" ($classes, App\Support\Portal\TaughtSessionLine), each one link to its roster, with when and where and
-    how many are registered and checked in, today's first, and the mark of a request to move or cancel it
-    that waits. A class closed to its instructors with its attendance not submitted ($class->closed) is
-    drawn with the line that says so, and its roster drawn disabled, never followed. With none, "No classes
-    to teach". A refusal of the list ($classesRefused) is shown in its place. The practice class
-    ($practice, its line, docs/design.md EVT-48, POR-21), where the server lists it, is the first row, in the
-    primary color, and the only one where the person teaches nothing, so the empty state is then not drawn;
-    public/assets/portal/practice.js moves it to the foot of the list and dims it once the person did it, as
-    their app data says (data-mh-practice-taken) or the browser's own note does.
-    Under it, "Programs you teach" ($taught, portal.teaching.programsYouTeach), with the person's open offers
-    to teach under their programs, drawn only where it is not null. Then, under the
-    heading "Programs", the two columns, and "Programs that need teachers" ($needed,
-    portal.teaching.programsNeedTeachers) at the foot. For a person who is not an instructor the two columns
-    come first, with no heading, then the heading "Teaching": the organization's words about teaching
-    ($about, its lines) in a plain card with no title, as plain text with each line break kept, not drawn
-    while there are none, and "Programs that need teachers".
+    Two columns (<x-split>). The main one is one part (ShowClasses::CATALOG), which a view, the search and a
+    chip each redraw in place: the bar (public.classes.bar), Views, All classes or Coming up, and the search by
+    name; then, where the programs could be read, the chips and the groups (public.classes.groups), A to Z and
+    "Other classes" last, each program a card (portal.classes.card) in the kit's grid. Where none is listed, "No
+    classes to show", and where the address narrows them to none, "No results." with Show all classes. A
+    refusal of the programs ($programsRefused) is drawn in place of the groups, in the server's words.
 
-    The head: Your pay ($pay, INS-7), a link to a page of its own, for an instructor; Schedule a class
-    ($schedule), which opens its form in a modal, for a person who may schedule one, whose save goes on to
-    the new class's roster, a page of its own (data-mh-page); and Interested in teaching a program, which
-    opens its form in the modal, for every person whose own record can be read ($needed not null); the page
-    loads public/assets/formFits.js, which shows that form's dates only while a program the person offers to
-    teach is chosen.
+    The side: "You're interested in" ($requests), each open request by its program's name or the name typed,
+    with the days and times in one line, Message the steward on a suggestion that names an area
+    ($request['message'], drawn disabled with its words where the area has no steward yet) and Not interested
+    behind the kit's "are you sure", or "Nothing yet"; and "Suggest a class", with the soft button that opens
+    its form ($suggest) in the modal. The side stands on top on a narrow screen. A refusal of the requests
+    ($requestsRefused) is drawn in its place, and of Not interested in its card, in the server's words.
 
     Every press acts in place (public/assets/parts.js). Not interested, a program's page and Suggest a class,
-    each opened in the modal, redraw the two lists, the parts ShowClasses::LISTS. Each press and form of
-    teaching redraws the parts ShowClasses::BOARD: #teachingBoard, the instructor's card with a refusal
-    of Withdraw or of Pause my teaching or Resume my teaching ($pressRefused) over it; #teachingNeeded, "Programs that need teachers";
-    and #teachingApplications, "Your applications" with a refusal of its Withdraw ($applicationRefused)
-    over it. Each is drawn, if empty, wherever the page is drawn, so that every press finds the three.
+    each opened in the modal, redraw the two lists, the parts ShowClasses::LISTS.
 --}}
-@inject('toursTaken', 'App\Services\Tours\ToursTaken')
 @use('App\Http\Controllers\Portal\Classes\ShowClasses')
 @use('App\Http\Controllers\Portal\Classes\WithdrawSessionRequest')
-@use('App\Http\Controllers\Portal\Teaching\ShowApplyToTeach')
 <x-layouts.portal :title="ShowClasses::TITLE">
-    <x-slot:scripts>
-        @if ($practice !== null)
-            <script src="/assets/portal/practice.js?v={{ (int) filemtime(public_path('assets/portal/practice.js')) }}" defer></script>
-        @endif
-        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
-        @if (is_array($taught ?? null) && $taught !== [])
-            @include('admin.documents.editorAssets')
-        @endif
-    </x-slot:scripts>
     <x-page-header :title="ShowClasses::TITLE">
         <x-slot:actions>
-            @if ($pay !== null)
-                <x-button :href="$pay" testid="yourPay">Your pay</x-button>
-            @endif
-            @if ($schedule !== null)
-                <x-button variant="primary" :href="$schedule" modal testid="scheduleClass" data-mh-page>Schedule a class</x-button>
-            @endif
-            @if ($needed !== null)
-                <x-button :variant="$schedule === null ? 'primary' : 'secondary'" :href="route('portal.teaching.applications.new')" modal :target="\App\Http\Controllers\Portal\Classes\ShowClasses::BOARD" testid="interestedInTeaching">{{ ShowApplyToTeach::TITLE }}</x-button>
-            @endif
+            <x-button :href="route('portal.teaching')" testid="interestedInTeaching">Interested in teaching</x-button>
         </x-slot:actions>
     </x-page-header>
-    @if ($teacher)
-        <h2 class="h3 mb-3" id="teachingHeading" data-testid="teachingHeading">Teaching</h2>
-        <div class="d-grid gap-3 mb-4">
-            <x-card title="Classes you teach" id="teachingTitle" testid="teachingClasses" level="3" flush>
-                @if ($classesRefused !== null)
-                    <div class="card-body"><x-refusal :refusal="$classesRefused" /></div>
-                @elseif ($classes === [] && $practice === null)
-                    <div class="card-body"><x-empty icon="calendar-event" testid="nothingToTeach">No classes to teach</x-empty></div>
-                @else
-                    <div class="list-group list-group-flush" data-mh-practice-list>
-                        @if ($practice !== null)
-                            <a class="list-group-item list-group-item-action" href="{{ $practice->href }}" data-testid="practiceClass" data-mh-practice data-mh-practice-taken="{{ ($practiceTaken = $toursTaken->practiceDone()) === null ? 'unknown' : ($practiceTaken ? 'true' : 'false') }}">
-                                <span class="d-block fw-bold text-primary">{{ $practice->title }}</span>
-                                <span class="badge bg-primary text-primary-fg">Practice</span>
-                                <span class="d-block text-secondary">Made-up people.</span>
-                            </a>
-                        @endif
-                        @foreach ($classes as $class)
-                            @if ($class->closed !== null)
-                                <div class="list-group-item" data-testid="teachingClassClosed">
-                                    <span class="d-block fw-bold">{{ $class->title }}</span>
-                                    <span class="d-block text-secondary">{{ $class->whenAndWhere() }}</span>
-                                    <span class="d-block mb-2" data-testid="teachingClosed">{{ $class->closed }}</span>
-                                    <span class="btn btn-sm disabled" role="link" aria-disabled="true" data-testid="teachingRosterDisabled">Roster<span class="visually-hidden">, closed</span></span>
-                                </div>
-                            @else
-                                <a class="list-group-item list-group-item-action" href="{{ $class->href }}" data-testid="teachingClass">
-                                    <span class="d-block fw-bold">{{ $class->title }}</span>
-                                    @if ($class->requested !== null)
-                                        <x-status tone="warning" data-testid="changeRequested">{{ $class->requested }}</x-status>
-                                    @endif
-                                    <span class="d-block text-secondary">{{ $class->whenAndWhere() }}</span>
-                                    @if ($class->counts !== null)
-                                        <span class="d-block" data-testid="teachingCounts">{{ $class->counts }}</span>
-                                    @endif
-                                </a>
-                            @endif
-                        @endforeach
-                    </div>
-                @endif
-            </x-card>
-            @include('portal.classes.teachingBoard')
-        </div>
-        <h2 class="h3 mb-3" id="programsHeading" data-testid="programsHeading">Programs</h2>
-    @endif
 
     <x-split>
         <x-slot:side>
@@ -160,74 +69,16 @@
                         <x-button variant="soft" :href="$suggest" modal :target="\App\Http\Controllers\Portal\Classes\ShowClasses::LISTS" testid="suggestClassOpen">Suggest a class</x-button>
                     </x-slot:actions>
                 </x-card>
-                <div id="teachingApplications" class="d-grid gap-3" data-mh-part>
-                    @if ($applicationRefused !== null)
-                        <div data-testid="applicationRefused"><x-refusal :refusal="$applicationRefused" /></div>
-                    @endif
-                    @if ($applications !== null)
-                        @include('portal.teaching.applications')
-                    @endif
-                </div>
             </div>
         </x-slot:side>
 
-        <div id="classPrograms" data-mh-part>
-        @if ($programsRefused !== null)
-            <x-refusal :refusal="$programsRefused" />
-        @elseif ($cards === [])
-            <x-empty icon="calendar-event" testid="noPrograms">No classes to show</x-empty>
-        @else
-            <ul class="list-unstyled d-grid gap-3 mb-0" aria-label="{{ ShowClasses::TITLE }}">
-                @foreach ($cards as $card)
-                    <li>
-                        <a class="card card-link text-reset text-decoration-none" href="{{ $card->href }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowClasses::LISTS }}" data-testid="program">
-                            <span class="card-body d-flex flex-wrap justify-content-between align-items-start gap-3">
-                                <span class="d-flex flex-column align-items-start gap-1">
-                                    <span class="{{ \App\Enums\CalendarTone::Teaching->classes() }}">{{ $card->mark }}</span>
-                                    <span class="fw-bold" data-testid="programName">{{ $card->name }}</span>
-                                    @if ($card->who !== [])
-                                        <span class="d-flex flex-wrap gap-1">
-                                            @foreach ($card->who as $who)
-                                                <span class="{{ \App\Enums\CalendarTone::Plain->classes() }}">{{ $who }}</span>
-                                            @endforeach
-                                        </span>
-                                    @endif
-                                </span>
-                                <span class="d-flex flex-column align-items-end gap-2">
-                                    <span class="{{ $card->dot->classes() }}" data-testid="programLine">{{ $card->line }}</span>
-                                    <span @class(['btn', 'btn-sm', 'btn-primary' => $card->actionLeads, 'btn-outline-secondary' => ! $card->actionLeads])>{{ $card->action }}</span>
-                                </span>
-                            </span>
-                        </a>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
+        <div id="classPrograms" class="mh-classes" data-mh-part>
+            @include('public.classes.bar', ['part' => ShowClasses::CATALOG])
+            @if ($programsRefused !== null)
+                <x-refusal :refusal="$programsRefused" />
+            @else
+                @include('public.classes.groups', ['part' => ShowClasses::CATALOG, 'cardView' => 'portal.classes.card', 'more' => false])
+            @endif
         </div>
     </x-split>
-
-    @if (! $teacher)
-        <h2 class="h3 mt-4 mb-3" id="teachingHeading" data-testid="teachingHeading">Teaching</h2>
-        <div class="d-grid gap-3 mb-3">
-            @if ($about !== [])
-                <section class="card mh-card mh-card--plain" aria-label="About teaching" data-testid="aboutTeaching">
-                    <div class="card-body">
-                        <p class="mb-0">@foreach ($about as $line){{ $line }}@if (! $loop->last)<br>@endif @endforeach</p>
-                    </div>
-                </section>
-            @endif
-            @include('portal.classes.teachingBoard')
-            <div id="teachingNeeded" data-mh-part>
-                @if ($needed !== null)
-                    @include('portal.teaching.programsNeedTeachers')
-                @endif
-            </div>
-        </div>
-    @else
-        <div id="teachingNeeded" class="mt-3" data-mh-part>
-            @if ($needed !== null)
-                @include('portal.teaching.programsNeedTeachers')
-            @endif
-        </div>
-    @endif
 </x-layouts.portal>

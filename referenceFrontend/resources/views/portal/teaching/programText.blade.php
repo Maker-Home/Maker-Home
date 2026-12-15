@@ -1,5 +1,5 @@
 {{--
-    Edit the program, on the member's side (App\Http\Controllers\Portal\Teaching\ShowProgramText), a page of
+    Edit the class, on the member's side (App\Http\Controllers\Portal\Teaching\ShowProgramText), a page of
     its own made for a phone (<x-modal-page>), sent as a file: the program's description, Markdown written in
     the documents' editor with no files (admin.documents.editorAssets, which the pages that open this one in
     the modal load too), with the words that what to bring and wear and the materials go there, and its picture (admin.programs.pictureFields,

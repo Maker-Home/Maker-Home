@@ -21,10 +21,10 @@ use Illuminate\Http\Response;
  * `GET /portal/teaching/programs/{programId}/text`: Edit the program, on the member's side, the page where a
  * person on a program's list of instructors changes its description and its picture, which every class of
  * it shows as its own (`changeProgramText`, `setProgramPicture`, `removeProgramPicture`). It is a page of its
- * own that opens in the modal, from a class's card or from Programs you teach on Classes: the description,
+ * own that opens in the modal, from a class's card or from Classes you teach on the Teaching page: the description,
  * with the words that what to bring and wear and the materials go there, the kit's picture field, Remove
  * the picture, and Save ({@see ChangeProgramText}). The query's `eventId` names the class whose card opened
- * it, so the save lands back there; without it the save lands on Classes. Where the program answers that
+ * it, so the save lands back there; without it the save lands on the Teaching page. Where the program answers that
  * the person is not on its list of instructors (`yours.instructor` null), the fields are drawn disabled
  * with the sentence that only its instructors can edit it. A refusal comes back in the server's words,
  * with what was typed kept, a refusal of the picture beside its field.
@@ -32,7 +32,7 @@ use Illuminate\Http\Response;
 final readonly class ShowProgramText
 {
     /** The page's title. */
-    public const string TITLE = 'Edit the program';
+    public const string TITLE = 'Edit the class';
 
     /** What is said where the person is not on the program's list of instructors. */
     public const string ONLY_INSTRUCTORS = 'Only the program\'s instructors can edit it.';
@@ -94,7 +94,7 @@ final readonly class ShowProgramText
             'faults' => FormFaults::fromSession($this->session),
             'form' => ChangeProgramText::FORM,
             'action' => $this->urls->route('portal.teaching.programs.text.change', ['programId' => $program->id]),
-            'back' => $sessionId === null ? $this->urls->route('portal.classes') : $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]),
+            'back' => $sessionId === null ? $this->urls->route('portal.teaching') : $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]),
             'sessionId' => $sessionId,
             'othersSaved' => PictureInput::othersSaved($this->feedback),
         ])->render());

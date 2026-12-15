@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
-use App\Http\Controllers\Portal\Classes\ShowClasses;
+use App\Http\Controllers\Portal\Teaching\ShowTeaching;
 use App\Http\Middleware\RespondToModal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
@@ -17,9 +17,9 @@ use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * What an instructor reads and does on the page of classes and in Interested in teaching a program
- * (docs/design.md POR-12, EVT-18, CERT-11), with the client faked: the head's link to Your pay, Programs
- * you teach under the practice class and not drawn for a person on no program's list, an open offer under
+ * What an instructor reads and does on the Teaching page and in Interested in teaching a class
+ * (docs/design.md POR-12, EVT-18, CERT-11), with the client faked: the head's link to Your pay, Classes
+ * you teach under the practice session and not drawn for a person on no program's list, an open offer under
  * its program with Withdraw, the form's first group with what the person may offer to teach and what they
  * may only apply for, an offer for a program and for a class with each call's body and key, the first date
  * required and a refusal kept on the form, Add date with script off, the page with script off, Pause my
@@ -156,7 +156,7 @@ final class TeachingBoardTest extends PortalTestCase
     }
 
     /**
-     * Script the reads of Interested in teaching a program: the coming classes with no instructor, every
+     * Script the reads of Interested in teaching a class: the coming classes with no instructor, every
      * program, and the person's open offers.
      *
      * @param  list<array<string, mixed>>  $programs  Every program.
@@ -207,14 +207,14 @@ final class TeachingBoardTest extends PortalTestCase
         return $card[1];
     }
 
-    public function test_programs_you_teach_stands_under_classes_with_the_practice_class_first_and_reads_the_persons_own(): void
+    public function test_classes_you_teach_stands_under_sessions_you_teach_with_the_practice_session_first_and_reads_the_persons_own(): void
     {
         $this->signInTeaching();
         $this->scriptBoard([self::program('wood', 'Woodshop basics')]);
 
-        $page = $this->get('/portal/classes')->assertOk();
+        $page = $this->get('/portal/teaching')->assertOk();
 
-        $page->assertSeeInOrder(['data-testid="teachingClasses"', 'data-testid="practiceClass"', 'data-testid="programsYouTeach"'], false);
+        $page->assertSeeInOrder(['data-testid="teachingSessions"', 'data-testid="practiceSession"', 'data-testid="programsYouTeach"'], false);
         $page->assertDontSee('data-testid="needTeacher"', false)->assertDontSee('data-testid="offerToTeach"', false);
         $programs = $this->api->callsTo('GET', self::PROGRAMS)[0]['query'];
         $this->assertSame([$this->personId, '100'], [$programs['instructorId'], (string) $programs['limit']]);
@@ -228,12 +228,12 @@ final class TeachingBoardTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptBoard([self::program('wood', 'Woodshop basics')]);
 
-        $this->get('/portal/classes')->assertOk()->assertSee('<a class="btn btn-outline-primary" href="http://localhost/portal/teaching/pay" data-testid="yourPay">Your pay</a>', false);
+        $this->get('/portal/teaching')->assertOk()->assertSee('<a class="btn btn-outline-primary" href="http://localhost/portal/teaching/pay" data-testid="yourPay">Your pay</a>', false);
     }
 
     public function test_the_page_leaves_out_no_control_for_want_of_a_permission(): void
     {
-        $this->assertControlsDisabledNotLeftOut('/portal/classes', [], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/portal/teaching', [], function (): void {
             $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
             $this->scriptBoard([self::program('wood', 'Woodshop basics')]);
         });
@@ -246,9 +246,9 @@ final class TeachingBoardTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([C::practice(CarbonImmutable::now()->modify('-10 minutes'))]));
         $this->api->respond('GET', self::PROGRAMS, 200, A::list([]));
 
-        $page = $this->get('/portal/classes')->assertOk();
+        $page = $this->get('/portal/teaching')->assertOk();
 
-        $page->assertSee('data-testid="practiceClass"', false)->assertDontSee('data-testid="programsYouTeach"', false);
+        $page->assertSee('data-testid="practiceSession"', false)->assertDontSee('data-testid="programsYouTeach"', false);
         $this->assertCount(0, $this->api->callsTo('GET', $this->offersPath()));
         $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/sessions'));
     }
@@ -261,7 +261,7 @@ final class TeachingBoardTest extends PortalTestCase
             [$this->offer('programOffer', 'laser'), $this->offer('classOffer', 'laser', 'sooner')],
         );
 
-        $card = self::cardOf($this->get('/portal/classes')->assertOk(), 'programsYouTeach');
+        $card = self::cardOf($this->get('/portal/teaching')->assertOk(), 'programsYouTeach');
 
         [$laser, $weld] = array_slice(explode('data-testid="taughtProgram"', $card), 1);
         $this->assertSame(2, substr_count($laser, 'data-testid="openOffer"'));
@@ -273,12 +273,12 @@ final class TeachingBoardTest extends PortalTestCase
         $this->assertStringContainsString('Withdraw your offer?', $laser);
 
         $this->api->respond('DELETE', '/api/v1/teachingOffers/'.A::id('programOffer'), 200, ['etag' => '"r725e977fe0db587b9705f1ca622fddf8"', ...$this->offer('programOffer', 'laser'), 'status' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)]);
-        $this->delete('/portal/teaching/offers/'.A::id('programOffer'), ['etag' => self::TAG])->assertStatus(303)->assertRedirect(url('/portal/classes'));
+        $this->delete('/portal/teaching/offers/'.A::id('programOffer'), ['etag' => self::TAG])->assertStatus(303)->assertRedirect(url('/portal/teaching'));
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/teachingOffers/'.A::id('programOffer')));
 
         $this->drawAgain();
         $this->scriptBoard([self::program('laser', 'Laser cutting')]);
-        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done">Offer withdrawn</div>', false);
+        $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="done">Offer withdrawn</div>', false);
     }
 
     public function test_the_forms_first_group_offers_what_the_person_teaches_and_applies_for_the_rest(): void
@@ -295,7 +295,7 @@ final class TeachingBoardTest extends PortalTestCase
 
         $form->assertSeeInOrder(['<optgroup label="Needs a teacher">', '>Laser cutting<', '>Pottery for all, '.$this->now->modify('+1 day')->format('D j F').'<',
             '>Laser cutting on Monday, '.$this->now->modify('+2 days')->format('D j F').'<', '>Laser cutting on Friday, '.$this->now->modify('+5 days')->format('D j F').' (offered)<',
-            '</optgroup>', '<optgroup label="All programs">', '>Alpha program<', '</optgroup>', 'Dates you can teach', 'What you know about it'], false);
+            '</optgroup>', '<optgroup label="All classes">', '>Alpha program<', '</optgroup>', 'Dates you can teach', 'What you know about it'], false);
         $this->assertStringContainsString('value="offerProgram-'.A::id('laser').'"', $content);
         $this->assertStringContainsString('value="offerClass-'.A::id('sooner').'"', $content);
         $this->assertStringContainsString('value="apply-'.A::id('pottery').'-'.A::id('other').'"', $content);
@@ -317,7 +317,7 @@ final class TeachingBoardTest extends PortalTestCase
         $third = $this->now->modify('+17 days')->setTime(18, 30);
 
         $this->post('/portal/teaching/applications', ['idempotencyKey' => str_repeat('o', 32), 'pick' => 'offerProgram-'.A::id('laser'), 'starts' => [0 => $first->format('Y-m-d\TH:i'), 1 => '', 3 => $third->format('Y-m-d\TH:i')], 'note' => ' Evenings suit me. '])
-            ->assertStatus(303)->assertRedirect(url('/portal/classes'));
+            ->assertStatus(303)->assertRedirect(url('/portal/teaching'));
 
         $call = $this->api->callsTo('POST', $this->offersPath())[0];
         $this->assertSame(['programId' => A::id('laser'), 'starts' => [$first->format(C::MOMENT), $third->format(C::MOMENT)], 'note' => 'Evenings suit me.'], $call['body']);
@@ -325,7 +325,7 @@ final class TeachingBoardTest extends PortalTestCase
         $this->assertCount(0, $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/instructorApplications'));
         $this->drawAgain();
         $this->scriptBoard([self::program('laser', 'Laser cutting')]);
-        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done">Offer sent</div>', false);
+        $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="done">Offer sent</div>', false);
     }
 
     public function test_with_script_off_add_date_sends_nothing_and_draws_the_dates_typed_and_one_more(): void
@@ -350,7 +350,7 @@ final class TeachingBoardTest extends PortalTestCase
         $this->api->respond('POST', $this->offersPath(), 201, $this->offer('made', 'laser', 'sooner'));
 
         $this->post('/portal/teaching/applications', ['idempotencyKey' => str_repeat('c', 32), 'pick' => 'offerClass-'.A::id('sooner'), 'starts' => [''], 'note' => 'I teach it often.'])
-            ->assertStatus(303)->assertRedirect(url('/portal/classes'));
+            ->assertStatus(303)->assertRedirect(url('/portal/teaching'));
 
         $call = $this->api->callsTo('POST', $this->offersPath())[0];
         $this->assertSame(['sessionId' => A::id('sooner'), 'note' => 'I teach it often.'], $call['body']);
@@ -386,36 +386,36 @@ final class TeachingBoardTest extends PortalTestCase
             [$this->offer('programOffer', 'laser')],
         );
 
-        $content = (string) $this->get('/portal/classes')->assertOk()->getContent();
+        $content = (string) $this->get('/portal/teaching')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="withdrawOffer'.A::id('programOffer').'".*?action="http://localhost/portal/teaching/offers/'.A::id('programOffer').'" data-mh-target="'.ShowClasses::BOARD.'" >.*?name="_method" value="DELETE"#s', $content);
-        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/teaching/programs/'.A::id('laser').'/instructor" data-mh-target="'.ShowClasses::BOARD.'">.*?name="_method" value="PATCH">\s*<input type="hidden" name="active" value="0">\s*<button type="submit"[^>]*>Pause my teaching</button>#s', $content);
-        $this->assertMatchesRegularExpression('#action="http://localhost/portal/teaching/programs/'.A::id('weld').'/instructor" data-mh-target="'.ShowClasses::BOARD.'">.*?name="active" value="1">\s*<button type="submit"[^>]*>Resume my teaching</button>#s', $content);
-        $this->assertStringContainsString('href="http://localhost/portal/teaching/programs/'.A::id('laser').'/text" data-mh-modal data-mh-target="'.ShowClasses::BOARD.'" data-testid="editTaughtProgram">Edit the program</a>', $content);
+        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="withdrawOffer'.A::id('programOffer').'".*?action="http://localhost/portal/teaching/offers/'.A::id('programOffer').'" data-mh-target="'.ShowTeaching::BOARD.'" >.*?name="_method" value="DELETE"#s', $content);
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/teaching/programs/'.A::id('laser').'/instructor" data-mh-target="'.ShowTeaching::BOARD.'">.*?name="_method" value="PATCH">\s*<input type="hidden" name="active" value="0">\s*<button type="submit"[^>]*>Pause my teaching</button>#s', $content);
+        $this->assertMatchesRegularExpression('#action="http://localhost/portal/teaching/programs/'.A::id('weld').'/instructor" data-mh-target="'.ShowTeaching::BOARD.'">.*?name="active" value="1">\s*<button type="submit"[^>]*>Resume my teaching</button>#s', $content);
+        $this->assertStringContainsString('href="http://localhost/portal/teaching/programs/'.A::id('laser').'/text" data-mh-modal data-mh-target="'.ShowTeaching::BOARD.'" data-testid="editTaughtProgram">Edit the class</a>', $content);
     }
 
-    public function test_programs_you_teach_says_teaching_or_paused_and_each_press_calls_for_the_person_and_says_so(): void
+    public function test_classes_you_teach_says_teaching_or_paused_and_each_press_calls_for_the_person_and_says_so(): void
     {
         $this->signInTeaching();
         $this->scriptBoard([self::program('laser', 'Laser cutting'), self::program('weld', 'Welding basics', false)]);
 
-        $card = self::cardOf($this->get('/portal/classes')->assertOk(), 'programsYouTeach');
+        $card = self::cardOf($this->get('/portal/teaching')->assertOk(), 'programsYouTeach');
         $this->assertMatchesRegularExpression('#Laser cutting</a>\s*<span class="badge bg-success-lt" data-testid="programActive">Teaching</span>.*Welding basics</a>\s*<span class="badge bg-secondary-lt" data-testid="programNotActive">Paused</span>#s', $card);
 
         $path = '/api/v1/programs/'.A::id('laser').'/instructors/'.$this->personId;
         $this->api->respond('PATCH', $path, 200, ['etag' => '"r79e8b72e49052074a9bd28de65115fcf"', 'person' => A::personSummary('signedIn', 'Sample Member'), 'active' => false]);
-        $this->patch('/portal/teaching/programs/'.A::id('laser').'/instructor', ['etag' => '', 'active' => '0'])->assertStatus(303)->assertRedirect(url('/portal/classes'));
+        $this->patch('/portal/teaching/programs/'.A::id('laser').'/instructor', ['etag' => '', 'active' => '0'])->assertStatus(303)->assertRedirect(url('/portal/teaching'));
         $this->assertSame(['active' => false], $this->api->callsTo('PATCH', $path)[0]['body']);
         $this->drawAgain();
         $this->scriptBoard([self::program('laser', 'Laser cutting', false)]);
-        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done">Status saved</div>', false);
+        $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="done">Status saved</div>', false);
 
         $this->api->respond('PATCH', $path, 200, ['etag' => '"r79e8b72e49052074a9bd28de65115fcf"', 'person' => A::personSummary('signedIn', 'Sample Member'), 'active' => true]);
         $this->patch('/portal/teaching/programs/'.A::id('laser').'/instructor', ['etag' => '', 'active' => '1'])->assertStatus(303);
         $this->assertSame(['active' => true], $this->api->callsTo('PATCH', $path)[1]['body']);
         $this->drawAgain();
         $this->scriptBoard([self::program('laser', 'Laser cutting')]);
-        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done">Status saved</div>', false);
+        $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="done">Status saved</div>', false);
     }
 
     public function test_pause_my_teaching_acts_in_place_redrawing_the_instructors_card_and_saying_so(): void
@@ -424,11 +424,11 @@ final class TeachingBoardTest extends PortalTestCase
         $path = '/api/v1/programs/'.A::id('laser').'/instructors/'.$this->personId;
         $this->api->respond('PATCH', $path, 200, ['etag' => '"r79e8b72e49052074a9bd28de65115fcf"', 'person' => A::personSummary('signedIn', 'Sample Member'), 'active' => false]);
 
-        $this->call('PATCH', '/portal/teaching/programs/'.A::id('laser').'/instructor', ['etag' => '', 'active' => '0'], [], [], InPlace::pressed(ShowClasses::BOARD, url('/portal/classes')))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/classes'));
+        $this->call('PATCH', '/portal/teaching/programs/'.A::id('laser').'/instructor', ['etag' => '', 'active' => '0'], [], [], InPlace::pressed(ShowTeaching::BOARD, url('/portal/teaching')))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/teaching'));
         $this->drawAgain();
         $this->scriptBoard([self::program('laser', 'Laser cutting', false)]);
-        $html = (string) $this->get('/portal/classes', InPlace::read(ShowClasses::BOARD))->assertOk()->getContent();
+        $html = (string) $this->get('/portal/teaching', InPlace::read(ShowTeaching::BOARD))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#Laser cutting</a>\s*<span class="badge bg-secondary-lt" data-testid="programNotActive">Paused</span>.*?>Resume my teaching</button>#s', InPlace::part($html, 'teachingBoard'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Status saved</div>', $html);
@@ -439,17 +439,17 @@ final class TeachingBoardTest extends PortalTestCase
         $this->signInTeaching();
         $path = '/api/v1/programs/'.A::id('laser').'/instructors/'.$this->personId;
 
-        $this->patch('/portal/teaching/programs/'.A::id('laser').'/instructor', ['etag' => '', 'active' => 'yes'])->assertRedirect(url('/portal/classes'));
+        $this->patch('/portal/teaching/programs/'.A::id('laser').'/instructor', ['etag' => '', 'active' => 'yes'])->assertRedirect(url('/portal/teaching'));
         $this->assertCount(0, $this->api->callsTo('PATCH', $path));
         $this->scriptBoard([self::program('laser', 'Laser cutting')]);
-        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="pressRefused"', false)->assertSeeText('Choose whether you are teaching or paused.');
+        $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="pressRefused"', false)->assertSeeText('Choose whether you are teaching or paused.');
 
         $this->drawAgain();
         $this->api->respond('PATCH', $path, 404, A::refusal('notFound', 'You are not an instructor of this program.'));
-        $this->patch('/portal/teaching/programs/'.A::id('laser').'/instructor', ['etag' => '', 'active' => '0'])->assertRedirect(url('/portal/classes'));
+        $this->patch('/portal/teaching/programs/'.A::id('laser').'/instructor', ['etag' => '', 'active' => '0'])->assertRedirect(url('/portal/teaching'));
         $this->scriptBoard([self::program('laser', 'Laser cutting')]);
-        $page = $this->get('/portal/classes')->assertOk();
-        $page->assertSeeInOrder(['data-testid="teachingClasses"', 'data-testid="pressRefused"', 'You are not an instructor of this program.', 'data-testid="programsYouTeach"'], false);
+        $page = $this->get('/portal/teaching')->assertOk();
+        $page->assertSeeInOrder(['data-testid="teachingSessions"', 'data-testid="pressRefused"', 'You are not an instructor of this program.', 'data-testid="programsYouTeach"'], false);
     }
 
     public function test_each_read_refused_is_shown_in_its_card(): void
@@ -458,7 +458,7 @@ final class TeachingBoardTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
         $this->api->respond('GET', self::PROGRAMS, 503, A::refusal('unavailable', 'Your programs could not be read. Try again in a minute.'));
-        $page = $this->get('/portal/classes')->assertOk();
+        $page = $this->get('/portal/teaching')->assertOk();
         $this->assertStringContainsString('Your programs could not be read.', self::cardOf($page, 'programsYouTeach'));
 
         $this->drawAgain();
@@ -466,7 +466,7 @@ final class TeachingBoardTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
         $this->api->respond('GET', self::PROGRAMS, 200, A::list([self::program('laser', 'Laser cutting')]));
         $this->api->respond('GET', $this->offersPath(), 503, A::refusal('unavailable', 'Your offers could not be read. Try again in a minute.'));
-        $card = self::cardOf($this->get('/portal/classes')->assertOk(), 'programsYouTeach');
+        $card = self::cardOf($this->get('/portal/teaching')->assertOk(), 'programsYouTeach');
         $this->assertStringContainsString('Your offers could not be read.', $card);
         $this->assertStringContainsString('Laser cutting', $card);
     }

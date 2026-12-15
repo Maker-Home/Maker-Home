@@ -65,7 +65,7 @@ final readonly class ChangeProgramText
     {
         $sessionId = ShowProgramText::fromEvent(FormInput::filled($request, ShowProgramText::FROM_EVENT));
         $page = $this->urls->route('portal.teaching.programs.text', ['programId' => $programId, ...($sessionId === null ? [] : [ShowProgramText::FROM_EVENT => $sessionId])]);
-        $landing = $sessionId === null ? $this->urls->route('portal.classes') : $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]);
+        $landing = $sessionId === null ? $this->urls->route('portal.teaching') : $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]);
         $picture = ProgramPictureInput::of($request, true, $this->uploads);
         $early = $picture->refusedBeforeSending();
         if ($early !== null) {

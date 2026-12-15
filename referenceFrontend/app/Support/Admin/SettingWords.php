@@ -9,7 +9,8 @@ namespace App\Support\Admin;
  * gives a setting no name of its own, so its name is read from its key: `backupKeepCount` reads "Backup
  * keep count", and `plugins.mail.key` "Plugins mail key". A key whose words would not say what the
  * setting does is named here instead, and a setting that needs a word of when to change it has its line.
- * A text setting of several lines is named here too, and its page draws it a field of several lines.
+ * A text setting of several lines is named here too, and its page draws it a field of several lines; one
+ * written in Markdown, as a program's description is, is drawn in the documents' editor.
  */
 final class SettingWords
 {
@@ -85,7 +86,7 @@ final class SettingWords
         'gravatarEnabled' => 'For people who gave no photo. Only a hash of the email address is sent.',
         'legacyHardwarePlainHttpEnabled' => 'Not secure: for hardware that cannot speak HTTPS, until it is replaced. It can be turned on once a legacy reader is added, and turns itself off when the key of the last one is revoked or the last one is deleted.',
         'legacyHardwareServerAddress' => 'Where legacy hardware reaches this server over plain HTTP, such as http://192.0.2.1:8193. It is sent to a legacy reader with its key.',
-        'organizationAboutTeaching' => 'Shown on the Classes page to a member who teaches nothing.',
+        'organizationAboutTeaching' => 'Shown on the Teaching page to a person who teaches nothing.',
         'organizationReasonsToJoin' => 'Shown to a person who is not signed in and opens something for members.',
     ];
 
@@ -94,6 +95,11 @@ final class SettingWords
         'organizationAboutTeaching',
         'organizationPostalAddress',
         'organizationReasonsToJoin',
+    ];
+
+    /** @var list<string> The text settings written in Markdown, as a program's description is, by key. */
+    private const array MARKDOWN = [
+        'organizationAboutTeaching',
     ];
 
     /**
@@ -124,5 +130,16 @@ final class SettingWords
     public static function severalLines(string $key): bool
     {
         return in_array($key, self::SEVERAL_LINES, true);
+    }
+
+    /**
+     * Whether a text setting is written in Markdown, as a program's description is, and its page draws it in
+     * the documents' editor.
+     *
+     * @param  string  $key  The setting's key.
+     */
+    public static function markdown(string $key): bool
+    {
+        return in_array($key, self::MARKDOWN, true);
     }
 }

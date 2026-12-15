@@ -1131,7 +1131,7 @@ The teacher card, with its roster and marks, is W-95.
 ### W-46 After a session: completion and attendance
 1. An instructor of the session marks who completed it and hands in attendance from the teacher card. A person who came and did not finish is marked Did not complete, with a note that says why and what is left to do. They are granted no certification, and the note is there for whoever teaches them next (EVT-10).
 2. If attendance is not handed in by the deadline, the instructor is reminded, and then it appears on the "Attendance due" list.
-3. Where it is still not handed in three days after the session ends, a setting, the roster closes to its instructors and their reminders stop. The Classes page still lists the session and says that it closed, and an admin who manages events takes and hands in the attendance (EVT-11).
+3. Where it is still not handed in three days after the session ends, a setting, the roster closes to its instructors and their reminders stop. The Teaching page still lists the session and says that it closed, and an admin who manages events takes and hands in the attendance (EVT-11).
 
 The marks, the Submit attendance button and what submitting grants are W-95. The review that follows, where the class asks for one, is W-143.
 
@@ -1154,7 +1154,7 @@ The marks, the Submit attendance button and what submitting grants are W-95. The
 **Needs:** EVT-47, EVT-24, EVT-10, NTF-1, NTF-3, NTF-4, SEC-32, API-19, POR-8, REP-4, REP-7, REP-9, ADM-1, PRM-15, SEC-17, OPS-9.
 
 ### W-95 An instructor runs a session from their phone
-**Who:** an instructor of the session. **Starts when:** they arrive to teach and open the teacher card on their phone, by Roster in the Utilities card of their home, or from the Classes page.
+**Who:** an instructor of the session. **Starts when:** they arrive to teach and open the teacher card on their phone, by Roster in the Utilities card of their home, or from the Teaching page.
 1. The card shows, from the top, the session's day, times and place on one line, then who is here: how many of the people registered have come, their guests, and how many wait to sign. Under that stand Start session where it is offered, Scan a code and Add a walk-in, and then the roster in three groups: Waiting to sign, Not here yet and Here.
 2. Where the session's instructors are paid by the hour, they press **Start session** when they begin, and the time they really started is recorded against them. A session paid a flat fee, the default, has no such button.
 3. As people arrive the instructor presses **Scan a code** and scans the code the person shows, which is their ticket to the session: a member's badge, or a nonmember's pass, on their phone or printed on paper. Or they press **Check in** on the person's name. The card answers each scan. For a person registered for this session it says they are checked in, and the person moves under Here with the time they came.
@@ -1201,7 +1201,7 @@ Built, every step (`design.md` INS-5 to INS-8). A payment is voided on the Paid 
 **Needs:** INS-2, INS-5, INS-6, INS-8, PAY-76, QUE-3, AUD-1.
 
 ### W-98 An instructor checks what they taught and were paid
-1. The instructor opens Your pay, from the head of the Classes page in the portal: each session they taught in a year, its times, what it earned, and whether that is waiting, approved or paid, the payments made to them, and their reimbursement requests with where each stands. Each session leads to its card.
+1. The instructor opens Your pay, from the head of the Teaching page in the portal: each session they taught in a year, its times, what it earned, and whether that is waiting, approved or paid, the payments made to them, and their reimbursement requests with where each stands. Each session leads to its card.
 2. If a line looks wrong they tell the treasurer, who changes the amount (W-97).
 
 Built, every step.
@@ -1210,7 +1210,7 @@ Built, every step.
 
 ### W-144 A person asks for a reimbursement
 **Who:** a person signed in: a member, a volunteer, an instructor. **Starts when:** they paid for something for the organization.
-1. They open Billing in the portal and press Ask for a reimbursement. An instructor who bought supplies for a session they teach may open the session's card instead, from Classes you teach, or from Your pay for a session already taught, and press it there: the session is then named.
+1. They open Billing in the portal and press Ask for a reimbursement. An instructor who bought supplies for a session they teach may open the session's card instead, from Sessions you teach on the Teaching page, or from Your pay for a session already taught, and press it there: the session is then named.
 2. They type the amount and what it was for, and choose how it is paid back: Paid out, money handed to them by check, cash or transfer, or Credit, spent on their next invoice.
 3. They take a picture of the receipt or choose a screenshot of it, up to three pages, and send it.
 4. The request waits, listed on Billing, and on the session's card where it names the session, with Withdraw.
@@ -1316,7 +1316,7 @@ A session of a run is moved or canceled as this session, this and following sess
 **Needs:** EVT-1, EVT-7, EVT-8, EVT-11, EVT-13, EVT-14, EVT-15, EVT-25, EVT-26, EVT-38, PAY-10, QUE-3.
 
 ### W-50 Asking for a session
-1. On the portal's Classes page, which lists the classes with a session scheduled first (POR-8), a person opens a class that has nothing scheduled and chooses "I'm interested!", with the days and times that suit them. Or they suggest a class that does not exist.
+1. On the portal's Classes page, which groups the classes by category with a view of those coming up (POR-8), a person opens a class that has nothing scheduled and chooses "I'm interested!", with the days and times that suit them. Or they suggest a class that does not exist.
 2. The request counts on the demand board. Past a threshold the events role and the instructors channel are told.
 3. An admin who manages events opens the class's row on the demand board, sees how many people are interested and the days and times that suit most of them, and schedules a session from the row, or accepts an instructor's offer (W-51).
 4. When the session is published, everyone who asked is told first.
@@ -1334,22 +1334,22 @@ Steps 1, 4, 5, 6 and 7 are built, on the server and on the screens (EVT-17).
 **Starts when:** a class has demand and no instructor, or a scheduled session loses its instructor.
 1. It is marked as needing a teacher and appears on the board with the demand behind it.
 2. The class's active instructors are told by their usual channel. The need is posted to each chat channel an admin chose for it on the notifications page, naming no person, and nothing is posted where none is chosen (EVT-18, SLK-8).
-3. An instructor presses "Interested in teaching a class" on their Classes page and chooses the class or the session under Needs a teacher. For a class they give the dates they can teach in the same form, and for a session none. That makes an offer to teach. Their open offers stand under their classes in Classes you teach, where they can withdraw one. The link on the post opens the same page and carries no authority: they sign in there and offer as themselves.
+3. An instructor presses "Interested in teaching a class" on their Teaching page and chooses the class or the session under Needs a teacher. For a class they give the dates they can teach in the same form, and for a session none. That makes an offer to teach. Their open offers stand under their classes in Classes you teach, where they can withdraw one. The link on the post opens the same page and carries no authority: they sign in there and offer as themselves.
 4. The events role confirms. The session is created, or the instructor is assigned to the existing one.
 5. If a scheduled session still has no teacher close to its start, the events role is prompted to cancel it (W-49).
 
 **Needs:** EVT-18, CERT-11, SLK-5, SLK-8, QUE-3.
 
 ### W-131 A member applies to teach a class
-**Who:** a member, or an instructor of another class, and an admin who manages events. **Starts when:** the person opens Classes in the member's menu.
-1. The page lists the classes that need teachers: those whose active instructors number a setting or fewer. For a member who teaches nothing it stands under the classes to come to, with what the hackerspace says of teaching, and for an instructor in a card at the foot of the page.
-2. The person presses "Interested in teaching a class", chooses a class from the dropdown, under Needs a teacher the classes on that list and the coming sessions with no instructor, and under All classes every other class, and writes a few words on what they know. That is an instructor application, and the class is then marked Waiting for an answer. The person sees their open applications on the page and can withdraw one.
+**Who:** a member, or an instructor of another class, and an admin who manages events. **Starts when:** the person opens Teaching in the member's menu, or presses Interested in teaching on the Classes page, which opens it.
+1. For a person who teaches nothing the page says what teaching at the hackerspace is, in the site text About teaching: that it always wants instructors, how it works, what instructors are paid and how to volunteer.
+2. The person presses "Interested in teaching a class", chooses a class from the dropdown, under Needs a teacher the classes whose active instructors number a setting or fewer and the coming sessions with no instructor, and under All classes every other class, and writes a few words on what they know. That is an instructor application, and the class then reads "(applied)" in the dropdown. The person sees their open applications on the page and can withdraw one.
 3. The application stands on the list Instructor applications, and on the Applications tab of Demand.
 4. The admin evaluates the person as the hackerspace does, and accepts or declines with a reason. Accepting certifies them to teach the class and makes them active for it at once.
 5. The person is told either way.
 
 **Ends with:** a new instructor of the class, active for it, or an application declined with its reason.
-**Goes wrong:** the person is on the class's list and has paused (the list offers Resume my teaching, and they mark themselves teaching again with no evaluation, CERT-11); the person is certified to teach the class or the session chosen (that makes an offer to teach, W-51); the class's instructor certification has a requirement the person does not meet (accepting is refused, naming what is missing, and the application stays open, CERT-15); the admin who decides applied themselves (they may accept their own, since they could add themselves to the class directly, except where the class's instructor certification carries permissions, PRM-7); the class's instructor certification carries permissions the admin does not hold through a role (accepting is refused, PRM-7).
+**Goes wrong:** the person is on the class's list and has paused (Classes you teach offers Resume my teaching, and they mark themselves teaching again with no evaluation, CERT-11); the person is certified to teach the class or the session chosen (that makes an offer to teach, W-51); the class's instructor certification has a requirement the person does not meet (accepting is refused, naming what is missing, and the application stays open, CERT-15); the admin who decides applied themselves (they may accept their own, since they could add themselves to the class directly, except where the class's instructor certification carries permissions, PRM-7); the class's instructor certification carries permissions the admin does not hold through a role (accepting is refused, PRM-7).
 Built, on the server and on the screens (`design.md` EVT-41), the guard on a class whose instructor certification carries permissions among it, on the server (PRM-7).
 
 **Needs:** EVT-41, CERT-11, CERT-15, POR-8, POR-12, PRM-7, QUE-3, SEC-59.

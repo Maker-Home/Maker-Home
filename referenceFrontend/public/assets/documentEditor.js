@@ -10,8 +10,9 @@
 // document), and Publish version of an agreement (publish.blade.php). So do the pages that write a program's
 // or an event's description, which is Markdown with no files (docs/design.md EVT-1, EVT-11): a
 // program's page (admin/programs/show.blade.php), an event's page (admin/events/show.blade.php), and an
-// instructor's Edit the program (portal/teaching/programText.blade.php), with the pages that open it in the
-// modal, a class's teaching card and the page of classes. No other page does.
+// instructor's Edit the class (portal/teaching/programText.blade.php), with the pages that open it in the
+// modal, a class's teaching card and the Teaching page. So does the page of the setting About teaching,
+// which is Markdown as a description is (admin/settings/show.blade.php). No other page does.
 //
 // The text area follows the editor as it changes, not only as the form is sent: at every change of what the
 // editor holds the text area is written by the rule below and raises input, so the record head's script

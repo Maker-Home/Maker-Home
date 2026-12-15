@@ -11,7 +11,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ProgramAnswers as C;
 
 /**
- * Edit the program, on the member's side: the page where a person on a program's list of instructors
+ * Edit the class, on the member's side: the page where a person on a program's list of instructors
  * changes its description and its picture, which every class of it shows as its own. Its save sends the
  * description first and the picture after, and lands where it was opened from. A person not on the list
  * is told only that its instructors can edit it.
@@ -74,13 +74,13 @@ final class ProgramTextTest extends PortalTestCase
         $this->assertSame($saved, $this->api->callsTo('PUT', self::AT_THE_API.'/picture')[0]['headers']['If-Match'] ?? null, 'The picture goes with the tag the description\'s save answered.');
     }
 
-    public function test_the_tick_alone_removes_the_picture_and_lands_on_classes(): void
+    public function test_the_tick_alone_removes_the_picture_and_lands_on_teaching(): void
     {
         $this->signInAsMember();
         $this->api->respond('DELETE', self::AT_THE_API.'/picture', 200, C::program('program', ['yours' => C::yoursAsInstructor()]));
 
         $this->patch(self::PAGE, ['etag' => C::ETAG, 'drawn' => ['description' => 'Bring closed shoes.'], 'description' => 'Bring closed shoes.', 'removePicture' => '1'])
-            ->assertRedirect('http://localhost/portal/classes')->assertSessionHas(AdminFeedback::DONE, 'Program saved');
+            ->assertRedirect('http://localhost/portal/teaching')->assertSessionHas(AdminFeedback::DONE, 'Program saved');
 
         $this->assertSame(['DELETE '.self::AT_THE_API.'/picture'], $this->changes());
     }

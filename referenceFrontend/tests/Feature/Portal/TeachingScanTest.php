@@ -100,7 +100,7 @@ final class TeachingScanTest extends PortalTestCase
         $this->signInTeaching();
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$this->tonight(true)]));
 
-        foreach (['/portal', '/portal/classes'] as $url) {
+        foreach (['/portal', '/portal/teaching'] as $url) {
             $html = (string) $this->get($url)->assertOk()->getContent();
             $this->assertStringContainsString('<script src="/assets/', $html, $url.' draws its scripts.');
             $this->assertStringNotContainsString('scan.js', $html, $url);

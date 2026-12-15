@@ -16,7 +16,7 @@ use App\ApiClient\SessionRequestStatus;
 
 /**
  * What the member's page of classes lists (docs/design.md EVT-17), every page of each that the server
- * has: the class programs the person can come to (`listPrograms` with type class), in the server's order, and the person's open
+ * has: the class programs the person can come to (`listPrograms` with type class, and the words searched for where there are some), in the server's order, and the person's open
  * requests (`listPersonSessionRequests`), newest first. A refusal of any page is the answer.
  */
 final readonly class ClassesReader
@@ -32,11 +32,12 @@ final readonly class ClassesReader
     /**
      * The first page of the programs, added to the request's pool, as {@see programs()} reads it.
      *
+     * @param  ?string  $search  The words the server searches the names for; null for every program.
      * @return PendingCall<ProgramList>
      */
-    public function askPrograms(): PendingCall
+    public function askPrograms(?string $search = null): PendingCall
     {
-        return $this->pool->listPrograms(type: ProgramType::ClassValue);
+        return $this->pool->listPrograms(search: $search, type: ProgramType::ClassValue);
     }
 
     /**
@@ -51,18 +52,19 @@ final readonly class ClassesReader
     }
 
     /**
-     * Every program the person can come to.
+     * Every program the person can come to, or those whose name holds the words searched for.
      *
-     * @param  ?PendingCall<ProgramList>  $first  The first page, asked ({@see askPrograms()}); null to read it here.
+     * @param  ?PendingCall<ProgramList>  $first  The first page, asked ({@see askPrograms()}) with the same words; null to read it here.
+     * @param  ?string  $search  The words the server searches the names for; null for every program.
      * @return list<Program>|Refusal
      */
-    public function programs(?PendingCall $first = null): array|Refusal
+    public function programs(?PendingCall $first = null, ?string $search = null): array|Refusal
     {
         $programs = [];
         $cursor = null;
         $pages = 0;
         do {
-            $page = $pages === 0 && $first !== null ? $first->answer() : $this->pool->listPrograms(type: ProgramType::ClassValue, cursor: $cursor)->answer();
+            $page = $pages === 0 && $first !== null ? $first->answer() : $this->pool->listPrograms(search: $search, type: ProgramType::ClassValue, cursor: $cursor)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }

@@ -173,33 +173,35 @@ final class TeachingTest extends PortalTestCase
         return self::card().'/registrations/'.A::id($registrationWord);
     }
 
-    public function test_the_menu_has_no_teaching_entry_and_the_old_address_answers_301_to_classes(): void
+    public function test_the_menu_offers_teaching_right_after_classes_and_marks_it_on_the_teaching_page(): void
     {
         $this->signInTeaching(false);
 
         $bar = self::barOf($this->get('/portal'));
-        $this->assertStringNotContainsString('<span class="nav-link-title">Teaching</span>', $bar);
-        $this->assertStringContainsString('<span class="nav-link-title">Classes</span>', $bar);
-        $this->get('/portal/teaching')->assertStatus(301)->assertRedirect('http://localhost/portal/classes');
+        $this->assertMatchesRegularExpression('#<span class="nav-link-title">Classes</span>.*?href="http://localhost/portal/teaching"\s*><span class="nav-link-title">Teaching</span>.*?<span class="nav-link-title">My registrations</span>#s', $bar);
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
+        $page = $this->get('/portal/teaching');
+        self::assertPortalPage($page);
+        $this->assertMatchesRegularExpression('#href="http://localhost/portal/teaching"\s+aria-current="page"\s*><span class="nav-link-title">Teaching</span>#', self::barOf($page));
+        $this->assertDoesNotMatchRegularExpression('#href="http://localhost/portal/classes"\s+aria-current="page"#', self::barOf($page));
     }
 
     public function test_classes_is_marked_in_the_menu_on_its_own_page(): void
     {
         $this->signInTeaching();
-        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
         $page = $this->get('/portal/classes');
 
         self::assertPortalPage($page);
         $this->assertMatchesRegularExpression('#href="http://localhost/portal/classes"\s+aria-current="page"\s*><span class="nav-link-title">Classes</span>#', self::barOf($page));
     }
 
-    public function test_a_classs_roster_marks_classes_in_the_menu_and_its_back_link_names_classes(): void
+    public function test_a_classs_roster_marks_teaching_in_the_menu_and_its_back_link_names_teaching(): void
     {
         $this->signInTeaching();
         $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived')]);
         $card = $this->get(self::card())->assertOk();
-        $this->assertMatchesRegularExpression('#href="http://localhost/portal/classes"\s+aria-current="page"\s*><span class="nav-link-title">Classes</span>#', self::barOf($card));
-        $this->assertMatchesRegularExpression('#<a class="mh-page-header__back" href="http://localhost/portal/classes">.*?</svg>\s*Classes</a>#s', (string) $card->getContent());
+        $this->assertMatchesRegularExpression('#href="http://localhost/portal/teaching"\s+aria-current="page"\s*><span class="nav-link-title">Teaching</span>#', self::barOf($card));
+        $this->assertMatchesRegularExpression('#<a class="mh-page-header__back" href="http://localhost/portal/teaching">.*?</svg>\s*Teaching</a>#s', (string) $card->getContent());
     }
 
     public function test_the_list_shows_todays_class_first_then_by_the_next_to_start_and_keeps_a_class_over_until_its_attendance_is_submitted(): void
@@ -215,7 +217,7 @@ final class TeachingTest extends PortalTestCase
             self::taught('elsewhere', 'Taught elsewhere', $this->now->modify('+2 days'), false, ['registration' => 'none']),
         ]));
 
-        $page = $this->get('/portal/classes');
+        $page = $this->get('/portal/teaching');
 
         self::assertPortalPage($page);
         $page->assertSeeTextInOrder(['Woodshop basics', $this->now->format('D j F').', 6:00 pm · Area one', '8 registered, 5 checked in', 'Laser cutting', 'Past class to submit']);
@@ -237,7 +239,7 @@ final class TeachingTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([self::taught('nextWeek', 'Laser cutting', $this->now->modify('+6 days')->setTime(18, 0))]));
         $this->api->fallback('GET', '/api/v1/programs', 200, A::list([]));
 
-        $this->get('/portal/classes')->assertOk()->assertSeeText('Laser cutting');
+        $this->get('/portal/teaching')->assertOk()->assertSeeText('Laser cutting');
 
         $spans = [];
         foreach ($this->api->callsTo('GET', '/api/v1/sessions') as $call) {
@@ -263,7 +265,7 @@ final class TeachingTest extends PortalTestCase
         ]]));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/teachingOffers', 200, A::list([]));
 
-        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="nothingToTeach"', false)->assertSeeText('No classes to teach');
+        $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="nothingToTeach"', false)->assertSeeText('No sessions to teach');
     }
 
     public function test_each_mark_calls_its_one_operation_and_comes_back_to_the_roster(): void
@@ -714,7 +716,7 @@ final class TeachingTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$this->tonightWithGuests()]));
 
-        $this->get('/portal/classes')->assertOk()->assertSeeText('8 registered and 4 guests, 5 checked in and 2 guests');
+        $this->get('/portal/teaching')->assertOk()->assertSeeText('8 registered and 4 guests, 5 checked in and 2 guests');
     }
 
     public function test_no_guest_button_once_attendance_is_submitted(): void
@@ -920,7 +922,7 @@ final class TeachingTest extends PortalTestCase
         $this->scriptRoster($session, []);
         $notListed = $this->get('/portal/teaching/'.A::id(self::CLASS_WORD))->assertOk();
 
-        $this->assertStringContainsString('href="http://localhost/portal/teaching/programs/'.A::id('program').'/text?sessionId='.A::id(self::CLASS_WORD).'" data-mh-modal data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="editProgram">Edit the program</a>', $listed);
+        $this->assertStringContainsString('href="http://localhost/portal/teaching/programs/'.A::id('program').'/text?sessionId='.A::id(self::CLASS_WORD).'" data-mh-modal data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="editProgram">Edit the class</a>', $listed);
         $button = HTMLDocument::createFromString((string) $notListed->getContent(), LIBXML_NOERROR)->querySelector('[data-testid="editProgram"]');
         $this->assertNotNull($button);
         $this->assertSame('BUTTON', $button->tagName);

@@ -27,7 +27,7 @@ final class ActiveInstructorsToldTest extends TeachingOffersTestCase
 
         $forProgram = $notices->getTargets($this->notice('program.teacherNeeded'), $this->hook(HookName::ProgramTeacherNeeded, ['programId' => $program->public_id]));
         $this->assertSame([$active->id], $people($forProgram), 'For a program.');
-        $this->assertStringEndsWith('/portal/classes', (string) $forProgram[0]->parameters['link']);
+        $this->assertStringEndsWith('/portal/teaching', (string) $forProgram[0]->parameters['link']);
 
         $session = $this->classIn($program, 48);
         $forSession = $notices->getTargets($this->notice('session.teacherNeeded'), $this->hook(HookName::SessionTeacherNeeded, ['sessionId' => $session->public_id, 'programId' => $program->public_id]));

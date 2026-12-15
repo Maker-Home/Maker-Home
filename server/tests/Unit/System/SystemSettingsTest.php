@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\System;
 
+use App\Http\Requests\Programs\ProgramFields;
 use App\Support\System\SystemSettings;
 use PHPUnit\Framework\TestCase;
 
@@ -100,13 +101,14 @@ final class SystemSettingsTest extends TestCase
         }
     }
 
-    public function test_the_text_about_teaching_is_plain_lines_of_its_length_or_empty(): void
+    public function test_the_text_about_teaching_is_markdown_as_a_description_is_or_empty(): void
     {
         $check = SystemSettings::checks()[SystemSettings::ORGANIZATION_ABOUT_TEACHING];
 
         $this->assertNull($check(''));
-        $this->assertNull($check("Members teach the classes.\nPick a program below."));
-        foreach ([str_repeat('a', SystemSettings::ABOUT_TEACHING_MAX_LENGTH + 1), "two\r\nlines", 7] as $refused) {
+        $this->assertNull($check("## How it works\n\n- Say which class.\n- **Teach** it, with a\ttab."));
+        $this->assertNull($check(str_repeat('é', ProgramFields::DESCRIPTION_MAX)), 'Its length is a description\'s, counted in characters.');
+        foreach ([str_repeat('a', ProgramFields::DESCRIPTION_MAX + 1), "two\r\nlines", "a\u{0}b", "a\u{202E}b", "\xff\xfe", 7] as $refused) {
             $this->assertNotNull($check($refused), json_encode($refused) ?: 'not UTF-8');
         }
     }

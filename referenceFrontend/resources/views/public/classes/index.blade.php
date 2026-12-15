@@ -4,12 +4,10 @@
     many classes there are ($count, each program once). Then one part (ShowClasses::LIST), which a view, the
     search and a chip each redraw in place:
 
-    - the bar: Views, All classes or Coming up (<x-dropdown>), and the search by name, a GET form that keeps
-      the view and the group. It is drawn with the list bar's classes and not by <x-list-bar>, which reads a
-      person's saved views, since a visitor has none;
-    - the chips (<x-chips>): All, then one for each group;
-    - each group, A to Z and "Other classes" last, its heading with how many it holds and its programs as
-      tiles in the kit's grid (<x-feature::sessions.program-tile>), each a link to the program's own page; a group with nothing coming says so under its heading;
+    - the bar (public.classes.bar): Views, All classes or Coming up, and the search by name;
+    - the chips and the groups (public.classes.groups), A to Z and "Other classes" last, each program a tile
+      (public.classes.tile), a link to the program's own page; both are the catalog's (App\Support\Portal\ClassCatalog),
+      as the member's Classes page draws them;
     - the fold at the end, "Programs looking for an instructor", a <details> that opens with script off, with
       its line, the one button Interested in teaching, which signs the visitor in and comes back to the
       member's form (EVT-41), and each program as a compact row: its picture small, its name and its groups.
@@ -20,66 +18,18 @@
 --}}
 @use('App\Enums\ButtonVariant')
 @use('App\Http\Controllers\Public\Classes\ShowClasses')
+@use('App\Support\Portal\ClassCatalog')
 @use('App\Support\Admin\SystemWords')
 <x-layouts.public :title="ShowClasses::TITLE" :site-name="$organizationName" :sign-in-return-to="$signInReturnTo">
     <x-page-header :title="ShowClasses::TITLE">{{ $unavailable === null ? SystemWords::count($count, 'class', 'classes') : '' }}</x-page-header>
     <div id="publicClasses" class="mh-classes" data-mh-part>
-        <div class="mh-bar" data-testid="classesBar">
-            <div class="mh-bar__row">
-                <x-dropdown :label="$coming ? 'Coming up' : 'All classes'" variant="soft" testid="classesViews">
-                    @foreach ($views as $view)
-                        <x-dropdown.item :href="$view['href']" :target="ShowClasses::LIST" :current="$view['current']">{{ $view['label'] }}</x-dropdown.item>
-                    @endforeach
-                </x-dropdown>
-                <form method="get" action="{{ $page }}" class="mh-bar__main" role="search" aria-label="Search classes" data-testid="classesSearch" data-mh-target="{{ ShowClasses::LIST }}">
-                    @if ($coming)
-                        <input type="hidden" name="{{ ShowClasses::VIEW }}" value="{{ ShowClasses::COMING }}">
-                    @endif
-                    @if ($chosen !== null)
-                        <input type="hidden" name="{{ ShowClasses::GROUP }}" value="{{ $chosen }}">
-                    @endif
-                    <x-field :field="ShowClasses::SEARCH" id="classesSearchWords" type="search" label="Search classes" hide-label :value="$search" width="medium"
-                             placeholder="Search classes" autocomplete="off" maxlength="100" class="mh-bar__search">
-                        <x-slot:suffix><x-button :variant="ButtonVariant::Secondary" testid="classesSearchSend">Search</x-button></x-slot:suffix>
-                    </x-field>
-                </form>
-            </div>
-        </div>
+        @include('public.classes.bar', ['part' => ShowClasses::LIST])
         @if ($unavailable !== null)
             <x-empty icon="calendar-event" testid="classesUnavailable">
                 The classes cannot be shown now. {{ $unavailable !== '' ? $unavailable : 'Try again in a minute.' }}
             </x-empty>
         @else
-            @if (count($chips) > 1)
-                <x-chips class="mb-3" label="Groups of classes" :chips="$chips" :target="ShowClasses::LIST" data-testid="classesGroups" />
-            @endif
-            @if ($groups === [] && $fold === [])
-                @if ($search !== '' || $chosen !== null || $coming)
-                    <x-empty icon="calendar-event" testid="classesEmpty">
-                        No results.
-                        <x-slot:action><a href="{{ $page }}" data-mh-target="publicClasses" data-testid="classesShowAll">Show all classes</a></x-slot:action>
-                    </x-empty>
-                @else
-                    <x-empty icon="calendar-event" testid="noClasses">No classes to show</x-empty>
-                @endif
-            @endif
-            @foreach ($groups as $group)
-                <section class="mh-classes__group" aria-labelledby="classesGroup{{ $loop->index }}" data-testid="classesGroup">
-                    <div class="mh-classes__head">
-                        <h2 id="classesGroup{{ $loop->index }}">{{ $group['name'] }}</h2>
-                        <span class="text-secondary">{{ SystemWords::count(count($group['cards']), 'class', 'classes') }}</span>
-                    </div>
-                    @if ($group['cards'] === [])
-                        <x-empty icon="calendar-event" testid="classesGroupEmpty">No classes of {{ $group['name'] }} {{ $coming ? 'coming up' : 'to show' }}.</x-empty>
-                    @else
-                        <x-grid class="mh-classes__grid">
-                            @foreach ($group['cards'] as $card)
-                                <x-feature::sessions.program-tile :card="$card" :lazy="$loop->parent->index > 0 || $loop->index > 3" />
-                            @endforeach
-                        </x-grid>
-                    @endif
-                </section>
-            @endforeach
+            @include('public.classes.groups', ['part' => ShowClasses::LIST, 'cardView' => 'public.classes.tile', 'more' => $fold !== []])
             @if ($fold !== [])
                 <details class="card mh-classes__fold" data-testid="classesFold">
                     <summary class="mh-classes__fold-head">
@@ -97,7 +47,7 @@
                                 </span>
                                 <span class="mh-classes__fold-words">
                                     <a href="{{ $card->href }}" data-mh-page>{{ $card->name }}</a>
-                                    <span class="text-secondary">{{ $card->categories === [] ? ShowClasses::OTHER_NAME : implode(', ', array_column($card->categories, 'name')) }}</span>
+                                    <span class="text-secondary">{{ $card->categories === [] ? ClassCatalog::OTHER_NAME : implode(', ', array_column($card->categories, 'name')) }}</span>
                                 </span>
                             </li>
                         @endforeach

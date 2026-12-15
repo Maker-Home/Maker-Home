@@ -390,7 +390,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->get(self::card())->assertOk()->assertDontSeeText('Class moved');
     }
 
-    public function test_a_cancel_made_at_once_lands_on_classes_which_says_class_canceled_once(): void
+    public function test_a_cancel_made_at_once_lands_on_teaching_which_says_class_canceled_once(): void
     {
         $this->signInTeaching();
         $this->api->respond('POST', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('cancel', ['automatic' => true, 'state' => 'approved']));
@@ -398,12 +398,12 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
 
         $this->from(self::card('/changeRequests/cancel'))->post(self::card('/changeRequests'), ['idempotencyKey' => str_repeat('e', 32), 'type' => 'cancel', 'reason' => 'Too few registered.', 'mayMoveOrCancel' => '1', 'mayMessage' => false, 'maySetLinks' => false])
-            ->assertRedirect('http://localhost/portal/classes');
+            ->assertRedirect('http://localhost/portal/teaching');
 
-        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Class canceled');
+        $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Class canceled');
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
-        $this->get('/portal/classes')->assertOk()->assertDontSeeText('Class canceled');
+        $this->get('/portal/teaching')->assertOk()->assertDontSeeText('Class canceled');
     }
 
     public function test_where_someone_signed_up_meanwhile_the_card_says_the_request_went_to_an_admin_once(): void
@@ -449,7 +449,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$this->taught('move')]));
 
-        $page = $this->get('/portal/classes');
+        $page = $this->get('/portal/teaching');
 
         self::assertPortalPage($page);
         $page->assertSeeInOrder(['Woodshop basics', 'data-testid="changeRequested">Move requested</span>'], false);

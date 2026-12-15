@@ -20,8 +20,9 @@
     by key), its field shaped by the setting's declared type (a whole number with its unit, On or Off as two
     plain choices, a list of objects of named text fields as rows ($rowsShape, App\Support\Admin\SettingRows:
     <x-repeater>, ordered, each row admin.settings.row, the server's refusal of the value above them), any
-    other list or set of named values as JSON, text of several lines where SettingWords says the
-    setting holds several), with the value as drawn in a hidden field where it is no secret, so a form sent
+    other list or set of named values as JSON, text written in Markdown in the documents' editor where
+    SettingWords says the setting is written so (the page then loads admin.documents.editorAssets), text of
+    several lines where it says the setting holds several), with the value as drawn in a hidden field where it is no secret, so a form sent
     unchanged sends nothing; a secret's field is always drawn empty, says it is kept where it is left empty, and
     clearing hidden text is its own tick. The entries to change ($entries: a set of named values, or a setting
     kept by key, which draws them alone and says so), part by part. Each group is drawn inside a fieldset
@@ -63,6 +64,9 @@
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
         @if ($rowsShape !== null)
             <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
+        @endif
+        @if ($wholeValue && ! $setting->secret && $type === SettingType::Text && SettingWords::markdown($settingKey))
+            @include('admin.documents.editorAssets')
         @endif
     </x-slot:scripts>
     <x-record-head :title="$name" :steps="$steps" part="settingHead" :form="ShowSetting::FORM_ID" :save-why-off="$saveWhyOff"
@@ -163,6 +167,9 @@
                             @elseif ($type === SettingType::Structured)
                                 <x-field id="value" field="value" label="The whole value" type="textarea" rows="8" :value="$valueNow" :error="$valueError" :required="! $setting->secret"
                                          hint='Write the whole value in JSON, such as {"name": "value"} or ["one", "two"]. It replaces the current value.' class="font-monospace" spellcheck="false" :autocomplete="$valueFill" />
+                            @elseif ($type === SettingType::Text && ! $setting->secret && SettingWords::markdown($settingKey))
+                                <x-field id="value" field="value" label="New value" type="textarea" rows="8" :value="$valueNow" :error="$valueError" required
+                                         hint="Headings, lists, emphasis and links are drawn as written in the editor." data-mh-document-editor data-mh-document-files="[]" testid="settingMarkdown" />
                             @elseif ($type === SettingType::Text && SettingWords::severalLines($settingKey))
                                 <x-field id="value" field="value" label="New value" type="textarea" rows="6" :value="$valueNow" :error="$valueError" :required="! $setting->secret"
                                          hint="Plain text. Each line you write is shown as its own line." :autocomplete="$valueFill" />
