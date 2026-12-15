@@ -67,14 +67,14 @@ final class InstructorSessionAuthorizationTest extends InstructorSessionActsTest
         $this->assertRefusedForBoth($sibling, $as, 'a sibling class');
         $this->assertNothingChanged($sibling);
         // Their own class is reached.
-        $this->answered($this->setLinks($own, [['title' => 'Their own', 'url' => 'https://example.org/own']], $as), 200, 'their own class');
+        $this->answered($this->setLinks($own, [['title' => 'Their own', 'description' => '', 'url' => 'https://example.org/own']], $as), 200, 'their own class');
     }
 
     public function test_a_person_taken_off_the_session_reaches_it_no_more(): void
     {
         [$session, $teacher] = $this->taughtSession();
         [, $as] = $this->signedIn(person: $teacher);
-        $this->answered($this->setLinks($session, [['title' => 'Notes', 'url' => 'https://example.org/notes']], $as), 200, 'before');
+        $this->answered($this->setLinks($session, [['title' => 'Notes', 'description' => '', 'url' => 'https://example.org/notes']], $as), 200, 'before');
         $this->answered($this->setLinks($session, [], $as), 200, 'cleared');
 
         $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, [$this->people->withSignIn()]));
@@ -101,7 +101,7 @@ final class InstructorSessionAuthorizationTest extends InstructorSessionActsTest
         [$session, $teacher] = $this->taughtSession();
         $lapsed = $this->callers->signedIn($teacher, secondFactor: false)['headers'];
 
-        $links = $this->answered($this->setLinks($session, [['title' => 'Notes', 'url' => 'https://example.org/notes']], $lapsed), 403, 'links')->assertJsonPath('error.code', 'secondFactorNeeded');
+        $links = $this->answered($this->setLinks($session, [['title' => 'Notes', 'description' => '', 'url' => 'https://example.org/notes']], $lapsed), 403, 'links')->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertStringContainsString('edit an event you teach', (string) $links->json('error.message'));
         $sent = $this->answered($this->message($session, $lapsed), 403, 'message')->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertStringContainsString('message the people registered for a class you teach', (string) $sent->json('error.message'));
@@ -158,7 +158,7 @@ final class InstructorSessionAuthorizationTest extends InstructorSessionActsTest
         $none = new Session;
         $none->public_id = $this->unknownId()->value;
         $calls = [
-            'links' => fn (Session $at): TestResponse => $this->setLinks($at, [['title' => 'Notes', 'url' => 'https://example.org/notes']], $as),
+            'links' => fn (Session $at): TestResponse => $this->setLinks($at, [['title' => 'Notes', 'description' => '', 'url' => 'https://example.org/notes']], $as),
             'message' => fn (Session $at): TestResponse => $this->message($at, $as),
         ];
         foreach ($calls as $what => $call) {

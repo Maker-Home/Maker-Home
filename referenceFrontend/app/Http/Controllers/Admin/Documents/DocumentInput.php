@@ -22,7 +22,8 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * What the document forms hold (docs/design.md CNT-1, CNT-7, AGR-1): its title and its text, which Edit publishes
+ * What the document forms hold (docs/design.md CNT-1, CNT-7, AGR-1): its title, its description, which Change
+ * sets on the document and which writes no version, where it differs, and its text, which Edit publishes
  * as a new version, or, where Edit's Type is PDF, its title and a PDF in place of the text; who can read it, chosen from the audiences the forms offer ({@see DocumentWords::AUDIENCES})
  * with the plan, the role or the certification that a choice of one names, which Change sets on the
  * document; and, for a new document, whether it is shown in the menu. The text's line ends are sent as
@@ -40,6 +41,9 @@ final readonly class DocumentInput
 {
     /** The field of the title. */
     public const string TITLE = 'title';
+
+    /** The field of the description, as the operations name it. */
+    public const string DESCRIPTION = 'description';
 
     /** The field of the text, as the operations name it. */
     public const string BODY = 'body';
@@ -93,6 +97,7 @@ final readonly class DocumentInput
      * @param  bool  $inMenu  Whether a new document is to be shown in the menu.
      * @param  string  $bodyType  The Type: {@see TEXT}, {@see PDF} for a version given as a PDF, or {@see LINK} for a link.
      * @param  string  $linkUrl  The web address typed, for a link; empty for any other.
+     * @param  string  $description  The description typed; empty for none.
      */
     public function __construct(
         public string $title,
@@ -104,6 +109,7 @@ final readonly class DocumentInput
         public bool $inMenu,
         public string $bodyType = self::TEXT,
         public string $linkUrl = '',
+        public string $description = '',
     ) {}
 
     /**
@@ -127,6 +133,7 @@ final readonly class DocumentInput
                 default => self::TEXT,
             },
             FormInput::text($request, self::LINK_ADDRESS),
+            FormInput::text($request, self::DESCRIPTION),
         );
     }
 
@@ -146,7 +153,7 @@ final readonly class DocumentInput
             $choice === PeopleSetKey::RoleHolders->value ? $recordId : '',
             $choice === PeopleSetKey::CertificationHolders->value ? $recordId : '',
             $document->inMenu, $document->linkUrl !== null ? self::LINK : ($document->bodyFormat === DocumentBodyFormat::Pdf ? self::PDF : self::TEXT),
-            $document->linkUrl ?? '');
+            $document->linkUrl ?? '', $document->description);
     }
 
     /**
@@ -177,7 +184,7 @@ final readonly class DocumentInput
      */
     public function withInMenu(bool $inMenu): self
     {
-        return new self($this->title, $this->body, $this->audience, $this->planId, $this->roleId, $this->certificationId, $inMenu, $this->bodyType, $this->linkUrl);
+        return new self($this->title, $this->body, $this->audience, $this->planId, $this->roleId, $this->certificationId, $inMenu, $this->bodyType, $this->linkUrl, $this->description);
     }
 
     /**
@@ -206,7 +213,7 @@ final readonly class DocumentInput
 
         $link = $this->bodyType === self::LINK;
 
-        return new CreateDocumentRequest(title: $this->title,
+        return new CreateDocumentRequest(title: $this->title, description: $this->sentDescription(),
             audience: $audience === null ? null : new CreateDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field),
             body: $link ? Omitted::Field : $this->body, linkUrl: $link ? $this->linkUrl : Omitted::Field, inMenu: $this->inMenu);
     }
@@ -226,8 +233,8 @@ final readonly class DocumentInput
             return $audience;
         }
 
-        return new CreateCertificationDocumentRequest($this->title, $this->body,
-            $audience === null ? null : new CreateCertificationDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field));
+        return new CreateCertificationDocumentRequest(title: $this->title, description: $this->sentDescription(), body: $this->body,
+            audience: $audience === null ? null : new CreateCertificationDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field));
     }
 
     /**
@@ -289,6 +296,30 @@ final readonly class DocumentInput
         }
 
         return new ChangeDocumentRequest(audience: $audience === null ? null : new ChangeDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field));
+    }
+
+    /**
+     * The description to send to changeDocument, where it differs from the document's, as the server keeps it,
+     * without the spaces at its ends; empty clears it.
+     *
+     * @param  Document  $document  The document as it stands.
+     * @return ?string Null where it does not differ.
+     */
+    public function toDescription(Document $document): ?string
+    {
+        $typed = trim($this->description);
+
+        return $typed === $document->description ? null : $typed;
+    }
+
+    /**
+     * The description a new document is made with: left out where none was typed.
+     */
+    private function sentDescription(): string|Omitted
+    {
+        $typed = trim($this->description);
+
+        return $typed === '' ? Omitted::Field : $typed;
     }
 
     /**

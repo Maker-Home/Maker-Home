@@ -51,18 +51,19 @@ final readonly class CertificationDocuments
      * @param  DocumentWriting  $writing  What it says.
      * @param  ?PeopleSetChoice  $audience  Who may read it; null for everyone.
      * @param  ActedBy  $by  Who makes it: a person, an integration key, or the system.
+     * @param  string  $description  What it is, as kept; empty for none.
      * @return Document|Refusal The document; `notFound` for a deleted certification; what {@see DocumentRepository::create()}
      *                          refuses of the audience; what {@see AttachedDocuments::addLast()} refuses of a
      *                          certification that carries as many as it may. Nothing is made where it refuses.
      */
-    public function create(Certification $certification, DocumentWriting $writing, ?PeopleSetChoice $audience, ActedBy $by): Document|Refusal
+    public function create(Certification $certification, DocumentWriting $writing, ?PeopleSetChoice $audience, ActedBy $by, string $description = ''): Document|Refusal
     {
         if ($certification->retired_at !== null) {
             return StandardRefusals::notFound();
         }
 
-        return $this->connections->connection()->transaction(function () use ($certification, $writing, $audience, $by): Document|Refusal {
-            $document = $this->repository->create($writing, $audience, false, $by);
+        return $this->connections->connection()->transaction(function () use ($certification, $writing, $audience, $by, $description): Document|Refusal {
+            $document = $this->repository->create($writing, $audience, false, $by, $description);
             if ($document instanceof Refusal) {
                 return $document;
             }

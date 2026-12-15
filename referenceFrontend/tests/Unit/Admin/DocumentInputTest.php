@@ -43,7 +43,7 @@ final class DocumentInputTest extends TestCase
      */
     private static function document(?array $audience): Document
     {
-        return Document::fromArray(['id' => 'DocuDocuDocuDocuDocu01', 'etag' => '"rb8be42a0a4c3dedd6a1a8d41dc0ab582"', 'title' => 'Rules', 'body' => "Line one.\nLine two.\n", 'audience' => $audience, 'inMenu' => true, 'signing' => null,
+        return Document::fromArray(['id' => 'DocuDocuDocuDocuDocu01', 'etag' => '"rb8be42a0a4c3dedd6a1a8d41dc0ab582"', 'title' => 'Rules', 'description' => '', 'body' => "Line one.\nLine two.\n", 'audience' => $audience, 'inMenu' => true, 'signing' => null,
             'version' => 4, 'bodyFormat' => 'markdown', 'changedAt' => ContractAnswers::MOMENT, 'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], 'files' => []]);
     }
 

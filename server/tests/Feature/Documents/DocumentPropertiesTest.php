@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  * read it and whether it is listed as they were; changing the document changes those two and writes no
  * version, so a member outside a new audience no longer reads the document or its file, and a reader in it
  * does. Each is refused to a caller without the permission to manage documents, to a personal token, and on
- * a retired document.
+ * a retired document. Its description, one line, is the document's and changing it writes no version either.
  */
 final class DocumentPropertiesTest extends DocumentsTestCase
 {
@@ -110,6 +110,45 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         $this->callOperation('GET', $path, headers: $member)->assertStatus(200)->assertJsonPath('inMenu', false);
         $this->callOperation('GET', $path, headers: $lapsed)->assertStatus(403);
         $this->assertSame(1, $this->rowsOf('document_versions', $document->id));
+    }
+
+    public function test_a_description_is_kept_on_the_document_without_its_end_spaces_and_changing_it_writes_no_version(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
+
+        $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Prusa Slicer', 'description' => '  The program that prepares a model for the printer. ', 'body' => '', 'audience' => null], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])
+            ->assertStatus(201)->assertJsonPath('description', 'The program that prepares a model for the printer.');
+        $path = '/api/v1/documents/'.$made->json('id');
+        $key = (int) DB::table('documents')->where('public_id', $made->json('id'))->value('id');
+
+        $this->callOperation('PATCH', $path, ['description' => 'Slices a model for the printer.'], $this->withTagOf($path, $as))->assertStatus(200)
+            ->assertJsonPath('description', 'Slices a model for the printer.')->assertJsonPath('version', 1);
+        $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonPath('description', 'Slices a model for the printer.')->assertJsonPath('title', 'Prusa Slicer');
+        $this->assertSame(1, $this->rowsOf('document_versions', $key), 'A description is the document\'s, not a version\'s.');
+        $this->callOperation('PATCH', $path, ['description' => ''], $this->withTagOf($path, $as))->assertStatus(200)->assertJsonPath('description', '');
+    }
+
+    public function test_a_description_with_a_line_feed_is_refused_and_nothing_is_made(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
+        $before = DB::table('documents')->count();
+
+        $this->callOperation('POST', '/api/v1/documents', ['title' => 'Two lines', 'description' => "One line\nand another", 'body' => '', 'audience' => null], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['description']]]);
+
+        $this->assertSame($before, DB::table('documents')->count());
+    }
+
+    public function test_a_description_over_two_hundred_characters_is_refused_and_the_document_kept_as_it_was(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
+        $document = $this->documents->document();
+        $path = '/api/v1/documents/'.$document->public_id;
+
+        $this->callOperation('PATCH', $path, ['description' => str_repeat('a', 201)], $this->withTagOf($path, $as))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['description']]]);
+        $this->callOperation('PATCH', $path, ['description' => str_repeat('a', 200)], $this->withTagOf($path, $as))->assertStatus(200);
+
+        $this->assertSame(str_repeat('a', 200), DB::table('documents')->where('id', $document->id)->value('description'));
     }
 
     public function test_changing_a_document_is_refused_to_the_same_callers_and_on_a_retired_document(): void

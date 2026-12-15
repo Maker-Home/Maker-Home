@@ -35,7 +35,7 @@ final class SessionWritesAnswerTheReadTest extends InstructorSessionActsTestCase
         $changed->assertJsonPath('onlineLink', 'https://meet.example.org/night')->assertJsonPath('state', 'published');
         $this->assertArrayNotHasKey('payArrangement', (array) $changed->json(), 'An admin who does not see money is not given the pay of its instructors.');
 
-        $text = $this->setLinks($session, [['title' => 'Headsets', 'url' => 'https://example.org/headsets']], $asTeacher)->assertStatus(200);
+        $text = $this->setLinks($session, [['title' => 'Headsets', 'description' => '', 'url' => 'https://example.org/headsets']], $asTeacher)->assertStatus(200);
         $this->assertSame($this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $asTeacher)->assertStatus(200)->json(), $text->json(), 'The instructor is answered what the read answers them.');
         $text->assertJsonMissingPath('onlineLink')->assertJsonMissingPath('state')->assertJsonMissingPath('createdAt');
         $this->assertStringNotContainsString('meet.example.org', (string) $text->getContent());

@@ -59,7 +59,7 @@ final class SessionLinksScreensTest extends SessionsScreenTestCase
     public function test_the_section_links_draws_the_programs_links_read_only_between_its_documents_and_the_rows_saying_where_they_are_set(): void
     {
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionEdit);
-        $this->scriptPage(self::withLinks(['documents' => [self::handout()], 'programLinks' => [['title' => 'Read before coming', 'url' => 'https://wiki.example.org/before']]]));
+        $this->scriptPage(self::withLinks(['documents' => [self::handout()], 'programLinks' => [['title' => 'Read before coming', 'url' => 'https://wiki.example.org/before', 'description' => '']]]));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -138,9 +138,9 @@ final class SessionLinksScreensTest extends SessionsScreenTestCase
         $this->assertSame(['PATCH '.self::API, 'PUT '.self::LINKS, 'PUT '.self::API.'/payArrangement'], $this->changes());
         $this->assertSame([self::EVENT_TAG, self::TAG_ONE, self::TAG_TWO], $this->tags(), 'Each call goes with the tag the one before answered.');
         $this->assertSame(['links' => [
-            ['title' => 'Safety video', 'url' => 'https://video.example.org/saw'],
-            ['title' => 'Slides', 'url' => 'https://slides.example.org/wood'],
-            ['title' => 'Plans', 'url' => 'https://plans.example.org/box'],
+            ['title' => 'Safety video', 'url' => 'https://video.example.org/saw', 'description' => ''],
+            ['title' => 'Slides', 'url' => 'https://slides.example.org/wood', 'description' => ''],
+            ['title' => 'Plans', 'url' => 'https://plans.example.org/box', 'description' => ''],
         ]], $this->api->callsTo('PUT', self::LINKS)[0]['body'], 'The list is sent whole, in the order set, with no range for a session of no run.');
         $this->assertSame(['note' => 'Bring gloves.'], $this->api->callsTo('PATCH', self::API)[0]['body'], 'The facts\' call carries nothing of the links.');
     }
@@ -236,7 +236,7 @@ final class SessionLinksScreensTest extends SessionsScreenTestCase
 
         $this->assertSame(['PUT '.self::LINKS, 'PUT '.self::LINKS], $this->changes());
         $this->assertSame(self::EVENT_TAG, $this->api->callsTo('PUT', self::LINKS)[1]['headers']['If-Match'] ?? null);
-        $this->assertSame([['title' => 'Safety video', 'url' => 'https://video.example.org/saw'], ['title' => 'Slides', 'url' => 'https://slides.example.org/wood']],
+        $this->assertSame([['title' => 'Safety video', 'url' => 'https://video.example.org/saw', 'description' => ''], ['title' => 'Slides', 'url' => 'https://slides.example.org/wood', 'description' => '']],
             $this->api->callsTo('PUT', self::LINKS)[1]['body']['links'] ?? null);
     }
 
@@ -301,7 +301,7 @@ final class SessionLinksScreensTest extends SessionsScreenTestCase
     public function test_the_pay_refused_after_the_links_saved_says_so_and_a_second_press_does_not_send_the_links_again(): void
     {
         $this->managingThePay();
-        $saved = [['title' => 'Slides', 'url' => 'https://slides.example.org/wood'], ['title' => 'Safety video', 'url' => 'https://video.example.org/saw-two']];
+        $saved = [['title' => 'Slides', 'url' => 'https://slides.example.org/wood', 'description' => ''], ['title' => 'Safety video', 'url' => 'https://video.example.org/saw-two', 'description' => '']];
         $words = 'Enter an amount in the organization\'s currency.';
         $this->api->respond('GET', self::API, 200, self::withLinks(['payArrangement' => self::pay()]));
         $this->api->respond('GET', self::API, 200, self::withLinks(['etag' => self::TAG_ONE, 'payArrangement' => self::pay(), 'links' => $saved]));
@@ -354,7 +354,7 @@ final class SessionLinksScreensTest extends SessionsScreenTestCase
     private static function withLinks(array $managed = [], bool $maySetLinks = true, array $session = []): array
     {
         return self::managed([
-            'links' => [['title' => 'Slides', 'url' => 'https://slides.example.org/wood'], ['title' => 'Safety video', 'url' => 'https://video.example.org/saw']],
+            'links' => [['title' => 'Slides', 'url' => 'https://slides.example.org/wood', 'description' => ''], ['title' => 'Safety video', 'url' => 'https://video.example.org/saw', 'description' => '']],
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null,
                 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => $maySetLinks, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false],
             ...$managed,
@@ -379,7 +379,7 @@ final class SessionLinksScreensTest extends SessionsScreenTestCase
      */
     private static function handout(): array
     {
-        return ['id' => A::id('handout'), 'etag' => '"ra426f763c68a523455ca4e457d33e03c"', 'title' => 'Wood handout', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => false, 'linkUrl' => null];
+        return ['id' => A::id('handout'), 'etag' => '"ra426f763c68a523455ca4e457d33e03c"', 'title' => 'Wood handout', 'description' => '', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => false, 'linkUrl' => null];
     }
 
     /**

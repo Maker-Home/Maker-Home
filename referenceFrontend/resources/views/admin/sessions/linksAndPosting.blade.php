@@ -29,7 +29,7 @@
         <legend class="form-label">Links</legend>
         <p class="form-hint mt-0">Slides, a video or a page to read, in this order. Only the people registered see them.</p>
         <input type="hidden" name="{{ \App\Http\Controllers\Admin\Sessions\SessionLinksInput::DRAWN }}" value="{{ $links['drawn'] }}">
-        <x-repeater :name="\App\Support\Sessions\SessionLinkRows::FIELD" thing="link" :rows="$links['rows']" :blank="['title' => '', 'url' => '', 'position' => '']" row="sessions.linkRow"
+        <x-repeater :name="\App\Support\Sessions\SessionLinkRows::FIELD" thing="link" :rows="$links['rows']" :blank="['title' => '', 'description' => '', 'url' => '', 'position' => '']" row="sessions.linkRow"
                     :with="['form' => $form, 'faults' => $faults]" testid="eventLinkRow" ordered
                     :disabled="$linksWhyOff === null ? null : 'eventLinksNoPermission'" />
         @if ($faults->fieldFor($form, \App\Support\Sessions\SessionLinkRows::FIELD) !== null)

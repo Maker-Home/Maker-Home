@@ -15,7 +15,7 @@ use Tests\Support\PricingLevelAnswers;
  * before links; a menu document the person is not in the audience of left out, whatever they may read; a holding's
  * documents under its certification's area; a registration's under its session's first area; an item reached two
  * ways drawn once; Sign it beside a document still to sign; the search past ten items; Show older, where the
- * groups grow; and three calls for the page.
+ * groups grow; and three calls for the page. A document's or a link's description stands under its title.
  */
 final class DocumentsByAreaTest extends PortalTestCase
 {
@@ -25,7 +25,7 @@ final class DocumentsByAreaTest extends PortalTestCase
         $this->answerMenu([self::menuDocument('rules', 'Shop rules'), self::menuDocument('bylaws', 'Bylaws')]);
         $this->answerHoldings([self::holding('wood', 'Wood shop', [self::summary('jointer', 'Jointer checklist')]), self::holding('first', null, [self::summary('aid', 'First aid kit')])]);
         $this->answerRegistrations([
-            self::registration('laser', 'Laser class', [self::area('laserRoom', 'Laser room'), self::area('wood', 'Wood shop')], [self::summary('laserHandout', 'Laser handout')], ['links' => [['title' => 'Slides', 'url' => 'https://slides.example.org/laser']], 'programLinks' => [['title' => 'A video', 'url' => 'https://video.example.org/laser']]]),
+            self::registration('laser', 'Laser class', [self::area('laserRoom', 'Laser room'), self::area('wood', 'Wood shop')], [self::summary('laserHandout', 'Laser handout')], ['links' => [['title' => 'Slides', 'url' => 'https://slides.example.org/laser', 'description' => '']], 'programLinks' => [['title' => 'A video', 'url' => 'https://video.example.org/laser', 'description' => '']]]),
             self::registration('dropped', 'Dropped class', [self::area('attic', 'Attic')], [self::summary('droppedNotes', 'Dropped notes')], ['state' => 'canceled', 'canceledAt' => A::MOMENT]),
         ]);
 
@@ -39,6 +39,20 @@ final class DocumentsByAreaTest extends PortalTestCase
         $this->assertSame([['inMenu' => 'true', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/documents'), 'query'));
         $this->assertSame([['limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings'), 'query'));
         $this->assertSame([['sort' => '-createdAt', 'limit' => '200']], array_column($this->api->callsTo('GET', $this->registrations()), 'query'));
+    }
+
+    public function test_a_description_is_drawn_under_its_documents_or_its_links_title_and_none_draws_nothing(): void
+    {
+        $this->signInAsMember();
+        $this->answerMenu([[...self::menuDocument('rules', 'Shop rules'), 'description' => 'What to do before you use any tool.'], self::menuDocument('bylaws', 'Bylaws')]);
+        $this->answerHoldings([]);
+        $this->answerRegistrations([self::registration('laser', 'Laser class', [self::area('laserRoom', 'Laser room')], [], ['links' => [['title' => 'Prusa Slicer', 'url' => 'https://slicer.example.org/', 'description' => 'The program that prepares a model for the printer.']]])]);
+
+        $html = (string) $this->get('/portal/documents')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#>Shop rules</a>.*<div class="text-secondary small" data-testid="groupItemsDescription">What to do before you use any tool.</div>#s', $html);
+        $this->assertMatchesRegularExpression('#>Prusa Slicer<.*<div class="text-secondary small" data-testid="groupItemsDescription">The program that prepares a model for the printer.</div>#s', $html);
+        $this->assertSame(2, substr_count($html, 'data-testid="groupItemsDescription"'), 'Bylaws has none, and nothing is drawn for it.');
     }
 
     public function test_a_menu_document_the_person_is_not_in_the_audience_of_is_not_drawn_though_they_may_read_it(): void
@@ -59,11 +73,11 @@ final class DocumentsByAreaTest extends PortalTestCase
         $this->signInAsMember();
         $this->answerMenu([self::menuDocument('rules', 'Shop rules')]);
         $this->answerHoldings([self::holding('wood', 'Wood shop', [self::summary('rules', 'Shop rules'), self::summary('dust', 'Dust collection')])]);
-        $slides = ['title' => 'Slides', 'url' => 'https://slides.example.org/one'];
+        $slides = ['title' => 'Slides', 'url' => 'https://slides.example.org/one', 'description' => ''];
         $this->answerRegistrations([
             self::registration('wood', 'Wood class', [self::area('wood', 'Wood shop')], [self::summary('dust', 'Dust collection')], ['links' => [$slides]]),
             self::registration('art', 'Art class', [self::area('art', 'Art room')], [], ['links' => [$slides]]),
-            self::registration('online', 'Online class', [], [], ['links' => [['title' => 'Recording', 'url' => 'https://video.example.org/online']]]),
+            self::registration('online', 'Online class', [], [], ['links' => [['title' => 'Recording', 'url' => 'https://video.example.org/online', 'description' => '']]]),
         ]);
 
         $html = (string) $this->get('/portal/documents')->assertOk()->getContent();
@@ -99,7 +113,7 @@ final class DocumentsByAreaTest extends PortalTestCase
         }
         $this->answerMenu($menu);
         $this->answerHoldings([self::holding('wood', 'Wood shop', [self::summary('woodSlides', 'Wood slides deck')])]);
-        $this->answerRegistrations([self::registration('laser', 'Laser class', [self::area('laserRoom', 'Laser room')], [self::summary('laserHandout', 'Laser handout')], ['links' => [['title' => 'Laser slides', 'url' => 'https://slides.example.org/laser']]])]);
+        $this->answerRegistrations([self::registration('laser', 'Laser class', [self::area('laserRoom', 'Laser room')], [self::summary('laserHandout', 'Laser handout')], ['links' => [['title' => 'Laser slides', 'url' => 'https://slides.example.org/laser', 'description' => '']]])]);
 
         $this->assertStringContainsString('data-testid="documentsSearch"', (string) $this->get('/portal/documents')->assertOk()->getContent());
         $html = (string) $this->get('/portal/documents?'.ShowDocuments::SEARCH_FIELD.'=SLIDES')->assertOk()->getContent();
@@ -211,7 +225,7 @@ final class DocumentsByAreaTest extends PortalTestCase
      */
     private static function menuDocument(string $word, string $title, bool $inAudience = true): array
     {
-        return ['id' => A::id($word), 'etag' => '"r'.md5($word.($inAudience ? 'in' : 'out')).'"', 'title' => $title, 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
+        return ['id' => A::id($word), 'etag' => '"r'.md5($word.($inAudience ? 'in' : 'out')).'"', 'title' => $title, 'description' => '', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
             'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false, 'inAudience' => $inAudience]];
     }
 
@@ -224,7 +238,7 @@ final class DocumentsByAreaTest extends PortalTestCase
      */
     private static function summary(string $word, string $title): array
     {
-        return ['id' => A::id($word), 'etag' => '"r'.md5($word).'"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => false, 'linkUrl' => null];
+        return ['id' => A::id($word), 'etag' => '"r'.md5($word).'"', 'title' => $title, 'description' => '', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => false, 'linkUrl' => null];
     }
 
     /**

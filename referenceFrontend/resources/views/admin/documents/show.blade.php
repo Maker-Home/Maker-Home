@@ -7,7 +7,7 @@
     (#documentForm, in the part #documentDetails, sent as a page to admin.documents.store or the
     certification's admin.certifications.documents.store, with its idempotency key $idempotencyKey and no
     version tag) is one section, Details, so the head draws no links: the card Text, with Type (Text, PDF
-    drawn disabled with why, or Link; not for a certification's), Title, the web address while Link is
+    drawn disabled with why, or Link; not for a certification's), Title, Description, the web address while Link is
     chosen (admin.documents.linkField) and the text with its editor and Preview while Text is chosen
     (admin.documents.textFields); beside it Who can read it (admin.documents.audienceFields, starting at the
     holders of the certification for a certification's) and Where it is shown (admin.documents.menuField; not
@@ -29,13 +29,14 @@
     and redrawing ShowDocument::DETAILS), with $etag, the idempotency key $idempotencyKey a text's version is
     published under, the form's refusal with Open the current version after a save over a change made since,
     and $othersSaved; all of these stand outside its one section, Details. Its main column is the card Text
-    (Link on a link): on a text, Type (Text, PDF drawn disabled with why), Title and the text in its editor
+    (Link on a link): on a text, Type (Text, PDF drawn disabled with why), Title, Description
+    (admin.documents.descriptionField, which changeDocument saves, drawn disabled where who can read it is) and the text in its editor
     with Preview (admin.documents.textFields, reading its files from the part #documentFiles), the card drawn
     with what Preview showed over the editor where it was pressed ($preview), in a part of its own
     (#documentPreview), which Preview alone redraws, so the form and the head stay as typed; where the text is
     not open to the person (not `publish`, a deleted document among them), Title drawn disabled and the text
-    as members read it ($text); on a link, Title, Web address
-    and Open link to the address as saved; on an agreement, its text as members read it ($text) and Publish
+    as members read it ($text); on a link, Title, Description, Web address
+    and Open link to the address as saved; on an agreement, Description and its text as members read it ($text) and Publish
     version N, a link to its own page; under each, "Version N, saved …", the part #documentVersionLine, which
     holds no field. Its side: Who can read it, the choice and its lists (admin.documents.audienceFields, with
     $choices), under the warning where the one it is for is gone, an agreement's as any document's;
@@ -110,6 +111,7 @@
                                            :disabled-choices="[DocumentInput::PDF]" :hint="DocumentForm::PDF_ONLY_AGREEMENT" />
                             @endif
                             <x-field :form="$form" :faults="$faults" :field="DocumentInput::TITLE" :name="DocumentInput::TITLE" label="Title" width="long" :value="$input->title" required autocomplete="off" />
+                            <x-field :form="$form" :faults="$faults" :field="DocumentInput::DESCRIPTION" :name="DocumentInput::DESCRIPTION" label="Description" width="long" :value="$input->description" :hint="DocumentForm::DESCRIPTION_HINT" autocomplete="off" testid="documentDescriptionField" />
                             @if ($certification === null)
                                 <x-fits :when="DocumentInput::BODY_TYPE.':'.DocumentInput::LINK" :current="$chosenType" data-testid="linkAddressField">
                                     @include('admin.documents.linkField', ['form' => $form, 'input' => $input, 'required' => false])
@@ -195,6 +197,7 @@
                                     </x-permitted-action>
                                 @endif
                             </x-slot:actions>
+                            @include('admin.documents.descriptionField', ['form' => $form, 'input' => $input, 'editable' => $fieldsOpen['audience'], 'live' => $open])
                             <x-feature::documents.version-body :body="$text" :files="$files" :address="$address" empty="The document has no text, only its title and its files." />
                         @else
                             <fieldset class="mb-0" @disabled(! $fieldsOpen['publish']) data-testid="textGroup">
@@ -207,6 +210,7 @@
                                                :choices="[DocumentInput::TEXT => 'Text', DocumentInput::PDF => 'PDF']" :disabled-choices="[DocumentInput::PDF]" :hint="DocumentForm::PDF_ONLY_AGREEMENT" />
                                 @endunless
                                 <x-field :form="$form" :faults="$faults" :field="DocumentInput::TITLE" :name="DocumentInput::TITLE" label="Title" width="long" :value="$input->title" required autocomplete="off" />
+                                @include('admin.documents.descriptionField', ['form' => $form, 'input' => $input, 'editable' => $fieldsOpen['audience'], 'live' => $open])
                                 @if ($link)
                                     <div data-testid="linkAddressField">
                                         @include('admin.documents.linkField', ['form' => $form, 'input' => $input, 'required' => true])

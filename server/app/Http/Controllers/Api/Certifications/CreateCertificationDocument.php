@@ -52,7 +52,7 @@ final readonly class CreateCertificationDocument
             return $by;
         }
         $audience = $request->sendsAudience() ? $request->audience() : CertificationDocuments::holdersOf($certificationId);
-        $document = $this->documents->create($certificationId, $request->writing(), $audience, $by);
+        $document = $this->documents->create($certificationId, $request->writing(), $audience, $by, $request->description());
 
         return $document instanceof Refusal ? $document : $this->resources->one(Caller::of($request), $document);
     }

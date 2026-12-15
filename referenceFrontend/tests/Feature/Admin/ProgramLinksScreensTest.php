@@ -31,8 +31,8 @@ final class ProgramLinksScreensTest extends AdminScreenTestCase
 
     /** The links the program lists. */
     private const array LINKS = [
-        ['title' => 'Safety video', 'url' => 'https://video.example.org/saw'],
-        ['title' => 'Read before coming', 'url' => 'https://wiki.example.org/before'],
+        ['title' => 'Safety video', 'url' => 'https://video.example.org/saw', 'description' => ''],
+        ['title' => 'Read before coming', 'url' => 'https://wiki.example.org/before', 'description' => ''],
     ];
 
     #[\Override]
@@ -80,7 +80,7 @@ final class ProgramLinksScreensTest extends AdminScreenTestCase
         $this->patch(self::page(), [...self::form(['name' => 'Typed again']), ...$typed])->assertSessionHas('admin.done', 'Program saved');
 
         $sent = $this->api->callsTo('PUT', '/api/v1/programs/'.A::id('program').'/links');
-        $this->assertSame(['links' => [self::LINKS[1], self::LINKS[0], ['title' => 'Plans', 'url' => 'https://plans.example.org/box']]], $sent[0]['body'] ?? null, 'The list whole, in the order set.');
+        $this->assertSame(['links' => [self::LINKS[1], self::LINKS[0], ['title' => 'Plans', 'url' => 'https://plans.example.org/box', 'description' => '']]], $sent[0]['body'] ?? null, 'The list whole, in the order set.');
         $this->assertSame(self::TAG_ONE, $sent[0]['headers']['If-Match'] ?? null, 'After the change, with the tag it answered.');
     }
 

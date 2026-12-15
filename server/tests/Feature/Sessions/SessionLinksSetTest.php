@@ -32,8 +32,8 @@ final class SessionLinksSetTest extends InstructorSessionActsTestCase
 {
     /** Two links, as an instructor sends them. */
     private const array TWO = [
-        ['title' => 'Slides', 'url' => 'https://slides.example.com/intro'],
-        ['title' => 'Safety video', 'url' => 'https://video.example.com/watch/safety'],
+        ['title' => 'Slides', 'description' => '', 'url' => 'https://slides.example.com/intro'],
+        ['title' => 'Safety video', 'description' => '', 'url' => 'https://video.example.com/watch/safety'],
     ];
 
     public function test_an_instructor_adds_edits_orders_and_removes_the_links_of_their_class_audited_and_announced_nowhere(): void
@@ -46,16 +46,16 @@ final class SessionLinksSetTest extends InstructorSessionActsTestCase
         $hooks = DB::table('hook_outbox')->count();
         $documents = [DB::table('documents')->count(), DB::table('program_documents')->count()];
 
-        $this->setLinks($session, [...self::TWO, ['title' => 'Plans', 'url' => 'HTTPS://Files.Example.COM/plans one.pdf']], $as)->assertStatus(200)
-            ->assertJsonPath('links', [...self::TWO, ['title' => 'Plans', 'url' => 'https://files.example.com/plans%20one.pdf']])
+        $this->setLinks($session, [...self::TWO, ['title' => 'Plans', 'description' => '', 'url' => 'HTTPS://Files.Example.COM/plans one.pdf']], $as)->assertStatus(200)
+            ->assertJsonPath('links', [...self::TWO, ['title' => 'Plans', 'description' => '', 'url' => 'https://files.example.com/plans%20one.pdf']])
             ->assertJsonPath('yours.maySetLinks', true);
         $this->assertSame(['Slides', 'Safety video', 'Plans'], $this->titles($session));
         $entry = DB::table('audit_entries')->where('record_table', 'session_links')->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame(['person', $teacher->public_id], [$entry->actor_type, $entry->actor_person_id], 'The trail names who set them.');
 
-        $this->setLinks($session, [self::TWO[1], ['title' => 'Slides, revised', 'url' => 'https://slides.example.com/intro-2']], $as)->assertStatus(200)
-            ->assertJsonPath('links', [self::TWO[1], ['title' => 'Slides, revised', 'url' => 'https://slides.example.com/intro-2']]);
+        $this->setLinks($session, [self::TWO[1], ['title' => 'Slides, revised', 'description' => '', 'url' => 'https://slides.example.com/intro-2']], $as)->assertStatus(200)
+            ->assertJsonPath('links', [self::TWO[1], ['title' => 'Slides, revised', 'description' => '', 'url' => 'https://slides.example.com/intro-2']]);
         $this->assertSame(['Safety video', 'Slides, revised'], $this->titles($session));
         $this->setLinks($session, [], $as)->assertStatus(200)->assertJsonPath('links', []);
         $this->assertSame([], $this->titles($session));
@@ -70,7 +70,7 @@ final class SessionLinksSetTest extends InstructorSessionActsTestCase
         [, $as] = $this->signedIn(person: $teacher);
 
         foreach (['javascript:alert(1)', 'ftp://files.example.com/a', 'https://user:secret@example.com/', 'slides'] as $url) {
-            $this->setLinks($session, [['title' => 'Slides', 'url' => $url]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
+            $this->setLinks($session, [['title' => 'Slides', 'description' => '', 'url' => $url]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
                 ->assertJsonPath('error.fields', ['links.0.url' => 'Enter a web address that starts with http:// or https://.']);
         }
         $this->setLinks($session, [['title' => "Two\nlines", 'url' => self::TWO[0]['url']]], $as)->assertStatus(400);
@@ -180,6 +180,21 @@ final class SessionLinksSetTest extends InstructorSessionActsTestCase
         $this->assertSame([['Slides', 'Safety video'], ['Safety video'], ['Safety video']], array_map($this->titles(...), $run));
     }
 
+    public function test_a_links_description_is_kept_without_its_end_spaces_answered_changed_alone_and_carried_to_a_repeat(): void
+    {
+        [$session] = $this->taughtSession();
+        [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
+        $slicer = ['title' => 'Prusa Slicer', 'description' => 'The program that prepares a model for the printer.', 'url' => 'https://slicer.example.com/'];
+
+        $this->setLinks($session, [[...$slicer, 'description' => ' The program that prepares a model for the printer.  ']], $admin)->assertStatus(200)->assertJsonPath('links', [$slicer]);
+        $this->setLinks($session, [[...$slicer, 'description' => 'Prepares a model.']], $admin)->assertStatus(200)->assertJsonPath('links.0.description', 'Prepares a model.');
+        $this->setLinks($session, [['title' => 'Prusa Slicer', 'description' => str_repeat('a', 201), 'url' => 'https://slicer.example.com/']], $admin)->assertStatus(400)
+            ->assertJsonStructure(['error' => ['fields' => ['links.0.description']]]);
+
+        $made = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $this->assertSame([[[...$slicer, 'description' => 'Prepares a model.']]], self::withoutTags(array_map(static fn (array $one): mixed => $one['links'], $made)), 'A repeat carries the description.');
+    }
+
     public function test_a_repeat_takes_the_links_of_the_event_it_copies_within_its_run_and_an_event_started_from_another_takes_none(): void
     {
         [$session, $teacher] = $this->taughtSession();
@@ -220,7 +235,7 @@ final class SessionLinksSetTest extends InstructorSessionActsTestCase
             $this->assertCount($count, $before, $who);
         }
         $missing = $this->callOperationFromRead('PUT', '/api/v1/sessions/'.$this->unknownId()->value.'/links', ['links' => []], $as);
-        $refused = $this->answered($this->setLinks($session, [['title' => 'Elsewhere', 'url' => 'https://elsewhere.example.com/']], $as), 403, $who)->assertJsonPath('error.code', 'permissionMissing');
+        $refused = $this->answered($this->setLinks($session, [['title' => 'Elsewhere', 'description' => '', 'url' => 'https://elsewhere.example.com/']], $as), 403, $who)->assertJsonPath('error.code', 'permissionMissing');
         $this->answered($missing, 403, $who.', no event');
         $this->assertSame(array_diff_key((array) $missing->json('error'), ['requestId' => true]), array_diff_key((array) $refused->json('error'), ['requestId' => true]), $who.': the same refusal as an event that does not exist.');
         $this->assertSame($before, $this->titles($session), $who.': nothing changed.');

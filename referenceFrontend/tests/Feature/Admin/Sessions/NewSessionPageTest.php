@@ -141,7 +141,7 @@ final class NewSessionPageTest extends SessionsScreenTestCase
         $this->assertSame(['areaIds' => [A::id('shop')], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []], $made['access'] ?? null, 'Access changed from what was drawn is sent with the session.');
         $this->assertSame([A::id('kit')], $program['itemIds'] ?? null, 'The Store items are sent with the program.');
         $this->assertArrayNotHasKey('itemIds', $made);
-        $this->assertSame([['links' => [['title' => 'Slides', 'url' => 'https://example.org/slides']]]], array_column($this->api->callsTo('PUT', '/api/v1/sessions/'.self::EVENT.'/links'), 'body'));
+        $this->assertSame([['links' => [['title' => 'Slides', 'url' => 'https://example.org/slides', 'description' => '']]]], array_column($this->api->callsTo('PUT', '/api/v1/sessions/'.self::EVENT.'/links'), 'body'));
         $this->assertSame([['personIds' => [A::id('sam')]]], array_column($this->api->callsTo('PUT', '/api/v1/sessions/'.self::EVENT.'/instructors'), 'body'));
     }
 

@@ -17,6 +17,7 @@ final readonly class DocumentSummary
      * @param  string  $id  The document's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $title  Its title, at the version it stands at.
+     * @param  string  $description  What it is, one line, shown under its title wherever it is listed; empty for none. It is the document's, not a version's.
      * @param  int  $version  The number of the version it stands at, from 1.
      * @param  DocumentBodyFormat|string  $bodyFormat  How the body of the version it stands at is drawn: `pdf` for one given as a PDF, whose file is read by readDocumentVersionPdf.
      * @param  bool  $mustBeSigned  Whether it must be signed: an agreement.
@@ -26,6 +27,7 @@ final readonly class DocumentSummary
         public string $id,
         public string $etag,
         public string $title,
+        public string $description,
         public int $version,
         public DocumentBodyFormat|string $bodyFormat,
         public bool $mustBeSigned,
@@ -45,6 +47,7 @@ final readonly class DocumentSummary
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             title: Decode::asString(Decode::field($data, 'title')),
+            description: Decode::asString(Decode::field($data, 'description')),
             version: Decode::asInt(Decode::field($data, 'version')),
             bodyFormat: Decode::caseOrValue(DocumentBodyFormat::class, Decode::asString(Decode::field($data, 'bodyFormat'))),
             mustBeSigned: Decode::asBool(Decode::field($data, 'mustBeSigned')),
@@ -63,6 +66,7 @@ final readonly class DocumentSummary
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['title'] = $this->title;
+        $fields['description'] = $this->description;
         $fields['version'] = $this->version;
         $fields['bodyFormat'] = ($this->bodyFormat instanceof DocumentBodyFormat ? $this->bodyFormat->value : $this->bodyFormat);
         $fields['mustBeSigned'] = $this->mustBeSigned;

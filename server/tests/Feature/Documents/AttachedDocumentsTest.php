@@ -233,6 +233,18 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         $this->assertFalse(DB::table('document_versions')->where('title', 'One too many')->exists(), 'Nothing is made where it is refused.');
     }
 
+    public function test_a_document_made_from_a_certification_with_a_description_answers_it_on_its_summary(): void
+    {
+        $certification = $this->certificationIn(null);
+        [, $admin] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView]);
+
+        $made = $this->callOperationFromRead('POST', '/api/v1/certifications/'.$certification->public_id.'/documents', ['title' => 'Track saw procedure', 'description' => 'How to set up and stop the saw.', 'body' => ''], [...$admin, 'Idempotency-Key' => 'document-'.$this->ids->next()->value])
+            ->assertStatus(201)->assertJsonPath('description', 'How to set up and stop the saw.');
+
+        $this->callOperation('GET', '/api/v1/certifications/'.$certification->public_id, headers: $admin)->assertStatus(200)
+            ->assertJsonPath('documents.0.id', $made->json('id'))->assertJsonPath('documents.0.description', 'How to set up and stop the saw.');
+    }
+
     public function test_a_key_makes_a_document_from_a_certification_and_its_version_names_the_key(): void
     {
         $certification = $this->certificationIn(null);

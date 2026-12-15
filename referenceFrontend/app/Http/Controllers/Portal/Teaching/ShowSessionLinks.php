@@ -112,7 +112,7 @@ final readonly class ShowSessionLinks
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
      * @param  Session  $session  The class.
-     * @return array<int, array{title: string, url: string, position: string}>
+     * @return array<int, array{title: string, description: string, url: string, position: string}>
      */
     public static function rows(Request $request, Session $session): array
     {

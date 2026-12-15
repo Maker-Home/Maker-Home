@@ -14,10 +14,12 @@ final readonly class ChangeDocumentRequest
     /**
      * The fields, as the contract names them.
      *
+     * @param  string|Omitted  $description  What it is, one line of at most 200 characters, shown under its title wherever it is listed: no line feed, tab or control character, and kept without the spaces at its ends. Empty for none. It belongs to the document, so changing it writes no version.
      * @param  ChangeDocumentRequestAudience|null|Omitted  $audience  Who may read the document: a set of people, or null for everyone. It belongs to the document, so changing it writes no version. Refused until the server's update that keeps it on the document finishes.
      * @param  bool|Omitted  $inMenu  Whether the document is listed on the portal's Documents list, which the main menu opens, for the people who may read it. A document not listed is still read at its address. Refused until the server's update that keeps it on the document finishes.
      */
     public function __construct(
+        public string|Omitted $description = Omitted::Field,
         public ChangeDocumentRequestAudience|null|Omitted $audience = Omitted::Field,
         public bool|Omitted $inMenu = Omitted::Field,
     ) {}
@@ -32,6 +34,7 @@ final readonly class ChangeDocumentRequest
     public static function fromArray(array $data): self
     {
         return new self(
+            description: array_key_exists('description', $data) ? (Decode::asString($data['description'])) : Omitted::Field,
             audience: array_key_exists('audience', $data) ? (($data['audience']) === null ? null : ChangeDocumentRequestAudience::fromArray(Decode::asObject($data['audience']))) : Omitted::Field,
             inMenu: array_key_exists('inMenu', $data) ? (Decode::asBool($data['inMenu'])) : Omitted::Field,
         );
@@ -45,6 +48,9 @@ final readonly class ChangeDocumentRequest
     public function toArray(): array
     {
         $fields = [];
+        if ($this->description !== Omitted::Field) {
+            $fields['description'] = $this->description;
+        }
         if ($this->audience !== Omitted::Field) {
             $fields['audience'] = $this->audience === null ? null : $this->audience->toArray();
         }

@@ -605,7 +605,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
      */
     private static function summary(string $word, string $title, bool $mustBeSigned): array
     {
-        return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => $mustBeSigned, 'linkUrl' => null];
+        return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'title' => $title, 'description' => '', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => $mustBeSigned, 'linkUrl' => null];
     }
 
     /**
@@ -618,7 +618,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
      */
     private static function heading(string $word, string $title, array $fields = []): array
     {
-        return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'title' => $title, 'audience' => null, 'audienceInUse' => true, 'inMenu' => true, 'signing' => null, 'version' => 1,
+        return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'title' => $title, 'description' => '', 'audience' => null, 'audienceInUse' => true, 'inMenu' => true, 'signing' => null, 'version' => 1,
             'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], ...$fields];
     }
 
@@ -630,7 +630,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
      */
     private static function document(array $fields = []): array
     {
-        return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => "Read it.\n",
+        return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'description' => '', 'body' => "Read it.\n",
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], 'audienceInUse' => true, 'files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]], 'programs' => [], 'certifications' => [], ...$fields];
     }

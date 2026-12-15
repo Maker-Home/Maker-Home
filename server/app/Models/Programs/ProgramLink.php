@@ -28,12 +28,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $program_id
  * @property int $position Its place in the program's list, from 0.
  * @property string $title What it is called, one line.
+ * @property string $description What it is, one line; empty for none.
  * @property string $url The URL, as the browsers' parser writes it in ASCII.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('program_links')]
-#[Fillable(['program_id', 'position', 'title', 'url'])]
+#[Fillable(['program_id', 'position', 'title', 'description', 'url'])]
 final class ProgramLink extends Model implements AuditedRecord, Referable
 {
     use Audited;
@@ -53,6 +54,7 @@ final class ProgramLink extends Model implements AuditedRecord, Referable
             'program_id' => AuditClass::Ordinary,
             'position' => AuditClass::Ordinary,
             'title' => AuditClass::Ordinary,
+            'description' => AuditClass::Ordinary,
             'url' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,

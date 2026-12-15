@@ -14,7 +14,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * The links a program lists of its own (docs/design.md EVT-11): the one writer and reader of {@see ProgramLink}
  * rows.
  *
- * A program lists links of its own, each a title and a web address, with no limit on their count, set whole by
+ * A program lists links of its own, each a title, a description and a web address, with no limit on their count, set whole by
  * whoever manages programs; no permission an instructor holds reaches them. A setting that changes nothing writes
  * nothing, each row written is in the audit trail, and nothing is announced. They are read through the program
  * wherever a session of it is shown, and never copied: a repeat, a session started from another and the daily job
@@ -49,10 +49,11 @@ final readonly class ProgramLinks
             foreach ($links as $position => $link) {
                 $row = $rows[$position] ?? new ProgramLink(['program_id' => $locked->id, 'position' => $position]);
                 unset($rows[$position]);
-                if ($row->exists && $row->title === $link->title && $row->url === $link->url) {
+                if ($row->exists && $row->title === $link->title && $row->description === $link->description && $row->url === $link->url) {
                     continue;
                 }
                 $row->title = $link->title;
+                $row->description = $link->description;
                 $row->url = $link->url;
                 $row->save();
             }
@@ -75,7 +76,7 @@ final readonly class ProgramLinks
         }
         $links = [];
         foreach (ProgramLink::query()->whereIn('program_id', $programKeys)->orderBy('program_id')->orderBy('position')->get()->all() as $row) {
-            $links[$row->program_id][] = new ProgramLinkResource($row->title, $row->url);
+            $links[$row->program_id][] = new ProgramLinkResource($row->title, $row->description, $row->url);
         }
 
         return $links;

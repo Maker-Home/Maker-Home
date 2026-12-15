@@ -192,7 +192,7 @@ final readonly class PracticeResources
             attendanceSubmittedAt: $submitted,
             pendingChangeRequest: $change === null ? null : new PendingChangeRequest(PracticeIds::id($change['id']), $change['type']),
             documents: [],
-            links: array_values(array_map(static fn (array $link): SessionLink => new SessionLink((string) $link['title'], (string) $link['url']), is_array($state['links'] ?? null) ? $state['links'] : [])),
+            links: array_values(array_map(static fn (array $link): SessionLink => new SessionLink((string) $link['title'], (string) ($link['description'] ?? ''), (string) $link['url']), is_array($state['links'] ?? null) ? $state['links'] : [])),
             programLinks: [],
             inRun: false,
             itemIds: [],

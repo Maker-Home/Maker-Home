@@ -32,7 +32,7 @@ final class SessionLinksNotPublicTest extends InstructorSessionActsTestCase
         $url = self::URL.bin2hex(random_bytes(4));
         [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $hooks = (int) DB::table('hook_outbox')->max('id');
-        $this->setLinks($session, [['title' => 'Slides', 'url' => $url]], $admin)->assertStatus(200);
+        $this->setLinks($session, [['title' => 'Slides', 'description' => '', 'url' => $url]], $admin)->assertStatus(200);
         $registrant = $this->member(null);
         $registration = $this->registered($session, $registrant);
         $asRegistrant = $this->signedIn(person: $registrant)[1];

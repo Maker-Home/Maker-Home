@@ -242,7 +242,7 @@
                             <legend class="visually-hidden">Links</legend>
                             <p class="form-hint mt-0">A video or a page to read, in this order. Every session of it shows them after its documents, to the people registered.</p>
                             <input type="hidden" name="{{ \App\Http\Controllers\Admin\Programs\ProgramLinksInput::DRAWN }}" value="{{ $links['drawn'] }}">
-                            <x-repeater :name="\App\Support\Sessions\SessionLinkRows::FIELD" thing="link" :rows="$links['rows']" :blank="['title' => '', 'url' => '', 'position' => '']" row="sessions.linkRow"
+                            <x-repeater :name="\App\Support\Sessions\SessionLinkRows::FIELD" thing="link" :rows="$links['rows']" :blank="['title' => '', 'description' => '', 'url' => '', 'position' => '']" row="sessions.linkRow"
                                         :with="['form' => 'program', 'faults' => $faults]" testid="programLinkRow" ordered
                                         :disabled="$linksWhyOff === null ? null : 'programLinksNoPermission'" />
                             @if ($faults->fieldFor('program', \App\Support\Sessions\SessionLinkRows::FIELD) !== null)

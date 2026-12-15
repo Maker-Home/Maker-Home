@@ -13,14 +13,15 @@ use App\Support\Documents\DocumentChange;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing a document's properties (docs/design.md CNT-7): who may read it and whether it is
- * listed in the menu, only those sent changed, and a change that sends neither is refused. The text is
+ * The input of changing a document's properties (docs/design.md CNT-7): its description, who may read it and
+ * whether it is listed in the menu, only those sent changed, and a change that sends neither is refused. The text is
  * published as a version by publishDocumentVersion, so a title or a body here is refused as a field this
  * operation does not take. While the migration that keeps the properties on the document is pending, each
  * field sent is refused, since nothing could keep it.
  */
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed. They belong to the document, so changing them writes no version.')]
+#[Describes(DocumentFields::DESCRIPTION_WORDS.' It belongs to the document, so changing it writes no version.', field: 'description')]
 #[Describes('Who may read the document: a set of people, or null for everyone. It belongs to the document, so changing it writes no version. Refused until the server\'s update that keeps it on the document finishes.', field: 'audience', checkedBeyondRules: true)]
 #[Describes('The set of people. A set that is no part\'s is refused with unknownReference.', field: 'audience.set')]
 #[Describes('The id of the plan, role or certification in use the set names, sent exactly for a set that names one; one not on record is refused with unknownReference.', field: 'audience.recordId')]
@@ -36,7 +37,7 @@ final class ChangeDocumentRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return DocumentFields::propertyRules(false);
+        return [DocumentFields::DESCRIPTION => DocumentFields::descriptionRules(), ...DocumentFields::propertyRules(false)];
     }
 
     /**
@@ -52,6 +53,17 @@ final class ChangeDocumentRequest extends ApiRequest
     }
 
     /**
+     * A blank description is a value, which clears it.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    protected function ownValues(): array
+    {
+        return [DocumentFields::DESCRIPTION];
+    }
+
+    /**
      * The change asked for.
      */
     public function change(): DocumentChange
@@ -59,7 +71,10 @@ final class ChangeDocumentRequest extends ApiRequest
         $setsAudience = array_key_exists('audience', $this->validated());
         $inMenu = $this->validated('inMenu');
 
+        $description = $this->validated(DocumentFields::DESCRIPTION);
+
         return new DocumentChange(
+            description: $description === null ? null : DocumentFields::description($description),
             setsAudience: $setsAudience,
             audience: $setsAudience ? DocumentFields::audience($this) : null,
             inMenu: is_bool($inMenu) ? $inMenu : null,

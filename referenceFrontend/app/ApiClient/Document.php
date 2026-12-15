@@ -17,6 +17,7 @@ final readonly class Document
      * @param  string  $id  The document's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $title  Its title, at the version it stands at.
+     * @param  string  $description  What it is, one line, shown under its title wherever it is listed; empty for none. It is the document's, not a version's.
      * @param  int  $version  The number of the version it stands at, from 1.
      * @param  \DateTimeImmutable  $changedAt  When that version was made.
      * @param  DocumentAudience|null  $audience  Who may read the document: a set of people, or null for everyone. It belongs to the document, so changing it writes no version.
@@ -39,6 +40,7 @@ final readonly class Document
         public string $id,
         public string $etag,
         public string $title,
+        public string $description,
         public int $version,
         public \DateTimeImmutable $changedAt,
         public ?DocumentAudience $audience,
@@ -72,6 +74,7 @@ final readonly class Document
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             title: Decode::asString(Decode::field($data, 'title')),
+            description: Decode::asString(Decode::field($data, 'description')),
             version: Decode::asInt(Decode::field($data, 'version')),
             changedAt: Decode::asMoment(Decode::field($data, 'changedAt')),
             audience: (Decode::field($data, 'audience')) === null ? null : DocumentAudience::fromArray(Decode::asObject(Decode::field($data, 'audience'))),
@@ -104,6 +107,7 @@ final readonly class Document
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['title'] = $this->title;
+        $fields['description'] = $this->description;
         $fields['version'] = $this->version;
         $fields['changedAt'] = Decode::moment($this->changedAt);
         $fields['audience'] = $this->audience === null ? null : $this->audience->toArray();

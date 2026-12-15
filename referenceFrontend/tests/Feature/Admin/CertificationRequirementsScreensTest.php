@@ -237,6 +237,6 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
      */
     private static function agreementRequired(string $word, string $title): array
     {
-        return ['type' => 'agreement', 'document' => ['id' => A::id($word), 'etag' => '"r2b1f0c9d8e7a6b5c4d3e2f1a0b9c8d7e"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null], 'accepts' => null];
+        return ['type' => 'agreement', 'document' => ['id' => A::id($word), 'etag' => '"r2b1f0c9d8e7a6b5c4d3e2f1a0b9c8d7e"', 'title' => $title, 'description' => '', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null], 'accepts' => null];
     }
 }

@@ -238,7 +238,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_a_class_page_lists_the_classs_links_after_its_programs_documents_each_opening_in_a_new_tab(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['etag' => '"r947e014aa1fc2b1c99fb02a738fb8817"', 'documents' => [self::document('handout', 'Laser handout', false)], 'programLinks' => [['title' => 'Laser primer', 'url' => 'https://wiki.example.org/laser']], 'links' => [['title' => 'Laser slides', 'url' => 'https://slides.example.org/laser']],
+        $this->scriptEvent(['etag' => '"r947e014aa1fc2b1c99fb02a738fb8817"', 'documents' => [self::document('handout', 'Laser handout', false)], 'programLinks' => [['title' => 'Laser primer', 'url' => 'https://wiki.example.org/laser', 'description' => '']], 'links' => [['title' => 'Laser slides', 'url' => 'https://slides.example.org/laser', 'description' => '']],
             'yours' => self::yours(false, registered: 'confirmed')]);
 
         $listed = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventDocuments');
@@ -985,7 +985,7 @@ final class MemberRegisterTest extends PortalTestCase
      */
     private static function document(string $word, string $title, bool $mustBeSigned): array
     {
-        return ['id' => A::id($word), 'etag' => '"r238c9084bd9777dbe25caaff9c4d0403"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => $mustBeSigned, 'linkUrl' => null];
+        return ['id' => A::id($word), 'etag' => '"r238c9084bd9777dbe25caaff9c4d0403"', 'title' => $title, 'description' => '', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => $mustBeSigned, 'linkUrl' => null];
     }
 
     /**

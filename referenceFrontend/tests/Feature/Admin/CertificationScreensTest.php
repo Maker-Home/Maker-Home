@@ -941,7 +941,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $laser = ['id' => A::id('laser'), 'etag' => '"r9fa68c70f924ee0d49e4c64c74d6a9d7"', 'name' => 'Laser engraver'];
         $fromLaser = ['type' => 'certification'] + $laser;
         $fromWood = ['type' => 'area', 'id' => A::id('wood'), 'etag' => '"ra968cefe7db981439808acf4d1e17b65"', 'name' => 'Wood shop'];
-        $document = static fn (string $word, string $title): array => ['id' => A::id($word), 'etag' => '"r1b2c3d4e5f60718293a4b5c6d7e8f901"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null];
+        $document = static fn (string $word, string $title): array => ['id' => A::id($word), 'etag' => '"r1b2c3d4e5f60718293a4b5c6d7e8f901"', 'title' => $title, 'description' => '', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null];
         $row = static fn (string $type, ?array $doc, ?string $accepts, bool $met, array $from): array => ['etag' => '"r0a1b2c3d4e5f60718293a4b5c6d7e8f9"', 'certification' => $laser, 'certifications' => [$laser], 'type' => $type, 'document' => $doc, 'accepts' => $accepts, 'met' => $met, 'from' => $from];
         $this->api->respond('GET', '/api/v1/people/'.$personId.'/requirements', 200, ['person' => ['id' => $personId, 'etag' => '"r7a6afbb2be356b11be866bf8804c06cd"', 'name' => 'Ada Member'], 'certifications' => [$laser], 'items' => [
             $row('agreement', $document('rules', 'Shop rules'), null, $shopRulesMet, $fromLaser),

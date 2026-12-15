@@ -9,6 +9,7 @@ use App\Http\Controllers\Portal\Teaching\ShowSessionLinks;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Middleware\RespondToModal;
 use App\Services\SignIn\SessionSignInStore;
+use App\Support\Kit\Repeater;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -76,7 +77,7 @@ final class SessionLinksTest extends PortalTestCase
             'etag' => self::TAG,
             'priceFor' => 'member',
             'documents' => [self::handout()],
-            'links' => [['title' => 'Slides', 'url' => 'https://slides.example.org/wood'], ['title' => 'Safety video', 'url' => 'https://video.example.org/saw']],
+            'links' => [['title' => 'Slides', 'url' => 'https://slides.example.org/wood', 'description' => ''], ['title' => 'Safety video', 'url' => 'https://video.example.org/saw', 'description' => '']],
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => true, 'maySetLinks' => $maySetLinks, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true],
             'instructors' => [['id' => A::id('signedIn'), 'etag' => '"rdca38957793b630deedc159ce6e52fed"', 'name' => 'Sample Member', 'photoUrl' => null]],
             ...$fields,
@@ -90,7 +91,7 @@ final class SessionLinksTest extends PortalTestCase
      */
     private static function handout(): array
     {
-        return ['id' => A::id('handout'), 'etag' => '"ra426f763c68a523455ca4e457d33e03c"', 'title' => 'Wood handout', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => false, 'linkUrl' => null];
+        return ['id' => A::id('handout'), 'etag' => '"ra426f763c68a523455ca4e457d33e03c"', 'title' => 'Wood handout', 'description' => '', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => false, 'linkUrl' => null];
     }
 
     /**
@@ -157,7 +158,7 @@ final class SessionLinksTest extends PortalTestCase
     public function test_the_cards_head_and_the_form_draw_the_programs_links_read_only_between_its_documents_and_the_classs_links(): void
     {
         $this->signInTeaching();
-        $programLinks = ['programLinks' => [['title' => 'Read before coming', 'url' => 'https://wiki.example.org/before']]];
+        $programLinks = ['programLinks' => [['title' => 'Read before coming', 'url' => 'https://wiki.example.org/before', 'description' => '']]];
         $this->scriptCard($this->taught(true, $programLinks));
 
         $head = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardHead');
@@ -247,6 +248,26 @@ final class SessionLinksTest extends PortalTestCase
         $this->assertStringNotContainsString('data-testid="classLinksRange"', $html, 'A class of no run asks no choice of classes.');
     }
 
+    public function test_a_links_description_is_drawn_under_its_title_and_in_its_field_and_a_save_sends_it(): void
+    {
+        $this->signInTeaching();
+        $links = ['links' => [['title' => 'Prusa Slicer', 'url' => 'https://slicer.example.org/', 'description' => 'The program that prepares a model for the printer.']]];
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, $this->taught(true, ['inRun' => false, ...$links]));
+
+        $html = (string) $this->get(self::card('/links'))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#>Prusa Slicer<.*<div class="text-secondary small" data-testid="classLinkDescription">The program that prepares a model for the printer.</div>#s', $html);
+        $this->assertStringContainsString('name="links[0][description]" value="The program that prepares a model for the printer."', $html);
+        $this->assertStringContainsString('name="links['.Repeater::PLACE.'][description]" value=""', $html, 'The blank row has the field.');
+
+        $this->api->respond('PUT', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/links', 200, $this->taught(true, $links));
+        $this->call('PUT', self::card('/links'), ['etag' => self::TAG, 'links' => [
+            0 => ['title' => 'Prusa Slicer', 'description' => 'Prepares a model for the printer.', 'url' => 'https://slicer.example.org/', 'position' => '1'],
+        ]], [], [], InPlace::fromModal(self::card()));
+
+        $this->assertSame(['links' => [['title' => 'Prusa Slicer', 'url' => 'https://slicer.example.org/', 'description' => 'Prepares a model for the printer.']]], $this->sets()[0]['body']);
+    }
+
     public function test_a_class_of_a_run_leads_with_the_three_choices_this_event_first(): void
     {
         $this->signInTeaching();
@@ -262,7 +283,7 @@ final class SessionLinksTest extends PortalTestCase
     {
         $this->signInTeaching();
         $card = self::card();
-        $saved = $this->taught(true, ['links' => [['title' => 'Safety video', 'url' => 'https://video.example.org/saw'], ['title' => 'Wood slides', 'url' => 'https://slides.example.org/wood'], ['title' => 'Glue chart', 'url' => 'https://example.org/glue']]]);
+        $saved = $this->taught(true, ['links' => [['title' => 'Safety video', 'url' => 'https://video.example.org/saw', 'description' => ''], ['title' => 'Wood slides', 'url' => 'https://slides.example.org/wood', 'description' => ''], ['title' => 'Glue chart', 'url' => 'https://example.org/glue', 'description' => '']]]);
         $this->api->respond('PUT', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/links', 200, $saved);
 
         $this->call('PUT', self::card('/links'), ['etag' => self::TAG, 'links' => [
@@ -275,9 +296,9 @@ final class SessionLinksTest extends PortalTestCase
         $sets = $this->sets();
         $this->assertCount(1, $sets);
         $this->assertSame(['links' => [
-            ['title' => 'Safety video', 'url' => 'https://video.example.org/saw'],
-            ['title' => 'Wood slides', 'url' => 'https://slides.example.org/wood'],
-            ['title' => 'Glue chart', 'url' => 'https://example.org/glue'],
+            ['title' => 'Safety video', 'url' => 'https://video.example.org/saw', 'description' => ''],
+            ['title' => 'Wood slides', 'url' => 'https://slides.example.org/wood', 'description' => ''],
+            ['title' => 'Glue chart', 'url' => 'https://example.org/glue', 'description' => ''],
         ]], $sets[0]['body'], 'Edited, the second removed and one added, in the order set, the empty row left out, and no range for a class of no run.');
         $this->assertSame(self::TAG, $sets[0]['headers']['If-Match'] ?? null);
         $this->assertSame(['PUT /api/v1/sessions/'.A::id(self::CLASS_WORD).'/links'], $this->writes(), 'Nothing else is sent: nothing of the program\'s documents.');

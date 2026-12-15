@@ -16,16 +16,26 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The rules the documents part's form requests share (docs/design.md CNT-1, CNT-7): a title and a body, which a
- * version holds; an audience, which is an object naming a set of people and, for a set that names one, the
+ * The rules the documents part's form requests share (docs/design.md CNT-1, CNT-7, EVT-11): a title and a body, which a
+ * version holds; a description, which the document holds apart from its versions, and which a program's and a
+ * session's links take by the same rule; an audience, which is an object naming a set of people and, for a set that names one, the
  * plan, role or certification, or null for everyone; and whether the document is listed in the menu. A body may be empty, for a document that is a title and its files, so it is one of
  * the fields whose whole value is the caller's own ({@see OWN_VALUES}). A link's version holds a web address in
  * place of a body, read by {@see WebUrl}.
  */
 final class DocumentFields
 {
-    /** The fields that take a blank string as any other value: the body. */
-    public const array OWN_VALUES = ['body'];
+    /** The fields that take a blank string as any other value: the body, and the description, where empty is none. */
+    public const array OWN_VALUES = ['body', self::DESCRIPTION];
+
+    /** The field of a description, on a document and on a link. */
+    public const string DESCRIPTION = 'description';
+
+    /** The most characters a description has. */
+    public const int DESCRIPTION_MAX = 200;
+
+    /** What a description is, as the contract says it of every field that takes one. */
+    public const string DESCRIPTION_WORDS = 'What it is, one line of at most 200 characters, shown under its title wherever it is listed: no line feed, tab or control character, and kept without the spaces at its ends. Empty for none.';
 
     /**
      * The sets a document is never for, refused as a set not known is: CNT-1's audience of a program's
@@ -51,6 +61,26 @@ final class DocumentFields
             'title' => ['required', 'string', 'min:1', 'max:'.DocumentText::TITLE_MAX, PlainDocumentText::title()],
             'body' => ['present', 'string', 'max:'.DocumentText::BODY_MAX, PlainDocumentText::body()],
         ];
+    }
+
+    /**
+     * The rule of a description, of a document or of a link, which may be left out.
+     *
+     * @return list<mixed>
+     */
+    public static function descriptionRules(): array
+    {
+        return ['sometimes', 'string', 'max:'.self::DESCRIPTION_MAX, PlainDocumentText::title()];
+    }
+
+    /**
+     * A description as it is kept: without the spaces at its ends, empty for none.
+     *
+     * @param  string|null  $sent  The value validated, text by its rule; null where it was not sent.
+     */
+    public static function description(mixed $sent): string
+    {
+        return is_string($sent) ? trim($sent) : '';
     }
 
     /**

@@ -49,7 +49,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
      */
     private static function link(array $fields = []): array
     {
-        return ['id' => A::id('laserVideo'), 'etag' => self::TAG, 'title' => 'Laser basics video', 'body' => '', 'bodyFormat' => 'link', 'pdf' => null,
+        return ['id' => A::id('laserVideo'), 'etag' => self::TAG, 'title' => 'Laser basics video', 'description' => '', 'body' => '', 'bodyFormat' => 'link', 'pdf' => null,
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 2, 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'linkUrl' => self::URL, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
     }

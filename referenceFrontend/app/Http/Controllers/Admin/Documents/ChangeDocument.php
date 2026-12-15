@@ -41,8 +41,8 @@ use Illuminate\Http\Request;
  *    ({@see PublishDocumentVersion}): a title or a text posted to it is not read. The text is the Markdown
  *    the editor wrote into the text area, or what was typed there with script off, its line ends sent as
  *    line feeds; a text nobody changed is sent exactly as loaded, so it publishes no version.
- * 3. Who can read it and whether it is in the menu (changeDocument), one call with each only where it
- *    changed, which writes no version. A plan, a role or a certification chosen with none named is refused
+ * 3. Its description, who can read it and whether it is in the menu (changeDocument), one call with each
+ *    only where it changed, which writes no version. A plan, a role or a certification chosen with none named is refused
  *    before anything is sent.
  * 4. The tick put on, or its terms changed (setDocumentSigning), last, so people are asked to sign the
  *    document as it then stands, for whoever then can read it: whether it holds a membership
@@ -193,21 +193,23 @@ final readonly class ChangeDocument
 
         return ($closed['publish'] && $request->exists(DocumentInput::TITLE) && $input->toVersion($document) !== null)
             || ($closed['audience'] && $request->exists(DocumentInput::AUDIENCE) && $input->toAudience($document) !== null)
+            || ($closed['audience'] && $request->exists(DocumentInput::DESCRIPTION) && $input->toDescription($document) !== null)
             || ($closed['menu'] && $request->exists(DocumentInput::IN_MENU) && $input->inMenu !== $document->inMenu)
             || ($closed['clear'] && $request->exists(AgreementInput::SIGNED) && FormInput::text($request, AgreementInput::SIGNED) !== '1')
             || ($closed['set'] && $this->signingOf($request, $document, true) !== null);
     }
 
     /**
-     * The change of who can read the document and whether it is in the menu, as changeDocument takes it,
-     * each only where the page drew it open for this person, the form sent it, and it differs from the
-     * document as it stands; a group posted without its field is not sent, never read as cleared.
+     * The change of the document's description, who can read it and whether it is in the menu, as
+     * changeDocument takes it, each only where the page drew it open for this person, the form sent it, and it
+     * differs from the document as it stands; a group posted without its field is not sent, never read as
+     * cleared. The description goes with who can read it, which the same permission opens.
      *
      * @param  Request  $request  The form.
      * @param  Document  $document  The document as it stands.
      * @param  DocumentInput  $input  What the form holds.
      * @param  array{publish: bool, audience: bool, menu: bool, set: bool, clear: bool}  $open  The fields open to the person.
-     * @return ChangeDocumentRequest|ShownRefusal|null Null where neither changed; `invalidArgument`, on the plan,
+     * @return ChangeDocumentRequest|ShownRefusal|null Null where none changed; `invalidArgument`, on the plan,
      *                                                 the role or the certification, for one of them chosen
      *                                                 with none named.
      */
@@ -218,11 +220,13 @@ final readonly class ChangeDocument
             return $audience;
         }
         $inMenu = $open['menu'] && $request->exists(DocumentInput::IN_MENU) && $input->inMenu !== $document->inMenu;
-        if ($audience === null && ! $inMenu) {
+        $description = $open['audience'] && $request->exists(DocumentInput::DESCRIPTION) ? $input->toDescription($document) : null;
+        if ($audience === null && ! $inMenu && $description === null) {
             return null;
         }
 
-        return new ChangeDocumentRequest(audience: $audience === null ? Omitted::Field : $audience->audience, inMenu: $inMenu ? $input->inMenu : Omitted::Field);
+        return new ChangeDocumentRequest(audience: $audience === null ? Omitted::Field : $audience->audience, inMenu: $inMenu ? $input->inMenu : Omitted::Field,
+            description: $description ?? Omitted::Field);
     }
 
     /**

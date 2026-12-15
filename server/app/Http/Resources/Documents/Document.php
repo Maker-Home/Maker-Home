@@ -20,7 +20,7 @@ use App\Support\PublicId;
 
 /**
  * A document, as the API gives it (docs/design.md CNT-1, CNT-2, CNT-4, CNT-7): one shape for its read, a row of
- * its list and every write to it. Its title and its version are the version it stands at; who may read it and
+ * its list and every write to it. Its title and its version are the version it stands at; its description, who may read it and
  * whether it is listed are the document's own, and so is whether it must be signed. Its body and its files, and the
  * programs and certifications it goes with, are given by the read alone; a link's web address and how its body is
  * drawn wherever the document is given, so a list links a document given as a PDF straight to its file. The body
@@ -35,6 +35,8 @@ final readonly class Document
     /**
      * @param  PublicId  $id  The document's id.
      * @param  string  $title  Its title, at the version it stands at.
+     * @param  string  $description  What it is, one line, shown under its title wherever it is listed; empty for
+     *                               none. It is the document's, not a version's.
      * @param  int  $version  The number of the version it stands at, from 1.
      * @param  \DateTimeInterface  $changedAt  When that version was made.
      * @param  ?DocumentAudience  $audience  Who may read the document: a set of people, or null for everyone. It
@@ -71,6 +73,7 @@ final readonly class Document
     public function __construct(
         public PublicId $id,
         public string $title,
+        public string $description,
         public int $version,
         public \DateTimeInterface $changedAt,
         public ?DocumentAudience $audience,

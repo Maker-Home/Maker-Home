@@ -1,5 +1,6 @@
 {{--
-    One document the person may read (App\Http\Controllers\Portal\Documents\ShowDocument): its title, its text drawn
+    One document the person may read (App\Http\Controllers\Portal\Documents\ShowDocument): its title, with its
+    description under it where it has one (CNT-7), its text drawn
     as its version is drawn ($text, <x-feature::documents.version-body>), into markup of the frontend's own, every value written
     escaped, so whatever the writer typed, a script or a tag among it, shows as the text it is; and its
     files, each a link that saves it. A picture or a file the text names is drawn from the frontend's own
@@ -11,7 +12,7 @@
     $address = static fn (string $fileId): string => route('portal.documents.file', ['documentId' => $document->id, 'fileId' => $fileId]);
 @endphp
 <x-layouts.portal :title="$document->title" width="reading">
-    <x-page-header :title="$document->title" :back="route('portal.documents')" back-label="Documents and links" />
+    <x-page-header :title="$document->title" :back="route('portal.documents')" back-label="Documents and links">@if ($document->description !== '')<span data-testid="documentDescription">{{ $document->description }}</span>@endif</x-page-header>
     @if ($document->linkUrl !== null)
         <x-card title="Link" id="pageLinkTitle" testid="pageLink">
             <x-open-link :address="$document->linkUrl" />

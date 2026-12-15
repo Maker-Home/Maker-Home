@@ -166,6 +166,7 @@ final readonly class DocumentResources
         return new DocumentResource(
             $document->publicId(),
             $current->title,
+            $document->description,
             $current->number,
             $current->created_at,
             DocumentAudience::of($audience, $names),

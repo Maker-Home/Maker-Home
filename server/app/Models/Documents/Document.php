@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A document an admin writes for an audience (docs/design.md CNT-1, CNT-4, CNT-7): its id, who may read it,
+ * A document an admin writes for an audience (docs/design.md CNT-1, CNT-4, CNT-7): its id, its description, who may read it,
  * whether it is listed in the menu, and the moment it was retired. What it says is in its numbered versions
  * ({@see DocumentVersion}), the newest of which is the document as it stands; its files are {@see DocumentFile}s.
  * Who may read it and where it is listed belong to the document and to no version, so changing either writes
@@ -36,6 +36,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
+ * @property string $description What it is for, one line; empty for none. It is the document's, not a version's.
  * @property ?string $audience_set The set of people it is for, a value of {@see PeopleSetKey}; null for everyone.
  * @property ?string $audience_record The public id of the plan or role the set names; null for a set that names none.
  * @property bool $in_menu Whether it is listed on the portal's Documents list.
@@ -52,7 +53,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('documents')]
-#[Fillable(['audience_set', 'audience_record', 'in_menu', 'signing', 'signing_holds_memberships_from', 'signing_required_for_events', 'signing_required_for_access', 'signing_lifetime_days', 'retired_at'])]
+#[Fillable(['description', 'audience_set', 'audience_record', 'in_menu', 'signing', 'signing_holds_memberships_from', 'signing_required_for_events', 'signing_required_for_access', 'signing_lifetime_days', 'retired_at'])]
 final class Document extends Model implements AgreementManagedRecord, AuditedRecord, CertificationStewardedRecord
 {
     use Audited;
@@ -75,6 +76,7 @@ final class Document extends Model implements AgreementManagedRecord, AuditedRec
     {
         return [
             'public_id' => AuditClass::Ordinary,
+            'description' => AuditClass::Ordinary,
             'audience_set' => AuditClass::Ordinary,
             'audience_record' => AuditClass::Ordinary,
             'in_menu' => AuditClass::Ordinary,

@@ -47,11 +47,11 @@ final readonly class InstructorSamples implements SampleChapter
     /** The roster numbers of the sample members who teach, each a member who signs in. */
     private const array TEACHERS = [0, 1, 2];
 
-    /** The links the instructor of the next session sets for it: each title and web address. */
+    /** The links the instructor of the next session sets for it: each title, description and web address. */
     private const array LINKS = [
-        ['Slides for this class', 'https://slides.example.com/class/intro-slides'],
-        ['Technique video', 'https://video.example.com/watch/class-technique'],
-        ['Practice project plans', 'https://files.example.com/class/practice-project.pdf'],
+        ['Slides for this class', 'The slides shown in class, to read again at home.', 'https://slides.example.com/class/intro-slides'],
+        ['Technique video', 'A short video of the technique, step by step.', 'https://video.example.com/watch/class-technique'],
+        ['Practice project plans', '', 'https://files.example.com/class/practice-project.pdf'],
     ];
 
     /** How many days back the last session that ended is looked for. */

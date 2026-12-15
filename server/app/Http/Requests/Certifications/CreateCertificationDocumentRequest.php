@@ -16,11 +16,12 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of making a document from a certification (docs/design.md CNT-7): its title, its body and who it is
- * for, as making any document takes them. It is not in the menu and is not signed, which only an admin who manages
+ * The input of making a document from a certification (docs/design.md CNT-7): its title, its description, its body
+ * and who it is for, as making any document takes them. It is not in the menu and is not signed, which only an admin who manages
  * documents, or agreements, sets.
  */
 #[Describes('What the document is called, one line.', field: 'title', checkedBeyondRules: true)]
+#[Describes(DocumentFields::DESCRIPTION_WORDS.' It belongs to the document, so changing it writes no version.', field: 'description')]
 #[Describes(DocumentText::MARKDOWN, field: 'body')]
 #[Describes('Who may read the document: a set of people, or null for everyone, signed in or not. Left out, it is for the holders of the certification, who read it while it is current, due for renewal, or expired and still renewable. It belongs to the document, so changing it writes no version.', field: 'audience', checkedBeyondRules: true)]
 #[Describes('The set of people. A set that is no part\'s is refused with unknownReference.', field: 'audience.set')]
@@ -40,7 +41,7 @@ final class CreateCertificationDocumentRequest extends ApiRequest
         $properties = DocumentFields::propertyRules(false);
         unset($properties['inMenu']);
 
-        return [...DocumentFields::textRules(), ...$properties];
+        return [...DocumentFields::textRules(), DocumentFields::DESCRIPTION => DocumentFields::descriptionRules(), ...$properties];
     }
 
     /**
@@ -60,7 +61,8 @@ final class CreateCertificationDocumentRequest extends ApiRequest
     }
 
     /**
-     * The body is the writer's own text, so a blank one is taken: a document may be a title and its files.
+     * The body is the writer's own text, so a blank one is taken: a document may be a title and its files. A blank
+     * description is none.
      *
      * @return list<string>
      */
@@ -76,6 +78,14 @@ final class CreateCertificationDocumentRequest extends ApiRequest
     public function writing(): DocumentWriting
     {
         return new DocumentWriting((string) $this->validated('title'), DocumentText::body((string) $this->validated('body')));
+    }
+
+    /**
+     * What it is, as it is kept: empty for none.
+     */
+    public function description(): string
+    {
+        return DocumentFields::description($this->validated(DocumentFields::DESCRIPTION));
     }
 
     /**

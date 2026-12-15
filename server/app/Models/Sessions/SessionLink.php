@@ -28,12 +28,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $session_id
  * @property int $position Its place in the session's list, from 0.
  * @property string $title What it is called, one line.
+ * @property string $description What it is, one line; empty for none.
  * @property string $url The URL, as the browsers' parser writes it in ASCII.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('session_links')]
-#[Fillable(['session_id', 'position', 'title', 'url'])]
+#[Fillable(['session_id', 'position', 'title', 'description', 'url'])]
 final class SessionLink extends Model implements AuditedRecord, Referable
 {
     use Audited;
@@ -53,6 +54,7 @@ final class SessionLink extends Model implements AuditedRecord, Referable
             'session_id' => AuditClass::Ordinary,
             'position' => AuditClass::Ordinary,
             'title' => AuditClass::Ordinary,
+            'description' => AuditClass::Ordinary,
             'url' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,

@@ -14,11 +14,13 @@ final readonly class CreateCertificationDocumentRequest
      *
      * @param  string  $title  What the document is called, one line.
      * @param  string  $body  The document's text, written in Markdown: CommonMark 0.31.2, of which a client draws these as markup of its own. Paragraphs, with a line end inside one read as a space, and a line break where two spaces or a backslash end a line. Headings of levels 1 to 3: a line that begins with one to three # and a space, or a line underlined with = or -. Bullet lists, by -, * or +, and numbered lists, by 1. or 1), which keep their first number; lists nest. Emphasis, *text* or _text_, and strong emphasis, **text** or __text__. Block quotes, by >. Rules, by --- or ***. Links: [text](address "title"), a link by reference, whose definition is not drawn, and an address in angle brackets. A bare address that begins http:// or https:// is a link too. Backslash escapes and entities are read as the characters they stand for. [text](file:<pageFileId>) is a file of the document, and ![text](file:<pageFileId>) is a picture. A client shows everything else exactly as it was typed, headings of levels 4 to 6, code, tables and markup included, and never as markup of its own; it makes a link only of an address that begins http:, https: or mailto:, and draws a file or a picture only for an id among the document's own files. No control character is taken but a tab and the end of a line, which is kept as a line feed; nor are the two line separators or the characters that override, embed or isolate the direction of text, though the two marks that set its direction are. A body may be empty, for a document that is a title and its files.
+     * @param  string|Omitted  $description  What it is, one line of at most 200 characters, shown under its title wherever it is listed: no line feed, tab or control character, and kept without the spaces at its ends. Empty for none. It belongs to the document, so changing it writes no version.
      * @param  CreateCertificationDocumentRequestAudience|null|Omitted  $audience  Who may read the document: a set of people, or null for everyone, signed in or not. Left out, it is for the holders of the certification, who read it while it is current, due for renewal, or expired and still renewable. It belongs to the document, so changing it writes no version.
      */
     public function __construct(
         public string $title,
         public string $body,
+        public string|Omitted $description = Omitted::Field,
         public CreateCertificationDocumentRequestAudience|null|Omitted $audience = Omitted::Field,
     ) {}
 
@@ -34,6 +36,7 @@ final readonly class CreateCertificationDocumentRequest
         return new self(
             title: Decode::asString(Decode::field($data, 'title')),
             body: Decode::asString(Decode::field($data, 'body')),
+            description: array_key_exists('description', $data) ? (Decode::asString($data['description'])) : Omitted::Field,
             audience: array_key_exists('audience', $data) ? (($data['audience']) === null ? null : CreateCertificationDocumentRequestAudience::fromArray(Decode::asObject($data['audience']))) : Omitted::Field,
         );
     }
@@ -48,6 +51,9 @@ final readonly class CreateCertificationDocumentRequest
         $fields = [];
         $fields['title'] = $this->title;
         $fields['body'] = $this->body;
+        if ($this->description !== Omitted::Field) {
+            $fields['description'] = $this->description;
+        }
         if ($this->audience !== Omitted::Field) {
             $fields['audience'] = $this->audience === null ? null : $this->audience->toArray();
         }

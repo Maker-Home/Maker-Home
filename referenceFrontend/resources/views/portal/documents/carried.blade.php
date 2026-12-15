@@ -29,6 +29,9 @@
     program's documents and before the class's own links, the same way, each named `{$testid}ProgramLink`.
     Null or empty where the server gave none.
 
+    In `list` and `lines`, a document's or a link's description, where it has one, is drawn under its title in
+    the kit's muted small text, named `{$testid}Description` (CNT-7, EVT-11); the `inline` line draws titles alone.
+
     The Documents and links page (portal.documents.index) draws each area's items through it, its documents with
     $links holding the program's and the sessions' links of that area together, by title.
 --}}
@@ -59,12 +62,15 @@
         <div data-testid="{{ $testid }}">
             @foreach ($documents as $document)
                 <div class="small"><x-document-link :title="$document->title" :address="$document->linkUrl" :pdf="VersionPdf::ofCurrent($document)" :testid="$testid.'Link'"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></x-document-link></div>
+                <x-feature::documents.description :description="$document->description" :testid="$testid.'Description'" />
             @endforeach
             @foreach ($programLinks as $link)
                 <div class="small"><x-external-link :title="$link->title" :address="$link->url" :testid="$testid.'ProgramLink'" /></div>
+                <x-feature::documents.description :description="$link->description" :testid="$testid.'Description'" />
             @endforeach
             @foreach ($links as $link)
                 <div class="small"><x-external-link :title="$link->title" :address="$link->url" :testid="$testid.'ClassLink'" /></div>
+                <x-feature::documents.description :description="$link->description" :testid="$testid.'Description'" />
             @endforeach
         </div>
     @else
@@ -84,13 +90,14 @@
                                 <a href="{{ $signs[$document->id] }}" data-testid="{{ $testid }}Sign">{{ $started ? 'Sign it' : 'Sign it before the class' }}<span class="visually-hidden"> {{ $document->title }}</span></a>
                             @endif
                         @endif
+                        <x-feature::documents.description :description="$document->description" :testid="$testid.'Description'" />
                     </li>
                 @endforeach
                 @foreach ($programLinks as $link)
-                    <li data-testid="{{ $testid }}Item"><x-external-link :title="$link->title" :address="$link->url" :testid="$testid.'ProgramLink'" /></li>
+                    <li data-testid="{{ $testid }}Item"><x-external-link :title="$link->title" :address="$link->url" :testid="$testid.'ProgramLink'" /><x-feature::documents.description :description="$link->description" :testid="$testid.'Description'" /></li>
                 @endforeach
                 @foreach ($links as $link)
-                    <li data-testid="{{ $testid }}Item"><x-external-link :title="$link->title" :address="$link->url" :testid="$testid.'ClassLink'" /></li>
+                    <li data-testid="{{ $testid }}Item"><x-external-link :title="$link->title" :address="$link->url" :testid="$testid.'ClassLink'" /><x-feature::documents.description :description="$link->description" :testid="$testid.'Description'" /></li>
                 @endforeach
             </ul>
         </div>

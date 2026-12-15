@@ -32,7 +32,7 @@ final class MemberDocumentsTest extends PortalTestCase
      */
     private static function document(string $body): array
     {
-        return ['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'body' => $body, 'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null,
+        return ['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'description' => '', 'body' => $body, 'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null,
             'version' => 2, 'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false, 'inAudience' => true],
             'files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1200, 'putAt' => A::MOMENT],
                 ['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 900, 'putAt' => A::MOMENT]]];
@@ -41,7 +41,7 @@ final class MemberDocumentsTest extends PortalTestCase
     public function test_the_list_shows_the_documents_in_the_menu_the_person_may_read_from_one_call(): void
     {
         $this->signInAsMember();
-        $this->api->respond('GET', '/api/v1/documents', 200, A::list([['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
+        $this->api->respond('GET', '/api/v1/documents', 200, A::list([['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'description' => '', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
             'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false, 'inAudience' => true]]]));
 
         $page = $this->get('/portal/documents');
@@ -108,9 +108,9 @@ final class MemberDocumentsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->respond('GET', '/api/v1/documents', 200, A::list([
-            ['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
+            ['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'description' => '', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
                 'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false, 'inAudience' => true]],
-            ['id' => A::id('supplier'), 'etag' => '"r5f2a8c1d3e4b6a7980c1d2e3f4a5b6c7"', 'title' => 'Wood supplier', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
+            ['id' => A::id('supplier'), 'etag' => '"r5f2a8c1d3e4b6a7980c1d2e3f4a5b6c7"', 'title' => 'Wood supplier', 'description' => '', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
                 'bodyFormat' => 'link', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkUrl' => 'https://wood.example.org/catalog', 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false, 'inAudience' => true]],
         ]));
 
@@ -125,7 +125,7 @@ final class MemberDocumentsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->respond('GET', '/api/v1/documents', 200, A::list([
-            ['id' => A::id('rules'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Shop rules', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 2,
+            ['id' => A::id('rules'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Shop rules', 'description' => '', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 2,
                 'bodyFormat' => 'pdf', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false, 'inAudience' => true]],
         ]));
 
@@ -138,7 +138,7 @@ final class MemberDocumentsTest extends PortalTestCase
     public function test_a_links_own_page_draws_its_whole_address_and_open_link_in_place_of_a_text_and_files(): void
     {
         $this->signInAsMember();
-        $this->api->respond('GET', '/api/v1/documents/'.A::id('supplier'), 200, ['id' => A::id('supplier'), 'etag' => '"r5f2a8c1d3e4b6a7980c1d2e3f4a5b6c7"', 'title' => 'Wood supplier', 'body' => '', 'bodyFormat' => 'link',
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('supplier'), 200, ['id' => A::id('supplier'), 'etag' => '"r5f2a8c1d3e4b6a7980c1d2e3f4a5b6c7"', 'title' => 'Wood supplier', 'description' => '', 'body' => '', 'bodyFormat' => 'link',
             'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkUrl' => 'https://wood.example.org/catalog', 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false, 'inAudience' => true], 'files' => []]);
 
         $page = $this->get('/portal/documents/'.A::id('supplier'));

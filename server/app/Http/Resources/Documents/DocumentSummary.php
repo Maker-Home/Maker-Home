@@ -12,7 +12,7 @@ use App\Support\PublicId;
 /**
  * A document named in another record's answer (docs/design.md CNT-7): one a program or a certification carries,
  * as the program, the certification, a session of the program, a registration for one or a holding of the
- * certification presents it. Its id, its title and the number of the version it stands at, how that version's body
+ * certification presents it. Its id, its title, its description and the number of the version it stands at, how that version's body
  * is drawn, so a client links one given as a PDF straight to its file, whether it must be signed, and the web
  * address of a link where the caller may read it; its body and its files are read by its own operation, which
  * asks who may read it.
@@ -22,6 +22,8 @@ final readonly class DocumentSummary
     /**
      * @param  PublicId  $id  The document's id.
      * @param  string  $title  Its title, at the version it stands at.
+     * @param  string  $description  What it is, one line, shown under its title wherever it is listed; empty for
+     *                               none. It is the document's, not a version's.
      * @param  int  $version  The number of the version it stands at, from 1.
      * @param  DocumentBodyFormat  $bodyFormat  How the body of the version it stands at is drawn: `pdf` for one
      *                                          given as a PDF, whose file is read by readDocumentVersionPdf.
@@ -33,6 +35,7 @@ final readonly class DocumentSummary
     public function __construct(
         public PublicId $id,
         public string $title,
+        public string $description,
         public int $version,
         public DocumentBodyFormat $bodyFormat,
         public bool $mustBeSigned,
@@ -48,6 +51,6 @@ final readonly class DocumentSummary
      */
     public static function of(DocumentRecord $document, DocumentVersion $current, bool $readable): self
     {
-        return new self($document->publicId(), $current->title, $current->number, $current->body_format, $document->mustBeSigned(), $readable ? $current->link_url : null);
+        return new self($document->publicId(), $current->title, $document->description, $current->number, $current->body_format, $document->mustBeSigned(), $readable ? $current->link_url : null);
     }
 }

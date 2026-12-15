@@ -14,10 +14,12 @@ final readonly class SetProgramLinksRequestLinks
      *
      * @param  string  $title  What the link is called, one line, as a document's title is held.
      * @param  string  $url  The web url: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. Nothing fetches it.
+     * @param  string|Omitted  $description  What it is, one line of at most 200 characters, shown under its title wherever it is listed: no line feed, tab or control character, and kept without the spaces at its ends. Empty for none.
      */
     public function __construct(
         public string $title,
         public string $url,
+        public string|Omitted $description = Omitted::Field,
     ) {}
 
     /**
@@ -32,6 +34,7 @@ final readonly class SetProgramLinksRequestLinks
         return new self(
             title: Decode::asString(Decode::field($data, 'title')),
             url: Decode::asString(Decode::field($data, 'url')),
+            description: array_key_exists('description', $data) ? (Decode::asString($data['description'])) : Omitted::Field,
         );
     }
 
@@ -45,6 +48,9 @@ final readonly class SetProgramLinksRequestLinks
         $fields = [];
         $fields['title'] = $this->title;
         $fields['url'] = $this->url;
+        if ($this->description !== Omitted::Field) {
+            $fields['description'] = $this->description;
+        }
 
         return $fields;
     }

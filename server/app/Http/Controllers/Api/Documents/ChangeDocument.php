@@ -14,8 +14,8 @@ use App\Support\Documents\DocumentForAudience;
 use App\Support\Refusal;
 
 /**
- * Change a document's properties (docs/design.md CNT-1, CNT-7): who may read it and whether it is listed in
- * the menu, each sent and nothing else. They belong to the document, so no version is written: the text is
+ * Change a document's properties (docs/design.md CNT-1, CNT-7): its description, who may read it and whether
+ * it is listed in the menu, each sent and nothing else. They belong to the document, so no version is written: the text is
  * published as a version by {@see PublishDocumentVersion}.
  */
 final readonly class ChangeDocument

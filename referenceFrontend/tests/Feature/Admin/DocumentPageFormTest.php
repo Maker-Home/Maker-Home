@@ -76,7 +76,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
      */
     private static function text(array $fields = []): array
     {
-        return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => self::BODY, 'bodyFormat' => 'markdown',
+        return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'description' => '', 'body' => self::BODY, 'bodyFormat' => 'markdown',
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], 'audienceInUse' => true, 'files' => [], 'programs' => [], 'certifications' => [], ...$fields];
     }
@@ -288,7 +288,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 
-        self::assertGroups($html, ['textGroup' => true, 'audienceGroup' => true, 'menuGroup' => true, 'signingGroup' => true]);
+        self::assertGroups($html, ['textGroup' => true, 'descriptionGroup' => true, 'audienceGroup' => true, 'menuGroup' => true, 'signingGroup' => true]);
         InPlace::assertDisabledIn(InPlace::part($html, 'documentHead'), 'save');
         $this->assertStringNotContainsString('data-mh-document-editor', $html, 'A text the person may not write is drawn with no editor.');
         InPlace::assertDisabledIn(InPlace::part($html, 'documentFiles'), 'addFile');
@@ -349,6 +349,21 @@ final class DocumentPageFormTest extends AdminScreenTestCase
             array_map(static fn (array $call): array => [$call['method'], $call['headers']['If-Match'] ?? null], $calls), 'Signing taken off first, a version, then who can read it, then signing put on last.');
         $this->assertSame('Document saved', $first);
         $this->assertSame('Document saved', session('admin.done'));
+    }
+
+    public function test_the_description_is_drawn_under_the_title_and_a_change_of_it_alone_is_sent_by_change_with_no_version(): void
+    {
+        $this->signInHolding(self::DOCUMENTS);
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['description' => 'What to do before you use any tool.']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['description' => 'What to do before you use any tool.']));
+        $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::text(['etag' => self::CHANGED, 'description' => 'Read it before any tool.']));
+
+        $html = (string) $this->get(self::page())->assertOk()->getContent();
+        $this->patch(self::page(), self::sent(['description' => ' Read it before any tool. ']))->assertRedirect(self::page());
+
+        $this->assertMatchesRegularExpression('#name="title".*name="description" value="What to do before you use any tool."#s', $html, 'Description stands under Title, holding the document\'s.');
+        $this->assertSame([['description' => 'Read it before any tool.']], array_column($this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')), 'body'), 'It alone is sent, without the spaces at its ends.');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'), 'A description writes no version.');
     }
 
     public function test_an_agreements_page_publishes_no_version_from_a_title_or_a_text_posted_to_it(): void

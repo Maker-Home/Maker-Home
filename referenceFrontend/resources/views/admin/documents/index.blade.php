@@ -51,7 +51,7 @@
                 <x-table label="Every document" :headings="['Title', 'Who can read it', 'In the menu', 'Signing', 'Version', 'Last updated', 'Status']">
                     @foreach ($list->items as $heading)
                         <tr data-testid="pageRow">
-                            <td><a href="{{ route('admin.documents.show', ['documentId' => $heading->id, ...$bar->from]) }}">{{ $heading->title }}</a>@if ($heading->linkUrl !== null) <span class="badge bg-secondary-lt" data-testid="pageIsLink">Link</span>@endif @if (\App\Support\Portal\VersionPdf::ofCurrent($heading) !== null)<x-download-link :href="\App\Support\Portal\VersionPdf::ofCurrent($heading)" testid="pageDownload">PDF<span class="visually-hidden"> of {{ $heading->title }}</span></x-download-link>@endif</td>
+                            <td><a href="{{ route('admin.documents.show', ['documentId' => $heading->id, ...$bar->from]) }}">{{ $heading->title }}</a>@if ($heading->linkUrl !== null) <span class="badge bg-secondary-lt" data-testid="pageIsLink">Link</span>@endif @if (\App\Support\Portal\VersionPdf::ofCurrent($heading) !== null)<x-download-link :href="\App\Support\Portal\VersionPdf::ofCurrent($heading)" testid="pageDownload">PDF<span class="visually-hidden"> of {{ $heading->title }}</span></x-download-link>@endif <x-feature::documents.description :description="$heading->description" testid="pageDescription" /></td>
                             <td>{{ DocumentWords::audience($heading->audience) }}</td>
                             <td data-testid="pageInMenu">{{ $heading->inMenu ? 'Yes' : 'No' }}</td>
                             <td data-testid="pageSigning">{{ $heading->signing !== null ? 'Must be signed' : '' }}</td>

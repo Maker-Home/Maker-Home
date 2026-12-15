@@ -58,6 +58,9 @@ final readonly class DocumentForm
     /** The hint beside PDF, drawn disabled, on the Type of a document that need not be signed. */
     public const string PDF_ONLY_AGREEMENT = 'Only an agreement can be a PDF.';
 
+    /** The hint under a document's Description. */
+    public const string DESCRIPTION_HINT = 'One line that says what it is for, shown under the title wherever it is listed.';
+
     /** The most bytes a PDF version may have, the API's own limit (the server's DocumentVersionPdfs::MAX_BYTES). */
     public const int PDF_MOST_BYTES = 5_000_000;
 

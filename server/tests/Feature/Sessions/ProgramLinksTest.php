@@ -26,8 +26,8 @@ final class ProgramLinksTest extends InstructorSessionActsTestCase
 {
     /** Two links, as an admin sends them. */
     private const array TWO = [
-        ['title' => 'Safety video', 'url' => 'https://video.example.com/watch/program-safety'],
-        ['title' => 'Read before coming', 'url' => 'https://wiki.example.com/before-you-come'],
+        ['title' => 'Safety video', 'description' => '', 'url' => 'https://video.example.com/watch/program-safety'],
+        ['title' => 'Read before coming', 'description' => '', 'url' => 'https://wiki.example.com/before-you-come'],
     ];
 
     public function test_whoever_manages_programs_sets_them_whole_past_twenty_audited_and_announced_nowhere(): void
@@ -36,11 +36,11 @@ final class ProgramLinksTest extends InstructorSessionActsTestCase
         $program = $this->programOf($session);
         [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $hooks = DB::table('hook_outbox')->count();
-        $many = array_map(static fn (int $at): array => ['title' => 'Page '.$at, 'url' => 'https://wiki.example.com/page-'.$at], range(1, 21));
+        $many = array_map(static fn (int $at): array => ['title' => 'Page '.$at, 'description' => '', 'url' => 'https://wiki.example.com/page-'.$at], range(1, 21));
 
         $this->setProgramLinks($program, $many, $admin)->assertStatus(200)->assertJsonPath('links', $many);
-        $this->setProgramLinks($program, [self::TWO[1], ['title' => 'Plans', 'url' => 'HTTPS://Files.Example.COM/plans one.pdf']], $admin)->assertStatus(200)
-            ->assertJsonPath('links', [self::TWO[1], ['title' => 'Plans', 'url' => 'https://files.example.com/plans%20one.pdf']]);
+        $this->setProgramLinks($program, [self::TWO[1], ['title' => 'Plans', 'description' => '', 'url' => 'HTTPS://Files.Example.COM/plans one.pdf']], $admin)->assertStatus(200)
+            ->assertJsonPath('links', [self::TWO[1], ['title' => 'Plans', 'description' => '', 'url' => 'https://files.example.com/plans%20one.pdf']]);
         $this->assertSame(['Read before coming', 'Plans'], $this->titles($program));
         $entry = DB::table('audit_entries')->where('record_table', 'program_links')->orderByDesc('sequence')->first();
         $this->assertNotNull($entry, 'Each change is in the audit trail.');
@@ -48,12 +48,24 @@ final class ProgramLinksTest extends InstructorSessionActsTestCase
         $this->assertSame([], $this->titles($program));
         $this->assertSame($hooks, DB::table('hook_outbox')->count(), 'Nothing is announced.');
 
-        $this->setProgramLinks($program, [['title' => 'Slides', 'url' => 'javascript:alert(1)']], $admin)->assertStatus(400)
+        $this->setProgramLinks($program, [['title' => 'Slides', 'description' => '', 'url' => 'javascript:alert(1)']], $admin)->assertStatus(400)
             ->assertJsonPath('error.fields', ['links.0.url' => 'Enter a web address that starts with http:// or https://.']);
         $this->setProgramLinks($program, [self::TWO[0]], $admin)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/programs/'.$program->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('links', [self::TWO[0]]);
         $member = $this->callOperation('GET', '/api/v1/programs/'.$program->public_id, headers: $this->signedIn(person: $this->member(null))[1])->assertStatus(200);
         $this->assertArrayNotHasKey('links', (array) $member->json(), 'A person who does not manage programs is given none on the program.');
+    }
+
+    public function test_a_links_description_is_answered_on_the_program(): void
+    {
+        [$session] = $this->taughtSession();
+        $program = $this->programOf($session);
+        [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
+        $video = ['title' => 'Safety video', 'description' => 'Watch it before your first class.', 'url' => 'https://video.example.com/watch/program-safety'];
+
+        $this->setProgramLinks($program, [$video], $admin)->assertStatus(200)->assertJsonPath('links', [$video]);
+
+        $this->callOperation('GET', '/api/v1/programs/'.$program->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('links', [$video]);
     }
 
     public function test_no_permission_an_instructor_holds_reaches_them_and_a_key_given_the_permission_sets_them(): void

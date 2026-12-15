@@ -91,7 +91,7 @@ final class RecurrenceWithNoEndTest extends SessionsTestCase
         $teacher = $this->people->person();
         $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$source, ['note' => 'Never copied, changed'], $as)->assertStatus(200);
         $this->callOperationFromRead('PUT', '/api/v1/sessions/'.$source.'/instructors', ['personIds' => [$teacher->public_id]], $as)->assertStatus(200);
-        $links = [['title' => 'Slides', 'url' => 'https://slides.example.com/never-night']];
+        $links = [['title' => 'Slides', 'description' => '', 'url' => 'https://slides.example.com/never-night']];
         $this->callOperationFromRead('PUT', '/api/v1/sessions/'.$source.'/links', ['links' => $links], $as)->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$source, ['access' => ['areaIds' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 1200, 'instructorFirstAtOutsideDoors' => false]], $as)->assertStatus(200);
         $moving = (array) $made[2];

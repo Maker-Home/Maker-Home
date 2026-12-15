@@ -154,18 +154,19 @@ final readonly class DocumentRepository
      * @param  bool  $inMenu  Whether it is listed on the portal's Documents list; every document is while the
      *                        migration that keeps it is pending.
      * @param  ActedBy  $by  Who makes it: a person, an integration key, or the system.
+     * @param  string  $description  What it is, as kept: one line without the spaces at its ends; empty for none.
      * @return Document|Refusal A refusal with code `unknownReference` naming `audience` for a set nobody
      *                          answers, or a plan or role that is not on record.
      */
-    public function create(DocumentWriting $writing, ?PeopleSetChoice $audience, bool $inMenu, ActedBy $by): Document|Refusal
+    public function create(DocumentWriting $writing, ?PeopleSetChoice $audience, bool $inMenu, ActedBy $by, string $description = ''): Document|Refusal
     {
         $refused = $this->refusalOfAudience($audience);
         if ($refused !== null) {
             return $refused;
         }
 
-        return $this->connections->connection()->transaction(function () use ($writing, $audience, $inMenu, $by): Document {
-            $document = new Document(['retired_at' => null]);
+        return $this->connections->connection()->transaction(function () use ($writing, $audience, $inMenu, $by, $description): Document {
+            $document = new Document(['description' => $description, 'retired_at' => null]);
             if ($this->versions->keptOnDocument()) {
                 $document->fill(['audience_set' => $audience?->key->value, 'audience_record' => $audience?->recordId, 'in_menu' => $inMenu]);
             }
@@ -343,7 +344,7 @@ final readonly class DocumentRepository
     }
 
     /**
-     * Change a document's properties, who may read it and whether it is listed, each sent and nothing else,
+     * Change a document's properties, its description, who may read it and whether it is listed, each sent and nothing else,
      * through the document's own audit path. No version is written. A document that holds memberships, made for
      * everyone again, holds them from tomorrow, since only a document for everyone holds a cover (AGR-4).
      *
@@ -391,6 +392,9 @@ final readonly class DocumentRepository
             }
             if ($change->inMenu !== null) {
                 $locked->in_menu = $change->inMenu;
+            }
+            if ($change->description !== null) {
+                $locked->description = $change->description;
             }
             if ($locked->isDirty()) {
                 $locked->save();

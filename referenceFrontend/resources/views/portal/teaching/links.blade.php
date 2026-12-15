@@ -50,7 +50,7 @@
             <fieldset class="mb-3" data-testid="classLinksRows">
                 <legend class="form-label">Class links</legend>
                 <p class="form-hint mt-0">Slides, a video or a page to read, in this order.</p>
-                <x-repeater :name="SetSessionLinks::FIELD" thing="link" :rows="$rows" :blank="['title' => '', 'url' => '', 'position' => '']" row="sessions.linkRow"
+                <x-repeater :name="SetSessionLinks::FIELD" thing="link" :rows="$rows" :blank="['title' => '', 'description' => '', 'url' => '', 'position' => '']" row="sessions.linkRow"
                             :with="['form' => $form, 'faults' => $faults]" testid="classLinkRow" ordered />
                 @if ($faults->fieldFor($form, SetSessionLinks::FIELD) !== null)
                     <div class="invalid-feedback d-block" data-testid="classLinksFault">{{ $faults->fieldFor($form, SetSessionLinks::FIELD) }}</div>

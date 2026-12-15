@@ -24,7 +24,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * The links a session lists of its own (docs/design.md EVT-11, EVT-15, CNT-1): the one writer and reader of
  * {@see SessionLink} rows, and the one place that says who is given them.
  *
- * A session lists links, each a title and a web address, set whole. Whoever manages sessions sets
+ * A session lists links, each a title, a description and a web address, set whole. Whoever manages sessions sets
  * them, and so does an instructor of the session, for that session alone, while their powers over it last, under
  * `events.sessionText.edit`; each session's setting asks that permission of the session itself, so a range of a run is
  * set only where the caller may set every session of it. A canceled session's links stay and are set no more. A
@@ -115,10 +115,11 @@ final readonly class SessionLinks
             foreach ($links as $position => $link) {
                 $row = $rows[$position] ?? new SessionLink(['session_id' => $locked->id, 'position' => $position]);
                 unset($rows[$position]);
-                if ($row->exists && $row->title === $link->title && $row->url === $link->url) {
+                if ($row->exists && $row->title === $link->title && $row->description === $link->description && $row->url === $link->url) {
                     continue;
                 }
                 $row->title = $link->title;
+                $row->description = $link->description;
                 $row->url = $link->url;
                 $row->save();
             }
@@ -147,7 +148,7 @@ final readonly class SessionLinks
         $links = SessionLink::query()->where('session_id', $source->id)->orderBy('position')->get()->all();
         foreach ($made as $session) {
             foreach ($links as $link) {
-                (new SessionLink(['session_id' => $session->id, 'position' => $link->position, 'title' => $link->title, 'url' => $link->url]))->save();
+                (new SessionLink(['session_id' => $session->id, 'position' => $link->position, 'title' => $link->title, 'description' => $link->description, 'url' => $link->url]))->save();
             }
         }
     }
@@ -165,7 +166,7 @@ final readonly class SessionLinks
         }
         $links = [];
         foreach (SessionLink::query()->whereIn('session_id', $sessionKeys)->orderBy('session_id')->orderBy('position')->get()->all() as $row) {
-            $links[$row->session_id][] = new SessionLinkResource($row->title, $row->url);
+            $links[$row->session_id][] = new SessionLinkResource($row->title, $row->description, $row->url);
         }
 
         return $links;

@@ -66,7 +66,7 @@ final class RequirementAnswers
      */
     public static function agreement(string $documentId, string $title, ?bool $met, bool $ofArea = true): array
     {
-        return self::item('agreement', ['id' => $documentId, 'etag' => self::tag($documentId), 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null], null, $met, $ofArea);
+        return self::item('agreement', ['id' => $documentId, 'etag' => self::tag($documentId), 'title' => $title, 'description' => '', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null], null, $met, $ofArea);
     }
 
     /**
