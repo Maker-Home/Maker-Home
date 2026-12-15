@@ -15,7 +15,7 @@ final class KeepsMaterialsFeeFields
     public const string FIELD = 'keepsMaterialsFee';
 
     /** What the field is. */
-    public const string WORDS = 'Whether a person\'s cancel after the full-refund deadline (cancelHoursBefore) gives back nothing of the materials fee, since the supplies are bought by then; the seat is given back less the cancellation fee either way, and where this is false the materials fee is given back less the same fee. A session the organization cancels or moves still gives everything back.';
+    public const string WORDS = 'Whether a person\'s cancel after the full-refund deadline (cancelHoursBefore) gives back nothing of the materials fee, since the supplies are bought by then; the seat is given back less the cancellation fee either way, and where this is false the materials fee is given back less the same fee. A session the organization cancels or moves still gives everything back. Null for the organization\'s setting sessionKeepsMaterialsFee.';
 
     /**
      * The rules of the field.
@@ -24,7 +24,7 @@ final class KeepsMaterialsFeeFields
      */
     public static function rules(): array
     {
-        return [self::FIELD => ['sometimes', 'boolean:strict']];
+        return [self::FIELD => ['sometimes', 'nullable', 'boolean:strict']];
     }
 
     /**
@@ -38,12 +38,14 @@ final class KeepsMaterialsFeeFields
     }
 
     /**
-     * The value as sent; false where it was not sent.
+     * The value as sent; null for the setting, and where it was not sent.
      *
      * @param  array<string, mixed>  $body  The validated input.
      */
-    public static function of(array $body): bool
+    public static function of(array $body): ?bool
     {
-        return ($body[self::FIELD] ?? false) === true;
+        $value = $body[self::FIELD] ?? null;
+
+        return is_bool($value) ? $value : null;
     }
 }

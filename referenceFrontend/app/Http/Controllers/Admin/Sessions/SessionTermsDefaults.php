@@ -20,7 +20,9 @@ use Illuminate\Container\Attributes\Scoped;
  * Registration and cancellation draws each as the value of its row while the form follows them. The setting
  * of switching pricing level holds -1 ({@see NO_CHANGE}) where no switching is allowed, read here as none.
  * For a person who may not read them, or where a read fails, the row is drawn empty. Beside them it reads
- * the setting `reviewsAsked` ({@see REVIEWS}), whether a program's classes ask their attendees for a
+ * the setting `sessionKeepsMaterialsFee` ({@see KEEPS_FEE}), whether a person's cancel after the full-refund
+ * deadline keeps the materials fee (EVT-7), which the tick Refund materials fee shows while the program
+ * follows it, and the setting `reviewsAsked` ({@see REVIEWS}), whether a program's classes ask their attendees for a
  * review (EVT-47), which the program form's group Reviews shows while the program follows it. The Event
  * settings page (App\Http\Controllers\Admin\Sessions\SessionSettings\ShowSessionSettings) sets them all.
  *
@@ -37,6 +39,9 @@ final class SessionTermsDefaults
         TermsForm::FEE => 'sessionCancellationFeePercent',
     ];
 
+    /** The setting of whether a person's cancel after the full-refund deadline keeps the materials fee. */
+    public const string KEEPS_FEE = 'sessionKeepsMaterialsFee';
+
     /** The setting of whether a program's classes ask their attendees for a review. */
     public const string REVIEWS = 'reviewsAsked';
 
@@ -48,6 +53,9 @@ final class SessionTermsDefaults
 
     /** @var ?PendingCall<Setting> The setting of reviews asked; null until asked, or where the person may not read it. */
     private ?PendingCall $reviewsAsked = null;
+
+    /** @var ?PendingCall<Setting> The setting of keeping the materials fee; null until asked, or where the person may not read it. */
+    private ?PendingCall $keepsFee = null;
 
     /** Whether the reads have been asked in this request. */
     private bool $askedOnce = false;
@@ -62,7 +70,7 @@ final class SessionTermsDefaults
     ) {}
 
     /**
-     * Ask for the five settings in the request's pool, once, where the person may read them.
+     * Ask for the six settings in the request's pool, once, where the person may read them.
      */
     public function ask(): void
     {
@@ -74,6 +82,7 @@ final class SessionTermsDefaults
             foreach (self::SETTINGS as $field => $key) {
                 $this->asked[$field] = $this->pool->readSetting($key);
             }
+            $this->keepsFee = $this->pool->readSetting(self::KEEPS_FEE);
             $this->reviewsAsked = $this->pool->readSetting(self::REVIEWS);
         }
     }
@@ -115,11 +124,33 @@ final class SessionTermsDefaults
     public function reviews(): ?bool
     {
         $this->ask();
-        if ($this->reviewsAsked === null) {
+
+        return self::yesOrNo($this->reviewsAsked);
+    }
+
+    /**
+     * Whether a person's cancel after the full-refund deadline keeps the materials fee, as the setting says;
+     * null where it was not read.
+     */
+    public function keepsFee(): ?bool
+    {
+        $this->ask();
+
+        return self::yesOrNo($this->keepsFee);
+    }
+
+    /**
+     * A yes-or-no setting's value as it was read; null where it was not asked or not read.
+     *
+     * @param  ?PendingCall<Setting>  $asked  Its read.
+     */
+    private static function yesOrNo(?PendingCall $asked): ?bool
+    {
+        if ($asked === null) {
             return null;
         }
         try {
-            $answer = $this->reviewsAsked->answer();
+            $answer = $asked->answer();
         } catch (UnexpectedAnswer) {
             return null;
         }

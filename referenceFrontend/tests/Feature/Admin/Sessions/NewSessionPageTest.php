@@ -360,6 +360,21 @@ final class NewSessionPageTest extends SessionsScreenTestCase
         $this->assertSame([self::PROGRAM_KEY, self::KEY], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $writes), 'Each create goes with a key of its own.');
     }
 
+    public function test_a_new_program_following_the_organizations_settings_sends_its_terms_and_the_materials_fee_as_null(): void
+    {
+        $this->holding(...[...self::MAKER, PermissionKey::EventsProgramCreate]);
+        $this->scriptChoices();
+        $this->api->respond('POST', '/api/v1/programs', 201, ['etag' => '"rd6019b7a6d7db184c694b9920025c996"', ...self::program(self::EVENT_PROGRAM, 'Open night'), 'type' => 'event']);
+        $this->api->respond('POST', '/api/v1/programs/'.self::EVENT_PROGRAM.'/sessions', 201, self::managed());
+
+        $this->post('/admin/sessions', [...self::withNewProgram(), 'followsOrganizationSettings' => '1'])->assertRedirect('http://localhost/admin/sessions/'.self::EVENT);
+
+        $program = (array) $this->api->callsTo('POST', '/api/v1/programs')[0]['body'];
+        $sent = array_intersect_key($program, array_flip(['registrationClosesHoursBefore', 'cancelHoursBefore', 'cancellationFeePercent', 'keepsMaterialsFee']));
+        ksort($sent);
+        $this->assertSame(['cancelHoursBefore' => null, 'cancellationFeePercent' => null, 'keepsMaterialsFee' => null, 'registrationClosesHoursBefore' => null], $sent, 'Each follows the setting, the materials fee with them.');
+    }
+
     public function test_a_picture_refused_between_the_two_creates_leaves_the_program_and_makes_the_session_and_its_page_says_so(): void
     {
         $this->holding(...[...self::MAKER, PermissionKey::EventsProgramCreate, PermissionKey::EventsProgramEdit, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionChangeRequestListView]);

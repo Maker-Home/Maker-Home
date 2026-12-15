@@ -219,7 +219,6 @@ final readonly class SessionInput
             return $prices;
         }
         $seats = $this->whole('seats', $faults);
-        $keepsFee = $this->yesOrNo(PricingLevelForm::KEEPS_FEE, $faults);
         $changeAllowed = null;
         $terms = TermsForm::toSend($this->request, null, $faults, true, $changeAllowed);
         $agreements = $this->yesOrNo('agreementsAsked', $faults);
@@ -243,7 +242,7 @@ final readonly class SessionInput
             cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
             cancellationFeePercent: array_key_exists(TermsForm::FEE, $terms) ? $terms[TermsForm::FEE] : Omitted::Field,
             registrationClosesHoursBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
-            keepsMaterialsFee: $keepsFee === true ? true : Omitted::Field,
+            keepsMaterialsFee: TermsForm::keepsFeeToSend($this->request, null),
             agreementsAsked: $agreements ?? Omitted::Field,
             whoCanCome: $whoCanCome ?? Omitted::Field,
             itemIds: ListedItemsChoice::toSend($this->request) ?? Omitted::Field,

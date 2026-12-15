@@ -10,6 +10,7 @@ use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Ledger\Payment;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Models\Registrations\Registration;
 use App\Models\Sessions\PricingLevel;
 use App\Models\Sessions\Session;
@@ -19,6 +20,7 @@ use App\Services\Registrations\RegistrationReader;
 use App\Support\Ledger\NewPayment;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
+use App\Support\Sessions\SessionTermsSettings;
 use Database\Fixtures\PricingFixture;
 use Illuminate\Support\Facades\DB;
 
@@ -29,7 +31,8 @@ use Illuminate\Support\Facades\DB;
  * does not, the fee comes back less the same percent as the seat; before the deadline, and where the
  * organization moved or canceled the session, everything is given back, and a registration without charge
  * keeps nothing. The registration says from when the fee is kept, before the press and in the cancel's
- * answer. The setting stands whatever the time for changing the pricing level.
+ * answer. The setting stands whatever the time for changing the pricing level. A program that states none
+ * follows the organization's setting sessionKeepsMaterialsFee.
  */
 final class MaterialsFeeKeptTest extends WalkInsTestCase
 {
@@ -54,6 +57,40 @@ final class MaterialsFeeKeptTest extends WalkInsTestCase
         $session = $this->leveledSession([['Regular', 2000, 3000, 500], ['Twin', 2000, 3000, 500]]);
         $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$this->programOf($session)->public_id, ['keepsMaterialsFee' => true, 'pricingLevelChangeHoursBefore' => null], $manager)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)->assertJsonPath('keepsMaterialsFee', true);
+    }
+
+    public function test_a_program_that_states_none_follows_the_setting_and_null_sent_takes_its_own_away(): void
+    {
+        [, $manager] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramEdit, Permission::EventsProgramView]);
+        [, $as] = $this->signedIn([Permission::EventsSessionView]);
+        $this->settings->set(SessionTermsSettings::KEEPS_MATERIALS_FEE, true);
+        $level = ['name' => 'Regular', 'memberPrice' => ['amount' => 2000, 'currency' => self::CURRENCY], 'nonmemberPrice' => ['amount' => 3000, 'currency' => self::CURRENCY], 'materialsFee' => ['amount' => 500, 'currency' => self::CURRENCY]];
+        $made = $this->callOperation('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Sample fee program '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level]], [...$manager, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])
+            ->assertStatus(201);
+        $this->assertArrayNotHasKey('keepsMaterialsFee', (array) $made->json(), 'A program sent none states none.');
+        $this->assertNull($this->stored(Program::class)->where('public_id', $made->json('id'))->sole()->keeps_materials_fee);
+
+        $session = $this->keeping(20 * 24);
+        $program = $this->programOf($session);
+        $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$program->public_id, ['keepsMaterialsFee' => false], $manager)->assertStatus(200)->assertJsonPath('keepsMaterialsFee', false);
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertJsonPath('keepsMaterialsFee', false);
+
+        $changed = $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$program->public_id, ['keepsMaterialsFee' => null], $manager)->assertStatus(200);
+        $this->assertArrayNotHasKey('keepsMaterialsFee', (array) $changed->json(), 'Null sent states none.');
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertJsonPath('keepsMaterialsFee', true);
+
+        $this->settings->set(SessionTermsSettings::KEEPS_MATERIALS_FEE, false);
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertJsonPath('keepsMaterialsFee', false);
+    }
+
+    public function test_a_cancel_after_the_deadline_keeps_the_materials_fee_where_the_program_states_none_and_the_setting_keeps_it(): void
+    {
+        $this->settings->set(SessionTermsSettings::KEEPS_MATERIALS_FEE, true);
+        [$registration, $as, $session] = $this->paidByCard(20 * 24, keeps: false);
+        $this->byHand($this->programOf($session), ['keeps_materials_fee' => null]);
+
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], $as)->assertStatus(200)
+            ->assertJsonPath('givenBack.amount', 2000 * (100 - self::FEE) / 100);
     }
 
     public function test_a_cancel_after_the_deadline_gives_back_the_seat_less_the_fee_and_keeps_the_materials_fee_and_says_so_before_and_after(): void

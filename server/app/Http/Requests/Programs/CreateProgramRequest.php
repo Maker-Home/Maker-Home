@@ -63,7 +63,7 @@ use Illuminate\Validation\Validator;
 #[Describes(ListedItemFields::ID_WORDS, field: ListedItemFields::FIELD.'.*')]
 #[Describes(PricingLevelChangeFields::WORDS.' Left out, it follows the setting.', field: PricingLevelChangeFields::FIELD, checkedBeyondRules: true)]
 #[Describes(PricingLevelChangeFields::ALLOWED_WORDS.' Left out, it is true.', field: PricingLevelChangeFields::ALLOWED)]
-#[Describes(KeepsMaterialsFeeFields::WORDS.' Left out, it is false.', field: KeepsMaterialsFeeFields::FIELD)]
+#[Describes(KeepsMaterialsFeeFields::WORDS.' Left out, it is null.', field: KeepsMaterialsFeeFields::FIELD)]
 #[Describes(SessionTermsFields::CANCEL_WORDS.' '.ProgramFields::TERMS_WORDS.' Left out, it is null.', field: SessionTermsFields::CANCEL_HOURS)]
 #[Describes(SessionTermsFields::CANCELLATION_FEE_WORDS.' '.ProgramFields::TERMS_WORDS.' Left out, it is null.', field: SessionTermsFields::CANCELLATION_FEE)]
 #[Describes(SessionTermsFields::CLOSES_WORDS.' '.ProgramFields::TERMS_WORDS.' Left out, it is null.', field: SessionTermsFields::CLOSES_HOURS)]

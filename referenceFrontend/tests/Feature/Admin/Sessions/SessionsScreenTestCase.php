@@ -322,7 +322,7 @@ abstract class SessionsScreenTestCase extends AdminScreenTestCase
             'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff01"', 'name' => $name, 'description' => '', 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], ['amount' => 3500, 'currency' => 'USD'], null), 'lengthSeconds' => 7200, 'seats' => 6,
             'categories' => [], 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
-            'descriptionText' => '', 'type' => 'class', 'agreementsAsked' => true, 'sessionReviewPictures' => [], 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days'),
+            'descriptionText' => '', 'type' => 'class', 'agreementsAsked' => true, 'sessionReviewPictures' => [], 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days'),
         ];
     }
 

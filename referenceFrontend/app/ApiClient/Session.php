@@ -91,7 +91,7 @@ final readonly class Session
      * @param  int|null  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything, as the session states them (EVT-7); left out where it states none, for the setting sessionCancelHoursBefore, and of the short answer.
      * @param  int|null  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid, as the session states it (EVT-7); left out where it states none, for the setting sessionCancellationFeePercent, and of the short answer.
      * @param  list<string>|null  $itemIds  The ids of the Store items it lists, in the order they are shown, those the Store does not show among them: its program's; empty where it lists none (EVT-45). listItems kept to it answers them. Given by the read of the session and by the list kept to the caller's own sessions (`mine`), which My registrations reads; left out of every other list and of the short answer.
-     * @param  bool|null  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee: its program's (EVT-7). Left out of the short answer.
+     * @param  bool|null  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee, in force: its program's, or the setting sessionKeepsMaterialsFee's where its program states none (EVT-7). Left out of the short answer.
      * @param  list<SessionInclude|string>|null  $includable
      * @param  list<SessionInclude|string>|null  $includeWaiting
      */

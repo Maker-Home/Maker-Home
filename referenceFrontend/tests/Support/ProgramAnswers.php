@@ -38,7 +38,7 @@ final class ProgramAnswers
             'categories' => [],
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'rosterType' => 'standard',
-            'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false,
+            'rosterTypeDeclared' => true, 'itemIds' => [],
             'rosterScope' => 'registered',
             'instructorEditableFields' => [],
             'documents' => [],

@@ -20,7 +20,8 @@ use Illuminate\Http\Request;
  * program's, as its own, and on a change each the record held is sent as null, the switch of pricing level
  * with `pricingLevelChangeAllowed` true; off, each is the record's own: the three that have a number must be
  * typed, and the switch of pricing level left empty allows none, sent as `pricingLevelChangeAllowed` false.
- * Where the form draws no switch, as on a session started from another, a field left empty is left out on a
+ * The tick Refund materials fee, a program's alone, follows the switch too ({@see keepsFeeToSend()}). Where
+ * the form draws no switch, as on a session started from another, a field left empty is left out on a
  * new record, the server taking that session's. The change form carries the value each field was drawn with,
  * under the form's drawn values, so only a field typed otherwise is sent.
  */
@@ -166,6 +167,31 @@ final readonly class TermsForm
         }
 
         return $send;
+    }
+
+    /**
+     * What the tick Refund materials fee sends as `keepsMaterialsFee` ({@see PricingLevelForm::KEEPS_FEE}),
+     * which the form sends as `1` (kept) or `0` (refunded), and the change form carries as drawn, `1`, `0`, or
+     * empty for the setting. With the switch on it follows the organization's setting: null on a new program,
+     * since the server takes none sent as null too, and on a change null where the page drew the program's
+     * own. With it off, the tick's yes or no: on a new program always, on a change where it differs from what
+     * the page drew. A tick drawn disabled, which the form does not send, sends nothing.
+     *
+     * @param  Request  $request  The form.
+     * @param  ?array<string, mixed>  $drawn  What the change form carries as drawn; null for a new record.
+     */
+    public static function keepsFeeToSend(Request $request, ?array $drawn): bool|Omitted|null
+    {
+        $was = $drawn === null ? null : ($drawn[PricingLevelForm::KEEPS_FEE] ?? null);
+        if ($request->request->get(self::FOLLOWS) === '1') {
+            return $drawn === null || (is_string($was) && $was !== '') ? null : Omitted::Field;
+        }
+        $now = FormInput::text($request, PricingLevelForm::KEEPS_FEE);
+        if (($now !== '1' && $now !== '0') || ($drawn !== null && is_string($was) && $was === $now)) {
+            return Omitted::Field;
+        }
+
+        return $now === '1';
     }
 
     /**

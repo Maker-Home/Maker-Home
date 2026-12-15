@@ -9,28 +9,30 @@
 
     The switch Use the organization's settings (TermsForm::FOLLOWS) heads the table, its hidden `0` before
     it. It is drawn on where the record follows the setting in every row that has one (Registration closes,
-    Switch pricing level where it is drawn, Cancel for a full refund, Cancellation fee after deadline), as a
-    new program's and a new session's, and a new class's whose program holds none; off otherwise; and as
-    it was sent where the form is drawn again. On, those rows are drawn disabled, each showing the setting's
+    Switch pricing level where it is drawn, Cancel for a full refund, Cancellation fee after deadline, and
+    the tick Refund materials fee where it is drawn), as a new program's and a new session's, and a new
+    class's whose program holds none; off otherwise; and as it was sent where the form is drawn again. On, those rows are drawn disabled, each showing the setting's
     value (App\Http\Controllers\Admin\Sessions\SessionTermsDefaults), Switch pricing level empty with "Not
     allowed" where the setting allows no switching, and the kit's rule (<x-fits> enabledWhen, an unticked
     switch being `name:` with an empty value) enables them while it is turned off, which leaves the
     settings' values in them as a start. A person who may not read the settings sees them empty, with the
     switch's words that they are set on the Session settings page. Off, each is the record's own: the value it
-    holds, or the setting's where it holds none; Switch pricing level left empty allows none. The tick is the
-    record's own whatever the switch says.
+    holds, or the setting's where it holds none; Switch pricing level left empty allows none.
 
     The row Cancel for a full refund carries the tick Refund materials fee after its field where
     $materialsFee is given: ticked, a cancel after that deadline still refunds the materials fee less the
-    cancellation fee; unticked, the fee is kept whole. The tick sends `keepsMaterialsFee` as the API names it,
-    the other way round: a hidden `1` (kept) first, and the tick's `0` (refunded) after it, which wins where
-    it is ticked. $form and $faults are the form's; $closes, $cancel and $refund the values the record holds,
+    cancellation fee; unticked, the fee is kept whole. It follows the switch as the rows do, in a fieldset
+    of its own: on, it is drawn disabled, ticked or not as the setting `sessionKeepsMaterialsFee` says, and
+    unticked for a person who may not read the settings. The tick sends `keepsMaterialsFee` as the API names
+    it, the other way round: a hidden `1` (kept) first, and the tick's `0` (refunded) after it, which wins
+    where it is ticked. $form and $faults are the form's; $closes, $cancel and $refund the values the record holds,
     each null for the organization's setting, $refund as the API's `cancellationFeePercent`. $optionChange,
     where given, draws the row Switch pricing level: `hours`, what the record holds, null for none;
     `allowed`, false where the record allows no switching, true where not given; and
     `shownWhen` and `current`, the choice it stands for, as a session's while no program is chosen
     (<x-fits>). $materialsFee, where given, draws the tick: `keepsFee`, '1' or '0', whether the record keeps
-    the fee, '0' drawing the tick ticked; and `shownWhen` and `current` as the row's above. A class's are its
+    the fee, '0' drawing the tick ticked, or '' where it holds none, for the setting; and `shownWhen` and
+    `current` as the row's above. A class's are its
     program's, and its form draws neither. $classLine, where given, is a class's or a program's words under the
     legend, before the line about the settings. $fromLabel, where given, is the line in its place, on an
     session started from another: no switch is drawn, and a row left empty is the session's it starts from.
@@ -64,7 +66,8 @@
     $sentSwitch = $redrawn ? old(($group !== null ? $group.'.' : '').TermsForm::FOLLOWS) : null;
     $changeAllowed = $optionChange === null || ($optionChange['allowed'] ?? true) !== false;
     $changeFollows = $optionChange === null || ($changeAllowed && $optionChange['hours'] === null);
-    $follows = $switched && (is_string($sentSwitch) ? $sentSwitch === '1' : $followsProgram || ($closes === null && $cancel === null && $refund === null && $changeFollows));
+    $feeFollows = $materialsFee === null || $materialsFee['keepsFee'] === '';
+    $follows = $switched && (is_string($sentSwitch) ? $sentSwitch === '1' : $followsProgram || ($closes === null && $cancel === null && $refund === null && $changeFollows && $feeFollows));
     $defaults = $switched ? $termsDefaults->values() : array_fill_keys(array_keys(\App\Http\Controllers\Admin\Sessions\SessionTermsDefaults::SETTINGS), null);
     $shown = [
         TermsForm::CLOSES => $closes ?? $defaults[TermsForm::CLOSES],
@@ -73,8 +76,9 @@
         TermsForm::FEE => $refund ?? $defaults[TermsForm::FEE],
     ];
     $notAllowed = $switched && $shown[TermsForm::CHANGE] === null && ($termsDefaults->readable() || ! $follows) ? 'Not allowed' : null;
-    $ownRows = $materialsFee !== null ? ' The materials fee is always this '.$recordWord.'\'s own.' : '';
-    $line = $fromLabel ?? $lineWords ?? ($followsProgram ? 'A new session starts with the program\'s terms. Switch it off to set this session\'s own.' : trim(($classLine ?? '').' Set on the Session settings page; switch it off to set this '.$recordWord.'\'s own.'.$ownRows));
+    // The tick shows whether the fee is kept: the setting's while the switch is on or the record holds none, null where it was not read.
+    $keepsShown = $materialsFee === null ? null : ($follows || $feeFollows ? $termsDefaults->keepsFee() : $materialsFee['keepsFee'] === '1');
+    $line = $fromLabel ?? $lineWords ?? ($followsProgram ? 'A new session starts with the program\'s terms. Switch it off to set this session\'s own.' : trim(($classLine ?? '').' Set on the Session settings page; switch it off to set this '.$recordWord.'\'s own.'));
     $enabledWhen = $switched ? $switchName.':' : null;
     $switchNow = $follows ? '1' : '';
     $cancelAmount = ($group !== null ? $group.'['.TermsForm::CANCEL.']' : TermsForm::CANCEL).'['.TimeBefore::AMOUNT.']';
@@ -111,11 +115,13 @@
         </x-fits>
         @if ($materialsFee !== null)
             <x-slot:tick>
-                <x-fits as="span" :when="$materialsFee['shownWhen'] ?? null" :current="$materialsFee['current'] ?? null">
-                    <input type="hidden" name="{{ PricingLevelForm::KEEPS_FEE }}" value="1">
-                    {{-- Drawn from keepsFee alone, which the form's view reads from what was sent where it was: a form drawn again keeping nothing typed draws the record's. --}}
-                    <x-field :field="PricingLevelForm::KEEPS_FEE" :id="($form !== null ? $form.'-' : '').PricingLevelForm::KEEPS_FEE" :error="$keepsFeeFault" label="Refund materials fee" type="checkbox" value="0"
-                             :checked="$materialsFee['keepsFee'] !== '1'" :hint="PricingLevelForm::KEEPS_FEE_HINT" testid="keepsMaterialsFeeTick" />
+                <x-fits :when="$materialsFee['shownWhen'] ?? null" :current="$materialsFee['current'] ?? null">
+                    <x-fits as="fieldset" :enabled-when="$enabledWhen" :current="$switchNow" data-testid="keepsMaterialsFeeFollowed">
+                        <input type="hidden" name="{{ PricingLevelForm::KEEPS_FEE }}" value="1">
+                        {{-- Drawn from keepsFee alone, which the form's view reads from what was sent where it was: a form drawn again keeping nothing typed draws the record's. --}}
+                        <x-field :field="PricingLevelForm::KEEPS_FEE" :id="($form !== null ? $form.'-' : '').PricingLevelForm::KEEPS_FEE" :error="$keepsFeeFault" label="Refund materials fee" type="checkbox" value="0"
+                                 :checked="$keepsShown === false" :hint="PricingLevelForm::KEEPS_FEE_HINT" testid="keepsMaterialsFeeTick" />
+                    </x-fits>
                 </x-fits>
             </x-slot:tick>
         @endif

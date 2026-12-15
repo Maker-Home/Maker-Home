@@ -38,6 +38,7 @@ use App\Support\Sessions\PricingLevelDetails;
 use App\Support\Sessions\ProgramDetails;
 use App\Support\Sessions\RosterTypes;
 use App\Support\Sessions\SessionAccess;
+use App\Support\Sessions\SessionTermsSettings;
 use App\Support\Sessions\StatedTerms;
 use App\Support\Sessions\WhoCanCome;
 use App\Support\System\SystemSettings;
@@ -78,7 +79,7 @@ final readonly class Programs implements ProgramRepository
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
-     * @param  SettingsReader  $settings  The organization's currency.
+     * @param  SettingsReader  $settings  The organization's currency, and whether a cancel keeps the materials fee where a program states none.
      * @param  AgeLineCheck  $ageLines  Checks each line against the bands as set now.
      * @param  ClockInterface  $clock  The moment a program is retired.
      * @param  CategoryRepository  $categories  The categories a program names.
@@ -705,7 +706,7 @@ final readonly class Programs implements ProgramRepository
                 $program->type,
                 $program->roster_type,
                 $program->pricing_level_change_hours_before,
-                $program->keeps_materials_fee,
+                $program->keeps_materials_fee ?? $this->settings->boolean(SessionTermsSettings::KEEPS_MATERIALS_FEE),
                 self::termsOf($program),
                 $program->pricing_level_change_allowed,
                 $program->agreements_asked,

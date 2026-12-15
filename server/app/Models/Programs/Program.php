@@ -54,7 +54,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $cancel_hours_before The hours before a session starts until which a cancel gives back everything, which a new session of it starts with; null for the setting (EVT-7).
  * @property ?int $cancellation_fee_percent The cancellation fee after that, in whole percent of what was paid, which a new session of it starts with; null for the setting.
  * @property ?int $registration_closes_hours_before The hours before a session starts at which registration closes, which a new session of it starts with; null for the setting.
- * @property bool $keeps_materials_fee Whether a person's cancel after the full-refund deadline keeps the materials fee (EVT-7).
+ * @property ?bool $keeps_materials_fee Whether a person's cancel after the full-refund deadline keeps the materials fee (EVT-7); null where it follows the setting sessionKeepsMaterialsFee.
  * @property bool $agreements_asked Whether its sessions ask the agreements required for classes and events and those of the place they are held in; true for a class (EVT-1).
  * @property ?bool $reviews_asked Whether its classes ask their attendees for a review once attendance is handed in (EVT-47); null where it follows the setting reviewsAsked.
  * @property ProgramAudience $audience Who every session of it is for.

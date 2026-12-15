@@ -50,6 +50,7 @@ final class SessionSettingCards
             SessionTermsDefaults::SETTINGS[TermsForm::CLOSES] => null,
             SessionTermsDefaults::SETTINGS[TermsForm::CHANGE] => null,
             SessionTermsDefaults::SETTINGS[TermsForm::CANCEL] => null,
+            SessionTermsDefaults::KEEPS_FEE => null,
             SessionTermsDefaults::SETTINGS[TermsForm::FEE] => null,
         ]],
         'waitlistDefault' => ['tab' => self::DEFAULTS, 'subject' => 'Waiting list', 'title' => 'When a seat frees', 'settings' => ['sessionWaitlistMode' => null]],

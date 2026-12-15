@@ -27,7 +27,7 @@ final readonly class SessionRuleSet
      * @param  ?int  $seats  How many people may attend, an instructor never among them; null for no limit.
      * @param  list<PricingLevelDetails>  $pricingLevels  Its pricing levels, those offered first in their order, then the retired, each priced as the rule leaves it.
      * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before it starts a person changes the pricing level of their own registration, in force: its program's, the setting sessionPricingLevelChangeHoursBefore's where it states no hours and allows a change; null where a person may not (EVT-44).
-     * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline keeps the materials fee: its program's (EVT-7).
+     * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline keeps the materials fee, in force: its program's, or the setting sessionKeepsMaterialsFee's where it states none (EVT-7).
      */
     public function __construct(
         public string $title,

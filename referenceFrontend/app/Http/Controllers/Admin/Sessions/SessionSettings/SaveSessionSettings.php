@@ -15,6 +15,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\Sessions\PricingLevelForm;
 use App\Support\Admin\Sessions\SessionSettingCards;
 use App\Support\Admin\Sessions\TermsForm;
 use App\Support\Admin\SeveralCallSave;
@@ -33,7 +34,9 @@ use Illuminate\Http\Request;
  * registration closes, until when a person can switch pricing level and until when a cancel gives back
  * everything, each typed as hours or days before the start and sent as whole hours, and the cancellation fee
  * after that deadline, a whole percent. Each is required but the switch of pricing level, which left empty
- * allows no switching, sent as -1 ({@see SessionTermsDefaults::NO_CHANGE}), since a setting holds no null. Every
+ * allows no switching, sent as -1 ({@see SessionTermsDefaults::NO_CHANGE}), since a setting holds no null.
+ * The tick Refund materials fee is read as the forms send it, `1` kept and `0` refunded, and sent as the
+ * setting {@see SessionTermsDefaults::KEEPS_FEE}, true where the fee is kept. Every
  * other setting is read by the type its read declared, which the tab carries: a whole number, a yes-or-no
  * from its switch after a hidden `0`, or one of a text setting's choices. A field left empty, or one that is
  * not what its type takes, is refused beside it with nothing sent; the range is the server's to say. A
@@ -191,7 +194,7 @@ final readonly class SaveSessionSettings
      * refusal whose message is the field's fault.
      *
      * @param  Request  $request  The tab's form.
-     * @return array<string, array{0: string, 1: int|ShownRefusal}>
+     * @return array<string, array{0: string, 1: int|bool|ShownRefusal}>
      */
     private static function terms(Request $request): array
     {
@@ -201,6 +204,10 @@ final readonly class SaveSessionSettings
             $value = is_string($value) && $field !== TermsForm::FEE ? TermsForm::NOT_WHOLE : $value;
             $value = $value === null && $field === TermsForm::CHANGE ? SessionTermsDefaults::NO_CHANGE : $value;
             $read[$field] = [$key, is_int($value) ? $value : new ShownRefusal(RefusalCode::InvalidArgument->value, $value ?? self::NEEDED)];
+        }
+        $keepsFee = FormInput::text($request, PricingLevelForm::KEEPS_FEE);
+        if ($keepsFee === '1' || $keepsFee === '0') {
+            $read[PricingLevelForm::KEEPS_FEE] = [SessionTermsDefaults::KEEPS_FEE, $keepsFee === '1'];
         }
 
         return $read;

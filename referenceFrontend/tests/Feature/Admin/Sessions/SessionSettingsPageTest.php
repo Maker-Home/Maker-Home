@@ -68,6 +68,27 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->assertSame(['2', '-1', '48', '75'], [$value('drawn[registrationClosesHoursBefore]'), $value('drawn[pricingLevelChangeHoursBefore]'), $value('drawn[cancelHoursBefore]'), $value('drawn[cancellationFeePercent]')]);
     }
 
+    public function test_the_tick_refund_materials_fee_is_drawn_on_its_row_as_the_setting_says_and_saved_with_its_tag(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->respond('PUT', '/api/v1/settings/'.SessionTermsAnswers::KEEPS_FEE, 200, SessionTermsAnswers::keepsFee(true));
+        $this->scriptSettings();
+        $drawn = self::defaults();
+
+        $page = (string) $this->get('/admin/sessionSettings')->getContent();
+        $this->call('POST', '/admin/sessionSettings', $drawn, [], [], InPlace::pressed(self::PANEL, self::PAGE))->assertNoContent();
+        $this->call('POST', '/admin/sessionSettings', [...$drawn, 'keepsMaterialsFee' => '1'], [], [], InPlace::pressed(self::PANEL, self::PAGE))->assertNoContent();
+
+        $document = HTMLDocument::createFromString('<!doctype html><body>'.self::card($page, 'eventSettingTerms'), LIBXML_NOERROR);
+        $tick = $document->querySelector('[data-testid="eventTermsCancelRow"] input[type="checkbox"][name="keepsMaterialsFee"]');
+        $this->assertNotNull($tick, 'The tick stands in the row Cancel for a full refund.');
+        $this->assertSame(['Refund materials fee', '0', true], [trim((string) $tick->parentElement?->textContent), $tick->getAttribute('value'), $tick->hasAttribute('checked')], 'Ticked, since the setting gives the fee back.');
+        $this->assertSame('0', $document->querySelector('[name="drawn[keepsMaterialsFee]"]')?->getAttribute('value'));
+        $sent = $this->api->callsTo('PUT', '/api/v1/settings/'.SessionTermsAnswers::KEEPS_FEE);
+        $this->assertSame([['value' => true]], self::sent($sent), 'Left as drawn it is not sent; unticked, the fee is kept.');
+        $this->assertSame(self::etag(SessionTermsAnswers::KEEPS_FEE), $sent[0]['headers']['If-Match']);
+    }
+
     public function test_switch_pricing_level_saves_its_hours_and_emptied_saves_no_switching(): void
     {
         $this->signInHolding(self::MANAGER);
@@ -146,7 +167,8 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
 
         $again = $this->sendThroughReauthentication('PUT', '/api/v1/settings/sessionRegistrationClosesHoursBefore', 200, ViolationAnswers::setting('sessionRegistrationClosesHoursBefore', 5), '/admin/sessionSettings', 'POST', '/admin/sessionSettings',
-            [...self::defaults(), 'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours']], 'setSetting', ['settingKey' => 'sessionRegistrationClosesHoursBefore']);
+            // The tick's one-figure value is left out, since the helper looks for each value typed in the dialog's words.
+            [...array_diff_key(self::defaults(), ['keepsMaterialsFee' => true]), 'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours']], 'setSetting', ['settingKey' => 'sessionRegistrationClosesHoursBefore']);
 
         $again->assertRedirect(self::PAGE);
         $this->assertSame('Session settings saved', session('admin.done'));
@@ -264,6 +286,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
             $this->api->fallback('GET', '/api/v1/settings/'.$key, 200, ViolationAnswers::setting($key, $value));
         }
         $this->api->fallback('GET', '/api/v1/settings/'.SessionTermsAnswers::REVIEWS, 200, SessionTermsAnswers::reviews(true));
+        $this->api->fallback('GET', '/api/v1/settings/'.SessionTermsAnswers::KEEPS_FEE, 200, SessionTermsAnswers::keepsFee(false));
         foreach ([...self::listedKeys(SessionSettingCards::DEFAULTS), ...self::listedKeys(SessionSettingCards::EVERY_EVENT)] as $key) {
             $value = self::NOT_NUMBERS[$key] ?? 12;
             $this->api->fallback('GET', '/api/v1/settings/'.$key, 200, is_int($value) ? ViolationAnswers::setting($key, $value) : self::answer($key, is_bool($value) ? 'boolean' : 'text', $value));
@@ -361,17 +384,18 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
     private static function defaults(): array
     {
         $etags = [];
-        foreach ([...array_keys(self::VALUES), 'reviewsAsked', 'sessionWaitlistMode'] as $key) {
+        foreach ([...array_keys(self::VALUES), SessionTermsAnswers::KEEPS_FEE, 'reviewsAsked', 'sessionWaitlistMode'] as $key) {
             $etags[$key] = self::etag($key);
         }
 
         return [
             'etag' => $etags,
-            'drawn' => ['registrationClosesHoursBefore' => '2', 'pricingLevelChangeHoursBefore' => '-1', 'cancelHoursBefore' => '48', 'cancellationFeePercent' => '75', 'reviewsAsked' => '1', 'sessionWaitlistMode' => 'everyone'],
+            'drawn' => ['registrationClosesHoursBefore' => '2', 'pricingLevelChangeHoursBefore' => '-1', 'cancelHoursBefore' => '48', 'keepsMaterialsFee' => '0', 'cancellationFeePercent' => '75', 'reviewsAsked' => '1', 'sessionWaitlistMode' => 'everyone'],
             'type' => ['reviewsAsked' => 'boolean', 'sessionWaitlistMode' => 'text'],
             'registrationClosesHoursBefore' => ['amount' => '2', 'unit' => 'hours'],
             'pricingLevelChangeHoursBefore' => ['amount' => '', 'unit' => 'hours'],
             'cancelHoursBefore' => ['amount' => '2', 'unit' => 'days'],
+            'keepsMaterialsFee' => '0',
             'cancellationFeePercent' => '75',
             'reviewsAsked' => '1',
             'sessionWaitlistMode' => 'everyone',

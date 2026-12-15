@@ -583,7 +583,7 @@ final readonly class PracticeResources
             record: self::programRecord(),
             itemIds: [],
             pricingLevelChangeAllowed: false,
-            keepsMaterialsFee: false,
+            keepsMaterialsFee: null,
             reviewsAsked: null,
             sessionReviewPictures: [],
         );

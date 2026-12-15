@@ -76,5 +76,6 @@ final class RegistrationsCatalogueTest extends TestCase
         $this->assertSame(24, $declared[SessionTermsSettings::CANCEL_HOURS_BEFORE]->default);
         $this->assertSame(100, $declared[SessionTermsSettings::CANCELLATION_FEE_PERCENT]->default, 'A cancel after the deadline keeps all of what was paid.');
         $this->assertSame(0, $declared[SessionTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE]->default);
+        $this->assertFalse($declared[SessionTermsSettings::KEEPS_MATERIALS_FEE]->default, 'A cancel after the deadline gives back the materials fee less the cancellation fee.');
     }
 }

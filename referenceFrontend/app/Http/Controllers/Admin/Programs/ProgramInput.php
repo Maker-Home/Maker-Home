@@ -50,8 +50,9 @@ use Illuminate\Http\Request;
  * ({@see REVIEWS_FOLLOWS}): on, a new program leaves it out and a change sends null where the record stated its
  * own; off, the switch's yes or no is sent, on a new program always and on a change where it differs from
  * what the page drew. The terms each new class of it starts with
- * are read by {@see TermsForm}, the switch of pricing level among them: on a new program those typed, on a
- * change those typed otherwise, each that follows the organization's settings as null.
+ * are read by {@see TermsForm}, the switch of pricing level and the tick Refund materials fee among them: on a
+ * new program those typed, on a change those typed otherwise, each that follows the organization's settings
+ * as null.
  *
  * What cannot be sent at all is answered here as the API answers a malformed field, on that field: an
  * amount or a number that cannot be read, a price when the organization's currency could not be read, a
@@ -182,7 +183,7 @@ final readonly class ProgramInput
             FormInput::values($this->request, self::CATEGORIES) === [] ? Omitted::Field : FormInput::values($this->request, self::CATEGORIES),
             pricingLevelChangeHoursBefore: $terms[TermsForm::CHANGE] ?? Omitted::Field,
             pricingLevelChangeAllowed: $changeAllowed ?? Omitted::Field,
-            keepsMaterialsFee: FormInput::text($this->request, PricingLevelForm::KEEPS_FEE) === '1' ? true : Omitted::Field,
+            keepsMaterialsFee: TermsForm::keepsFeeToSend($this->request, null),
             cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
             cancellationFeePercent: array_key_exists(TermsForm::FEE, $terms) ? $terms[TermsForm::FEE] : Omitted::Field,
             registrationClosesHoursBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
@@ -253,7 +254,7 @@ final readonly class ProgramInput
             $this->categoriesChanged($categories) ? $categories : Omitted::Field,
             pricingLevelChangeHoursBefore: array_key_exists(TermsForm::CHANGE, $terms) ? $terms[TermsForm::CHANGE] : Omitted::Field,
             pricingLevelChangeAllowed: $changeAllowed ?? Omitted::Field,
-            keepsMaterialsFee: FormInput::text($this->request, PricingLevelForm::KEEPS_FEE) !== '' && $changed(PricingLevelForm::KEEPS_FEE) ? FormInput::text($this->request, PricingLevelForm::KEEPS_FEE) === '1' : Omitted::Field,
+            keepsMaterialsFee: TermsForm::keepsFeeToSend($this->request, is_array($this->request->request->all()[self::DRAWN] ?? null) ? FormInput::group($this->request, self::DRAWN) : []),
             cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
             cancellationFeePercent: array_key_exists(TermsForm::FEE, $terms) ? $terms[TermsForm::FEE] : Omitted::Field,
             registrationClosesHoursBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,

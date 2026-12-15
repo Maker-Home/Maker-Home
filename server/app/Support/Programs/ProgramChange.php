@@ -33,8 +33,8 @@ final readonly class ProgramChange
      * @param  ?RosterScope  $rosterScope  Whom its instructors see from now; null where it was not sent.
      * @param  bool  $pricingLevelChangeHoursBeforeSent  Whether until when a person changes their pricing level was sent.
      * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a session starts a person changes the pricing level of their own registration; null for the setting where a change is allowed (EVT-44).
-     * @param  bool  $keepsMaterialsFeeSent  Whether keeping the materials fee was sent.
-     * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline keeps the materials fee (EVT-7).
+     * @param  bool  $keepsMaterialsFeeSent  Whether keeping the materials fee was sent, as a yes, a no or null.
+     * @param  ?bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline keeps the materials fee from now (EVT-7); null for the setting sessionKeepsMaterialsFee where it was sent.
      * @param  ?bool  $reviewsAsked  Whether its classes ask their attendees for a review from now (EVT-47); null for the setting reviewsAsked where it was sent.
      * @param  StatedTerms  $terms  The terms a new session of it starts with, those sent, each null for the setting (EVT-1, EVT-7).
      * @param  ?bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all from now (EVT-44); null where it was not sent.
@@ -57,7 +57,7 @@ final readonly class ProgramChange
         public bool $pricingLevelChangeHoursBeforeSent = false,
         public ?int $pricingLevelChangeHoursBefore = null,
         public bool $keepsMaterialsFeeSent = false,
-        public bool $keepsMaterialsFee = false,
+        public ?bool $keepsMaterialsFee = null,
         public ?bool $reviewsAsked = null,
         public StatedTerms $terms = new StatedTerms(sent: []),
         public ?bool $pricingLevelChangeAllowed = null,

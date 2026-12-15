@@ -8,11 +8,12 @@ use App\Enums\SettingType;
 use App\Support\SettingDeclaration;
 
 /**
- * The four settings that give a session its terms for registering and canceling (docs/design.md EVT-3,
+ * The five settings that give a session its terms for registering and canceling (docs/design.md EVT-3,
  * EVT-7, EVT-44; proposal N3 of the plan): how many hours before it starts a person may cancel for a full
- * refund, the cancellation fee after that, in whole percent of what was paid, which starts at all of it, how many hours before
- * it starts registration closes, which starts at the start, and until how many hours before it a person
- * changes the pricing level of their own registration, which starts at no change.
+ * refund, the cancellation fee after that, in whole percent of what was paid, which starts at all of it, whether
+ * a cancel after that keeps the materials fee whole, which starts at no, how many hours before it starts
+ * registration closes, which starts at the start, and until how many hours before it a person changes the
+ * pricing level of their own registration, which starts at no change.
  */
 final readonly class SessionTermsSettings
 {
@@ -27,6 +28,12 @@ final readonly class SessionTermsSettings
 
     /** The default fee: all of it, so nothing is given back after the deadline. */
     public const int DEFAULT_CANCELLATION_FEE_PERCENT = 100;
+
+    /** Whether a person's cancel after the full-refund deadline keeps the materials fee whole. */
+    public const string KEEPS_MATERIALS_FEE = 'sessionKeepsMaterialsFee';
+
+    /** The default: no, so the materials fee is given back less the cancellation fee. */
+    public const bool DEFAULT_KEEPS_MATERIALS_FEE = false;
 
     /** The hours before a session starts at which registration closes. */
     public const string REGISTRATION_CLOSES_HOURS_BEFORE = 'sessionRegistrationClosesHoursBefore';
@@ -64,6 +71,7 @@ final readonly class SessionTermsSettings
         return [
             new SettingDeclaration(self::CANCEL_HOURS_BEFORE, SettingType::Integer, self::DEFAULT_CANCEL_HOURS_BEFORE),
             new SettingDeclaration(self::CANCELLATION_FEE_PERCENT, SettingType::Integer, self::DEFAULT_CANCELLATION_FEE_PERCENT),
+            new SettingDeclaration(self::KEEPS_MATERIALS_FEE, SettingType::Boolean, self::DEFAULT_KEEPS_MATERIALS_FEE),
             new SettingDeclaration(self::REGISTRATION_CLOSES_HOURS_BEFORE, SettingType::Integer, self::DEFAULT_REGISTRATION_CLOSES_HOURS_BEFORE),
             new SettingDeclaration(self::PRICING_LEVEL_CHANGE_HOURS_BEFORE, SettingType::Integer, self::NO_PRICING_LEVEL_CHANGE),
         ];

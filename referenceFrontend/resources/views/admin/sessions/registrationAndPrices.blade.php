@@ -63,7 +63,7 @@
     @php
         $changeDrawn = $values[TermsForm::CHANGE] ?? '';
         $optionChange = ['hours' => ctype_digit($changeDrawn) ? (int) $changeDrawn : null, 'allowed' => $changeDrawn !== TermsForm::NONE];
-        $materialsFee = ['keepsFee' => $now(PricingLevelForm::KEEPS_FEE) === '1' ? '1' : '0'];
+        $materialsFee = ['keepsFee' => in_array($now(PricingLevelForm::KEEPS_FEE), ['1', '0'], true) ? $now(PricingLevelForm::KEEPS_FEE) : ''];
     @endphp
     @include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => null, 'cancel' => null, 'refund' => null,
         'lineWords' => 'Each new session of it starts with these as its own. A row left empty follows the organization\'s setting.', 'optionChange' => $optionChange, 'materialsFee' => $materialsFee, 'startWord' => 'session', 'recordWord' => 'program'])

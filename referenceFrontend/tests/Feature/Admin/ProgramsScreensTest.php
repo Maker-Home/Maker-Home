@@ -88,7 +88,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
                 ['fromAge' => 18, 'untilAge' => null, 'line' => 'alone'],
             ]],
             'rosterType' => 'standard',
-            'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],
+            'rosterTypeDeclared' => true, 'itemIds' => [], 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
             'descriptionText' => '', 'type' => 'class', 'agreementsAsked' => true, 'sessionReviewPictures' => [], 'grantedCertifications' => [],
             'refreshedCertifications' => [],
@@ -709,28 +709,37 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         ]], ((array) $this->api->callsTo('POST', '/api/v1/programs')[0]['body'])['whoCanCome'] ?? null);
     }
 
-    public function test_the_program_forms_tick_refund_materials_fee_is_drawn_ticked_and_sends_the_fee_kept_only_unticked(): void
+    public function test_the_program_forms_tick_refund_materials_fee_follows_the_switch_and_sends_its_own_only_while_it_is_off(): void
     {
-        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->signInHolding([self::VIEW, ...self::MANAGE, PermissionKey::SystemSettingView->value]);
+        SessionTermsAnswers::script($this->api);
+        $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['cancelHoursBefore' => 48, 'keepsMaterialsFee' => true]));
         $this->api->respond('POST', '/api/v1/programs', 201, self::program('made'));
-        $this->api->respond('PATCH', $this->programPath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('POST', '/api/v1/programs', 201, self::program('made'));
+        foreach (range(1, 3) as $press) {
+            $this->api->respond('PATCH', $this->programPath('two'), 200, self::twoPrices('two'));
+        }
+        $tickOf = static fn (string $html): ?Element => HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="termsCancelRow"] input[type="checkbox"][name="keepsMaterialsFee"]');
 
-        $html = (string) $this->get('/admin/programs/new', self::FROM_MODAL)->getContent();
-        $this->from('/admin/programs/new')->post('/admin/programs', [
-            'type' => 'class', 'name' => 'Safety class one', 'description' => '', 'currency' => 'USD',
-            'pricingLevels' => [['memberPrice' => '0', 'nonmemberPrice' => '', 'materialsFee' => '12.5']],
-            'lengthMinutes' => '', 'seats' => '', 'pricingLevelChangeHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'keepsMaterialsFee' => '1', 'idempotencyKey' => str_repeat('k', 20),
-        ])->assertRedirect('http://localhost/admin/programs/'.A::id('made'));
+        $new = $tickOf((string) $this->get('/admin/programs/new', self::FROM_MODAL)->getContent());
+        $own = $tickOf((string) $this->get('/admin/programs/'.A::id('members'))->getContent());
+        $typed = ['type' => 'class', 'name' => 'Safety class one', 'description' => '', 'currency' => 'USD', 'pricingLevels' => [['memberPrice' => '0', 'nonmemberPrice' => '', 'materialsFee' => '12.5']], 'lengthMinutes' => '', 'seats' => ''];
+        $deadlines = ['registrationClosesHoursBefore' => ['amount' => '0', 'unit' => 'hours'], 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'cancellationFeePercent' => '50'];
+        $this->post('/admin/programs', [...$typed, 'followsOrganizationSettings' => '1', 'idempotencyKey' => str_repeat('k', 20)])->assertRedirect('http://localhost/admin/programs/'.A::id('made'));
+        $this->post('/admin/programs', [...$typed, ...$deadlines, 'followsOrganizationSettings' => '0', 'keepsMaterialsFee' => '1', 'idempotencyKey' => str_repeat('m', 20)])->assertRedirect('http://localhost/admin/programs/'.A::id('made'));
         $edited = self::edited([]);
-        $this->patch('/admin/programs/'.A::id('two'), [...$edited, 'drawn' => [...$edited['drawn'], 'keepsMaterialsFee' => '1'], 'keepsMaterialsFee' => '0']);
+        $drawnOwn = [...$edited['drawn'], 'registrationClosesHoursBefore' => '0', 'cancelHoursBefore' => '72', 'cancellationFeePercent' => '50'];
+        $this->patch('/admin/programs/'.A::id('two'), [...$edited, ...$deadlines, 'drawn' => [...$drawnOwn, 'keepsMaterialsFee' => '1'], 'followsOrganizationSettings' => '0', 'keepsMaterialsFee' => '0']);
+        $this->patch('/admin/programs/'.A::id('two'), [...$edited, ...$deadlines, 'drawn' => [...$drawnOwn, 'keepsMaterialsFee' => ''], 'followsOrganizationSettings' => '0', 'keepsMaterialsFee' => '1']);
+        $this->patch('/admin/programs/'.A::id('two'), [...$edited, 'drawn' => [...$edited['drawn'], 'keepsMaterialsFee' => '1'], 'followsOrganizationSettings' => '1']);
 
-        $tick = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="termsCancelRow"] input[type="checkbox"][name="keepsMaterialsFee"]');
-        $this->assertNotNull($tick, 'The tick stands in the row Cancel for a full refund.');
-        $this->assertSame(['Refund materials fee', '0', true], [trim((string) $tick->parentElement?->textContent), $tick->getAttribute('value'), $tick->hasAttribute('checked')], 'A new program refunds the fee.');
-        $body = $this->api->callsTo('POST', '/api/v1/programs')[0]['body'];
-        $this->assertIsArray($body);
-        $this->assertSame([72, true], [$body['pricingLevelChangeHoursBefore'] ?? null, $body['keepsMaterialsFee'] ?? null], 'Unticked, the fee is kept.');
-        $this->assertSame([['keepsMaterialsFee' => false]], array_column($this->api->callsTo('PATCH', $this->programPath('two')), 'body'), 'Ticked, the fee is refunded.');
+        $this->assertNotNull($new, 'The tick stands in the row Cancel for a full refund.');
+        $this->assertSame(['Refund materials fee', '0', true, true], [trim((string) $new->parentElement?->textContent), $new->getAttribute('value'), $new->hasAttribute('checked'), $new->closest('fieldset')?->hasAttribute('disabled')], 'A new program follows the setting, which refunds the fee, the tick disabled.');
+        $this->assertSame([false, false], [$own?->hasAttribute('checked'), $own?->closest('fieldset')?->hasAttribute('disabled')], 'A program that keeps the fee draws it unticked, its own.');
+        $bodies = array_column($this->api->callsTo('POST', '/api/v1/programs'), 'body');
+        $this->assertSame(['keepsMaterialsFee' => null], array_intersect_key((array) $bodies[0], ['keepsMaterialsFee' => true]), 'On, a new program is sent null.');
+        $this->assertTrue(((array) $bodies[1])['keepsMaterialsFee'] ?? null, 'Off and unticked, the fee is kept.');
+        $this->assertSame([['keepsMaterialsFee' => false], ['keepsMaterialsFee' => true], ['keepsMaterialsFee' => null]], array_map(static fn (mixed $body): array => array_intersect_key((array) $body, ['keepsMaterialsFee' => true]), array_column($this->api->callsTo('PATCH', $this->programPath('two')), 'body')), 'Off, the tick as it differs from what was drawn; on, null where the program stated its own.');
     }
 
     public function test_the_program_form_draws_its_class_terms_in_hours_or_days_and_the_fee_and_sends_those_changed(): void
@@ -797,8 +806,8 @@ final class ProgramsScreensTest extends AdminScreenTestCase
             ['Cancellation fee after deadline', '100', null, true],
         ], $rows, 'The rows are disabled, each showing the setting in its own unit, Switch pricing level empty where the setting allows none.');
         $this->assertStringContainsString('Not allowed', (string) $table->querySelector('[data-testid="termsOptionChangeRow"]')?->textContent);
-        $this->assertSame(4, $table->querySelectorAll('fieldset[data-mh-enabled-when="followsOrganizationSettings:"]')->length, 'The script enables the four while the switch is off.');
-        $this->assertStringContainsString('Each new class of it starts with these as its own. Set on the Session settings page; switch it off to set this program&#039;s own. The materials fee is always this program&#039;s own.', $html);
+        $this->assertSame(5, $table->querySelectorAll('fieldset[data-mh-enabled-when="followsOrganizationSettings:"]')->length, 'The script enables the four rows and the tick while the switch is off.');
+        $this->assertStringContainsString('Each new class of it starts with these as its own. Set on the Session settings page; switch it off to set this program&#039;s own.', $html);
         $this->assertNotNull($table->querySelector('[data-testid="termsCancelRow"] input[type="checkbox"][name="keepsMaterialsFee"]'), 'The tick stands in the row Cancel for a full refund.');
         $this->assertNull($table->querySelector('[data-testid="termsOptionChangeRow"] input[type="checkbox"]'), 'The row Switch pricing level carries no tick.');
         $this->assertStringNotContainsString('placeholder="0"', $html);
@@ -877,7 +886,8 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $table = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="termsFields"]');
         $this->assertNotNull($table);
         $this->assertSame(['', '', '', ''], array_map(static fn (string $name): string => (string) $table->querySelector('input[name="'.$name.'"]')?->getAttribute('value'), ['registrationClosesHoursBefore[amount]', 'pricingLevelChangeHoursBefore[amount]', 'cancelHoursBefore[amount]', 'cancellationFeePercent']));
-        $this->assertSame(4, $table->querySelectorAll('fieldset[disabled]')->length);
+        $this->assertSame(5, $table->querySelectorAll('fieldset[disabled]')->length);
+        $this->assertFalse($table->querySelector('input[type="checkbox"][name="keepsMaterialsFee"]')?->hasAttribute('checked'), 'The tick stands unticked, as the rows stand empty.');
         $this->assertStringNotContainsString('Not allowed', (string) $table->textContent, 'Nothing is said of a setting the person may not read.');
         $this->assertStringContainsString('Set on the Session settings page.', (string) $table->querySelector('[data-testid="termsFollows"]')?->closest('.mb-2')?->textContent, 'The switch says where they are set.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/sessionCancelHoursBefore'), 'Nothing is read that the person may not read.');

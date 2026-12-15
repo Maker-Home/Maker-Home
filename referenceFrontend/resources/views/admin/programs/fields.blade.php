@@ -81,7 +81,7 @@
         ProgramInput::LENGTH => $program->lengthSeconds === null ? '' : (string) intdiv($program->lengthSeconds, ProgramInput::MINUTE),
         'seats' => $program->seats === null ? '' : (string) $program->seats,
         \App\Support\Admin\Sessions\TermsForm::CHANGE => \App\Support\Admin\Sessions\TermsForm::changeDrawn($program->pricingLevelChangeHoursBefore, $program->pricingLevelChangeAllowed),
-        \App\Support\Admin\Sessions\PricingLevelForm::KEEPS_FEE => $program->keepsMaterialsFee ? '1' : '0',
+        \App\Support\Admin\Sessions\PricingLevelForm::KEEPS_FEE => $program->keepsMaterialsFee === null ? '' : ($program->keepsMaterialsFee ? '1' : '0'),
         ProgramInput::CATEGORIES => implode(' ', array_map(static fn (\App\ApiClient\SessionNamed $category): string => $category->id, $program->categories)),
         ProgramInput::SESSION_REVIEWS => $program->reviewsAsked === null ? '' : ($program->reviewsAsked ? '1' : '0'),
         ProgramInput::ROSTER_TYPE => $program->rosterType,
@@ -96,7 +96,7 @@
     $refused = $faults->form === $form;
     $named = static fn (array $things): array => array_map(static fn (object $thing): array => ['id' => $thing->id, 'name' => $thing->name ?? $thing->title], $things);
     $listWhyOff = static fn (string $operation): ?string => $fieldsPerson->mayCall($operation) ? null : \App\Support\Kit\NoPermission::WORDS;
-    $keepsFee = $refused && is_string(old(\App\Support\Admin\Sessions\PricingLevelForm::KEEPS_FEE)) ? old(\App\Support\Admin\Sessions\PricingLevelForm::KEEPS_FEE) : ($program !== null && $program->keepsMaterialsFee ? '1' : '0');
+    $keepsFee = $refused && is_string(old(\App\Support\Admin\Sessions\PricingLevelForm::KEEPS_FEE)) ? old(\App\Support\Admin\Sessions\PricingLevelForm::KEEPS_FEE) : ($program?->keepsMaterialsFee === null ? '' : ($program->keepsMaterialsFee ? '1' : '0'));
     $rosterChoices = [];
     foreach ($rosterTypes instanceof \App\Support\Api\ShownRefusal ? [] : $rosterTypes as $rosterType) {
         $rosterChoices[$rosterType->key] = $rosterType->name;
