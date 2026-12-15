@@ -265,7 +265,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->post('/admin/events', [...self::newEvent($local), 'repeat' => 'monthlyWeekday', 'ends' => 'after', 'recurrence' => ['count' => '4']])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionMissing('admin.done');
 
-        $page->assertSeeInOrder(['<legend class="form-label">Date and time</legend>', '>Starts</label>', '>Ends</label>', '>Repeat</label>', 'data-testid="repeatEnds"', '</fieldset>'], false);
+        $page->assertSeeInOrder(['<legend class="form-label visually-hidden">Date and time</legend>', '>Starts</label>', '>Ends</label>', '>Repeat</label>', 'data-testid="repeatEnds"', '</fieldset>'], false);
         $this->assertSame(['Does not repeat', 'Weekly', 'Daily', 'Every weekday (Monday to Friday)', 'Monthly', 'Annually', 'Custom…'], self::choicesOf($html, 'repeat'), 'With no day, the choices say how often alone.');
         $this->assertSame(['Monthly'], self::choicesOf($html, 'monthlyOn'));
         $this->assertMatchesRegularExpression('#data-mh-on-day="Monthly on the \{place\} \{weekday\}"\s+data-mh-fits="numbered" data-mh-instead="monthlyDay"#', $html);

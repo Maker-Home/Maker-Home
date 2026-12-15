@@ -302,7 +302,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/new')->assertOk();
 
         $page->assertSeeInOrder([
-            '<legend class="form-label">Date and time</legend>',
+            '<legend class="form-label visually-hidden">Date and time</legend>',
             '>Starts</label>', '>Ends</label>',
             'For a class, leave it empty to use the length of its course.',
             '>Repeat</label>', '<option value="" selected>Does not repeat</option>',

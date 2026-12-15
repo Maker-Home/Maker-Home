@@ -43,7 +43,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT);
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['data-testid="eventOwnFields"', 'data-testid="eventTimes"', '<legend class="form-label">Date and time</legend>', '>Starts', '>Ends', 'data-testid="areaRows"',
+        $page->assertSeeInOrder(['data-testid="eventOwnFields"', 'data-testid="eventTimes"', '<legend class="form-label visually-hidden">Date and time</legend>', '>Starts', '>Ends', 'data-testid="areaRows"',
             '>Area one</option>', 'data-testid="repeatPreset"', '>Repeat</label>', 'data-testid="eventPlace"', '>Location</', 'data-testid="eventEditAccess"'], false);
         $page->assertSee('name="areas[0][areaId]"', false)->assertSee('name="drawn[areas]" value="'.self::AREA.'||"', false);
         $page->assertSee('name="areas[__place__][areaId]"', false)->assertSee('value="add areas" formnovalidate data-mh-repeater-add>+ Add area</button>', false);

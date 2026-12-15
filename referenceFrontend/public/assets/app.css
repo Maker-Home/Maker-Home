@@ -2011,6 +2011,8 @@ a.mh-icon-tile--badge:hover {
 }
 
 .mh-field-row {
+    /* The kit's legend floats: a row right under one starts on a line of its own. */
+    clear: both;
     display: flex;
     column-gap: 1rem;
     align-items: flex-start;

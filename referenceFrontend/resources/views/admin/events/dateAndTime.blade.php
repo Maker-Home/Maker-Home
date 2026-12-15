@@ -20,7 +20,7 @@
     $isNew = $times['shownStartsAt'] === '';
 @endphp
 <fieldset class="mb-3" data-testid="dateAndTime">
-    <legend class="form-label">Date and time</legend>
+    <legend class="form-label visually-hidden">Date and time</legend>
     @foreach (['shownStartsAt', 'shownEndsAt'] as $shownCell)
         @if ($times[$shownCell] !== '')
             <input type="hidden" name="{{ $shownCell }}" value="{{ $times[$shownCell] }}">
