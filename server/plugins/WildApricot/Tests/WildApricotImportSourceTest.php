@@ -13,6 +13,7 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginDetail;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginSettings;
+use App\Contracts\Capabilities\PluginStore;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ImportSourceAbility;
 use App\Enums\Integrations\ImportType;
@@ -1024,7 +1025,8 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
 
     /**
      * A page of contacts the account does not answer in time is asked for again at half the size, in the
-     * next call, and the read goes on at the size that answered, which its page then shows.
+     * next call, and the read goes on at the size that answered, which its page then shows; the size is
+     * kept in the plugin's store once, at the end of the read, and not page by page.
      */
     public function test_a_page_that_times_out_is_asked_again_at_half_the_size_and_the_read_goes_on(): void
     {
@@ -1052,10 +1054,16 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             $this->assertLessThanOrEqual(1, count($this->contactPages()) - $before, 'Each call asks for one page at most.');
             $read = [...$read, ...array_map(static fn (ImportedRecord $record): string => $record->externalId, $page->records)];
             $cursor = $page->nextCursor;
+            if ($cursor !== null) {
+                $this->assertNull($store->get('contactPageSize'), 'Nothing is kept before the read ends.');
+                $this->assertNull($store->get('contactPageSizeLeast'), 'Nothing is kept before the read ends.');
+            }
             $calls++;
         } while ($cursor !== null && $calls < 100);
 
         $this->assertSame(array_map(strval(...), [...range(101, 100 + self::CONTACTS), ...range(1001, 1040)]), $read, 'Every contact is read, once, in the order of their ids.');
+        $this->assertSame(6, $store->get('contactPageSize'));
+        $this->assertSame(6, $store->get('contactPageSizeLeast'), 'A read that settled at its least keeps the least as the size it settled at.');
         $this->assertSame([25, 12, 6, 6, 6, 6, 6, 6, 6, 3], array_map($this->askedFor(...), $this->contactPages()), 'The page of 25 and then of 12 ran out of time; the rest went on at 6.');
         $this->assertSame('6 in the last read, since the account was slow to answer more at once', $this->getDetail($source, 'Contacts read at a time'));
     }
@@ -1125,13 +1133,15 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     }
 
     /**
-     * One contact that still does not answer in time gives the read up, and the refusal names every size tried.
+     * One contact that still does not answer in time gives the read up, and the refusal names every size
+     * tried; with no page answered, no size is kept.
      */
     public function test_one_contact_that_still_times_out_gives_the_read_up_with_the_sizes_it_tried(): void
     {
         $this->holdMany(40);
         $this->account->timesOut = fn (Request $request, float $seconds): bool => $this->askedFor($request) > 0;
-        $source = $this->source();
+        $store = new MemoryPluginStore;
+        $source = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => self::FIELD_MAP], $store);
 
         $cursor = null;
         $calls = 0;
@@ -1145,6 +1155,112 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->assertSame(RefusalCode::Unavailable, $page->code);
         $this->assertSame('The account did not answer in time even for one contact, so the read is given up. Pages of 25, 12, 6, 3 and 1 contacts were tried.', $page->message);
         $this->assertSame([25, 12, 6, 3, 1], array_map($this->askedFor(...), $this->contactPages()));
+        $this->assertNull($store->get('contactPageSize'));
+        $this->assertNull($store->get('contactPageSizeLeast'));
+    }
+
+    /**
+     * A read that settles at the sizes the last one settled at writes nothing to the plugin's store, so
+     * the audit trail gains no entry for a value that did not change.
+     */
+    public function test_a_read_that_settles_where_the_last_one_did_writes_nothing_to_the_store(): void
+    {
+        $this->holdMany(40);
+        // A page of more than 10 does not answer in time, and a smaller one is too slow to grow.
+        $this->account->timesOut = function (Request $request, float $seconds): bool {
+            if ($this->askedFor($request) > 10) {
+                return true;
+            }
+            $this->clock->advance($this->askedFor($request) * 1_500_000);
+
+            return false;
+        };
+        $store = new class implements PluginStore
+        {
+            /** How many times a value was kept or forgotten. */
+            public int $writes = 0;
+
+            /** The values, in memory. */
+            private MemoryPluginStore $values;
+
+            /**
+             * Begin with nothing kept.
+             */
+            public function __construct()
+            {
+                $this->values = new MemoryPluginStore;
+            }
+
+            /**
+             * The value under a key.
+             *
+             * @param  string  $key  The key.
+             * @return string|int|float|bool|array<array-key, mixed>|null
+             */
+            #[\Override]
+            public function get(string $key): string|int|float|bool|array|null
+            {
+                return $this->values->get($key);
+            }
+
+            /**
+             * Keep a value under a key, counting the write.
+             *
+             * @param  string  $key  The key.
+             * @param  string|int|float|bool|array<array-key, mixed>  $value  The value.
+             */
+            #[\Override]
+            public function put(string $key, string|int|float|bool|array $value): void
+            {
+                $this->writes++;
+                $this->values->put($key, $value);
+            }
+
+            /**
+             * The secret under a key.
+             *
+             * @param  string  $key  The key.
+             */
+            #[\Override]
+            public function getSecret(string $key): ?string
+            {
+                return $this->values->getSecret($key);
+            }
+
+            /**
+             * Keep a secret under a key, counting the write.
+             *
+             * @param  string  $key  The key.
+             * @param  string  $secret  The secret.
+             */
+            #[\Override]
+            public function putSecret(string $key, #[\SensitiveParameter] string $secret): void
+            {
+                $this->writes++;
+                $this->values->putSecret($key, $secret);
+            }
+
+            /**
+             * Keep nothing under a key, counting the write.
+             *
+             * @param  string  $key  The key.
+             */
+            #[\Override]
+            public function forget(string $key): void
+            {
+                $this->writes++;
+                $this->values->forget($key);
+            }
+        };
+        $source = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => self::FIELD_MAP], $store);
+
+        $this->readContactsToTheEnd($source);
+        $this->assertSame(2, $store->writes, 'The first read keeps the size it settled at and its least.');
+        $this->assertSame('6 in the last read, since the account was slow to answer more at once', $this->getDetail($source, 'Contacts read at a time'));
+
+        $this->readContactsToTheEnd($source);
+        $this->assertSame(2, $store->writes, 'A second read that settles at the same sizes writes nothing.');
+        $this->assertSame('6 in the last read, since the account was slow to answer more at once', $this->getDetail($source, 'Contacts read at a time'));
     }
 
     /**
@@ -1501,9 +1617,9 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
      * The source over the faked account, with some settings.
      *
      * @param  array<string, string|int|float|bool>  $settings  Its settings.
-     * @param  MemoryPluginStore  $store  Its own store.
+     * @param  PluginStore  $store  Its own store.
      */
-    private function sourceWith(array $settings, MemoryPluginStore $store = new MemoryPluginStore): WildApricotImportSource
+    private function sourceWith(array $settings, PluginStore $store = new MemoryPluginStore): WildApricotImportSource
     {
         return new WildApricotImportSource(
             new PluginContext('WildApricot', new PluginSettings($settings), $store),

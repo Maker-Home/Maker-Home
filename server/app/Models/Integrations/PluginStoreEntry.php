@@ -80,6 +80,19 @@ final class PluginStoreEntry extends Model implements AuditedRecord
     }
 
     /**
+     * The key names the entry in every change of it: a value forgotten loses its row, and the next value
+     * kept under the same key is a row with an id of its own, so the key is what one value's history is
+     * read by (AUD-7).
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public static function auditNamingFields(): array
+    {
+        return ['key'];
+    }
+
+    /**
      * The columns' PHP types.
      *
      * @return array<string, string>

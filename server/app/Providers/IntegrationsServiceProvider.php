@@ -23,6 +23,7 @@ use App\Jobs\Integrations\PurgePluginFaults;
 use App\Jobs\Integrations\RenewPluginConnections;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Integrations\PluginSetting;
+use App\Models\Integrations\PluginStoreEntry;
 use App\Services\Audit\AuditRecordNames;
 use App\Services\Audit\WorkingStore;
 use App\Services\Integrations\CheckedOwnServiceHttp;
@@ -232,6 +233,19 @@ final class IntegrationsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(AuditRecordNames::class)->add(PluginRecord::class, PluginSetting::class);
+        // A value a plugin keeps is named by its plugin's name and its key, the plugins read in one statement.
+        $this->app->make(AuditRecordNames::class)->addNamedBy(PluginStoreEntry::class, function (array $entries): array {
+            /** @var list<PluginStoreEntry> $entries */
+            $plugins = $this->app->make(PluginRecords::class)->byId(array_map(static fn (PluginStoreEntry $entry): int => $entry->plugin_id, $entries));
+            $names = [];
+            foreach ($entries as $entry) {
+                if (isset($plugins[$entry->plugin_id])) {
+                    $names[$entry->public_id] = $plugins[$entry->plugin_id]->referenceName().': '.$entry->key;
+                }
+            }
+
+            return $names;
+        });
         $this->app->make(SearchSources::class)->add(SearchGroup::Plugins, fn (): SearchSource => $this->app->make(PluginSearchSource::class));
 
         // A notice to the board names a plugin by its name, with its id beside it (D127).

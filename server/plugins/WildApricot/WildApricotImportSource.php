@@ -52,8 +52,9 @@ use Psr\Log\NullLogger;
  * size that answered. After {@see QUICK_PAGES_TO_GROW} pages in a row that each answered inside
  * {@see QUICK_SECONDS}, a quarter of the call's time, the size doubles, up to the size it began with: a
  * page twice the size of one that took a quarter is expected inside half, so a slow minute does not leave
- * the rest of the read at one contact a call. The plugin keeps the size of the last page that answered,
- * and the least since the ids were read, to show on its page. One contact that still does not answer
+ * the rest of the read at one contact a call. Each cursor carries the least size a page of the read
+ * answered at; at the end of the read the plugin keeps the size of the last page and that least, to show
+ * on its page, writing each only where it differs from the one kept. One contact that still does not answer
  * gives the read up, with the sizes it tried. A refresh names its people, and only those contacts are
  * read, by id.
  *
@@ -124,10 +125,10 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
      */
     public const int PAGE_SIZE = 25;
 
-    /** Where the plugin keeps the size of page of contacts it last settled on, to show on its page. */
+    /** Where the plugin keeps the size of page of contacts its last read settled on, to show on its page. */
     private const string SETTLED_SIZE = 'contactPageSize';
 
-    /** Where the plugin keeps the least size of page of contacts that answered since their ids were last read, to show on its page. */
+    /** Where the plugin keeps the least size of page of contacts that answered in its last read, to show on its page. */
     private const string LEAST_SIZE = 'contactPageSizeLeast';
 
     /**
@@ -361,12 +362,13 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
         $size = self::PAGE_SIZE;
         $tried = [];
         $quick = 0;
+        $least = null;
         if ($request->cursor !== null) {
             $counted = self::countedIn(self::COUNTED_CURSOR, $request->cursor);
             $recount = self::countedIn(self::RECOUNT_CURSOR, $request->cursor);
             $paged = $counted === null && $recount === null ? self::pagedIn($request->cursor) : null;
             if ($paged !== null) {
-                [$size, $tried, $remaining, $quick] = $paged;
+                [$size, $tried, $remaining, $quick, $least] = $paged;
             }
             if ($counted === null && $recount === null && $remaining === null) {
                 return StandardRefusals::invalidArgument(['cursor' => 'This is not a cursor this source gave.']);
@@ -427,23 +429,27 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
         } catch (PluginTimedOut) {
             $tried[] = count($asked);
             if (count($asked) === 1) {
+                // The read settled on no size; the least a page of it answered at is kept where one did.
+                if ($least !== null) {
+                    $this->keep(self::LEAST_SIZE, $least);
+                }
+
                 return self::givenUp($tried);
             }
 
             // The same contacts are asked for again in the next call, at half as many as were asked.
-            return new ImportPage([], self::cursorOf(self::CURSOR, $remaining, intdiv(count($asked), 2), $tried, 0));
+            return new ImportPage([], self::cursorOf(self::CURSOR, $remaining, intdiv(count($asked), 2), $tried, 0, $least));
         }
         if ($contacts instanceof Refusal) {
             return $contacts;
         }
-        if ($this->context->store->get(self::SETTLED_SIZE) !== $top) {
-            $this->context->store->put(self::SETTLED_SIZE, $top);
-        }
-        $least = $this->context->store->get(self::LEAST_SIZE);
-        if (! is_int($least) || $top < $least) {
-            $this->context->store->put(self::LEAST_SIZE, $top);
-        }
+        $least = $least === null ? $top : min($least, $top);
         $rest = array_slice($remaining, $top);
+        if ($rest === []) {
+            // The last page of the read: the store is written once, and only where this read found another size than the last.
+            $this->keep(self::SETTLED_SIZE, $top);
+            $this->keep(self::LEAST_SIZE, $least);
+        }
         // A page smaller than it began with that answered quickly counts towards a larger one; a slow one starts the count again.
         $quick = $top < self::PAGE_SIZE && $this->api->secondsTaken() < self::QUICK_SECONDS ? $quick + 1 : 0;
         $next = $top;
@@ -471,7 +477,21 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
             }
         }
 
-        return new ImportPage($records, $rest === [] ? null : self::cursorOf(self::CURSOR, $rest, $next, [], $quick));
+        return new ImportPage($records, $rest === [] ? null : self::cursorOf(self::CURSOR, $rest, $next, [], $quick, $least));
+    }
+
+    /**
+     * Keep a size of page in the store, writing it only where it differs from the size kept, so that a read
+     * that settles where the last one did writes nothing.
+     *
+     * @param  string  $key  {@see SETTLED_SIZE} or {@see LEAST_SIZE}.
+     * @param  int  $size  The size this read found.
+     */
+    private function keep(string $key, int $size): void
+    {
+        if ($this->context->store->get($key) !== $size) {
+            $this->context->store->put($key, $size);
+        }
     }
 
     /**
@@ -660,10 +680,8 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
             return new ImportPage([], self::RECOUNT_CURSOR.'0:'.($reads + 1).($day === null ? '' : ':'.$day));
         }
         sort($ids);
-        // A new read of the contacts: the least size its pages answered at is counted again from here.
-        $this->context->store->forget(self::LEAST_SIZE);
 
-        return new ImportPage([], $ids === [] ? null : self::cursorOf(self::CURSOR, $ids, self::PAGE_SIZE, [], 0));
+        return new ImportPage([], $ids === [] ? null : self::cursorOf(self::CURSOR, $ids, self::PAGE_SIZE, [], 0, null));
     }
 
     /**
@@ -1182,43 +1200,45 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
 
     /**
      * The cursor of the ids still to read, with how many the next page reads, the sizes that did not
-     * answer in time since the last page that did, and how many pages in a row answered quickly: the ids
-     * packed, since it holds every one of them.
+     * answer in time since the last page that did, how many pages in a row answered quickly, and the least
+     * size a page of this read answered at: the ids packed, since it holds every one of them.
      *
      * @param  string  $front  The front of a cursor of its type.
      * @param  non-empty-list<int>  $ids  The ids, in the order they are read.
      * @param  int  $size  How many the next page reads, 1 to {@see AccountApi::PAGE_MAXIMUM}.
      * @param  list<int>  $tried  The sizes that did not answer in time, largest first; empty after a page that answered.
      * @param  int  $quick  How many pages in a row answered inside {@see QUICK_SECONDS}, below {@see QUICK_PAGES_TO_GROW}.
+     * @param  ?int  $least  The least size a page of this read answered at, 1 to {@see AccountApi::PAGE_MAXIMUM}; null before any page answered.
      */
-    private static function cursorOf(string $front, array $ids, int $size, array $tried, int $quick): string
+    private static function cursorOf(string $front, array $ids, int $size, array $tried, int $quick, ?int $least): string
     {
         $packed = gzdeflate(implode(',', $ids), 9);
 
-        return $front.$size.':'.implode('.', $tried).':'.$quick.':'.rtrim(strtr(base64_encode($packed === false ? '' : $packed), '+/', '-_'), '=');
+        return $front.$size.':'.implode('.', $tried).':'.$quick.':'.($least ?? '').':'.rtrim(strtr(base64_encode($packed === false ? '' : $packed), '+/', '-_'), '=');
     }
 
     /**
      * What a cursor of contacts this source gave carries: how many the next page reads, the sizes that did
-     * not answer in time, the ids still to read, and how many pages in a row answered quickly, which a
-     * cursor given before it was counted does not carry; null for a cursor it did not give.
+     * not answer in time, the ids still to read, how many pages in a row answered quickly, and the least
+     * size a page of the read answered at, or null before any did; null for a cursor it did not give.
      *
      * @param  string  $cursor  The cursor.
-     * @return ?array{0: int, 1: list<int>, 2: list<int>, 3: int}
+     * @return ?array{0: int, 1: list<int>, 2: list<int>, 3: int, 4: ?int}
      */
     private static function pagedIn(string $cursor): ?array
     {
-        if (preg_match('/^'.preg_quote(self::CURSOR, '/').'(\d{1,3}):((?:\d{1,3}(?:\.\d{1,3}){0,9})?):(?:(\d):)?([A-Za-z0-9_-]+)$/', $cursor, $match) !== 1) {
+        if (preg_match('/^'.preg_quote(self::CURSOR, '/').'(\d{1,3}):((?:\d{1,3}(?:\.\d{1,3}){0,9})?):(\d):(\d{1,3})?:([A-Za-z0-9_-]+)$/', $cursor, $match) !== 1) {
             return null;
         }
         $size = (int) $match[1];
         $quick = (int) $match[3];
-        if ($size < 1 || $size > AccountApi::PAGE_MAXIMUM || $quick >= self::QUICK_PAGES_TO_GROW) {
+        $least = $match[4] === '' ? null : (int) $match[4];
+        if ($size < 1 || $size > AccountApi::PAGE_MAXIMUM || $quick >= self::QUICK_PAGES_TO_GROW || ($least !== null && ($least < 1 || $least > AccountApi::PAGE_MAXIMUM))) {
             return null;
         }
-        $ids = self::idsIn($match[4]);
+        $ids = self::idsIn($match[5]);
 
-        return $ids === null ? null : [$size, $match[2] === '' ? [] : array_map(intval(...), explode('.', $match[2])), $ids, $quick];
+        return $ids === null ? null : [$size, $match[2] === '' ? [] : array_map(intval(...), explode('.', $match[2])), $ids, $quick, $least];
     }
 
     /**

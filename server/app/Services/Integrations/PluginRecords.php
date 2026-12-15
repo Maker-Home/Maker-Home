@@ -86,6 +86,23 @@ final readonly class PluginRecords
     }
 
     /**
+     * The records of the plugins named by their row keys, read in one statement, by row key; a key with no
+     * record is left out.
+     *
+     * @param  list<int>  $recordIds  The records' row keys.
+     * @return array<int, PluginRecord>
+     */
+    public function byId(array $recordIds): array
+    {
+        $byId = [];
+        foreach (PluginRecord::query()->whereIn('id', array_values(array_unique($recordIds)))->get() as $record) {
+            $byId[$record->id] = $record;
+        }
+
+        return $byId;
+    }
+
+    /**
      * Every record's public id, by its row key.
      *
      * @return array<int, PublicId>
