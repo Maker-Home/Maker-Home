@@ -77,7 +77,7 @@
                        :search="route('admin.picks.categories')" add-label="+ Add a category" hint="One or more, up to eight."
                        :add-why-off="$factsPerson->mayCall('listCategories') ? null : \App\Support\Kit\NoPermission::WORDS" testid="newProgramCategories" />
         <fieldset class="mb-3" data-testid="newProgramWho">
-            <legend class="form-label">Who can attend</legend>
+            <legend class="form-label visually-hidden">Who can attend</legend>
             @include('admin.sessions.whoCanAttend', ['form' => $form, 'faults' => $faults, 'now' => $now, 'fault' => $fault, 'programFacts' => null, 'programFactsId' => null, 'group' => $newWhoCanCome, 'fromLabel' => null])
         </fieldset>
         @include('admin.sessions.registrationAndPrices', ['parts' => ['programPrices', 'programTerms', 'items'], 'form' => $form, 'faults' => $faults, 'now' => $now, 'values' => $values, 'fromLabel' => null, 'currency' => $currency ?? '', 'itemRows' => $itemRows, 'itemsWhyOff' => $itemsWhyOff])
