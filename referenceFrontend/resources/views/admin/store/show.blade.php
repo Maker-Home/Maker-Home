@@ -23,8 +23,9 @@
     - Details: the name, the description, whether it is a donation, who can buy it, whether it has numbered
       units, the grace in days, whether it is offered in the Store and whether the Store shows it (SVC-13),
       each choice with a line that says what it does (App\Support\Admin\StoreWords).
-    - Prices: one row for each price the item offers, none for a new one, each a term, an amount
-      and Any amount, with Remove, and "+ Add price" under them (<x-repeater>, admin.store.priceRow); then the
+    - Prices: a table with one row for each price the item offers, none for a new one, under the headings
+      Term, Amount and Any amount, with Remove on each, and "+ Add price" under them (<x-repeater>,
+      admin.store.priceRow); then the
       tax class with who advised it, drawn only while at least one class of the table is taxed ($classes; an
       empty list where the person may not read them, or $classesRefusal where they could not be read), and
       disabled, with the kit's sentence, where the person may not set it ($mayTax); then the plans, roles and
@@ -212,6 +213,7 @@
                             <div class="invalid-feedback d-block mb-2" id="{{ $form }}-prices-error">{{ $pricesFault }}</div>
                         @endif
                         <x-repeater :name="ItemInput::PRICES" thing="price" :rows="$rows" :blank="['term' => '', 'amount' => '', 'any' => false]" row="admin.store.priceRow" testid="priceRow"
+                                    :columns="['Term' => 'text', 'Amount' => 'money', 'Any amount' => 'text']"
                                     :with="['form' => $form, 'faults' => $faults, 'terms' => $terms, 'item' => $item, 'pricesFault' => $pricesFault, 'donationCurrent' => $chosenDonation ? '1' : '0', 'numberedCurrent' => $chosenNumbered ? '1' : '0']" />
                     </fieldset>
                     @if ($item === null || $item->numbered)

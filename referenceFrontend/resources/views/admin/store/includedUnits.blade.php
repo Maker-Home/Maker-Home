@@ -1,8 +1,9 @@
 {{--
     The item page's fieldset "Included with" (admin.store.show, SVC-11): the units of an item with numbered
-    units that a plan, a role or a certification includes without charge. One row for each row the item has,
-    as readItem gives them, none where it has none, with Remove on each and "+ Add plan, role or
-    certification" under them (<x-repeater>, admin.store.includedRow, which says what a row holds). The
+    units that a plan, a role or a certification includes without charge. A table with one row for each row
+    the item has, as readItem gives them, none where it has none, under the headings Type, Plan, role or
+    certification, and Units, with Remove on each and "+ Add plan, role or certification" under them
+    (<x-repeater>, admin.store.includedRow, which says what a row holds). The
     records to choose from are as $included holds them (App\Http\Controllers\Admin\Store\ItemFormChoices:
     listPlans, listRoles, listCertifications); a list the API refused is drawn disabled, with its refusal
     in the fieldset; where the person may list no type, "+ Add" is drawn disabled with the sentence that
@@ -49,5 +50,6 @@
         <div class="form-hint" id="{{ $form }}-includedDenied" data-testid="includedDenied">{{ implode(' ', $deniedWords) }}</div>
     @endif
     <x-repeater :name="ItemInput::INCLUDED" thing="plan, role or certification" :rows="$includedRows" :blank="ItemInput::includedBlank($listable)" row="admin.store.includedRow"
+                :columns="['Type' => 'text', 'Plan, role or certification' => 'text', 'Units' => 'count']"
                 :with="['form' => $form, 'included' => $included, 'listable' => $listable, 'deniedWords' => $deniedWords]" :disabled="$listable === [] ? $form.'-includedDenied' : null" />
 </x-fits>
