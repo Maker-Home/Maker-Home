@@ -44,7 +44,7 @@
         <input type="hidden" name="returnTo" value="{{ $returnTo }}">
     @endif
     <x-field field="address" :id="$id.'Address'" label="Email address" width="long" :value="$address" required :autocomplete="$webauthn ? 'username webauthn' : 'username'" autocapitalize="none" spellcheck="false" />
-    <x-field field="password" :id="$id.'Password'" label="Password" type="password" width="medium" required autocomplete="current-password" />
+    <x-field field="password" :id="$id.'Password'" label="Password" type="password" width="long" required autocomplete="current-password" />
     <x-feature::signIn.check :check="$check" press="Sign in" />
     <x-button :variant="$soft ? 'soft' : ($secondary ? 'secondary' : 'primary')" class="w-100" :disabled="$check->asked" :data-mh-challenge-send="$check->challenge?->challengeId">Sign in</x-button>
 </form>
