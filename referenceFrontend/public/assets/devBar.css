@@ -182,9 +182,10 @@
     font-weight: 600;
 }
 
-.mh-devbar__total .mh-devbar__account {
+/* The page's account in words, under the table: the server's time, its database's, and the frontend's own. */
+.mh-devbar__account {
+    margin: 0.5rem 0 0;
     color: var(--tblr-secondary-color);
-    font-weight: 400;
 }
 
 /* The timeline. */
@@ -336,6 +337,15 @@
     .mh-devbar__table .mh-devbar__status {
         white-space: normal;
         overflow-wrap: anywhere;
+    }
+
+    /* The timeline keeps room to read on a phone: the table is wider than the screen and scrolls sideways. */
+    .mh-devbar__list {
+        overflow-x: auto;
+    }
+
+    .mh-devbar__table {
+        min-width: 34rem;
     }
 }
 

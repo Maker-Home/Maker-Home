@@ -153,7 +153,7 @@ final class DevBarTest extends TestCase
 
         $this->assertMatchesRegularExpression('#title="Operation not known [\d,]+ ms · Server boot 10 ms · Server work 30 ms · Database 2\.5 ms, 3 statements · Wire [\d,]+ ms" data-testid="devBarCallBar">#', $bar);
         $this->assertMatchesRegularExpression('#title="Operation not known [\d,]+ ms · Server boot 10 ms · Server work 20 ms · Database 1\.0 ms, 2 statements · Wire [\d,]+ ms" data-testid="devBarCallBar">#', $bar);
-        $this->assertMatchesRegularExpression('#<tr class="mh-devbar__total" data-testid="devBarPage">.*<td class="mh-devbar__time">[\d,]+ ms</td>.*>Server 70 ms · Database 3\.5 ms, 5 statements · Frontend [\d,]+ ms</td>#s', $bar);
+        $this->assertMatchesRegularExpression('#<tr class="mh-devbar__total" data-testid="devBarPage">.*<td class="mh-devbar__time">[\d,]+ ms</td>.*</table>\s*<p class="mh-devbar__account" data-testid="devBarPageAccount">Server 70 ms · Database 3\.5 ms, 5 statements · Frontend [\d,]+ ms</p>#s', $bar);
         $table = substr($bar, (int) strpos($bar, '<tbody>'), (int) strpos($bar, '</tbody>') - (int) strpos($bar, '<tbody>'));
         $this->assertSame([2, 2], [substr_count($table, 'mh-devbar__seg--boot'), substr_count($table, 'mh-devbar__seg--work')], 'Each call\'s bar has its boot and its work.');
         $this->assertStringContainsString('mh-devbar__seg--page', $table, 'The Page row draws the calls\' span.');

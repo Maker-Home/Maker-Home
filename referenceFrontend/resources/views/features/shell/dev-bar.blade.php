@@ -82,10 +82,11 @@
                         <td></td>
                         <td class="mh-devbar__time">{{ \App\Support\Admin\SystemWords::number($timeline->pageMilliseconds) }} ms</td>
                         <td class="mh-devbar__timeline"><span class="mh-devbar__track" title="{{ $timeline->pageTitle() }}">@foreach ($timeline->pageSegments as $segment)<i class="mh-devbar__seg mh-devbar__seg--{{ $segment['phase'] }}" data-mh-start="{{ $segment['start'] }}" data-mh-width="{{ $segment['width'] }}"></i>@endforeach</span></td>
-                        <td class="mh-devbar__account mh-devbar__wide" data-testid="devBarPageAccount">{{ $timeline->pageSummary }}</td>
+                        <td class="mh-devbar__wide"></td>
                     </tr>
                 </tbody>
             </table>
+            <p class="mh-devbar__account" data-testid="devBarPageAccount">{{ $timeline->pageSummary }}</p>
             <p class="mh-devbar__legend" data-testid="devBarLegend">
                 @foreach (['boot' => 'Server boot', 'work' => 'Server work', 'database' => 'Database', 'wire' => 'Wire', 'frontend' => 'Frontend', 'failed' => 'Refused or failed'] as $phase => $name)
                     <span class="mh-devbar__key"><i class="mh-devbar__swatch mh-devbar__seg--{{ $phase }}"></i>{{ $name }}</span>
