@@ -15,8 +15,8 @@ use App\ApiClient\PermissionKey;
  *     });
  *
  * The menu stands in one order (docs/design.md ADM-22): the groups in theirs ({@see AdminMenuGroup::order()}),
- * and inside a group the entries its group marks first, then the rest, each part by label, as a person
- * reads it: case aside, and a number by its value. No entry carries a position.
+ * and inside a group the entries its group marks first, then the rest, each part by label, case aside,
+ * letter by letter. No entry carries a position.
  *
  * One instance lives for the application; the admin layout reads {@see sectionsFor()}, which gives every
  * entry, in its group, and draws disabled an entry whose operations the person may call none of, as the API

@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 
 final class AdminMenuTest extends TestCase
 {
-    public function test_entries_stand_by_group_then_the_marked_first_then_by_label_as_a_person_reads_it(): void
+    public function test_entries_stand_by_group_then_the_marked_first_then_by_label_case_aside(): void
     {
         $menu = new AdminMenu;
         $menu->add((new AdminMenuEntry('Settings', 'admin.settings'))->in(AdminMenuGroup::SetUp));
@@ -28,12 +28,12 @@ final class AdminMenuTest extends TestCase
         $menu->add((new AdminMenuEntry('Report 9', 'admin.report9'))->in(AdminMenuGroup::ReportsAndRecords));
 
         $this->assertSame(
-            ['Home', 'People', 'Settings', 'Task lists', 'Programs', 'Sessions', 'Categories', 'Report 9', 'Report 10', 'API keys', 'apps'],
+            ['Home', 'People', 'Programs', 'Sessions', 'Categories', 'Report 10', 'Report 9', 'Settings', 'Task lists', 'API keys', 'apps'],
             array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $menu->entries()),
-            'Ops Settings before Programs before Reports by heading, Developer last; the marked first in their group; case aside and a number by its value.',
+            'People before Programs before Reports by heading, then Ops Settings and Developer below the rule; the marked first in their group; case aside, letter by letter.',
         );
-        $this->assertSame([true, true], [$menu->entries()[4]->marked, $menu->entries()[5]->marked]);
-        $this->assertFalse($menu->entries()[6]->marked);
+        $this->assertSame([true, true], [$menu->entries()[2]->marked, $menu->entries()[3]->marked]);
+        $this->assertFalse($menu->entries()[4]->marked);
     }
 
     public function test_an_empty_menu_has_no_entries(): void

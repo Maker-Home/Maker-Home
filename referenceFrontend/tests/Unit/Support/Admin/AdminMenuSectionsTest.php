@@ -19,9 +19,9 @@ final class AdminMenuSectionsTest extends TestCase
 
         $this->assertSame([
             [null, ['Home']],
-            ['Ops Settings', ['Plans', 'Roles', 'Settings']],
             ['People', ['Memberships', 'People']],
             [null, ['Notifications']],
+            ['Ops Settings', ['Plans', 'Roles', 'Settings']],
             ['Sys Settings', ['Jobs', 'Log']],
             ['More', ['Later screen', 'Other later screen']],
         ], self::shape($sections));
@@ -39,8 +39,8 @@ final class AdminMenuSectionsTest extends TestCase
         }
 
         $this->assertSame([
-            ['Ops Settings', ['Plans', 'Roles', 'Settings', 'Task lists']],
             ['Programs', ['Programs', 'Sessions', 'Categories', 'Closures', 'Demand']],
+            ['Ops Settings', ['Plans', 'Roles', 'Settings', 'Task lists']],
         ], self::shape($menu->sectionsFor(self::everything(), null)));
     }
 
@@ -74,8 +74,8 @@ final class AdminMenuSectionsTest extends TestCase
     {
         $sections = self::longMenu()->sectionsFor(self::everything(), 'admin.notifications');
 
-        $this->assertSame([null, ['Notifications']], self::shape($sections)[3]);
-        $this->assertFalse($sections[3]->open);
+        $this->assertSame([null, ['Notifications']], self::shape($sections)[2]);
+        $this->assertFalse($sections[2]->open);
     }
 
     public function test_a_person_with_one_narrow_permission_is_drawn_every_entry_in_its_group_and_those_not_theirs_disabled(): void
@@ -86,7 +86,7 @@ final class AdminMenuSectionsTest extends TestCase
 
         $this->assertSame(self::shape(self::longMenu()->sectionsFor(self::everything(), 'admin.log')), self::shape($sections), 'Every entry is drawn, in its group.');
         $this->assertSame(['Sys Settings'], self::open($sections));
-        $this->assertSame(['Plans', 'Roles', 'Settings', 'Memberships', 'People', 'Notifications', 'Jobs', 'Later screen', 'Other later screen'], self::disabled($sections));
+        $this->assertSame(['Memberships', 'People', 'Notifications', 'Plans', 'Roles', 'Settings', 'Jobs', 'Later screen', 'Other later screen'], self::disabled($sections));
     }
 
     public function test_an_entry_that_names_no_permission_is_never_disabled(): void
@@ -94,7 +94,7 @@ final class AdminMenuSectionsTest extends TestCase
         $sections = self::longMenu()->sectionsFor(static fn (PermissionKey|string $permission): bool => false, null);
 
         $this->assertSame(self::shape(self::longMenu()->sectionsFor(self::everything(), null)), self::shape($sections), 'Every entry is drawn.');
-        $this->assertSame(['Plans', 'Roles', 'Settings', 'Memberships', 'People', 'Notifications', 'Jobs', 'Log', 'Later screen', 'Other later screen'], self::disabled($sections), 'All but Home, which names no permission.');
+        $this->assertSame(['Memberships', 'People', 'Notifications', 'Plans', 'Roles', 'Settings', 'Jobs', 'Log', 'Later screen', 'Other later screen'], self::disabled($sections), 'All but Home, which names no permission.');
     }
 
     public function test_an_entry_names_its_group_and_one_that_names_none_falls_under_more(): void
@@ -123,13 +123,13 @@ final class AdminMenuSectionsTest extends TestCase
         $this->assertFalse($webhooks->holdsRoute('admin.webhookDeliveries.show'));
     }
 
-    public function test_the_groups_stand_by_their_heading_with_the_alone_first_and_developer_then_more_last(): void
+    public function test_the_groups_stand_by_their_heading_with_the_alone_first_and_the_secondary_groups_then_more_last(): void
     {
         $ordered = AdminMenuGroup::cases();
         usort($ordered, static fn (AdminMenuGroup $first, AdminMenuGroup $second): int => $first->order() <=> $second->order());
 
         $this->assertSame(
-            [null, 'Access', 'Billing', 'Communications', 'Financials', 'Ops Settings', 'People', 'Programs', 'Reports', 'Sys Settings', 'Developer', 'More'],
+            [null, 'Access', 'Billing', 'Communications', 'Financials', 'People', 'Programs', 'Reports', 'Ops Settings', 'Sys Settings', 'Developer', 'More'],
             array_map(static fn (AdminMenuGroup $group): ?string => $group->label(), $ordered),
         );
         $this->assertSame(range(0, count(AdminMenuGroup::cases()) - 1), array_map(static fn (AdminMenuGroup $group): int => $group->order(), $ordered));
