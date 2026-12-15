@@ -32,7 +32,7 @@
     </x-slot:scripts>
     <x-record-head title="New session" :steps="$steps" part="eventHead" :form="PickSessionProgram::FORM_ID" save="Next" :save-why-off="$saveWhyOff" :changed="$faults->form === $form" />
     <div class="mh-record">
-        <p class="text-secondary mh-record__line" data-testid="pickLine">A session belongs to a program. The program holds what every session of it shares: its name, description, picture, categories, who can come, how people register, prices and seats. The next page shows those and asks what is this session's own: when and where it runs, how people register, how they get in, and who teaches it.</p>
+        <p class="text-secondary mh-record__line" data-testid="pickLine">A session belongs to a program. The program holds what every session of it shares: its name, description, picture, categories, who can come, how people register, prices and seats. The next page shows those and asks what is this session's own: when and where it runs, how they get in, and who teaches it.</p>
         <form id="{{ PickSessionProgram::FORM_ID }}" class="mh-record__form" method="post" action="{{ route('admin.sessions.pick') }}" enctype="multipart/form-data"
               data-mh-file-not-arrived="{{ app(\App\Support\Kit\FileUploads::class)->notArrived() }}" data-mh-page data-testid="pickForm">
             @csrf
