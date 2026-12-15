@@ -14840,7 +14840,7 @@ final readonly class ApiClient
      *
      * `GET /api/v1/documents`, public.
      *
-     * @param  bool|null  $inMenu  `true` for only the documents listed on the portal's Documents list, `false` for only those that are not. Left out for both.
+     * @param  bool|null  $inMenu  `true` for only the documents listed on the portal's Documents and links list, `false` for only those that are not. Left out for both.
      * @param  bool|null  $signing  `true` for only the documents that must be signed, the agreements, `false` for only those that need not be. Left out for both.
      * @param  string|null  $programId  The id of a program: only the documents it carries, in the order the program shows them. An id that names no program lists none.
      * @param  string|null  $certificationId  The id of a certification: only the documents it carries, in the order the certification shows them. An id that names no certification lists none.
@@ -15048,7 +15048,7 @@ final readonly class ApiClient
      * `GET /api/v1/documents/{documentId}/neighbors`, public.
      *
      * @param  string  $documentId  The document's id.
-     * @param  bool|null  $inMenu  `true` for only the documents listed on the portal's Documents list, `false` for only those that are not. Left out for both.
+     * @param  bool|null  $inMenu  `true` for only the documents listed on the portal's Documents and links list, `false` for only those that are not. Left out for both.
      * @param  bool|null  $signing  `true` for only the documents that must be signed, the agreements, `false` for only those that need not be. Left out for both.
      * @param  string|null  $programId  The id of a program: only the documents it carries, in the order the program shows them. An id that names no program lists none.
      * @param  string|null  $certificationId  The id of a certification: only the documents it carries, in the order the certification shows them. An id that names no certification lists none.

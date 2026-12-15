@@ -13,7 +13,7 @@ use App\Support\Api\Page;
 use App\Support\Refusal;
 
 /**
- * List the documents (docs/design.md CNT-1, CNT-2, API-25): the portal's Documents list, which the main menu
+ * List the documents (docs/design.md CNT-1, CNT-2, API-25): the portal's Documents and links list, which the main menu
  * opens, and the admin's list of every document. By title, then the first made first; kept to the documents a
  * program or a certification carries, in the order it shows them (CNT-7).
  *

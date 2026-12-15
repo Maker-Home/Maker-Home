@@ -75,7 +75,7 @@ final readonly class DocumentVersions
     }
 
     /**
-     * Whether a document is listed on the portal's Documents list; every document is while the migration is
+     * Whether a document is listed on the portal's Documents and links list; every document is while the migration is
      * pending.
      *
      * @param  Document  $document  The document.

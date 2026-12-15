@@ -151,7 +151,7 @@ final readonly class DocumentRepository
      *
      * @param  DocumentWriting  $writing  What it says.
      * @param  ?PeopleSetChoice  $audience  Who may read it; null for everyone.
-     * @param  bool  $inMenu  Whether it is listed on the portal's Documents list; every document is while the
+     * @param  bool  $inMenu  Whether it is listed on the portal's Documents and links list; every document is while the
      *                        migration that keeps it is pending.
      * @param  ActedBy  $by  Who makes it: a person, an integration key, or the system.
      * @param  string  $description  What it is, as kept: one line without the spaces at its ends; empty for none.

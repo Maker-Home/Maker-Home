@@ -26,7 +26,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Who may read the document: a set of people, or null for everyone, signed in or not. It belongs to the document, so changing it writes no version.', field: 'audience', checkedBeyondRules: true)]
 #[Describes('The set of people. A set that is no part\'s is refused with unknownReference.', field: 'audience.set')]
 #[Describes('The id of the plan, role or certification in use the set names, sent exactly for a set that names one; one not on record is refused with unknownReference.', field: 'audience.recordId')]
-#[Describes('Whether the document is listed on the portal\'s Documents list, which the main menu opens, for the people who may read it. A document not listed is still read at its address. True where it is left out. False is refused until the server\'s update that keeps it on the document finishes.', field: 'inMenu', checkedBeyondRules: true)]
+#[Describes('Whether the document is listed on the portal\'s Documents and links list, which the main menu opens, for the people who may read it. A document not listed is still read at its address. True where it is left out. False is refused until the server\'s update that keeps it on the document finishes.', field: 'inMenu', checkedBeyondRules: true)]
 #[Example(['title' => 'Workshop rules', 'body' => "# Before you start\n\n- Sign in at the desk.", 'audience' => ['set' => 'goodStandingOrGrace']])]
 #[IdTypedBy('audience.recordId', 'audience.key')]
 final class CreateDocumentRequest extends ApiRequest

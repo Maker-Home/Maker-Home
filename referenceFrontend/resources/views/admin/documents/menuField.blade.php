@@ -16,5 +16,5 @@
         <div class="form-hint mb-2" data-testid="menuNoPermission">{{ NoPermission::WORDS }}</div>
     @endif
     <input type="hidden" name="{{ DocumentInput::IN_MENU }}" value="0">
-    <x-field field="inMenu" :name="DocumentInput::IN_MENU" id="documentInMenu" label="Show it in the menu" type="checkbox" value="1" :checked="$inMenu" hint="Members find it on Documents in their menu. Left off, it is still read at its own address." testid="documentInMenu" />
+    <x-field field="inMenu" :name="DocumentInput::IN_MENU" id="documentInMenu" label="Show it in the menu" type="checkbox" value="1" :checked="$inMenu" hint="Members find it on Documents and links in their menu. Left off, it is still read at its own address." testid="documentInMenu" />
 </fieldset>
