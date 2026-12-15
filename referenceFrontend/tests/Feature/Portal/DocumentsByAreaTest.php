@@ -158,7 +158,7 @@ final class DocumentsByAreaTest extends PortalTestCase
      */
     private function headings(string $html): array
     {
-        preg_match_all('#data-testid="documentsGroupHeading">([^<]*)</h2>#', $html, $found);
+        preg_match_all('#class="card-title" id="documentsGroup\d+">([^<]*)</h2>#', $html, $found);
 
         return array_map(static fn (string $heading): string => html_entity_decode($heading), $found[1]);
     }

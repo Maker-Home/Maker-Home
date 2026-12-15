@@ -4,9 +4,9 @@
 
     - The search by title, where the groups hold more than ShowDocuments::SEARCH_FROM items: a GET form that
       reloads the page with the term, and Clear search while a term is set.
-    - One list under a heading for each area ($groups, App\Http\Controllers\Portal\Documents\DocumentsByArea),
-      the organization's own group first, an area only where it has rows: under each, its documents by title and
-      then its links by title, each drawn as portal.documents.carried draws one, with Sign it beside a document
+    - A card for each area ($groups, App\Http\Controllers\Portal\Documents\DocumentsByArea),
+      the organization's own group first, an area only where it has rows, titled with the area's name: in each, its
+      documents by title and then its links by title, each drawn as portal.documents.carried draws one, with Sign it beside a document
       a registration names as still the person's to sign ($toSign).
     - Show older, where the person's registrations go on: it reloads the page with one page more of them, in
       place, and the groups grow.
@@ -39,10 +39,9 @@
         @endif
 
         @foreach ($groups as $group)
-            <section class="mb-4" data-testid="documentsGroup" aria-labelledby="documentsGroup{{ $loop->index }}">
-                <h2 class="h3 mb-2" id="documentsGroup{{ $loop->index }}" data-testid="documentsGroupHeading">{{ $group['heading'] }}</h2>
+            <x-card :title="$group['heading']" id="documentsGroup{{ $loop->index }}" testid="documentsGroup" class="mb-3">
                 @include('portal.documents.carried', ['documents' => $group['documents'], 'links' => $group['links'], 'heading' => null, 'toSign' => $toSign, 'started' => true, 'testid' => 'groupItems'])
-            </section>
+            </x-card>
         @endforeach
 
         @if ($olderHref !== null)
