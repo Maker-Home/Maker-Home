@@ -146,14 +146,14 @@ final class SessionsSearchSourceTest extends RealSourcesTestCase
         $few = $this->word();
         $many = $this->word();
         // A session's title is its program's, so the lines of a page are sessions of one program each.
-        $fewProgram = $this->sessionFixture->eventProgram("Few {$few}", [$this->ground->category()])->public_id;
-        $manyProgram = $this->sessionFixture->eventProgram("Many {$many}", [$this->ground->category()])->public_id;
+        $fewProgram = $this->sessionFixture->eventProgram("Few {$few}", [$this->ground->category()], facts: ['registration' => SessionRegistration::None])->public_id;
+        $manyProgram = $this->sessionFixture->eventProgram("Many {$many}", [$this->ground->category()], facts: ['registration' => SessionRegistration::None])->public_id;
         $yard = new SessionPlaceInput(SessionPlaceType::Elsewhere, words: 'The yard');
         foreach (range(1, 2) as $n) {
-            $this->sessionFixture->event("Few {$few}", [], $yard, $this->at($n), ['registration' => SessionRegistration::None, 'programId' => $fewProgram]);
+            $this->sessionFixture->event("Few {$few}", [], $yard, $this->at($n), ['programId' => $fewProgram]);
         }
         foreach (range(1, 6) as $n) {
-            $this->sessionFixture->event("Many {$many}", [], $yard, $this->at($n), ['registration' => SessionRegistration::None, 'programId' => $manyProgram]);
+            $this->sessionFixture->event("Many {$many}", [], $yard, $this->at($n), ['programId' => $manyProgram]);
         }
         $this->drain();
         $this->lines(SearchGroup::Sessions, $few, $member)->assertStatus(200);

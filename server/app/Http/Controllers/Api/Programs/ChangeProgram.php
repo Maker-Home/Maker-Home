@@ -51,6 +51,7 @@ final readonly class ChangeProgram
      *                         starts no band; `unknownReference` naming the field of a category, an area
      *                         or a tool not on record, retired, or an area or a tool the caller may not see;
      *                         `sessionIncomplete` naming a price cleared that a published class of it needs;
+     *                         `programHasRegistrations` naming `registration` set to none while a coming session holds registrations;
      *                         `unknownReference` naming the field of a certification not on record, deleted or
      *                         not the caller's to reach; `permissionMissing` naming `grantedCertificationIds` or `refreshedCertificationIds`
      *                         for a caller who may not manage certifications; `invalidArgument` naming the field

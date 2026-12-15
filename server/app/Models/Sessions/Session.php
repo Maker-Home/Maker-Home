@@ -9,7 +9,6 @@ use App\Contracts\Permissions\PointedHardwareRecord;
 use App\Enums\AuditClass;
 use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\SessionPlaceType;
-use App\Enums\Sessions\SessionRegistration;
 use App\Enums\Sessions\SessionState;
 use App\Enums\Sessions\WaitlistMode;
 use App\Models\Concerns\Audited;
@@ -29,8 +28,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * A session: one dated sitting of a program (docs/design.md EVT-1, EVT-5, EVT-8, EVT-12, EVT-26, EVT-28,
  * EVT-29, R570): the {@see Program} it is of, which it always names, whether it is private, its start and
- * its end, its place, whose areas are its {@see SessionArea} rows, how a person comes, its terms, a note, and
- * the moments it was published, moved and canceled. Its title, text, who can come, seats and pricing levels
+ * its end, its place, whose areas are its {@see SessionArea} rows, its terms, a note, and
+ * the moments it was published, moved and canceled. Its title, text, who can come, how a person comes, seats and pricing levels
  * are its program's, read from the program ({@see SessionRules}), the one reader of them, until it is over or
  * canceled. Then they are recorded on it once, with the moment, as its program gave them
  * ({@see SessionRecords}), and are read from the record and never change. What its registrations open is its
@@ -52,7 +51,6 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?SessionPlaceType $place_type Null while a draft has no place.
  * @property ?string $online_link The link of an online session, answered to admins alone.
  * @property ?string $place_words The words of a place elsewhere.
- * @property SessionRegistration $registration
  * @property ?int $seat_limit How many people could attend, an instructor never among them, as it ran; null for no limit, and until it is recorded.
  * @property int $guest_limit How many guests one registration may bring, as set; taken only while the session qualifies.
  * @property ?WaitlistMode $waitlist_mode How its waiting list works, as it states it; null for the organization's default.
@@ -75,7 +73,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('sessions')]
-#[Fillable(['title', 'description', 'program_id', 'audience', 'private', 'note', 'starts_at', 'ends_at', 'place_type', 'online_link', 'place_words', 'registration', 'seat_limit', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_session_id', 'recurrence', 'cancel_hours_before', 'cancellation_fee_percent', 'registration_closes_hours_before', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at'])]
+#[Fillable(['title', 'description', 'program_id', 'audience', 'private', 'note', 'starts_at', 'ends_at', 'place_type', 'online_link', 'place_words', 'seat_limit', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_session_id', 'recurrence', 'cancel_hours_before', 'cancellation_fee_percent', 'registration_closes_hours_before', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at'])]
 final class Session extends Model implements AuditedRecord, PointedHardwareRecord
 {
     use Audited;
@@ -91,7 +89,7 @@ final class Session extends Model implements AuditedRecord, PointedHardwareRecor
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'title', 'description', 'program_id', 'audience', 'private', 'note', 'starts_at', 'ends_at', 'place_type', 'online_link', 'place_words', 'registration', 'seat_limit', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_session_id', 'recurrence', 'cancel_hours_before', 'cancellation_fee_percent', 'registration_closes_hours_before', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'title', 'description', 'program_id', 'audience', 'private', 'note', 'starts_at', 'ends_at', 'place_type', 'online_link', 'place_words', 'seat_limit', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_session_id', 'recurrence', 'cancel_hours_before', 'cancellation_fee_percent', 'registration_closes_hours_before', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -148,7 +146,6 @@ final class Session extends Model implements AuditedRecord, PointedHardwareRecor
             'audience' => ProgramAudience::class,
             'private' => 'boolean',
             'place_type' => SessionPlaceType::class,
-            'registration' => SessionRegistration::class,
             'seat_limit' => 'integer',
             'guest_limit' => 'integer',
             'waitlist_mode' => WaitlistMode::class,

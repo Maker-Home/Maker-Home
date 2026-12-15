@@ -8,6 +8,7 @@ use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Sessions\AgeLine;
 use App\Enums\Sessions\SessionRegistration;
+use App\Models\Programs\Program;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\WalkInCode;
@@ -60,7 +61,7 @@ final class WalkInKeptTest extends WalkInsTestCase
 
         $elsewhere = $this->openClass();
         $code = $this->code($elsewhere);
-        $this->byHand($elsewhere, ['registration' => SessionRegistration::None]);
+        $this->byHand($this->stored(Program::class)->whereKey($elsewhere->program_id)->sole(), ['registration' => SessionRegistration::None]);
         // Nobody teaches here a session not registered for here, so its code ends too.
         $this->assertRefusedCode($this->registerWith($this->member(), $elsewhere, $code), 'an event not registered for here');
         $this->assertRefusedCode($this->buyWith($elsewhere, $code), 'an event not registered for here, bought with');

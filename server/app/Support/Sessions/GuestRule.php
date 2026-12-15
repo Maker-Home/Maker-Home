@@ -43,7 +43,7 @@ final readonly class GuestRule
             $prices = [...$prices, $field.'.memberPrice' => $level->memberPrice, $field.'.nonmemberPrice' => $level->nonmemberPrice, $field.'.materialsFee' => $level->materialsFee];
         }
         $inTheWay = self::inTheWay(
-            $session->registration,
+            $set->program->registration,
             $prices,
             $set->agreementsAsked,
             $set->whoCanCome->ageLines,

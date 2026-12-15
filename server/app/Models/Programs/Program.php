@@ -11,6 +11,7 @@ use App\Enums\AuditClass;
 use App\Enums\Programs\RosterScope;
 use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\ProgramType;
+use App\Enums\Sessions\SessionRegistration;
 use App\Models\Certifications\Certification;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -55,6 +56,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $cancellation_fee_percent The cancellation fee after that, in whole percent of what was paid, which a new session of it starts with; null for the setting.
  * @property ?int $registration_closes_hours_before The hours before a session starts at which registration closes, which a new session of it starts with; null for the setting.
  * @property ?bool $keeps_materials_fee Whether a person's cancel after the full-refund deadline keeps the materials fee (EVT-7); null where it follows the setting sessionKeepsMaterialsFee.
+ * @property SessionRegistration $registration How a person comes to every session of it: registering here, or just coming, free (EVT-28).
  * @property bool $agreements_asked Whether its sessions ask the agreements required for classes and events and those of the place they are held in; true for a class (EVT-1).
  * @property ?bool $reviews_asked Whether its classes ask their attendees for a review once attendance is handed in (EVT-47); null where it follows the setting reviewsAsked.
  * @property ProgramAudience $audience Who every session of it is for.
@@ -69,7 +71,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('programs')]
-#[Fillable(['type', 'name', 'description', 'length_seconds', 'seats', 'audience', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope', 'pricing_level_change_hours_before', 'pricing_level_change_allowed', 'keeps_materials_fee', 'agreements_asked', 'reviews_asked', 'cancel_hours_before', 'cancellation_fee_percent', 'registration_closes_hours_before'])]
+#[Fillable(['type', 'name', 'description', 'length_seconds', 'seats', 'audience', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope', 'pricing_level_change_hours_before', 'pricing_level_change_allowed', 'keeps_materials_fee', 'registration', 'agreements_asked', 'reviews_asked', 'cancel_hours_before', 'cancellation_fee_percent', 'registration_closes_hours_before'])]
 final class Program extends Model implements AuditedRecord, InstructedProgramRecord, Referable
 {
     use Audited;
@@ -102,6 +104,7 @@ final class Program extends Model implements AuditedRecord, InstructedProgramRec
             'pricing_level_change_hours_before' => AuditClass::Ordinary,
             'pricing_level_change_allowed' => AuditClass::Ordinary,
             'keeps_materials_fee' => AuditClass::Ordinary,
+            'registration' => AuditClass::Ordinary,
             'agreements_asked' => AuditClass::Ordinary,
             'reviews_asked' => AuditClass::Ordinary,
             'cancel_hours_before' => AuditClass::Ordinary,
@@ -190,6 +193,7 @@ final class Program extends Model implements AuditedRecord, InstructedProgramRec
             'type' => ProgramType::class,
             'audience' => ProgramAudience::class,
             'roster_scope' => RosterScope::class,
+            'registration' => SessionRegistration::class,
             'retired_at' => 'immutable_datetime',
             'access_starts_before_seconds' => 'integer',
             'access_ends_after_seconds' => 'integer',

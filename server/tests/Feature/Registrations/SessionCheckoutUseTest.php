@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\Sessions\SessionRegistration;
+use App\Models\Programs\Program;
 use App\Models\Sessions\PricingLevel;
 use App\Models\Sessions\Session;
-use App\Services\Sessions\SessionRepository;
-use App\Support\Sessions\SessionInput;
+use App\Services\Programs\Programs;
+use App\Support\Programs\ProgramChange;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -99,8 +100,9 @@ final class SessionCheckoutUseTest extends WaitlistTestCase
     public function test_an_event_nobody_registers_for_says_nothing_of_a_checkout(): void
     {
         $session = $this->openClass();
-        $changed = $this->app->make(SessionRepository::class)->change($session, new SessionInput(['registration'], registration: SessionRegistration::None));
-        $this->assertInstanceOf(Session::class, $changed);
+        $program = $this->stored(Program::class)->whereKey($session->program_id)->sole();
+        $changed = $this->app->make(Programs::class)->change($program, new ProgramChange(null, null, null, false, null, false, null, null, registration: SessionRegistration::None));
+        $this->assertInstanceOf(Program::class, $changed);
 
         $read = $this->readSession($session);
         $this->assertSame(SessionRegistration::None->value, $read->json('registration'));

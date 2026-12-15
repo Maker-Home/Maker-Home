@@ -90,7 +90,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
             'rosterType' => 'standard',
             'rosterTypeDeclared' => true, 'itemIds' => [], 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
-            'descriptionText' => '', 'type' => 'class', 'agreementsAsked' => true, 'sessionReviewPictures' => [], 'grantedCertifications' => [],
+            'descriptionText' => '', 'type' => 'class', 'agreementsAsked' => true, 'registration' => 'here', 'sessionReviewPictures' => [], 'grantedCertifications' => [],
             'refreshedCertifications' => [],
             'requiredCertifications' => [],
 
@@ -850,6 +850,34 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertFalse(HTMLDocument::createFromString((string) $again->getContent(), LIBXML_NOERROR)->querySelector('input[name="followsOrganizationSettings"][type="checkbox"]')?->hasAttribute('checked'), 'The switch is drawn as it was sent.');
     }
 
+    public function test_registration_stands_under_prices_and_seats_above_the_levels_and_a_change_of_it_is_sent(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->api->respond('GET', $this->programPath('two'), 200, self::twoPrices('two'));
+        $this->api->respond('PATCH', $this->programPath('two'), 200, self::twoPrices('two'));
+
+        $html = (string) $this->get('/admin/programs/'.A::id('two'))->assertOk()->getContent();
+        $edited = self::edited(['registration' => 'none']);
+        $this->patch('/admin/programs/'.A::id('two'), [...$edited, 'drawn' => [...$edited['drawn'], 'registration' => 'here']]);
+        $this->patch('/admin/programs/'.A::id('two'), [...$edited, 'registration' => 'here', 'drawn' => [...$edited['drawn'], 'registration' => 'here']]);
+
+        $prices = substr($html, (int) strpos($html, 'id="programPrices"'), (int) strpos($html, 'id="programRoster"') - (int) strpos($html, 'id="programPrices"'));
+        $this->assertMatchesRegularExpression('#<legend class="form-label">Registration</legend>.*name="registration" value="here" checked.*Required: people register here.*name="registration" value="none".*Not needed: just show up.*It is free\..*data-testid="pricingLevels#s', $prices, 'The two choices, above the pricing levels.');
+        $this->assertStringContainsString('name="drawn[registration]" value="here"', $html);
+        $this->assertSame([['registration' => 'none']], array_column($this->api->callsTo('PATCH', $this->programPath('two')), 'body'), 'Sent where it changed, and not where it stands as drawn.');
+    }
+
+    public function test_registration_is_drawn_disabled_for_a_person_who_may_not_manage_programs(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $this->api->respond('GET', $this->programPath('two'), 200, self::twoPrices('two'));
+
+        $html = (string) $this->get('/admin/programs/'.A::id('two'))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<fieldset[^>]*disabled[^>]*data-testid="registrationChoices"|data-testid="registrationChoices"[^>]*disabled#', $html, 'Drawn disabled, never left out.');
+        $this->assertStringContainsString(NoPermission::WORDS, substr($html, (int) strpos($html, 'data-testid="registrationChoices"'), 3000));
+    }
+
     public function test_switching_a_program_with_terms_of_its_own_to_the_settings_sends_each_as_null(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
@@ -1194,7 +1222,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $start = (int) strpos($html, 'data-testid="programWhoCanCome"');
         $section = substr($html, $start, (int) strpos($html, 'data-testid="programRosterType"', $start) - $start);
         $this->assertStringContainsString('<legend class="form-label">Who can attend</legend>', $html);
-        $this->assertSame(6, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, the roster and its scope.');
+        $this->assertSame(7, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, the roster and its scope, and how people register.');
         foreach (['Audience', 'Under 13', '13 to 17', '18 and over'] as $row) {
             $this->assertStringContainsString('<legend class="form-label">'.$row.'</legend>', $section);
         }
@@ -1363,7 +1391,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#data-testid="glanceStatus">Scheduled</span>.*data-testid="glanceFigure">Next session Thu 14 Feb 2030</p>.*data-testid="glanceUnder">Last session Thu 10 Jan 2030 · 1 coming</p>#s', InPlace::part($html, 'programGlance'));
         $summary = InPlace::part($html, 'programGlanceSummary');
         preg_match_all('#<dt>([^<]+)</dt>#', $summary, $terms);
-        $this->assertSame(['Type', 'Coming sessions', 'Instructors', 'Seats', 'Price', 'Registration closes', 'Full refund until', 'Cancellation fee after deadline', 'Documents'], $terms[1], 'Grants and Requires are left out for a caller who may not list the certifications, and Demand where the read gives none.');
+        $this->assertSame(['Type', 'Coming sessions', 'Instructors', 'Registration', 'Seats', 'Price', 'Registration closes', 'Full refund until', 'Cancellation fee after deadline', 'Documents'], $terms[1], 'Grants and Requires are left out for a caller who may not list the certifications, and Demand where the read gives none.');
         $this->assertStringNotContainsString('Laser engraver', $html);
         $this->assertStringContainsString('data-testid="glanceComing"><a href="#programSessions">1</a>', $summary);
         $this->assertMatchesRegularExpression('#data-testid="glanceInstructors"><a href="\#programSessions"><span class="badge [^"]*warning[^"]*" title="One instructor or none">1</span></a>#', $summary, 'One instructor is drawn in the warning tone.');

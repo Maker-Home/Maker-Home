@@ -1,6 +1,6 @@
 {{--
     The areas a session books (docs/design.md EVT-25), as each form that gives a session its times asks
-    them: rows of an area with the part of the session it is held for, From and Until, with Remove on each and
+    them: a table of rows, each an area with the part of the session it is held for, From and Until, with Remove on each and
     "+ Add area" under them (<x-repeater>, admin.events.areaRow). Both times left empty hold the area for
     the whole session. Shown while Location is An area, where `shownWithPlace` is true, drawn by
     the Location the form is drawn with, `placeTypeNow` (<x-fits>); a form that holds every class in areas
@@ -20,6 +20,6 @@
     @if (is_string($faults->fieldFor($form, $prefix)))
         <div class="invalid-feedback d-block" data-testid="areaRowsRefused">{{ $faults->fieldFor($form, $prefix) }}</div>
     @endif
-    <x-repeater :name="$prefix" thing="area" :rows="$rows" :blank="array_fill_keys($cells, '')" row="admin.sessions.areaRow" testid="areaRow"
+    <x-repeater :name="$prefix" thing="area" :rows="$rows" :blank="array_fill_keys($cells, '')" row="admin.sessions.areaRow" testid="areaRow" :columns="['Area' => 'text', 'From' => 'text', 'Until' => 'text']"
                 :with="['form' => $form, 'faults' => $faults, 'prefix' => $prefix, 'areaChoices' => $areaChoices]" />
 </x-fits>

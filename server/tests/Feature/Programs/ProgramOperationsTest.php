@@ -42,8 +42,8 @@ final class ProgramOperationsTest extends ProgramsTestCase
 
         $response->assertStatus(201);
         // A field with nothing to say, such as its next session or its seats, is left out (POR-8).
-        $this->assertSame(['id', 'etag', 'name', 'type', 'agreementsAsked', 'categories', 'whoCanCome', 'description', 'descriptionText', 'pricingLevels', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'needsMoreInstructors', 'createdAt', 'updatedAt', 'documents', 'itemIds', 'sessionReviewPictures', 'lengthSeconds', 'seats', 'access', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'yours', 'demand', 'pricingLevelChangeAllowed', 'links'], array_keys((array) $response->json()));
-        $response->assertJsonPath('whoCanCome.audience', 'everyone')->assertJsonPath('categories', []);
+        $this->assertSame(['id', 'etag', 'name', 'type', 'agreementsAsked', 'registration', 'categories', 'whoCanCome', 'description', 'descriptionText', 'pricingLevels', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'needsMoreInstructors', 'createdAt', 'updatedAt', 'documents', 'itemIds', 'sessionReviewPictures', 'lengthSeconds', 'seats', 'access', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'yours', 'demand', 'pricingLevelChangeAllowed', 'links'], array_keys((array) $response->json()));
+        $response->assertJsonPath('whoCanCome.audience', 'everyone')->assertJsonPath('categories', [])->assertJsonPath('registration', 'here');
         $response->assertJsonMissingPath('reviewsAsked'); // A new program follows the setting of reviews (EVT-47).
         $response->assertJsonPath('name', 'Safety class one')->assertJsonPath('description', "Bring closed shoes.\nAsk at the desk.")
             ->assertJsonPath('pricingLevels.0.memberPrice', self::money(0))->assertJsonPath('pricingLevels.0.nonmemberPrice', self::money(2500))->assertJsonPath('pricingLevels.0.materialsFee', null)
@@ -59,6 +59,17 @@ final class ProgramOperationsTest extends ProgramsTestCase
         $this->assertSame(['created', $admin->public_id, 'createProgram'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
         $this->assertSame(2, DB::table('audit_entries')->where('record_type', 'programAgeLine')->where('operation_id', 'createProgram')->where('actor_person_id', $admin->public_id)->count());
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'pricingLevel')->where('operation_id', 'createProgram')->where('actor_person_id', $admin->public_id)->count(), 'Its one level is made with it, through the one audit path.');
+    }
+
+    public function test_a_program_says_how_a_person_comes_and_a_change_sets_it(): void
+    {
+        [, $as] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramEdit]);
+        $body = ['type' => 'event', 'name' => 'Open night', 'categoryIds' => [$this->app->make(CategoryFixture::class)->category('Open nights')->id], 'pricingLevels' => [['memberPrice' => self::money(0), 'nonmemberPrice' => self::money(0)]], 'registration' => 'none'];
+
+        $id = (string) $this->callOperationFromRead('POST', '/api/v1/programs', $body, $this->making($as))->assertStatus(201)->assertJsonPath('registration', 'none')->json('id');
+
+        $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$id, ['registration' => 'here'], $as)->assertStatus(200)->assertJsonPath('registration', 'here');
+        $this->assertSame('here', $this->stored(Program::class)->where('public_id', $id)->sole()->registration->value);
     }
 
     public function test_a_program_states_its_categories_and_who_can_come_and_a_change_replaces_them_whole(): void

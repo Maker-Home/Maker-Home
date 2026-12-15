@@ -23,10 +23,9 @@ use Illuminate\Validation\Validator;
  * program. An instructor of a session who schedules a session of it sends its start, its end and its areas
  * alone.
  */
-#[Describes('A previous session to start from: its place, terms, how a person comes, whether it is private, its access and where it is posted fill what is left out, and its length, which an end left out takes where the program states none. Its start and end, its areas and its note are not taken.', field: 'fromSessionId')]
+#[Describes('A previous session to start from: its place, terms, whether it is private, its access and where it is posted fill what is left out, and its length, which an end left out takes where the program states none. Its start and end, its areas and its note are not taken.', field: 'fromSessionId')]
 #[Describes('Whether it is a private use of an area: it holds its area, is seen by admins alone and is never published. Left out, it is not.', field: 'private')]
 #[Describes('A word for this one session, as plain text, shown beneath its program\'s description; null or left out for none.', field: 'note')]
-#[Describes('How a person comes. With none it is free: the prices of its program\'s levels are zero for it and it has no seat limit. Left out, people register here.', field: 'registration')]
 #[Describes(SessionTermsFields::CANCEL_WORDS.' Left out, it is the program\'s where it states it, else the previous session\'s, else the setting\'s.', field: SessionTermsFields::CANCEL_HOURS)]
 #[Describes(SessionTermsFields::CANCELLATION_FEE_WORDS.' Left out, it is the program\'s where it states it, else the previous session\'s, else the setting\'s.', field: SessionTermsFields::CANCELLATION_FEE)]
 #[Describes(SessionTermsFields::CLOSES_WORDS.' Left out, it is the program\'s where it states it, else the previous session\'s, else the setting\'s.', field: SessionTermsFields::CLOSES_HOURS)]

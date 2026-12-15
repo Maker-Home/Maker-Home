@@ -475,7 +475,7 @@ final readonly class SessionInstructors implements Teaching
             })
             ->whereNull('sessions.canceled_at')
             // A session nobody registers for here has no roster to take, so it counts for nothing.
-            ->where('sessions.registration', SessionRegistration::Here->value)
+            ->whereIn('sessions.program_id', static fn (QueryBuilder $programs): QueryBuilder => $programs->select('id')->from('programs')->where('registration', SessionRegistration::Here->value))
             ->where(static function (QueryBuilder $counts) use ($now, $endedAfter): void {
                 $counts->where('sessions.ends_at', '>', $now)->orWhere(static function (QueryBuilder $open) use ($endedAfter): void {
                     // It ended fewer than the organization's days ago.

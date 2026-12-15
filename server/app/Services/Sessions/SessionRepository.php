@@ -252,7 +252,7 @@ final readonly class SessionRepository
             $missing = self::lacksToPublish(
                 true,
                 ! $program->isClass() || $instructors !== [],
-                $facts->registration,
+                $program->registration,
                 $program->whoCanCome->audience,
                 array_values(array_filter($program->pricingLevels, static fn (PricingLevelDetails $level): bool => ! $level->retired)),
             );
@@ -669,7 +669,7 @@ final readonly class SessionRepository
                 }
                 $rules = $this->rules->one($locked);
                 $taught = ! $rules->program->isClass() || ($this->instructors->of([$locked])[$locked->id] ?? []) !== [];
-                $missing = self::lacksToPublish($locked->place_type !== null, $taught, $locked->registration, $rules->whoCanCome->audience, $rules->offered());
+                $missing = self::lacksToPublish($locked->place_type !== null, $taught, $rules->program->registration, $rules->whoCanCome->audience, $rules->offered());
                 if ($missing !== []) {
                     return self::incomplete($missing);
                 }
@@ -971,8 +971,7 @@ final readonly class SessionRepository
     }
 
     /**
-     * A session's own facts as they stand: its program, whether it is private, its note, how a person comes
-     * and its terms.
+     * A session's own facts as they stand: its program, whether it is private, its note and its terms.
      *
      * @param  Session  $session  The session.
      */
@@ -982,7 +981,6 @@ final readonly class SessionRepository
             $session->program_id,
             $session->private,
             $session->note,
-            $session->registration,
             $session->cancel_hours_before,
             $session->cancellation_fee_percent,
             $session->registration_closes_hours_before,
@@ -999,6 +997,17 @@ final readonly class SessionRepository
     public function rulesOf(Session $session): SessionRuleSet
     {
         return $this->rules->one($session);
+    }
+
+    /**
+     * How a person comes to a session: its program's, read at this moment, never stored on the session
+     * (EVT-28, P6).
+     *
+     * @param  Session  $session  The session.
+     */
+    public function registrationOf(Session $session): SessionRegistration
+    {
+        return $this->rulesOf($session)->program->registration;
     }
 
     /**
@@ -1101,14 +1110,13 @@ final readonly class SessionRepository
     }
 
     /**
-     * The facts a new session of a program starts from with nothing to fill it: registered for here, not
-     * private, on the settings' terms, its close of registration among them.
+     * The facts a new session of a program starts from with nothing to fill it: not private, on the settings' terms, its close of registration among them.
      *
      * @param  int  $programKey  The row key of its program.
      */
     private function blank(int $programKey): SessionDetails
     {
-        return new SessionDetails($programKey, false, null, SessionRegistration::Here,
+        return new SessionDetails($programKey, false, null,
             $this->settings->integer(SessionTermsSettings::CANCEL_HOURS_BEFORE), $this->settings->integer(SessionTermsSettings::CANCELLATION_FEE_PERCENT), $this->settings->integer(SessionTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE));
     }
 
@@ -1123,7 +1131,7 @@ final readonly class SessionRepository
     {
         $facts = $this->getDetails($from);
 
-        return new SessionDetails($facts->programKey, $facts->private, null, $facts->registration, $facts->cancelHoursBefore, $facts->cancellationFeePercent, $facts->registrationClosesHoursBefore, $facts->guestLimit);
+        return new SessionDetails($facts->programKey, $facts->private, null, $facts->cancelHoursBefore, $facts->cancellationFeePercent, $facts->registrationClosesHoursBefore, $facts->guestLimit);
     }
 
     /**
@@ -1140,7 +1148,7 @@ final readonly class SessionRepository
     {
         $terms = $takesTerms ? $program->terms : null;
 
-        return new SessionDetails($program->key, $base->private, $base->note, $base->registration, $terms->cancelHoursBefore ?? $base->cancelHoursBefore,
+        return new SessionDetails($program->key, $base->private, $base->note, $terms->cancelHoursBefore ?? $base->cancelHoursBefore,
             $terms->cancellationFeePercent ?? $base->cancellationFeePercent, $terms->registrationClosesHoursBefore ?? $base->registrationClosesHoursBefore, $base->guestLimit, $base->waitlistMode);
     }
 
@@ -1179,7 +1187,6 @@ final readonly class SessionRepository
             $programKey,
             $input->has('private') && $input->private !== null ? $input->private : $base->private,
             $input->has('note') ? ($input->note === null || trim($input->note) === '' ? null : $input->note) : $base->note,
-            $input->has('registration') && $input->registration !== null ? $input->registration : $base->registration,
             $input->has('cancelHoursBefore') ? $input->cancelHoursBefore : $base->cancelHoursBefore,
             $input->has('cancellationFeePercent') ? $input->cancellationFeePercent : $base->cancellationFeePercent,
             $input->has('registrationClosesHoursBefore') ? $input->registrationClosesHoursBefore : $base->registrationClosesHoursBefore,
@@ -1194,12 +1201,12 @@ final readonly class SessionRepository
             $audience = $program->whoCanCome->audience;
             $prices = [];
             foreach (array_values(array_filter($program->pricingLevels, static fn (PricingLevelDetails $level): bool => ! $level->retired)) as $place => $level) {
-                [$member, $nonmember, $materials] = SessionDetails::pricesOf($settled->registration, $settled->private, $audience, $currency, $level->memberPrice, $level->nonmemberPrice, $level->materialsFee);
+                [$member, $nonmember, $materials] = SessionDetails::pricesOf($program->registration, $settled->private, $audience, $currency, $level->memberPrice, $level->nonmemberPrice, $level->materialsFee);
                 $field = PricingLevels::FIELD.'.'.$place;
                 $prices = [...$prices, $field.'.memberPrice' => $member, $field.'.nonmemberPrice' => $nonmember, $field.'.materialsFee' => $materials];
             }
             $inTheWay = GuestRule::inTheWay(
-                $settled->registration,
+                $program->registration,
                 $prices,
                 $program->agreementsAsked,
                 $program->whoCanCome->ageLines,
@@ -1375,7 +1382,6 @@ final readonly class SessionRepository
             ...($session->recorded_at !== null ? [] : ['program_id' => $facts->programKey]),
             'private' => $facts->private,
             'note' => $facts->note,
-            'registration' => $facts->registration,
             'cancel_hours_before' => $facts->cancelHoursBefore,
             'cancellation_fee_percent' => $facts->cancellationFeePercent,
             'registration_closes_hours_before' => $facts->registrationClosesHoursBefore,
@@ -1492,7 +1498,6 @@ final readonly class SessionRepository
             'programId' => $before->programKey !== $after->programKey,
             'private' => $before->private !== $after->private,
             'note' => $before->note !== $after->note,
-            'registration' => $before->registration !== $after->registration,
             'terms' => $before->cancelHoursBefore !== $after->cancelHoursBefore || $before->cancellationFeePercent !== $after->cancellationFeePercent,
             'registrationClosesHoursBefore' => $before->registrationClosesHoursBefore !== $after->registrationClosesHoursBefore,
             'guestLimit' => $before->guestLimit !== $after->guestLimit,

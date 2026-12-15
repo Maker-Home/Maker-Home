@@ -92,7 +92,7 @@ Route::patch('/programs/{programId}', [ChangeProgram::class, '__invoke'])->middl
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::UnknownReference, RefusalCode::SessionIncomplete, RefusalCode::CertificationInUse, RefusalCode::ProgramGrantsNothing, RefusalCode::Unavailable, RefusalCode::NotAClass, RefusalCode::InvalidArgument),
+    DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::UnknownReference, RefusalCode::SessionIncomplete, RefusalCode::ProgramHasRegistrations, RefusalCode::CertificationInUse, RefusalCode::ProgramGrantsNothing, RefusalCode::Unavailable, RefusalCode::NotAClass, RefusalCode::InvalidArgument),
     RequireIfMatch::of('programId'),
 ]);
 Route::delete('/programs/{programId}', [RetireProgram::class, '__invoke'])->middleware([

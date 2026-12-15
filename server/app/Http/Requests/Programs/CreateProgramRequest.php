@@ -7,6 +7,7 @@ namespace App\Http\Requests\Programs;
 use App\Enums\Programs\RosterScope;
 use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\ProgramType;
+use App\Enums\Sessions\SessionRegistration;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Documents\AttachedDocumentFields;
 use App\Http\Requests\Items\ListedItemFields;
@@ -40,6 +41,7 @@ use Illuminate\Validation\Validator;
  */
 #[Describes('Whether it is a class or an event, for good: a class has instructors, a pay arrangement, the certifications it grants and requires and reviews, and an event has none of those, each sent for it refused with notAClass.', field: 'type')]
 #[Describes(AgreementsAskedFields::WORDS, field: AgreementsAskedFields::FIELD)]
+#[Describes(ProgramFields::REGISTRATION_WORDS.' Left out, people register here.', field: 'registration')]
 #[Describes('What the program is called.', field: 'name')]
 #[Describes('What every session of the program shares. '.DocumentText::DESCRIPTION_MARKDOWN, field: 'description')]
 #[Describes(PricingLevelFields::WORDS.' Left out, every session of it has one level with no price set.', field: PricingLevelFields::FIELD)]
@@ -152,6 +154,7 @@ final class CreateProgramRequest extends ApiRequest
             terms: SessionTermsFields::of($this->validated()),
             reviewsAsked: is_bool($this->validated('reviewsAsked')) ? (bool) $this->validated('reviewsAsked') : null,
             agreementsAsked: AgreementsAskedFields::of($this->validated()) ?? true,
+            registration: ProgramFields::registration($this->validated()) ?? SessionRegistration::Here,
         );
     }
 

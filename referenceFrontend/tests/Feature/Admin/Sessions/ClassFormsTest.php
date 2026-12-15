@@ -31,7 +31,7 @@ final class ClassFormsTest extends SessionsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['data-testid="programFacts"', 'Price', '$20.00 member · Not set nonmember · $12.50 materials', 'Seats', 'No limit', 'Length', '2 hours', 'data-testid="openProgram"', 'Open the program'], false);
-        $page->assertSee('are the program\'s, for every session of it.', false)->assertSee('name="guestLimit"', false);
+        $page->assertSee('Every session of it reads these. Change them on the program.', false)->assertSee('name="guestLimit"', false);
         $page->assertDontSee('data-testid="ownPricesAndSeats"', false)->assertDontSee('name="pricingLevels[', false)->assertDontSee('name="seats"', false);
         $this->assertSame(
             ['/api/v1/tokens/current', '/api/v1/sessions/'.self::EVENT, '/api/v1/programs/'.self::PROGRAM, '/api/v1/sessionAreas', '/api/v1/sessionPublishers', '/api/v1/sessions/'.self::EVENT.'/checkInTablets'],
@@ -74,7 +74,7 @@ final class ClassFormsTest extends SessionsScreenTestCase
     public function test_schedule_a_class_shows_the_programs_facts_prices_and_seats_read_only_and_asks_none_of_them(): void
     {
         $this->holding(PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
-        $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::program(self::PROGRAM, 'Sample program'), 'description' => "What the program teaches.\n", 'categories' => [['id' => self::CATEGORY, 'etag' => '"r2a5c3bc58f0d08a33370f33289c032d8"', 'name' => 'Sample category']]]);
+        $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::program(self::PROGRAM, 'Sample program'), 'description' => "What the program teaches.\n", 'descriptionText' => 'What the program teaches.', 'categories' => [['id' => self::CATEGORY, 'etag' => '"r2a5c3bc58f0d08a33370f33289c032d8"', 'name' => 'Sample category']]]);
         $this->scriptChoices();
 
         $page = $this->get('/admin/sessions/new?program='.self::PROGRAM);
@@ -83,11 +83,11 @@ final class ClassFormsTest extends SessionsScreenTestCase
         $page->assertDontSee('data-testid="programChoice"', false)->assertDontSee('data-testid="newProgramFields"', false);
         $page->assertSee('<input type="hidden" name="programId" value="'.self::PROGRAM.'">', false);
         $page->assertSee('<a href="http://localhost/admin/programs/'.self::PROGRAM.'" data-testid="programLink">Sample program</a>', false);
-        $page->assertSeeInOrder(['data-testid="programFacts"', 'data-testid="programFactType">Class', 'What the program teaches.', 'data-testid="programFactCategories">Sample category', 'data-testid="programFactPrice">$20.00 member · $35.00 nonmember', 'Open the program'], false);
+        $page->assertSeeInOrder(['data-testid="programFacts"', 'data-testid="programFactType">Class · Sample category', 'What the program teaches.', 'data-testid="programFactPrice">$20.00 member · $35.00 nonmember', 'Open the program'], false);
         foreach (['name="title"', 'name="name"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="agreementsAsked"', 'name="pricingLevels[', 'name="seats"', 'name="itemIds[]"'] as $asked) {
             $page->assertDontSee($asked, false);
         }
-        $page->assertSee('name="guestLimit"', false)->assertSee('name="note"', false)->assertSee('name="registration"', false)->assertSee('name="private"', false);
+        $page->assertSee('name="guestLimit"', false)->assertSee('name="note"', false)->assertDontSee('name="registration"', false)->assertSee('name="private"', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/programs/'.self::PROGRAM));
     }
 
@@ -100,19 +100,19 @@ final class ClassFormsTest extends SessionsScreenTestCase
         $page = $this->get('/admin/sessions/new?from='.self::EVENT)->assertOk();
 
         $page->assertDontSee('<select class="form-select" id="session-programId"', false)->assertSee('<input type="hidden" name="programId" value="'.self::PROGRAM.'">', false);
-        $page->assertSee('data-testid="programFacts"', false)->assertSee('data-testid="programFactPrice"', false)->assertSee('data-testid="programWords"', false);
+        $page->assertSee('data-testid="programFacts"', false)->assertSee('data-testid="programFactPrice"', false)->assertSee('data-testid="programLink"', false);
         $page->assertDontSee('data-testid="newProgramFields"', false)->assertDontSee('name="name"', false)->assertDontSee('name="pricingLevels[', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/programs/'.self::PROGRAM));
     }
 
-    public function test_new_session_alone_offers_the_program_choice(): void
+    public function test_the_pick_alone_offers_the_program_choice(): void
     {
         $this->holding(PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
         $this->scriptChoices();
 
         $this->get('/admin/sessions/new')->assertOk()
             ->assertSee('data-testid="programChoice"', false)->assertSee('data-mh-combobox-source="http://localhost/admin/picks/programs"', false)
-            ->assertDontSee('data-testid="programWords"', false)->assertDontSee('data-testid="programFacts"', false);
+            ->assertDontSee('data-testid="programFacts"', false);
     }
 
     public function test_a_class_scheduled_or_chosen_is_sent_none_of_its_programs_facts_whatever_was_typed(): void
@@ -130,8 +130,8 @@ final class ClassFormsTest extends SessionsScreenTestCase
         $this->post('/admin/sessions', [...self::startTyped(), ...$typed, 'type' => 'class', 'fromSessionId' => self::EVENT])->assertRedirect();
 
         $bodies = array_column($this->api->callsTo('POST', '/api/v1/programs/'.self::PROGRAM.'/sessions'), 'body');
-        $this->assertSame(['startsAt' => self::newStart(), 'note' => 'Bring a pencil.', 'registration' => 'here', 'guestLimit' => 1], $bodies[0]);
-        $this->assertSame(['startsAt' => self::newStart(), 'note' => 'Bring a pencil.', 'registration' => 'here', 'guestLimit' => 1, 'fromSessionId' => self::EVENT], $bodies[1]);
+        $this->assertSame(['startsAt' => self::newStart(), 'note' => 'Bring a pencil.', 'guestLimit' => 1], $bodies[0]);
+        $this->assertSame(['startsAt' => self::newStart(), 'note' => 'Bring a pencil.', 'guestLimit' => 1, 'fromSessionId' => self::EVENT], $bodies[1]);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/programs'));
     }
 
@@ -224,12 +224,11 @@ final class ClassFormsTest extends SessionsScreenTestCase
 
         $this->post('/admin/sessions', [...self::startTyped(), ...$typed, 'programId' => self::PROGRAM])->assertRedirect();
         $this->post('/admin/sessions', [...self::startTyped(), ...$typed, 'programId' => self::PROGRAM, 'fixedProgram' => self::PROGRAM, 'fromSessionId' => self::EVENT])->assertRedirect();
-        $this->post('/admin/sessions', [...self::startTyped(), ...$typed, 'programId' => 'new', 'name' => 'Open night'])->assertRedirect();
+        $this->post('/admin/sessions/new', [...$typed, 'programId' => 'new', 'name' => 'Open night'])->assertRedirect();
 
         $bodies = array_column($this->api->callsTo('POST', '/api/v1/programs/'.self::PROGRAM.'/sessions'), 'body');
-        $this->assertSame(['startsAt' => self::newStart(), 'registration' => 'here', 'guestLimit' => 1], $bodies[0]);
-        $this->assertSame(['startsAt' => self::newStart(), 'registration' => 'here', 'guestLimit' => 1, 'fromSessionId' => self::EVENT], $bodies[1]);
-        $this->assertSame(['startsAt' => self::newStart(), 'registration' => 'here', 'guestLimit' => 1], $this->api->callsTo('POST', '/api/v1/programs/'.self::EVENT_PROGRAM.'/sessions')[0]['body'] ?? null);
+        $this->assertSame(['startsAt' => self::newStart(), 'guestLimit' => 1], $bodies[0], 'Nor how people register: it is the program\'s.');
+        $this->assertSame(['startsAt' => self::newStart(), 'guestLimit' => 1, 'fromSessionId' => self::EVENT], $bodies[1]);
         $program = $this->api->callsTo('POST', '/api/v1/programs')[0]['body'];
         $this->assertIsArray($program);
         $this->assertSame(8, $program['seats'] ?? null);
@@ -254,9 +253,9 @@ final class ClassFormsTest extends SessionsScreenTestCase
         $words = 'Give a note of 2000 characters at most.';
         $this->api->respond('POST', '/api/v1/programs/'.self::PROGRAM.'/sessions', 400, self::refused('invalidArgument', $words, ['note' => $words]));
 
-        $this->post('/admin/sessions', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'programId' => self::PROGRAM])->assertRedirect('http://localhost/admin/sessions/new');
+        $this->post('/admin/sessions', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'programId' => self::PROGRAM])->assertRedirect('http://localhost/admin/sessions/new?program='.self::PROGRAM);
 
-        $this->get('/admin/sessions/new')->assertOk()->assertSee($words);
+        $this->get('/admin/sessions/new?program='.self::PROGRAM)->assertOk()->assertSee($words);
     }
 
     public function test_new_event_asks_the_date_and_time_with_its_hints_and_how_it_repeats_under_them(): void
@@ -264,12 +263,12 @@ final class ClassFormsTest extends SessionsScreenTestCase
         $this->holding(PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
         $this->scriptChoices();
 
-        $page = $this->get('/admin/sessions/new')->assertOk();
+        $page = $this->get('/admin/sessions/new?program='.self::PROGRAM)->assertOk();
 
         $page->assertSeeInOrder([
             '<legend class="form-label visually-hidden">Date and time</legend>',
             '>Starts</label>', '>Ends</label>',
-            'Left empty, it ends after the program&#039;s length. Needed where the program states no length.',
+            'Left empty, it ends after the program&#039;s length, 2 hours.',
             '>Repeat</label>', '<option value="" selected>Does not repeat</option>',
             '</fieldset>',
         ], false);

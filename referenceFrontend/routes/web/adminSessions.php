@@ -4,7 +4,7 @@
  * The admin screens for sessions (docs/design.md ADM-1, W-39, W-54, EVT-8, EVT-15): the list of every
  * session, drafts and private ones among them; one session's page, which is its form, led by what its state
  * takes, its times, place and how it repeats among its fields; and the page that makes a session, drawn by
- * the same view. Publishing and canceling are "are you sure" boxes on the session's page. Where a session is posted: the posting defaults, a page of its own over the list, and the
+ * the same view, after its first step, the pick of its program. Publishing and canceling are "are you sure" boxes on the session's page. Where a session is posted: the posting defaults, a page of its own over the list, and the
  * form that marks a listing posted by hand, over the session's page (EVT-38). A canceled session, which offers no
  * Edit, has its picture removed from its page (EVT-1).
  * App\Providers\SessionsAdminServiceProvider adds the menu entry.
@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\Sessions\Listings\SetListingDefaults;
 use App\Http\Controllers\Admin\Sessions\Listings\ShowListingDefaults;
 use App\Http\Controllers\Admin\Sessions\Listings\ShowMarkListing;
 use App\Http\Controllers\Admin\Sessions\ListSessions;
+use App\Http\Controllers\Admin\Sessions\PickSessionProgram;
 use App\Http\Controllers\Admin\Sessions\PublishSession;
 use App\Http\Controllers\Admin\Sessions\ShowNewSession;
 use App\Http\Controllers\Admin\Sessions\ShowSession;
@@ -31,6 +32,7 @@ $id = '[A-Za-z0-9]{22,64}';
 Route::prefix('admin/sessions')->middleware(RequireSignIn::ALIAS)->name('admin.sessions.')->group(function () use ($id): void {
     Route::get('/', ListSessions::class)->name('index');
     Route::get('/new', ShowNewSession::class)->name('new');
+    Route::post('/new', PickSessionProgram::class)->name('pick');
     Route::post('/', CreateSession::class)->name('create');
     Route::get('/{sessionId}', ShowSession::class)->where('sessionId', $id)->name('show');
     Route::patch('/{sessionId}', ChangeSession::class)->where('sessionId', $id)->name('change');

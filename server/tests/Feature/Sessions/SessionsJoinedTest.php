@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Sessions;
 
 use App\Contracts\SignIn\SignInSessionRepository;
+use App\Enums\Sessions\SessionRegistration;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Memberships\Membership;
 use App\Models\Permissions\Role;
@@ -103,8 +104,8 @@ final class SessionsJoinedTest extends SessionsTestCase
             'name' => 'Members social',
             'categoryIds' => [$categoryId],
             'whoCanCome' => ['audience' => 'members', 'ageLines' => []],
-        ], [
             'registration' => 'none',
+        ], [
             'place' => ['type' => 'elsewhere', 'words' => 'The parking lot'],
             'startsAt' => self::iso($this->at(2)), 'endsAt' => self::iso($this->at(2, 20)),
         ]);
@@ -116,8 +117,8 @@ final class SessionsJoinedTest extends SessionsTestCase
         $night = $this->published($as, [
             'name' => 'Open night',
             'categoryIds' => [$categoryId],
-        ], [
             'registration' => 'none',
+        ], [
             'place' => ['type' => 'elsewhere', 'words' => 'The front hall'],
             'startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 21)),
         ]);
@@ -141,9 +142,8 @@ final class SessionsJoinedTest extends SessionsTestCase
         $as = $this->sessionsAdmin();
         $areaId = $this->areaFixture->area('Area two')->id;
         $categoryId = (string) $this->callOperationFromRead('POST', '/api/v1/categories', ['name' => 'Sample category'], $this->making($as))->assertStatus(201)->json('id');
-        $private = (string) $this->callOperationFromRead('POST', $this->sessionsOf('Private booking', [$categoryId]), [
+        $private = (string) $this->callOperationFromRead('POST', $this->sessionsOf('Private booking', [$categoryId], ['registration' => SessionRegistration::None]), [
             'private' => true,
-            'registration' => 'none',
             'place' => ['type' => 'area'],
             'startsAt' => self::iso($this->at(5)), 'endsAt' => self::iso($this->at(5, 21)), 'areas' => [['areaId' => $areaId]],
         ], $this->making($as))->assertStatus(201)->assertJsonPath('state', 'private')->json('id');

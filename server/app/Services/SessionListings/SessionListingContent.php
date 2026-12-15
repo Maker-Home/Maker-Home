@@ -15,6 +15,7 @@ use App\Services\Programs\ProgramPictures;
 use App\Services\Sessions\ProgramAudiences;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionResources;
+use App\Services\Sessions\SessionRules;
 use App\Support\Api\Caller;
 use App\Support\Files\PictureUrls;
 use App\Support\SessionListings\ListingRun;
@@ -44,6 +45,7 @@ final readonly class SessionListingContent
      * @param  SessionDays  $days  The time now.
      * @param  SettingsReader  $settings  The frontend's address.
      * @param  ProgramPictures  $pictures  The picture of the session's program, with its file's type.
+     * @param  SessionRules  $rules  How a person comes, its program's, where the answer leaves it out.
      */
     public function __construct(
         private SessionResources $resources,
@@ -51,6 +53,7 @@ final readonly class SessionListingContent
         private SessionDays $days,
         private SettingsReader $settings,
         private ProgramPictures $pictures,
+        private SessionRules $rules,
     ) {}
 
     /**
@@ -90,7 +93,7 @@ final readonly class SessionListingContent
         $text = $answer->whole ? (string) $answer->descriptionText : (string) $answer->forWhom;
         $link = $frontend.CalendarFeedFiles::EVENT_PAGE_PATH.$answer->id->value;
         $place = $answer->whole ? self::placeOf($answer) : '';
-        $registration = $answer->registration ?? $session->registration;
+        $registration = $answer->registration ?? $this->rules->one($session)->program->registration;
         $shown = $answer->picture === null ? null : ($this->pictures->of([$session->program_id])[$session->program_id] ?? null);
         $picture = $shown === null ? null : new SessionListingPicture($frontend.PictureUrls::programPicturePath($answer->program->id, $shown[0]->publicId()), $shown[1]->file_type->mediaType(), $shown[0]->width, $shown[0]->height);
         $digest = hash('sha256', (string) json_encode([

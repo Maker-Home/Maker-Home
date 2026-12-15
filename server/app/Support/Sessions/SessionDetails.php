@@ -12,7 +12,7 @@ use App\Support\Memberships\Money;
 
 /**
  * A session's own facts as stored (docs/design.md EVT-1, EVT-5, EVT-12, EVT-28): its program, whether it is
- * private, its note, how a person comes and its terms. What it is, who can come, its seats and its pricing
+ * private, its note and its terms. What it is, who can come, how a person comes, its seats and its pricing
  * levels are its program's, read through {@see SessionRules}; the rules of prices
  * and seats that hold for either are here.
  */
@@ -22,7 +22,6 @@ final readonly class SessionDetails
      * @param  int  $programKey  The row key of its program.
      * @param  bool  $private  Whether it is a private use of an area.
      * @param  ?string  $note  A word for this one session; null for none.
-     * @param  SessionRegistration  $registration  How a person comes.
      * @param  ?int  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything; null for the settings'.
      * @param  ?int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid; null for the settings'.
      * @param  ?int  $registrationClosesHoursBefore  The hours before it starts at which registration closes; null for the settings'.
@@ -33,7 +32,6 @@ final readonly class SessionDetails
         public int $programKey,
         public bool $private,
         public ?string $note,
-        public SessionRegistration $registration,
         public ?int $cancelHoursBefore = null,
         public ?int $cancellationFeePercent = null,
         public ?int $registrationClosesHoursBefore = null,

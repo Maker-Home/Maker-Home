@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Support\Sessions;
 
 use App\Enums\Sessions\ProgramType;
+use App\Enums\Sessions\SessionRegistration;
 
 /**
  * What the events part knows of a program, what is taught (docs/design.md EVT-1, R570): its name, its
- * description and its categories, its rules, its pricing levels with their prices and the tax class each of
+ * description and its categories, its rules, how a person comes to its sessions, its pricing levels with their prices and the tax class each of
  * their lines is set apart in, the length of a class and its seats, which every session of it reads from here,
  * and what a session's registrations open, which a class takes when it is made. A value left out is null, and null is not zero: a session of a program with a
  * level with no member's price has none. A retired program stays on the sessions that name it and is offered to no new
@@ -35,6 +36,7 @@ final readonly class ProgramDetails
      * @param  StatedTerms  $terms  The terms for registering and canceling a new session of it starts with, each null for the setting (EVT-1, EVT-7).
      * @param  bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration to a session of it at all (EVT-44).
      * @param  bool  $agreementsAsked  Whether its sessions ask the agreements required for classes and events and those of their place; always for a class (EVT-1).
+     * @param  SessionRegistration  $registration  How a person comes to every session of it, which each session answers as its own (EVT-28).
      */
     public function __construct(
         public int $key,
@@ -55,6 +57,7 @@ final readonly class ProgramDetails
         public StatedTerms $terms = new StatedTerms,
         public bool $pricingLevelChangeAllowed = true,
         public bool $agreementsAsked = true,
+        public SessionRegistration $registration = SessionRegistration::Here,
     ) {}
 
     /**

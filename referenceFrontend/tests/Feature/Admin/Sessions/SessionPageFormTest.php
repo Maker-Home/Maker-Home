@@ -96,7 +96,7 @@ final class SessionPageFormTest extends SessionsScreenTestCase
         $this->patch(self::PAGE, $moved)->assertRedirect(self::PAGE);
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $place = (string) HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="place"]')?->outerHTML;
+        $place = (string) HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="whenAndWhere"]')?->outerHTML;
         $this->assertStringContainsString($clash, $place);
         $this->assertMatchesRegularExpression('#data-testid="doubleBooking".*name="allowDoubleBooking" value="1"[^>]*data-testid="saveAnyway">Book anyway</button>#s', $place, 'Book anyway stands beside the server\'s words, in the card.');
         $this->assertStringNotContainsString('data-testid="saveAnyway"', InPlace::part($html, 'eventHead'));

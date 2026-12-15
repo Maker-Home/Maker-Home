@@ -13,6 +13,7 @@ use App\Enums\Imports\ImportOutcome;
 use App\Enums\Sessions\AgeLine;
 use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\ProgramType;
+use App\Enums\Sessions\SessionRegistration;
 use App\Http\Requests\Programs\ProgramFields;
 use App\Models\Categories\Category;
 use App\Models\Certifications\Certification;
@@ -219,6 +220,19 @@ final readonly class ProgramImport
     }
 
     /**
+     * How a person comes to the sessions of a program the import makes, from the session it is made from:
+     * where either price is given, they register here, and a price not given is not offered; where neither
+     * is, nobody registers (EVT-28).
+     *
+     * @param  ?Money  $memberPrice  The member's price given; null for none.
+     * @param  ?Money  $nonmemberPrice  The nonmember's price given; null for none.
+     */
+    private static function registrationOf(?Money $memberPrice, ?Money $nonmemberPrice): SessionRegistration
+    {
+        return $memberPrice !== null || $nonmemberPrice !== null ? SessionRegistration::Here : SessionRegistration::None;
+    }
+
+    /**
      * Make a program from a session, with what it grants and its first instructors, and link it to the title,
      * in one transaction: a refusal of any step makes nothing and is the reason.
      *
@@ -265,6 +279,7 @@ final readonly class ProgramImport
                 type: $type,
                 audience: $wanted['audience'],
                 categoryIds: array_map(static fn (Category $category): string => $category->public_id, $categories),
+                registration: self::registrationOf($wanted['memberPrice'], $wanted['nonmemberPrice']),
             ));
             if ($program instanceof Refusal) {
                 $connection->rollBack();

@@ -560,6 +560,7 @@ final readonly class PracticeResources
             name: PracticeRoster::TITLE,
             type: ProgramType::ClassProgram,
             agreementsAsked: true,
+            registration: SessionRegistration::Here,
             categories: [],
             whoCanCome: self::whoCanCome(),
             description: $this->description($state),

@@ -262,7 +262,7 @@ Built: 32 of 40.
 | Requirements checked at registration, with the way forward; where a certification, age or members-only setting stops a person, Register is drawn disabled with the reason | Launch | Asked | EVT-12 | ✓ |
 | Repeating sessions, and a session started from an earlier one, which is how every session is made today | Launch | WA | EVT-15 | ✓ |
 | A session recurs as on a standard calendar: daily, weekly on chosen days, monthly or yearly, ending on a date, after a count or never. The day, the times and how it repeats are one form. An admin cancels, reschedules or changes this session, this and following sessions, or all sessions | Launch | Asked | EVT-15 | ✓ |
-| Drop-in sessions with no registration | Launch | WA | EVT-28 | ✓ |
+| Drop-in programs, whose sessions need no registration | Launch | WA | EVT-28 | ✓ |
 | Categories, online sessions, and sessions held in an area of the hackerspace: the same record that its doors and tools belong to, so a place is entered once | Launch | WA | EVT-29, EVT-25 | ✓ |
 | Two sessions in one area at the same time are warned of as a double booking, and the person scheduling may go on; an area booked for a private use, a private session of an Event program, which the public calendar shows as a block that says "Private event", with its area and times and nothing else | Launch | Asked | EVT-25, EVT-26 | ✓ |
 | Posted to a Slack channel and Google Calendar by program, and to social media as prepared text for an admin to post | Launch | Asked | EVT-13, EVT-38 | ✓ |

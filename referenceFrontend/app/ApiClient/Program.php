@@ -19,6 +19,7 @@ final readonly class Program
      * @param  string  $name  What it is called.
      * @param  ProgramType|string  $type  Whether it is a class or an event, set when it is made and never changed.
      * @param  bool  $agreementsAsked  Whether its sessions ask the agreements required for classes and events and those of their place; always for a class.
+     * @param  SessionRegistration|string  $registration  How a person comes to every session of it: here, where they register here, or none, where they just come and it is free (EVT-28).
      * @param  list<SessionNamed>  $categories  The categories every session of it is listed under, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come to every session of it.
      * @param  string  $description  Its description, written in Markdown as a document's text is (CNT-7), every line ended by a line feed.
@@ -67,6 +68,7 @@ final readonly class Program
         public string $name,
         public ProgramType|string $type,
         public bool $agreementsAsked,
+        public SessionRegistration|string $registration,
         public array $categories,
         public WhoCanCome $whoCanCome,
         public string $description,
@@ -126,6 +128,7 @@ final readonly class Program
             name: Decode::asString(Decode::field($data, 'name')),
             type: Decode::caseOrValue(ProgramType::class, Decode::asString(Decode::field($data, 'type'))),
             agreementsAsked: Decode::asBool(Decode::field($data, 'agreementsAsked')),
+            registration: Decode::caseOrValue(SessionRegistration::class, Decode::asString(Decode::field($data, 'registration'))),
             categories: array_map(static fn (mixed $item): SessionNamed => SessionNamed::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'categories'))),
             whoCanCome: WhoCanCome::fromArray(Decode::asObject(Decode::field($data, 'whoCanCome'))),
             description: Decode::asString(Decode::field($data, 'description')),
@@ -184,6 +187,7 @@ final readonly class Program
         $fields['name'] = $this->name;
         $fields['type'] = ($this->type instanceof ProgramType ? $this->type->value : $this->type);
         $fields['agreementsAsked'] = $this->agreementsAsked;
+        $fields['registration'] = ($this->registration instanceof SessionRegistration ? $this->registration->value : $this->registration);
         $fields['categories'] = array_map(static fn (SessionNamed $item): array => $item->toArray(), $this->categories);
         $fields['whoCanCome'] = $this->whoCanCome->toArray();
         $fields['description'] = $this->description;

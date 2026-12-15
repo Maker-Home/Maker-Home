@@ -35,6 +35,7 @@ final readonly class ChangeProgramRequest
      * @param  list<string>|Omitted  $documentIds  The documents it carries, whole, in the order they are shown, up to 20: a handout of its sessions, which a person finds on a session's page and on their registration. Empty for none, which a program starts with. One document may also go with a certification. A document named twice is refused with invalidArgument, and one not on record, retired, or one the caller neither reads nor writes that the program does not carry already, with unknownReference. Left out, it is unchanged.
      * @param  bool|null|Omitted  $reviewsAsked  Whether each session of the program asks the people checked in at it for a review once its attendance is handed in (EVT-47); null for the setting reviewsAsked. A class's alone: sent at all for a program of type event, null included, it is refused with notAClass. A session whose attendance was handed in already asks nothing more. Left out, it is unchanged.
      * @param  bool|Omitted  $agreementsAsked  Whether its sessions ask the agreements required for classes and events, then those the place each is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. A door asks what it asks either way. A session that asks agreements takes no guests. A class always asks them: false is refused with invalidArgument for a class. Left out, they are asked.
+     * @param  SessionRegistration|Omitted  $registration  How a person comes to every session of it: here, where they register here, or none, where they just come and it is free: the prices of its levels are zero for its sessions and they have no seat limit. Every session of it answers it. It is set to none only while no published session of it that is not over holds a registration that is not canceled, or it is refused with programHasRegistrations.
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
      * @param  SessionAccessInput|Omitted  $access  What a registration lets its holder into, sent whole: the areas and tools it opens, the window around the session, whether an outside door waits for an instructor, and the doors that stay unlocked by themselves. What it holds from then is what is sent. Left out, it is unchanged.
      * @param  list<string>|Omitted  $itemIds  The ids of the Store items that go with it, such as spare blades or the tool used in the class, in the order they are shown, each once, up to 20. Any item can be listed, one the Store shows or one it does not, and listItems kept to it answers them. Listing an item sells nothing and holds nothing. An id that names no item is refused with unknownReference. Every session of it answers them as its own. Left out, it is unchanged.
@@ -61,6 +62,7 @@ final readonly class ChangeProgramRequest
         public array|Omitted $documentIds = Omitted::Field,
         public bool|null|Omitted $reviewsAsked = Omitted::Field,
         public bool|Omitted $agreementsAsked = Omitted::Field,
+        public SessionRegistration|Omitted $registration = Omitted::Field,
         public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
         public SessionAccessInput|Omitted $access = Omitted::Field,
         public array|Omitted $itemIds = Omitted::Field,
@@ -97,6 +99,7 @@ final readonly class ChangeProgramRequest
             documentIds: array_key_exists('documentIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['documentIds']))) : Omitted::Field,
             reviewsAsked: array_key_exists('reviewsAsked', $data) ? (($data['reviewsAsked']) === null ? null : Decode::asBool($data['reviewsAsked'])) : Omitted::Field,
             agreementsAsked: array_key_exists('agreementsAsked', $data) ? (Decode::asBool($data['agreementsAsked'])) : Omitted::Field,
+            registration: array_key_exists('registration', $data) ? (Decode::case(SessionRegistration::class, Decode::asString($data['registration']))) : Omitted::Field,
             whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
             access: array_key_exists('access', $data) ? (SessionAccessInput::fromArray(Decode::asObject($data['access']))) : Omitted::Field,
             itemIds: array_key_exists('itemIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['itemIds']))) : Omitted::Field,
@@ -173,6 +176,9 @@ final readonly class ChangeProgramRequest
         }
         if ($this->agreementsAsked !== Omitted::Field) {
             $fields['agreementsAsked'] = $this->agreementsAsked;
+        }
+        if ($this->registration !== Omitted::Field) {
+            $fields['registration'] = $this->registration->value;
         }
         if ($this->whoCanCome !== Omitted::Field) {
             $fields['whoCanCome'] = $this->whoCanCome->toArray();

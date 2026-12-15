@@ -44,18 +44,18 @@ use Illuminate\Http\Response;
  * offered only for a state that takes it ({@see SessionActions}) and drawn disabled for a person who may not
  * make its call.
  *
- * Its fields stand open in the sections Details, Date and place, Registration and cancellation, Access,
- * Instructor pay for a session of a class and Links and posting, read in one round by
- * {@see SessionFormReader} once the session is given, and each group is open only as
- * {@see SessionFieldsOpen} says, which the Save asks too ({@see ChangeSession}). Details names its program
- * as words with Edit the program, whether it is private and its note; beside them the program's facts read
- * only, with the line that they are set on the program. Its people follow the form: who teaches it
- * ({@see SessionInstructorCard}), who is registered ({@see SessionRegistrants}) with the way to take its
- * attendance ({@see SessionAttendance}), who came in on its passes ({@see SessionAccessLog}; where that log
- * first asks the admin to confirm it is them, the page answers the way to that dialog), who is waiting
+ * Its fields stand open in three sections, the session's own first (EVT-1, W-39): Session, with When and
+ * where, Who teaches it ({@see SessionInstructorCard}) and What this session says of its own, beside the card
+ * The program, read only; From the program, with its terms, its access and, for a session of a class, its
+ * instructors' pay, each behind a switch that takes the program's; and Links and posting. They are read in
+ * one round by {@see SessionFormReader} once the session is given, and each group is open only as
+ * {@see SessionFieldsOpen} says, which the Save asks too ({@see ChangeSession}). After the form, the section
+ * Registrations: who is registered ({@see SessionRegistrants}) with the way to take its attendance
+ * ({@see SessionAttendance}), who came in on its passes ({@see SessionAccessLog}; where that log first asks
+ * the admin to confirm it is them, the page answers the way to that dialog), who is waiting
  * ({@see SessionWaitlist}), the seats held ({@see SessionHolds}) and the check-in tablets
  * ({@see CheckInTabletsCard}). Over the form stand the notices of a canceling, a move, a request that waits
- * and a session that is over, and where the session was just made with a new program whose picture was
+ * and a session that is over, and where the session's program was just made with a picture that was
  * refused ({@see ProgramPictureInput::notSaved()}). A canceled session is the same page with every field
  * closed.
  *
@@ -80,14 +80,8 @@ final readonly class ShowSession
     /** The part over the form that holds its notices and no field. */
     public const string NOTICES = 'eventNotices';
 
-    /** The part after the form that holds its people, and a canceled session's picture. */
+    /** The part after the form that holds its registrations. */
     public const string PEOPLE = 'eventPeople';
-
-    /** The part of New session that holds the program's facts, drawn again in place for the program picked. */
-    public const string PROGRAM_FACTS = 'eventProgramFacts';
-
-    /** The part of New session that holds its Instructors, drawn again in place for the program picked. */
-    public const string INSTRUCTOR_PICKS = 'eventInstructorsPart';
 
     /** The cards of the page's At a glance column, each a part of it (admin.events.glance). */
     public const string GLANCE = 'eventGlance eventGlanceSummary eventGlanceAccess';
@@ -96,16 +90,16 @@ final readonly class ShowSession
      * The parts Save, Book anyway, Discard and Cancel the session redraw (public/assets/parts.js): the head,
      * the notices, the form, everything after it and the At a glance column.
      */
-    public const string SAVED = 'eventHead eventNotices eventDetails eventPeople '.self::GLANCE;
+    public const string SAVED = 'eventHead eventNotices eventDetails eventInstructorForms eventPeople '.self::GLANCE;
 
     /** The parts Publish redraws: the head, the notices, the form, whose fields a published session draws otherwise, and the At a glance column. */
-    public const string PUBLISHED = 'eventHead eventNotices eventDetails '.self::GLANCE;
+    public const string PUBLISHED = 'eventHead eventNotices eventDetails eventInstructorForms '.self::GLANCE;
 
     /** The parts a registration's Cancel and Edit option, and a person registered from Add a person, redraw: who is registered, the seats, who is waiting, the seats held, and the At a glance column's Summary, which counts them. */
-    public const string REGISTRATIONS = 'registrantsList eventSeats eventWaitlist eventHolds eventGlanceSummary';
+    public const string REGISTRATIONS = 'registrantsList eventWaitlist eventHolds eventGlanceSummary';
 
     /** The parts Release of seats held redraws: the seats held, the seats, and the At a glance column's Summary, which counts the seats taken. */
-    public const string HOLDS = 'eventHolds eventSeats eventGlanceSummary';
+    public const string HOLDS = 'eventHolds eventGlanceSummary';
 
     /** The part that says where the session is posted. */
     public const string LISTINGS = 'eventListings';
@@ -114,13 +108,13 @@ final readonly class ShowSession
     public const string LISTING_MARKS = 'eventListings eventHead eventGlanceSummary';
 
     /** The parts the instructors' Add and Remove redraw where the form draws no Instructor pay: who teaches it, the head with the session's new tag, and the At a glance column's Summary, which counts them. */
-    public const string INSTRUCTORS = 'eventInstructors eventHead eventGlanceSummary';
+    public const string INSTRUCTORS = 'eventInstructors eventInstructorForms eventHead eventGlanceSummary';
 
     /**
      * The parts they redraw where the form draws Instructor pay, whose shares are fields the change adds or
      * removes: the form with them, so the page asks first where it holds a change.
      */
-    public const string INSTRUCTORS_AND_PAY = 'eventInstructors eventHead eventDetails eventGlanceSummary';
+    public const string INSTRUCTORS_AND_PAY = 'eventInstructors eventInstructorForms eventHead eventDetails eventGlanceSummary';
 
     /** The parts Remove the picture of a canceled session redraws. */
     public const string PICTURE = 'eventHead eventPeople';

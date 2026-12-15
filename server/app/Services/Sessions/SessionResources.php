@@ -193,7 +193,7 @@ final readonly class SessionResources
         $short = array_values(array_filter($sessions, static fn (Session $session): bool => ! isset($whole[$session->id])));
         $rules = $this->rules->of($short);
         $teaching = $this->teachingYours($short, $caller, $asking);
-        $closed = $this->teachingClosed($short, $caller, $caller === null ? [] : $this->instructors->of($short));
+        $closed = $this->teachingClosed($short, $caller, $caller === null ? [] : $this->instructors->of($short), $rules);
         // A class's program is read by anyone, so the short answer names it (EVT-2, EVT-17).
         $programs = $this->programs->getByKeys(array_values(array_unique(array_map(static fn (Session $session): int => $session->program_id, $short))));
 
@@ -261,9 +261,10 @@ final readonly class SessionResources
      * @param  list<Session>  $sessions  The sessions.
      * @param  ?Person  $caller  The person signed in; null for none.
      * @param  array<int, list<Person>>  $taught  Who is named on each, by their row keys.
+     * @param  array<int, SessionRuleSet>  $rules  What each is, by their row keys, with its program's registration.
      * @return array<int, \DateTimeImmutable> By the sessions' row keys.
      */
-    private function teachingClosed(array $sessions, ?Person $caller, array $taught): array
+    private function teachingClosed(array $sessions, ?Person $caller, array $taught, array $rules): array
     {
         if ($caller === null) {
             return [];
@@ -273,7 +274,7 @@ final readonly class SessionResources
         foreach ($sessions as $session) {
             $named = in_array($caller->id, array_map(static fn (Person $person): int => $person->id, $taught[$session->id] ?? []), true);
             if (! $named || $session->attendance_submitted_at !== null || $session->canceled_at !== null
-                || $session->registration !== SessionRegistration::Here || ($session->published_at === null && ! $session->private)) {
+                || $rules[$session->id]->program->registration !== SessionRegistration::Here || ($session->published_at === null && ! $session->private)) {
                 continue;
             }
             $last = $session->ends_at->toDateTimeImmutable();
@@ -355,7 +356,7 @@ final readonly class SessionResources
         $counts = $readable === [] ? [] : $this->counts->getCountsBySession($readable);
         $pending = $this->pendingChangeRequests($changeReaders);
         $movable = $yours === [] ? [] : $this->movable($sessions, $askers);
-        $closed = $this->teachingClosed($sessions, $caller, $taught);
+        $closed = $this->teachingClosed($sessions, $caller, $taught, $rules);
         // A session's picture is its program's, read for them all however many there are.
         $pictures = $withPictures ? $this->pictures->of(array_values(array_unique(array_map(static fn (Session $session): int => $session->program_id, $sessions)))) : [];
         // A class's documents are its program's, read for the page at once and kept to those the caller may read (CNT-7).
@@ -377,7 +378,7 @@ final readonly class SessionResources
             $firstArea = ($booked[$session->id] ?? [])[0] ?? null;
             $area = $firstArea === null || $session->place_type !== SessionPlaceType::Area ? null : ($areas[$firstArea->areaKey] ?? null);
             // What the checkout of its seats asks, for anyone, given only where a seat at it can cost anything (PAY-4).
-            $pays = self::seatCanCost($session, $set);
+            $pays = self::seatCanCost($set);
             // A retired level is shown to whoever manages the session alone (EVT-43).
             $shownLevels = $details !== null ? $set->pricingLevels : $set->offered();
             $lowest = $set->lowest($viewer->priceFor(), $soldOut[$session->id])?->totalMoney($viewer->priceFor());
@@ -404,8 +405,8 @@ final readonly class SessionResources
                 categories: $named,
                 place: self::placeOf($session, $area),
                 areas: self::areasOf($booked[$session->id] ?? [], $areas),
-                registration: $session->registration,
-                seats: $seats[$session->id]->withWaitlist($this->takesRegistrations($session), $reserved[$session->id] ?? null),
+                registration: $set->program->registration,
+                seats: $seats[$session->id]->withWaitlist($this->takesRegistrations($session, $set), $reserved[$session->id] ?? null),
                 pricingLevels: array_map(static fn (PricingLevelDetails $level): PricingLevel => PricingLevel::of($level, in_array($level->key, $soldOut[$session->id], true)), $shownLevels),
                 priceFor: $viewer->priceFor(),
                 lowestPrice: $lowest === null ? null : Money::of($lowest),
@@ -477,12 +478,11 @@ final readonly class SessionResources
      * reads it, so no rule of who pays which price is repeated here. A price or a fee that is not set is
      * nothing to pay.
      *
-     * @param  Session  $session  The session.
-     * @param  SessionRuleSet  $set  What it is, with its prices.
+     * @param  SessionRuleSet  $set  What it is, with its prices and its program's registration.
      */
-    private static function seatCanCost(Session $session, SessionRuleSet $set): bool
+    private static function seatCanCost(SessionRuleSet $set): bool
     {
-        if ($session->registration !== SessionRegistration::Here) {
+        if ($set->program->registration !== SessionRegistration::Here) {
             return false;
         }
         foreach ($set->offered() as $level) {
@@ -660,10 +660,11 @@ final readonly class SessionResources
      * and before registration closes.
      *
      * @param  Session  $session  The session.
+     * @param  SessionRuleSet  $set  What it is, with its program's registration.
      */
-    private function takesRegistrations(Session $session): bool
+    private function takesRegistrations(Session $session, SessionRuleSet $set): bool
     {
-        if ($session->state() !== SessionState::Published || $session->registration !== SessionRegistration::Here || $this->repository->isOver($session)) {
+        if ($session->state() !== SessionState::Published || $set->program->registration !== SessionRegistration::Here || $this->repository->isOver($session)) {
             return false;
         }
 

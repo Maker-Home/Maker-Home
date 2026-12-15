@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\CredentialType;
 use App\Enums\Sessions\SessionRegistration;
+use App\Models\Programs\Program;
 use App\Models\Registrations\WalkInCode;
 use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionInstructors;
@@ -90,7 +91,7 @@ final class WalkInCodePermissionsTest extends WalkInCodesTestCase
                 $this->byHand(Session::class, $key, ['published_at' => null]);
             },
             'not registered for here' => function (int $key): void {
-                $this->byHand(Session::class, $key, ['registration' => SessionRegistration::None]);
+                $this->byHand(Program::class, $this->stored(Session::class)->whereKey($key)->sole()->program_id, ['registration' => SessionRegistration::None]);
             },
         ];
         foreach ($cases as $what => $make) {

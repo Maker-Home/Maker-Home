@@ -98,7 +98,7 @@ final class SessionPagesTest extends SessionsScreenTestCase
     {
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed());
-        $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, ['etag' => '"r6dc41fe06c34275ef008db30e6736f45"', ...self::program(self::PROGRAM, 'Sample program'), 'description' => "A first line.\nA second line."]);
+        $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, ['etag' => '"r6dc41fe06c34275ef008db30e6736f45"', ...self::program(self::PROGRAM, 'Sample program'), 'description' => "A first line.\nA second line.", 'descriptionText' => "A first line.\nA second line."]);
 
         $page = $this->get('/admin/sessions/'.self::EVENT);
 
@@ -107,8 +107,9 @@ final class SessionPagesTest extends SessionsScreenTestCase
         $page->assertDontSee('data-testid="editEvent"', false)->assertDontSee('>Edit</a>', false)->assertDontSee('data-testid="giveTime"', false);
         $page->assertSeeInOrder(['data-testid="more"', 'data-testid="publishBox"', 'data-testid="duplicateSession"', 'data-testid="cancelBox"'], false);
         $page->assertSee('href="http://localhost/admin/sessions/new?from='.self::EVENT.'"', false);
-        $page->assertSeeInOrder(['id="eventDetailsSection"', 'id="eventDateSection"', 'id="eventRegistrationSection"', 'id="eventLinksSection"', '</form>', 'id="eventPeopleSection"'], false);
-        $page->assertSee('$20.00')->assertSee('$35.00')->assertSee('6 left of 6')->assertSee('You sign the liability waiver.');
+        $page->assertSeeInOrder(['id="eventSessionSection"', 'id="eventProgramSection"', 'id="eventLinksSection"', '</form>', 'id="eventRegistrationsSection"'], false);
+        $page->assertSee('$20.00')->assertSee('$35.00')->assertSee('0 of 6 taken')->assertSee('You sign the liability waiver.');
+        $page->assertDontSee('id="eventPaySection"', false)->assertDontSee('id="eventPeopleSection"', false);
         $page->assertSeeInOrder(['data-testid="programFacts"', 'A first line.'], false);
         $page->assertSee('value="'.self::typed(self::at('+2 days')).'"', false)->assertSee('value="'.self::typed(self::at('+2 days +2 hours')).'"', false);
     }
@@ -141,17 +142,32 @@ final class SessionPagesTest extends SessionsScreenTestCase
         $this->assertStringContainsString('data-testid="glanceUnder">Area one · <a href="http://localhost/admin/programs/'.self::PROGRAM.'" data-testid="glanceProgram">Sample program</a></p>', $lead);
         $summary = InPlace::part($html, 'eventGlanceSummary');
         preg_match_all('#<dt>([^<]+)</dt>#', $summary, $terms);
-        $this->assertSame(['Seats', 'Guests', 'Instructors', 'Price', 'Registration closes', 'Full refund until', 'Cancellation fee after deadline', 'Attendance', 'Posted', 'Agreements asked'], $terms[1], 'Waitlist is left out for a caller who may not read the waiting list.');
+        $this->assertSame(['Seats', 'Guests', 'Instructors', 'Price', 'Registration closes', 'Full refund until', 'Cancellation fee after deadline', 'Attendance', 'Posted', 'What it asks', 'Agreements asked'], $terms[1], 'Waitlist is left out for a caller who may not read the waiting list.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessions/'.self::EVENT.'/waitlistEntries'), 'Nothing is read for it.');
         foreach ([
-            'glanceSeats' => ['#eventRegistrationSection', '4 of 6 taken'], 'glancePrice' => ['#eventRegistrationSection', '$35.00'],
-            'glanceGuests' => ['#eventPeopleSection', '1'], 'glanceInstructors' => ['#eventPeopleSection', '1'], 'glanceAttendance' => ['#eventPeopleSection', 'Not taken'],
-            'glancePosted' => ['#eventLinksSection', '1 place'], 'glanceAgreements' => ['#eventDetailsSection', 'Shop rules'],
+            'glanceSeats' => ['#eventProgramSection', '4 of 6 taken'], 'glancePrice' => ['#eventProgramSection', '$35.00'],
+            'glanceGuests' => ['#eventRegistrationsSection', '1'], 'glanceInstructors' => ['#eventSessionSection', '1'], 'glanceAttendance' => ['#eventRegistrationsSection', 'Not taken'],
+            'glancePosted' => ['#eventLinksSection', '1 place'], 'glanceAgreements' => ['#eventSessionSection', 'Shop rules'],
         ] as $testid => [$tab, $words]) {
             $this->assertStringContainsString('data-testid="'.$testid.'"><a href="'.$tab.'">'.$words.'</a>', $summary, $testid.' links to its tab.');
         }
         $this->assertStringContainsString('data-testid="glanceNotCertified">1 not certified</span>', $summary);
         $this->assertStringContainsString('Wood shop</a>, from 15 min before the start to the end', InPlace::part($html, 'eventGlanceAccess'));
+    }
+
+    public function test_the_registrations_follow_the_form_and_who_teaches_it_stands_on_the_tab_session(): void
+    {
+        $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
+        $this->scriptChoices();
+        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed());
+
+        $html = (string) $this->get('/admin/sessions/'.self::EVENT)->assertOk()->getContent();
+
+        $registrations = InPlace::part($html, ShowSession::PEOPLE);
+        $this->assertStringContainsString('id="eventRegistrationsSection"', $registrations);
+        $this->assertStringNotContainsString('data-testid="instructors"', $registrations, 'Who teaches it is no part of the registrations.');
+        $this->assertMatchesRegularExpression('#id="eventSessionSection".*data-testid="whenAndWhere".*id="eventInstructors"[^>]*data-testid="instructors".*data-testid="description"#s', InPlace::part($html, ShowSession::FORM_PART), 'When and where, Who teaches it, What this session says of its own.');
+        $this->assertStringContainsString('A session of a class is not published without one.', $html);
     }
 
     public function test_a_published_event_is_saved_or_canceled_and_never_published_again(): void
@@ -164,7 +180,7 @@ final class SessionPagesTest extends SessionsScreenTestCase
         $page = $this->get('/admin/sessions/'.self::EVENT)->assertOk();
 
         $page->assertDontSee('data-testid="publishBox"', false)->assertSee('data-testid="save"', false)->assertDontSee('>Move</a>', false)->assertSee('data-testid="cancelBox"', false);
-        $page->assertSee('Moved after it was published')->assertSee('The room was needed.')->assertSee('data-testid="moveReason"', false)->assertSee('data-testid="programWords"', false);
+        $page->assertSee('Moved after it was published')->assertSee('The room was needed.')->assertSee('data-testid="moveReason"', false)->assertSee('data-testid="programLink"', false);
         $page->assertDontSee('name="private"', false);
     }
 
@@ -176,7 +192,7 @@ final class SessionPagesTest extends SessionsScreenTestCase
         $page = $this->get('/admin/sessions/'.self::EVENT)->assertOk();
 
         $page->assertDontSee('data-testid="publishBox"', false)->assertSee('data-testid="save"', false)->assertSee('data-testid="cancelBox"', false);
-        $page->assertSee('data-testid="private">Private', false)->assertSee('value="none" checked', false)->assertDontSee('How a person comes');
+        $page->assertSee('data-testid="private">Private', false)->assertSee('data-testid="nobodyRegisters"', false)->assertDontSee('name="registration"', false);
     }
 
     public function test_a_canceled_event_shows_why_and_offers_nothing(): void

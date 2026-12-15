@@ -60,6 +60,7 @@ use Illuminate\Validation\Validator;
 #[Describes(SessionTermsFields::CANCELLATION_FEE_WORDS.' '.ProgramFields::TERMS_WORDS, field: SessionTermsFields::CANCELLATION_FEE)]
 #[Describes(SessionTermsFields::CLOSES_WORDS.' '.ProgramFields::TERMS_WORDS, field: SessionTermsFields::CLOSES_HOURS)]
 #[Describes(AgreementsAskedFields::WORDS, field: AgreementsAskedFields::FIELD)]
+#[Describes(ProgramFields::REGISTRATION_WORDS, field: 'registration')]
 #[Describes(ProgramFields::REVIEWS_WORDS.' A session whose attendance was handed in already asks nothing more. Left out, it is unchanged.', field: 'reviewsAsked')]
 #[Describes(ProgramFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
 #[Describes(ProgramFields::ROSTER_SCOPE_WORDS, field: 'rosterScope')]
@@ -157,6 +158,7 @@ final class ChangeProgramRequest extends ApiRequest
             reviewsAskedSent: array_key_exists('reviewsAsked', $this->validated()),
             reviewsAsked: is_bool($this->validated('reviewsAsked')) ? (bool) $this->validated('reviewsAsked') : null,
             agreementsAsked: AgreementsAskedFields::of($this->validated()),
+            registration: ProgramFields::registration($this->validated()),
         );
     }
 

@@ -79,6 +79,18 @@ final readonly class SessionInput
     /** The group of the session's own terms on the New session page, apart from a new program's, with the switch Use the program's terms. */
     public const string SESSION_TERMS = 'session';
 
+    /**
+     * Where, under {@see DRAWN}, a session's page carries whether its switch Use the program's terms was drawn
+     * on (`1`) or off (`0`); the switch itself is {@see TermsForm::FOLLOWS} (EVT-1, EVT-7).
+     */
+    public const string TERMS_FOLLOW = 'termsFollowProgram';
+
+    /** The switch Use the program's access, `1` or `0` after a hidden `0`, and where {@see DRAWN} carries it as drawn (EVT-34). */
+    public const string ACCESS_FOLLOWS = 'accessFollowsProgram';
+
+    /** Where, under {@see DRAWN}, a session's page carries its program's id, whose terms and access a switch turned on takes. */
+    public const string PROGRAM = 'program';
+
     /** The field the button Book anyway sends, to save a double booking (EVT-25). */
     public const string DOUBLE_BOOKING = 'allowDoubleBooking';
 
@@ -144,8 +156,8 @@ final readonly class SessionInput
     public function toCreate(SessionAccessInput|Omitted $access = Omitted::Field, bool $session = false): CreateSessionRequest|Refusal
     {
         $faults = [];
-        $registration = $this->choice('registration', SessionRegistration::class, $faults);
-        $fits = $this->fits($registration);
+        // The guests, when a seat frees and the terms are drawn only where people register for the program here.
+        $fits = $this->request->request->has('guestLimit') || $this->request->request->has(self::WAITLIST_FOLLOWS) || $this->request->request->has(self::SESSION_TERMS);
         $guests = $fits ? $this->whole('guestLimit', $faults) : null;
         $waitlistMode = $fits ? $this->choice('waitlistMode', WaitlistMode::class, $faults) : null;
         $terms = $fits ? $this->sessionTerms($faults) : [];
@@ -163,7 +175,6 @@ final readonly class SessionInput
             startsAt: $times['startsAt'],
             private: $private ?? Omitted::Field,
             note: $this->text('note') === '' ? Omitted::Field : $this->text('note'),
-            registration: $registration ?? Omitted::Field,
             cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
             cancellationFeePercent: array_key_exists(TermsForm::FEE, $terms) ? $terms[TermsForm::FEE] : Omitted::Field,
             registrationClosesHoursBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
@@ -214,6 +225,7 @@ final readonly class SessionInput
         PricingLevelForm::keptSeatLimit($this->request);
         $faults = [];
         $whoCanCome = WhoCanComeForm::read($this->request, $faults);
+        $registration = $this->choice('registration', SessionRegistration::class, $faults);
         $prices = $this->createPrices(SessionRegistration::Here, $whoCanCome?->audience, $faults);
         if ($prices instanceof Refusal) {
             return $prices;
@@ -246,6 +258,7 @@ final readonly class SessionInput
             agreementsAsked: $agreements ?? Omitted::Field,
             whoCanCome: $whoCanCome ?? Omitted::Field,
             itemIds: ListedItemsChoice::toSend($this->request) ?? Omitted::Field,
+            registration: $registration ?? Omitted::Field,
         );
     }
 
@@ -269,6 +282,50 @@ final readonly class SessionInput
     }
 
     /**
+     * The terms a session's page sends, behind its switch Use the program's terms ({@see TermsForm::FOLLOWS},
+     * drawn as {@see TERMS_FOLLOW}): turned on, the program's three as they stand now; on as drawn, none,
+     * its fields being disabled; off, each typed otherwise than drawn, an emptied one as null for the
+     * organization's setting.
+     *
+     * @param  ?array{registrationClosesHoursBefore: ?int, cancelHoursBefore: ?int, cancellationFeePercent: ?int}  $programTerms  The program's terms, where the switch was turned on; null otherwise.
+     * @param  array<string, string>  $faults  The fields at fault, by the API's name.
+     * @return array<string, ?int>
+     */
+    private function ownTerms(?array $programTerms, array &$faults): array
+    {
+        if (FormInput::text($this->request, TermsForm::FOLLOWS) === '1') {
+            return $programTerms ?? [];
+        }
+        $drawn = is_array($this->request->request->all()[self::DRAWN] ?? null) ? FormInput::group($this->request, self::DRAWN) : [];
+        $own = new Request([], array_diff_key($this->request->request->all(), [TermsForm::FOLLOWS => true]));
+
+        return TermsForm::toSend($own, $drawn, $faults, false);
+    }
+
+    /**
+     * Whether a session's page's switch Use the program's terms, or Use the program's access, was turned on
+     * where it was drawn off.
+     *
+     * @param  string  $switch  The switch's field: {@see TermsForm::FOLLOWS} or {@see ACCESS_FOLLOWS}.
+     * @param  string  $drawnAs  Where {@see DRAWN} carries it as drawn: {@see TERMS_FOLLOW} or {@see ACCESS_FOLLOWS}.
+     */
+    public function turnedOn(string $switch, string $drawnAs): bool
+    {
+        return FormInput::text($this->request, $switch) === '1' && (FormInput::group($this->request, self::DRAWN)[$drawnAs] ?? null) === '0';
+    }
+
+    /**
+     * The program a session's page carries under {@see DRAWN}, whose terms and access a switch turned on takes;
+     * null where it carries none.
+     */
+    public function drawnProgram(): ?string
+    {
+        $program = FormInput::group($this->request, self::DRAWN)[self::PROGRAM] ?? null;
+
+        return is_string($program) && $program !== '' ? $program : null;
+    }
+
+    /**
      * The session's facts to change: each typed otherwise than the page was drawn with, and for a session
      * of a run which of its sessions take them, as the form's choice sent it (EVT-15). Where a run is
      * posted is set on its first session alone, so it is sent only for this session. What its
@@ -279,21 +336,22 @@ final readonly class SessionInput
      *
      * @param  SessionAccessInput|Omitted  $access  What its registrations open, read from the Access group where it changed.
      * @param  bool  $withTimes  Whether the form's times and location are read: the page drew them open to the person.
+     * @param  ?array{registrationClosesHoursBefore: ?int, cancelHoursBefore: ?int, cancellationFeePercent: ?int}  $programTerms  The program's terms as they stand now, where its switch Use the program's terms was turned on; null otherwise.
      * @return ChangeSessionRequest|Refusal|null Malformed, on the field, for a choice, a number, a time
      *                                           that cannot be sent or a place not chosen; unavailable when
      *                                           the zone could not be read; null when nothing was changed.
      */
-    public function toChange(SessionAccessInput|Omitted $access = Omitted::Field, bool $withTimes = false): ChangeSessionRequest|Refusal|null
+    public function toChange(SessionAccessInput|Omitted $access = Omitted::Field, bool $withTimes = false, ?array $programTerms = null): ChangeSessionRequest|Refusal|null
     {
         $faults = [];
         $range = $this->choice(self::RANGE, SessionRange::class, $faults);
         $alone = $range === null || $range === SessionRange::ThisSession;
-        $registration = $this->choice('registration', SessionRegistration::class, $faults);
         $private = $this->yesOrNo('private', $faults);
-        $fits = $this->fits($registration);
+        // The guests, when a seat frees and the terms are drawn only where people register for the program here.
+        $fits = $this->request->request->has('guestLimit') || $this->request->request->has(self::WAITLIST_FOLLOWS);
         $guests = $fits ? $this->whole('guestLimit', $faults) : null;
         $waitlistMode = $fits ? $this->choice('waitlistMode', WaitlistMode::class, $faults) : null;
-        $terms = $fits ? TermsForm::toSend($this->request, is_array($this->request->request->all()[self::DRAWN] ?? null) ? FormInput::group($this->request, self::DRAWN) : [], $faults, false) : [];
+        $terms = $this->ownTerms($programTerms, $faults);
         $times = $withTimes && $this->timesChanged() ? $this->changedTimes($faults) : self::NO_TIMES;
         if ($times instanceof Refusal) {
             return $times;
@@ -304,7 +362,6 @@ final readonly class SessionInput
         $change = new ChangeSessionRequest(
             private: $private !== null && $this->changed('private') ? $private : Omitted::Field,
             note: $this->changed('note') ? ($this->text('note') === '' ? null : $this->text('note')) : Omitted::Field,
-            registration: $registration !== null && $this->changed('registration') ? $registration : Omitted::Field,
             guestLimit: $guests !== null && $this->changed('guestLimit') ? $guests : Omitted::Field,
             waitlistMode: $fits ? $this->waitlistModeToSend($waitlistMode, false) : Omitted::Field,
             cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,

@@ -260,7 +260,7 @@ final class RecurringSessionScreensTest extends SessionsScreenTestCase
         $this->api->respond('POST', '/api/v1/programs/'.self::EVENT_PROGRAM.'/sessions', 201, self::managed());
         $this->api->respond('POST', '/api/v1/sessions/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed(), self::managed()]]);
 
-        $page = $this->get('/admin/sessions/new')->assertOk();
+        $page = $this->get('/admin/sessions/new?program='.self::PROGRAM)->assertOk();
         $html = (string) $page->getContent();
         $this->post('/admin/sessions', [...self::newEvent($local), 'repeat' => 'monthlyWeekday', 'ends' => 'after', 'recurrence' => ['count' => '4']])
             ->assertRedirect('http://localhost/admin/sessions/'.self::EVENT)->assertSessionMissing('admin.done');
@@ -285,8 +285,8 @@ final class RecurringSessionScreensTest extends SessionsScreenTestCase
         $typed = self::newEvent(self::dayOfMonth(10));
         $typed['startsAt'] = '';
 
-        $this->post('/admin/sessions', [...$typed, 'repeat' => 'daily', 'ends' => 'never'])->assertRedirect('http://localhost/admin/sessions/new');
-        $page = $this->get('/admin/sessions/new')->assertOk();
+        $this->post('/admin/sessions', [...$typed, 'repeat' => 'daily', 'ends' => 'never'])->assertRedirect('http://localhost/admin/sessions/new?program='.self::EVENT_PROGRAM);
+        $page = $this->get('/admin/sessions/new?program='.self::EVENT_PROGRAM)->assertOk();
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/programs/'.self::EVENT_PROGRAM.'/sessions'));
         $this->assertMatchesRegularExpression('#id="session-repeat" name="repeat".*?</select>\s*<div class="invalid-feedback" id="session-repeat-error">You can&\#039;t repeat a session that has no start time.</div>#s', (string) $page->getContent());

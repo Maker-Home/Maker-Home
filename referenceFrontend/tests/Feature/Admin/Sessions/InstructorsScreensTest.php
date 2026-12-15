@@ -37,7 +37,7 @@ final class InstructorsScreensTest extends SessionsScreenTestCase
         $page = $this->get('/admin/sessions/'.self::EVENT)->assertOk();
         $choose = $this->get('/admin/sessions/'.self::EVENT.'/instructors/choose')->assertOk();
 
-        $page->assertSeeInOrder(['Date and time', 'Location', '</form>', 'People', 'Instructors', 'Add instructor', 'Avery Example'], false);
+        $page->assertSeeInOrder(['Date and time', 'Location', 'Who teaches it', 'Add instructor', 'Avery Example', '</form>', 'id="removeInstructorForm0"'], false);
         $page->assertSee('href="http://localhost/admin/sessions/'.self::EVENT.'/instructors/choose" data-mh-modal data-mh-target="'.ShowSession::INSTRUCTORS.'" data-testid="addInstructor">Add instructor</a>', false);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('avery').'"', false);
         $page->assertSee('action="http://localhost/admin/sessions/'.self::EVENT.'/instructors/'.A::id('avery').'"', false)->assertSee('data-testid="removeInstructor"', false);

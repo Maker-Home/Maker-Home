@@ -868,8 +868,9 @@ final readonly class RegistrationChecks
         if ($session->state() === SessionState::Draft) {
             return new Refusal(RefusalCode::RegistrationClosed, 'Registration opens once the event is published.', 'The event is a draft.');
         }
-        if ($session->registration !== SessionRegistration::Here) {
-            return new Refusal(RefusalCode::RegistrationNotHere, 'Nobody registers for this event. Just come.', "The event's registration is {$session->registration->value}.");
+        $registration = $this->sessions->registrationOf($session);
+        if ($registration !== SessionRegistration::Here) {
+            return new Refusal(RefusalCode::RegistrationNotHere, 'Nobody registers for this event. Just come.', "The event's registration is {$registration->value}.");
         }
         if ($walkIn) {
             return null;

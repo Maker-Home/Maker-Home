@@ -232,7 +232,7 @@ final class ProgramAccessFieldsTest extends AdminScreenTestCase
             'rosterType' => 'standard',
             'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
-            'descriptionText' => '', 'type' => 'class', 'agreementsAsked' => true, 'sessionReviewPictures' => [], 'grantedCertifications' => [],
+            'descriptionText' => '', 'type' => 'class', 'agreementsAsked' => true, 'registration' => 'here', 'sessionReviewPictures' => [], 'grantedCertifications' => [],
             'refreshedCertifications' => [],
             'requiredCertifications' => [],
 

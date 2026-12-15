@@ -1,22 +1,22 @@
 {{--
-    The card Set on the program, beside a session's Details on its page and on New session where the program
-    is known as the page is drawn (docs/design.md EVT-1): the program's facts, which every session of it reads,
-    read only, under the line that they are the program's: its type, description, picture (drawn small where it
-    has one), categories, who can come with each age band that does not come on its own,
-    price, seats, length, whether it asks agreements, its lines' tax classes where they are set apart
-    ($programTaxClasses, ProgramTaxClasses::forClass()) and its Store items, with Open the program, its form,
-    drawn disabled with the kit's sentence for a person who may not change the program. $program is
-    the program as readProgram answered it, or a ShownRefusal, drawn in its words. On a session's page
-    ($session) each fact but the length is the session's own read, which answers what it runs at: its
-    program's while it stands, and the copies it keeps once over or canceled (EVT-1), with the levels sold out
-    named under them. The price of one level is its member's, its nonmember's and its materials fee where
-    there is one.
+    The card The program, beside the tab Session of a session's page and of New session (docs/design.md EVT-1,
+    EVT-28): what every session of the program reads, read only, under its lead line "Every session of it
+    reads these. Change them on the program.": the program's name, a link to its page, then Type and
+    categories on one line, its description shortened to its first 160 characters as plain text, its picture
+    drawn small where it has one (EVT-1: a session's forms show it), who can
+    come, how people register, the price, the seats, the length, whether it asks agreements, and its Store
+    items where it lists any; and Open the program, its form, drawn disabled with the kit's sentence for a
+    person who may not change the program. $program is the program as readProgram answered it, or a
+    ShownRefusal, drawn in its words. On a session's page ($session) the price, the seats, who can come and
+    the agreements are the session's own read, which answers what it runs at: its program's while it stands,
+    and the copies it keeps once over or canceled (EVT-1), with the levels sold out named under them. The
+    price of one level is its member's, its nonmember's and its materials fee where there is one.
 --}}
 @use('App\ApiClient\Program')
 @use('App\Http\Controllers\Admin\Programs\ProgramWords')
 @use('App\Support\Admin\Sessions\SessionWords')
 @use('App\Support\Api\ShownRefusal')
-<x-card title="Set on the program" id="sessionProgramFactsTitle" testid="programFacts" :level="3">
+<x-card title="The program" id="sessionProgramFactsTitle" testid="programFacts" :level="3">
     @if ($program instanceof ShownRefusal)
         <x-refusal :refusal="$program" />
     @else
@@ -26,48 +26,41 @@
             $levels = ProgramWords::offered($runs?->pricingLevels ?? $program->pricingLevels);
             $oneLevel = count($levels) <= 1 ? ($levels[0] ?? null) : null;
             $soldOut = array_values(array_filter($levels, static fn (\App\ApiClient\PricingLevel $level): bool => $level->soldOut === true));
-            $description = \App\Support\Portal\VersionBody::description($runs !== null ? $runs->description : $program->description);
+            $text = trim(preg_replace('/\s+/', ' ', $program->descriptionText) ?? '');
+            $shortened = mb_strlen($text) > 160 ? rtrim(mb_substr($text, 0, 160)).'…' : $text;
             $categories = $runs?->categories ?? $program->categories;
             $whoCanCome = $runs?->whoCanCome ?? $program->whoCanCome;
             $seats = $runs !== null ? $runs->seats?->limit : $program->seats;
             $agreementsAsked = $runs?->agreementsAsked ?? $program->agreementsAsked;
             $itemIds = $runs?->itemIds ?? $program->itemIds;
+            $typeLine = SessionWords::programType($runs?->type ?? $program->type).($categories === [] ? '' : ' · '.implode(', ', array_map(static fn ($category): string => $category->name, $categories)));
         @endphp
-        <p class="form-hint mt-0">Its name, description, picture, categories, who can come, prices, seats and store items are the program's, for every session of it.</p>
+        <p class="form-hint mt-0" data-testid="programFactsLead">Every session of it reads these. Change them on the program.</p>
+        <p class="mb-2"><a href="{{ route('admin.programs.show', ['programId' => $program->id]) }}" data-testid="programLink">{{ $program->name }}</a></p>
         <dl class="mb-3">
-            <dt>Type</dt><dd data-testid="programFactType">{{ SessionWords::programType($runs?->type ?? $program->type) }}</dd>
-            <dt>Description</dt>
-            <dd data-testid="programFactDescription">
-                @if ($description->isEmpty())
-                    None
-                @else
-                    <x-feature::documents.version-body :body="$description" :level="4" />
-                @endif
-            </dd>
-            <dt>Picture</dt>
-            <dd data-testid="programFactPicture">
-                @if ($program->picture === null)
-                    None
-                @else
-                    <x-picture size="thumb" :picture="$program->picture" :alt="$program->name" lazy testid="programPicture" />
-                @endif
-            </dd>
-            <dt>Categories</dt><dd data-testid="programFactCategories">{{ $categories === [] ? 'None' : implode(', ', array_map(static fn ($category): string => $category->name, $categories)) }}</dd>
+            <dt>Type and categories</dt><dd data-testid="programFactType">{{ $typeLine }}</dd>
+            <dt>Description</dt><dd data-testid="programFactDescription">{{ $shortened === '' ? 'None' : $shortened }}</dd>
+            @if ($program->picture !== null)
+                <dt>Picture</dt><dd data-testid="programFactPicture"><x-picture size="thumb" :picture="$program->picture" :alt="$program->name" lazy testid="programPicture" /></dd>
+            @endif
             <dt>Who can come</dt><dd data-testid="programFactWho">{{ SessionWords::whoCanCome($whoCanCome) }}</dd>
+            <dt>Registration</dt><dd data-testid="programFactRegistration">{{ SessionWords::registration($program->registration) }}</dd>
             <dt>Price</dt><dd data-testid="programFactPrice">{{ count($levels) <= 1 ? ProgramWords::price($oneLevel?->memberPrice).' member · '.ProgramWords::price($oneLevel?->nonmemberPrice).' nonmember'.($oneLevel?->materialsFee !== null && $oneLevel->materialsFee->amount > 0 ? ' · '.ProgramWords::fee($oneLevel->materialsFee).' materials' : '') : implode(' · ', array_map(static fn ($level): string => $level->name.': '.ProgramWords::levelPrices($level), $levels)) }}</dd>
             <dt>Seats</dt><dd data-testid="programFactSeats">{{ ProgramWords::seats($seats, $levels) }}</dd>
             <dt>Length</dt><dd data-testid="programFactLength">{{ ProgramWords::length($program->lengthSeconds) }}</dd>
-            <dt>Agreements</dt><dd data-testid="programFactAgreements">{{ $agreementsAsked ? 'Asked' : 'Not asked' }}</dd>
+            <dt>Agreements</dt><dd @class(['mb-0' => $itemIds === []]) data-testid="programFactAgreements">{{ $agreementsAsked ? 'Asked' : 'Not asked' }}</dd>
             @foreach ($programTaxClasses['lines'] ?? [] as [$taxLine, $taxLabel, $taxName])
                 <dt>{{ $taxLabel }}</dt><dd data-testid="classTaxClass-{{ $taxLine }}">{{ $taxName }}</dd>
             @endforeach
-            <dt>Store items</dt><dd class="mb-0" data-testid="programFactItems">{{ $itemIds === [] ? 'None' : \App\Support\Admin\SystemWords::count(count($itemIds), 'item', 'items') }}</dd>
+            @if ($itemIds !== [])
+                <dt>Store items</dt><dd class="mb-0" data-testid="programFactItems">{{ \App\Support\Admin\SystemWords::count(count($itemIds), 'item', 'items') }}</dd>
+            @endif
         </dl>
-        @if ($soldOut !== [])
-            <p class="mb-2" data-testid="pricingLevelsSoldOut">Sold out: {{ implode(', ', array_map(static fn (\App\ApiClient\PricingLevel $level): string => $level->name, $soldOut)) }}.</p>
-        @endif
         @if (($programTaxClasses['refusal'] ?? null) !== null)
             <x-refusal :refusal="$programTaxClasses['refusal']" />
+        @endif
+        @if ($soldOut !== [])
+            <p class="mb-2" data-testid="pricingLevelsSoldOut">Sold out: {{ implode(', ', array_map(static fn (\App\ApiClient\PricingLevel $level): string => $level->name, $soldOut)) }}.</p>
         @endif
         <x-button :href="route('admin.programs.show', ['programId' => $program->id])" small testid="openProgram" operation="changeProgram">Open the program</x-button>
     @endif

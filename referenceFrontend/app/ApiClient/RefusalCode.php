@@ -162,6 +162,7 @@ enum RefusalCode: string
     case AgeBandUnknown = 'ageBandUnknown';
     case PrivateNotPublished = 'privateNotPublished';
     case ProgramFixed = 'programFixed';
+    case ProgramHasRegistrations = 'programHasRegistrations';
     case NotProgramInstructor = 'notProgramInstructor';
     case NotAClass = 'notAClass';
     case SessionFull = 'sessionFull';

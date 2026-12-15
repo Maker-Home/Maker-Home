@@ -16,6 +16,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\RosterScope;
 use App\ApiClient\SessionAccessInput;
+use App\ApiClient\SessionRegistration;
 use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Support\Admin\FormInput;
@@ -122,6 +123,9 @@ final readonly class ProgramInput
     /** The field of the program's type, Class or Event, asked of a new program alone (EVT-1). */
     public const string TYPE = 'type';
 
+    /** The field of how a person comes to every session of it, `here` or `none` (EVT-28). */
+    public const string REGISTRATION = 'registration';
+
     /** The field of whether an Event program asks agreements, a hidden `1` and the tick Override Agreements, ask for none sending `0`. */
     public const string AGREEMENTS = 'agreementsAsked';
 
@@ -199,6 +203,7 @@ final readonly class ProgramInput
             itemIds: ListedItemsChoice::toSend($this->request) ?? Omitted::Field,
             reviewsAsked: ! $class || $reviewsFollow !== '0' || $reviews === '' ? Omitted::Field : $reviews === '1',
             agreementsAsked: $class || FormInput::text($this->request, self::AGREEMENTS) === '' ? Omitted::Field : FormInput::text($this->request, self::AGREEMENTS) === '1',
+            registration: SessionRegistration::tryFrom(FormInput::text($this->request, self::REGISTRATION)) ?? Omitted::Field,
         );
     }
 
@@ -270,6 +275,7 @@ final readonly class ProgramInput
             itemIds: ListedItemsChoice::toSend($this->request) ?? Omitted::Field,
             reviewsAsked: $reviews,
             agreementsAsked: FormInput::text($this->request, self::AGREEMENTS) !== '' && $changed(self::AGREEMENTS) ? FormInput::text($this->request, self::AGREEMENTS) === '1' : Omitted::Field,
+            registration: SessionRegistration::tryFrom(FormInput::text($this->request, self::REGISTRATION)) !== null && $changed(self::REGISTRATION) ? SessionRegistration::from(FormInput::text($this->request, self::REGISTRATION)) : Omitted::Field,
         );
 
         return $change->toArray() === [] ? null : $change;

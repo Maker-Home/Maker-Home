@@ -36,7 +36,11 @@
     program's, and its form draws neither. $classLine, where given, is a class's or a program's words under the
     legend, before the line about the settings. $fromLabel, where given, is the line in its place, on an
     session started from another: no switch is drawn, and a row left empty is the session's it starts from.
-    $lineWords, where given, is the whole line in place of the class's or program's words and the line about
+    $programSwitch, where not null, draws a session's page's switch Use the program's terms, on where it is
+    true (its three terms equal the program's as they stand now), and off the session's own, each shown as
+    the session holds it, or the setting's where it holds none; $programTermsWords, where given, is the
+    program's terms in words, said under the switch. $followsProgram draws New session's switch of the
+    same name, on from the start. $lineWords, where given, is the whole line in place of the class's or program's words and the line about
     the settings, the switch drawn as ever, as on a new program's fields of New session.
     $startWord names what starts in the table's heading, session, and $recordWord what the form is
     of in the line, program, class or session, class where not given. $shownWhen, where given, is the
@@ -59,6 +63,8 @@
     $recordWord ??= 'class';
     $noPermission ??= false;
     $followsProgram ??= false;
+    $programSwitch ??= null;
+    $programTermsWords ??= null;
     $group ??= null;
     $switchName = $group !== null ? $group.'['.TermsForm::FOLLOWS.']' : TermsForm::FOLLOWS;
     $switched = $fromLabel === null;
@@ -67,7 +73,8 @@
     $changeAllowed = $optionChange === null || ($optionChange['allowed'] ?? true) !== false;
     $changeFollows = $optionChange === null || ($changeAllowed && $optionChange['hours'] === null);
     $feeFollows = $materialsFee === null || $materialsFee['keepsFee'] === '';
-    $follows = $switched && (is_string($sentSwitch) ? $sentSwitch === '1' : $followsProgram || ($closes === null && $cancel === null && $refund === null && $changeFollows && $feeFollows));
+    $follows = $switched && (is_string($sentSwitch) ? $sentSwitch === '1' : ($programSwitch ?? ($followsProgram || ($closes === null && $cancel === null && $refund === null && $changeFollows && $feeFollows))));
+    $ofProgram = $followsProgram || $programSwitch !== null;
     $defaults = $switched ? $termsDefaults->values() : array_fill_keys(array_keys(\App\Http\Controllers\Admin\Sessions\SessionTermsDefaults::SETTINGS), null);
     $shown = [
         TermsForm::CLOSES => $closes ?? $defaults[TermsForm::CLOSES],
@@ -78,7 +85,11 @@
     $notAllowed = $switched && $shown[TermsForm::CHANGE] === null && ($termsDefaults->readable() || ! $follows) ? 'Not allowed' : null;
     // The tick shows whether the fee is kept: the setting's while the switch is on or the record holds none, null where it was not read.
     $keepsShown = $materialsFee === null ? null : ($follows || $feeFollows ? $termsDefaults->keepsFee() : $materialsFee['keepsFee'] === '1');
-    $line = $fromLabel ?? $lineWords ?? ($followsProgram ? 'A new session starts with the program\'s terms. Switch it off to set this session\'s own.' : trim(($classLine ?? '').' Set on the Session settings page; switch it off to set this '.$recordWord.'\'s own.'));
+    $line = $fromLabel ?? $lineWords ?? match (true) {
+        $followsProgram => 'A new session starts with the program\'s terms. Switch it off to set this session\'s own.',
+        $programSwitch !== null => 'Switch it off to set this session\'s own; switched on, it takes the program\'s.',
+        default => trim(($classLine ?? '').' Set on the Session settings page; switch it off to set this '.$recordWord.'\'s own.'),
+    };
     $enabledWhen = $switched ? $switchName.':' : null;
     $switchNow = $follows ? '1' : '';
     $cancelAmount = ($group !== null ? $group.'['.TermsForm::CANCEL.']' : TermsForm::CANCEL).'['.TimeBefore::AMOUNT.']';
@@ -87,13 +98,13 @@
     $keepsFeeFault = $form !== null && $faults instanceof \App\Support\Admin\FormFaults ? $faults->fieldFor($form, PricingLevelForm::KEEPS_FEE) : null;
 @endphp
 <x-field-table label="Registration and cancellation" :line="$line" :headings="['Before the '.$startWord.' starts', 'Until']" :no-permission="$noPermission"
-               :shown-when="$shownWhen" :current="$shownCurrent" :testid="$followsProgram ? 'sessionTermsFields' : 'termsFields'">
+               :shown-when="$shownWhen" :current="$shownCurrent" :testid="$ofProgram ? 'sessionTermsFields' : 'termsFields'">
     @if ($switched)
         <x-slot:top>
             <div class="mb-2">
                 <input type="hidden" name="{{ $switchName }}" value="0">
-                <x-field :form="$form" :faults="$faults" :field="($group !== null ? $group.'.' : '').TermsForm::FOLLOWS" :label="$followsProgram ? 'Use the program\'s terms' : 'Use the organization\'s settings'" type="switch" value="1" :checked="$follows"
-                         :hint="$followsProgram || $termsDefaults->readable() ? null : 'Set on the Session settings page.'" :testid="$followsProgram ? 'termsFollowProgram' : 'termsFollows'" />
+                <x-field :form="$form" :faults="$faults" :field="($group !== null ? $group.'.' : '').TermsForm::FOLLOWS" :label="$ofProgram ? 'Use the program\'s terms' : 'Use the organization\'s settings'" type="switch" value="1" :checked="$follows"
+                         :hint="$programTermsWords !== null ? 'The program\'s are: '.$programTermsWords.'.' : ($ofProgram || $termsDefaults->readable() ? null : 'Set on the Session settings page.')" :testid="$ofProgram ? 'termsFollowProgram' : 'termsFollows'" />
             </div>
         </x-slot:top>
     @endif

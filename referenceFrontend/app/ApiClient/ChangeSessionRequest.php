@@ -17,7 +17,6 @@ final readonly class ChangeSessionRequest
      * @param  string|Omitted  $programId  The program it is a session of. It changes only while the session is not published and not over, or it is refused with programFixed. A session of a class given a program while someone named on it is not on that program's list of instructors is refused with notProgramInstructor.
      * @param  bool|Omitted  $private  Whether it is a private use of an area. A published session is never made private: that is refused with privateNotPublished.
      * @param  string|null|Omitted  $note  A word for this one session, as plain text, shown beneath its program's description; null or empty takes it away.
-     * @param  SessionRegistration|Omitted  $registration  How a person comes. With none the prices of its program's levels are zero for it and it has no seat limit.
      * @param  int|null|Omitted  $cancelHoursBefore  The hours before the session starts until which a person who cancels is given back everything they paid, from 0 to 8760; null for the setting sessionCancelHoursBefore.
      * @param  int|null|Omitted  $cancellationFeePercent  The cancellation fee: the share of what was paid that is kept from a person who cancels after that and before it starts, in whole percent from 0 to 100; null for the setting sessionCancellationFeePercent.
      * @param  int|null|Omitted  $registrationClosesHoursBefore  How many hours before the session starts registration closes, from 0, at the start, to 8760; null for the setting sessionRegistrationClosesHoursBefore. A session moved moves the close with it.
@@ -37,7 +36,6 @@ final readonly class ChangeSessionRequest
         public string|Omitted $programId = Omitted::Field,
         public bool|Omitted $private = Omitted::Field,
         public string|null|Omitted $note = Omitted::Field,
-        public SessionRegistration|Omitted $registration = Omitted::Field,
         public int|null|Omitted $cancelHoursBefore = Omitted::Field,
         public int|null|Omitted $cancellationFeePercent = Omitted::Field,
         public int|null|Omitted $registrationClosesHoursBefore = Omitted::Field,
@@ -67,7 +65,6 @@ final readonly class ChangeSessionRequest
             programId: array_key_exists('programId', $data) ? (Decode::asString($data['programId'])) : Omitted::Field,
             private: array_key_exists('private', $data) ? (Decode::asBool($data['private'])) : Omitted::Field,
             note: array_key_exists('note', $data) ? (($data['note']) === null ? null : Decode::asString($data['note'])) : Omitted::Field,
-            registration: array_key_exists('registration', $data) ? (Decode::case(SessionRegistration::class, Decode::asString($data['registration']))) : Omitted::Field,
             cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (($data['cancelHoursBefore']) === null ? null : Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
             cancellationFeePercent: array_key_exists('cancellationFeePercent', $data) ? (($data['cancellationFeePercent']) === null ? null : Decode::asInt($data['cancellationFeePercent'])) : Omitted::Field,
             registrationClosesHoursBefore: array_key_exists('registrationClosesHoursBefore', $data) ? (($data['registrationClosesHoursBefore']) === null ? null : Decode::asInt($data['registrationClosesHoursBefore'])) : Omitted::Field,
@@ -101,9 +98,6 @@ final readonly class ChangeSessionRequest
         }
         if ($this->note !== Omitted::Field) {
             $fields['note'] = $this->note;
-        }
-        if ($this->registration !== Omitted::Field) {
-            $fields['registration'] = $this->registration->value;
         }
         if ($this->cancelHoursBefore !== Omitted::Field) {
             $fields['cancelHoursBefore'] = $this->cancelHoursBefore;

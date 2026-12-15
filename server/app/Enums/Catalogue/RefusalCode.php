@@ -622,6 +622,9 @@ enum RefusalCode: string
     /** A session's program is named when it is made and changes only while it is not published or over (EVT-1). */
     case ProgramFixed = 'programFixed';
 
+    /** People are registered for a coming published session of the program, so it is not set to take no registration. Cancel their registrations first. The refusal names the session's day (EVT-28). */
+    case ProgramHasRegistrations = 'programHasRegistrations';
+
     /** A person named newly as an instructor of a session is not on its program's list of instructors. fields names each (EVT-11, CERT-11). */
     case NotProgramInstructor = 'notProgramInstructor';
 
@@ -1316,6 +1319,7 @@ enum RefusalCode: string
             self::AgeBandUnknown,
             self::PrivateNotPublished,
             self::ProgramFixed,
+            self::ProgramHasRegistrations,
             self::NotProgramInstructor,
             self::NotAClass => RefusalType::Rule,
             // The registrations part.

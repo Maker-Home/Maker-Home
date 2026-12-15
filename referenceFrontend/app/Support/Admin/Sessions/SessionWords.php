@@ -24,6 +24,7 @@ use App\ApiClient\WaitlistMode;
 use App\ApiClient\WhoCanCome;
 use App\ApiClient\WhoCanComeLine;
 use App\Enums\Tone;
+use App\Http\Controllers\Public\Sessions\TermsWords;
 use App\Support\Admin\MoneyWords;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Admin\Words;
@@ -144,6 +145,19 @@ final class SessionWords
             SessionRegistration::None => 'Not needed: just show up',
             default => Words::of($registration),
         };
+    }
+
+    /**
+     * A program's terms in a line, as a session's page says them under Use the program's terms (EVT-7):
+     * "closes at the start · full refund until a day before · 100% after".
+     *
+     * @param  int  $closes  The hours before the start at which registration closes.
+     * @param  int  $cancel  The hours before the start until which a cancel gives back everything.
+     * @param  int  $fee  The cancellation fee after that, in whole percent.
+     */
+    public static function termsLine(int $closes, int $cancel, int $fee): string
+    {
+        return 'closes '.lcfirst(TermsWords::hoursBefore($closes)).' · full refund until '.lcfirst(TermsWords::hoursBefore($cancel)).' · '.TermsWords::feeAfter($fee).' after';
     }
 
     /**

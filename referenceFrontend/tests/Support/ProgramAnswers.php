@@ -50,7 +50,7 @@ final class ProgramAnswers
             'needsMoreInstructors' => false,
             'createdAt' => A::MOMENT,
             'updatedAt' => A::MOMENT,
-            'type' => 'class', 'agreementsAsked' => true, 'sessionReviewPictures' => [],
+            'type' => 'class', 'agreementsAsked' => true, 'registration' => 'here', 'sessionReviewPictures' => [],
             ...$fields,
         ];
     }

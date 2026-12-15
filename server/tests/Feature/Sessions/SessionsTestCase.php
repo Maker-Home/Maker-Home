@@ -11,6 +11,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\ProgramType;
 use App\Enums\Sessions\SessionPlaceType;
+use App\Enums\Sessions\SessionRegistration;
 use App\Http\Requests\Calendar\ListAreaBusyTimesRequest;
 use App\Http\Requests\Calendar\ListSessionsRequest;
 use App\Http\Requests\Sessions\CancelSessionRequest;
@@ -249,7 +250,7 @@ abstract class SessionsTestCase extends MembershipsTestCase
      *
      * @param  string  $name  The program's name.
      * @param  list<string>  $categoryIds  Its categories.
-     * @param  array{description?: string, seats?: ?int, audience?: ProgramAudience, agreementsAsked?: bool, pricingLevels?: list<PricingLevelInput>}  $facts  Its other facts.
+     * @param  array{description?: string, seats?: ?int, audience?: ProgramAudience, agreementsAsked?: bool, pricingLevels?: list<PricingLevelInput>, registration?: SessionRegistration}  $facts  Its other facts.
      */
     protected function sessionsOf(string $name, array $categoryIds = [], array $facts = []): string
     {
@@ -262,7 +263,7 @@ abstract class SessionsTestCase extends MembershipsTestCase
      *
      * @param  string  $name  The program's name.
      * @param  list<string>  $categoryIds  Its categories.
-     * @param  array{description?: string, seats?: ?int, audience?: ProgramAudience, agreementsAsked?: bool, pricingLevels?: list<PricingLevelInput>}  $facts  Its other facts.
+     * @param  array{description?: string, seats?: ?int, audience?: ProgramAudience, agreementsAsked?: bool, pricingLevels?: list<PricingLevelInput>, registration?: SessionRegistration}  $facts  Its other facts.
      *
      * @throws \LogicException When the programs part refuses it.
      */
@@ -280,6 +281,7 @@ abstract class SessionsTestCase extends MembershipsTestCase
             audience: $facts['audience'] ?? ProgramAudience::Everyone,
             categoryIds: $categoryIds,
             agreementsAsked: $facts['agreementsAsked'] ?? true,
+            registration: $facts['registration'] ?? SessionRegistration::Here,
         ));
         if ($made instanceof Refusal) {
             throw new \LogicException("The program was refused: {$made->devMessage}");

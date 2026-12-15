@@ -629,7 +629,9 @@ final class RecordPagesTest extends TestCase
                 foreach (ViewMarkup::tags($text) as $tag) {
                     // The kit's combobox holding a value of the form draws no form of its own (<x-combobox value>).
                     $aValue = $tag['name'] === 'x-combobox' && ViewMarkup::attribute($tag['attributes'], 'value') !== null;
-                    if (! $tag['closing'] && ! $aValue && ($tag['name'] === 'form' || in_array($tag['name'], $writers, true))) {
+                    // A box given `form` sends that form, drawn elsewhere, and writes no form of its own (<x-confirm-action form>).
+                    $sendsAnother = $tag['name'] === 'x-confirm-action' && ViewMarkup::attribute($tag['attributes'], 'form') !== null;
+                    if (! $tag['closing'] && ! $aValue && ! $sendsAnother && ($tag['name'] === 'form' || in_array($tag['name'], $writers, true))) {
                         $faults[] = "<{$tag['name']}> in {$where} stands inside the page's form {$formId}, which can hold no form";
                     }
                 }

@@ -15,13 +15,12 @@ final readonly class CreateSessionRequest
      * @param  \DateTimeImmutable  $startsAt  Its start. An instructor who schedules a session sends one later than now and at most a year ahead; one later is refused with invalidArgument.
      * @param  bool|Omitted  $private  Whether it is a private use of an area: it holds its area, is seen by admins alone and is never published. Left out, it is not.
      * @param  string|null|Omitted  $note  A word for this one session, as plain text, shown beneath its program's description; null or left out for none.
-     * @param  SessionRegistration|Omitted  $registration  How a person comes. With none it is free: the prices of its program's levels are zero for it and it has no seat limit. Left out, people register here.
      * @param  int|null|Omitted  $cancelHoursBefore  The hours before the session starts until which a person who cancels is given back everything they paid, from 0 to 8760; null for the setting sessionCancelHoursBefore. Left out, it is the program's where it states it, else the previous session's, else the setting's.
      * @param  int|null|Omitted  $cancellationFeePercent  The cancellation fee: the share of what was paid that is kept from a person who cancels after that and before it starts, in whole percent from 0 to 100; null for the setting sessionCancellationFeePercent. Left out, it is the program's where it states it, else the previous session's, else the setting's.
      * @param  int|null|Omitted  $registrationClosesHoursBefore  How many hours before the session starts registration closes, from 0, at the start, to 8760; null for the setting sessionRegistrationClosesHoursBefore. A session moved moves the close with it. Left out, it is the program's where it states it, else the previous session's, else the setting's.
      * @param  int|Omitted  $guestLimit  How many guests one registration may bring, 0 to 8. Left out, it is the previous session's, or 0. Taken only by a session registered for here, with nothing to pay, no agreements asked and every age alone.
      * @param  WaitlistMode|null|Omitted  $waitlistMode  How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization's default. Left out, the session follows the organization's default.
-     * @param  string|Omitted  $fromSessionId  A previous session to start from: its place, terms, how a person comes, whether it is private, its access and where it is posted fill what is left out, and its length, which an end left out takes where the program states none. Its start and end, its areas and its note are not taken.
+     * @param  string|Omitted  $fromSessionId  A previous session to start from: its place, terms, whether it is private, its access and where it is posted fill what is left out, and its length, which an end left out takes where the program states none. Its start and end, its areas and its note are not taken.
      * @param  CreateSessionRequestPlace|Omitted  $place  Where it is: in areas, which areas names, online with its link, or elsewhere in words, with that one fact. Left out, it is the previous session's, or none yet.
      * @param  \DateTimeImmutable|Omitted  $endsAt  Its end, after its start. Left out, it is the start and its program's length, else the previous session's length; with neither it is refused with invalidArgument. An instructor who schedules a session holds it to at most twelve hours where the program states no length, and sends none where it states one.
      * @param  list<CreateSessionRequestAreas>|Omitted  $areas  The areas it books, in order, one or more for a session in areas and none for another place; the first is the session's place on the calendar. Each is held for its part, or for the whole session, and one at a time an area is held by another session is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the session, and an area may be named twice.
@@ -33,7 +32,6 @@ final readonly class CreateSessionRequest
         public \DateTimeImmutable $startsAt,
         public bool|Omitted $private = Omitted::Field,
         public string|null|Omitted $note = Omitted::Field,
-        public SessionRegistration|Omitted $registration = Omitted::Field,
         public int|null|Omitted $cancelHoursBefore = Omitted::Field,
         public int|null|Omitted $cancellationFeePercent = Omitted::Field,
         public int|null|Omitted $registrationClosesHoursBefore = Omitted::Field,
@@ -61,7 +59,6 @@ final readonly class CreateSessionRequest
             startsAt: Decode::asMoment(Decode::field($data, 'startsAt')),
             private: array_key_exists('private', $data) ? (Decode::asBool($data['private'])) : Omitted::Field,
             note: array_key_exists('note', $data) ? (($data['note']) === null ? null : Decode::asString($data['note'])) : Omitted::Field,
-            registration: array_key_exists('registration', $data) ? (Decode::case(SessionRegistration::class, Decode::asString($data['registration']))) : Omitted::Field,
             cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (($data['cancelHoursBefore']) === null ? null : Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
             cancellationFeePercent: array_key_exists('cancellationFeePercent', $data) ? (($data['cancellationFeePercent']) === null ? null : Decode::asInt($data['cancellationFeePercent'])) : Omitted::Field,
             registrationClosesHoursBefore: array_key_exists('registrationClosesHoursBefore', $data) ? (($data['registrationClosesHoursBefore']) === null ? null : Decode::asInt($data['registrationClosesHoursBefore'])) : Omitted::Field,
@@ -91,9 +88,6 @@ final readonly class CreateSessionRequest
         }
         if ($this->note !== Omitted::Field) {
             $fields['note'] = $this->note;
-        }
-        if ($this->registration !== Omitted::Field) {
-            $fields['registration'] = $this->registration->value;
         }
         if ($this->cancelHoursBefore !== Omitted::Field) {
             $fields['cancelHoursBefore'] = $this->cancelHoursBefore;

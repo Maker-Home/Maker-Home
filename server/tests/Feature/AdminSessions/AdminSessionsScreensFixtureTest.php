@@ -9,6 +9,7 @@ use App\Contracts\Sessions\CategoryRepository;
 use App\Contracts\Sessions\ProgramRepository;
 use App\Enums\Sessions\SessionRegistration;
 use App\Enums\Sessions\SessionState;
+use App\Models\Programs\Program;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AdminSessionsScreensFixture;
 use Tests\Feature\Sessions\SessionsTestCase;
@@ -44,7 +45,7 @@ final class AdminSessionsScreensFixtureTest extends SessionsTestCase
 
         $session = $this->fresh($made['event']);
         $this->assertSame(SessionState::Published, $session->state());
-        $this->assertSame(SessionRegistration::None, $session->registration);
+        $this->assertSame(SessionRegistration::None, $this->stored(Program::class)->whereKey($session->program_id)->sole()->registration);
         $this->assertStringStartsWith('Open night ', $made['title']);
         $read = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)->json();
         $this->assertSame(self::iso(CarbonImmutable::now()->utc()->addDays(2)->setTime(14, 0)), $read['startsAt']);

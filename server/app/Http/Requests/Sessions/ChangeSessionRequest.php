@@ -29,7 +29,6 @@ use Illuminate\Validation\Validator;
 #[Describes('The program it is a session of. It changes only while the session is not published and not over, or it is refused with programFixed. A session of a class given a program while someone named on it is not on that program\'s list of instructors is refused with notProgramInstructor.', field: 'programId')]
 #[Describes('Whether it is a private use of an area. A published session is never made private: that is refused with privateNotPublished.', field: 'private')]
 #[Describes('A word for this one session, as plain text, shown beneath its program\'s description; null or empty takes it away.', field: 'note')]
-#[Describes('How a person comes. With none the prices of its program\'s levels are zero for it and it has no seat limit.', field: 'registration')]
 #[Describes(SessionTermsFields::CANCEL_WORDS, field: SessionTermsFields::CANCEL_HOURS)]
 #[Describes(SessionTermsFields::CANCELLATION_FEE_WORDS, field: SessionTermsFields::CANCELLATION_FEE)]
 #[Describes(SessionTermsFields::CLOSES_WORDS, field: SessionTermsFields::CLOSES_HOURS)]

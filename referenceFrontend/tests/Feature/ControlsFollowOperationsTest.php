@@ -87,6 +87,7 @@ final class ControlsFollowOperationsTest extends TestCase
         'admin/hardware/show.blade.php#replaceHardwareKey' => 'Drawn disabled alone where the person may not see the piece\'s key; otherwise followed through admin.hardware.replaceKey.',
         'admin/hardware/show.blade.php#revokeHardwareKey' => 'As replaceHardwareKey, through admin.hardware.revokeKey.',
         'hardware/tablet/card.blade.php#pointTablet' => 'Drawn disabled alone: a tablet is pointed from its own screen.',
+        'admin/sessions/instructors.blade.php#removeInstructor' => 'The confirm sends, by its form attribute, the form drawn after the session\'s form (admin/sessions/instructorForms.blade.php) to admin.sessions.instructors.remove, RemoveSessionInstructor, which calls setSessionInstructors.',
     ];
 
     /**

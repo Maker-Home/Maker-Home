@@ -26,6 +26,7 @@ use App\Models\Sessions\Session;
 use App\Services\Purchases\Purchases;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionRepository;
+use App\Services\Sessions\SessionRules;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -76,6 +77,7 @@ final readonly class WalkInCodes
      * @param  CursorPager  $pager  Pages a list.
      * @param  LoggerInterface  $log  The log.
      * @param  WalkInCodeColumns  $columns  Whether a purchase and a registration name their code yet.
+     * @param  SessionRules  $rules  How a person comes to the session, its program's.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -90,6 +92,7 @@ final readonly class WalkInCodes
         private CursorPager $pager,
         private LoggerInterface $log,
         private WalkInCodeColumns $columns,
+        private SessionRules $rules,
     ) {}
 
     /**
@@ -132,7 +135,7 @@ final readonly class WalkInCodes
             if (! $this->teaching->isSessionInstructor($by->id, $locked->id)) {
                 return StandardRefusals::recordRefused(Permission::EventsWalkInCodeMineCreate);
             }
-            $refusal = self::refusalOf($locked);
+            $refusal = $this->refusalOf($locked);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -391,13 +394,14 @@ final readonly class WalkInCodes
      *
      * @param  Session  $session  The session.
      */
-    private static function refusalOf(Session $session): ?Refusal
+    private function refusalOf(Session $session): ?Refusal
     {
         if ($session->state() === SessionState::Canceled) {
             return SessionRepository::canceled();
         }
-        if ($session->state() === SessionState::Private || $session->registration !== SessionRegistration::Here) {
-            return new Refusal(RefusalCode::RegistrationNotHere, 'Nobody registers for this event here, so nobody is let in with a code.', "The event is private or its registration is {$session->registration->value}.");
+        $registration = $this->rules->one($session)->program->registration;
+        if ($session->state() === SessionState::Private || $registration !== SessionRegistration::Here) {
+            return new Refusal(RefusalCode::RegistrationNotHere, 'Nobody registers for this event here, so nobody is let in with a code.', "The event is private or its registration is {$registration->value}.");
         }
         if ($session->attendance_submitted_at !== null) {
             return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance for this event is submitted, so nobody more is let in.', 'The event\'s attendance is submitted.');

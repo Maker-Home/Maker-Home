@@ -25,9 +25,9 @@ final class DoubleBookingFormsTest extends SessionsScreenTestCase
         $this->api->respond('POST', '/api/v1/programs/'.self::PROGRAM.'/sessions', 201, self::managed());
         $typed = ['programId' => self::PROGRAM, 'note' => 'Safety class one', 'place' => ['type' => 'area', 'areaId' => self::AREA], 'areas' => [['areaId' => self::AREA]]];
 
-        $fresh = $this->get('/admin/sessions/new')->assertOk();
-        $this->post('/admin/sessions', [...self::startTyped(), 'idempotencyKey' => self::KEY, ...$typed])->assertRedirect('http://localhost/admin/sessions/new');
-        $page = $this->get('/admin/sessions/new')->assertOk();
+        $fresh = $this->get('/admin/sessions/new?program='.self::PROGRAM)->assertOk();
+        $this->post('/admin/sessions', [...self::startTyped(), 'idempotencyKey' => self::KEY, ...$typed])->assertRedirect('http://localhost/admin/sessions/new?program='.self::PROGRAM);
+        $page = $this->get('/admin/sessions/new?program='.self::PROGRAM)->assertOk();
         $this->post('/admin/sessions', [...self::startTyped(), 'idempotencyKey' => self::KEY, ...$typed, 'allowDoubleBooking' => '1'])->assertRedirect('http://localhost/admin/sessions/'.self::EVENT);
 
         $fresh->assertDontSee('Book anyway')->assertDontSee('data-testid="doubleBooking"', false);

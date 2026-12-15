@@ -145,13 +145,15 @@ final class SessionListingsScreensTest extends SessionsScreenTestCase
         $this->scriptChoices();
         $this->scriptPlaces();
 
-        $html = (string) $this->get('/admin/sessions/new')->assertOk()->getContent();
+        $class = (string) $this->get('/admin/sessions/new?program='.self::PROGRAM)->assertOk()->getContent();
+        $this->scriptChoices();
+        $this->scriptPlaces();
+        $event = (string) $this->get('/admin/sessions/new?program='.self::EVENT_PROGRAM)->assertOk()->getContent();
 
-        $this->assertSame(['Sample channel' => false, 'Sample calendar' => true, 'Sample board' => true], self::ticks($html, 'event'));
-        $this->assertSame(['Sample channel' => true, 'Sample calendar' => false, 'Sample board' => true], self::ticks($html, 'class'));
-        $this->assertMatchesRegularExpression('#data-testid="listingTicks-event">\s*<p class="form-hint mt-0 mb-1">For an event</p>#', $html, 'The program not known yet, each type\'s ticks say which they are for.');
-        $this->assertMatchesRegularExpression('#data-testid="listingTicks-class">\s*<p class="form-hint mt-0 mb-1">For a class</p>#', $html);
-        $this->assertStringContainsString(ListingWords::POSTED_WHEN_PUBLISHED, $html);
+        $this->assertSame(['Sample channel' => true, 'Sample calendar' => false, 'Sample board' => true], self::ticks($class, 'class'));
+        $this->assertSame(['Sample channel' => false, 'Sample calendar' => true, 'Sample board' => true], self::ticks($event, 'event'));
+        $this->assertStringNotContainsString('data-testid="listingTicks-event"', $class, 'The program is known, so only its type\'s ticks are drawn.');
+        $this->assertStringContainsString(ListingWords::POSTED_WHEN_PUBLISHED, $class);
     }
 
     public function test_an_events_edit_form_ticks_each_place_as_its_listings_say(): void
@@ -217,7 +219,7 @@ final class SessionListingsScreensTest extends SessionsScreenTestCase
         $this->scriptChoices();
         $this->api->respond('POST', '/api/v1/programs/'.self::EVENT_PROGRAM.'/sessions', 201, self::managed());
 
-        $this->get('/admin/sessions/new')->assertOk()->assertSee(ListingWords::NO_PLACE)->assertDontSee('data-testid="listingTick"', false);
+        $this->get('/admin/sessions/new?program='.self::PROGRAM)->assertOk()->assertSee(ListingWords::NO_PLACE)->assertDontSee('data-testid="listingTick"', false);
         $this->post('/admin/sessions', self::created([]))->assertRedirect(self::PAGE);
 
         $body = $this->api->callsTo('POST', '/api/v1/programs/'.self::EVENT_PROGRAM.'/sessions')[0]['body'];
@@ -242,7 +244,7 @@ final class SessionListingsScreensTest extends SessionsScreenTestCase
         $this->holding(PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
         $this->scriptChoices();
 
-        $this->get('/admin/sessions/new')->assertOk()->assertSee(ListingWords::CANNOT_SEE)->assertDontSee('data-testid="listingTick"', false);
+        $this->get('/admin/sessions/new?program='.self::PROGRAM)->assertOk()->assertSee(ListingWords::CANNOT_SEE)->assertDontSee('data-testid="listingTick"', false);
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessionPublishers'));
     }

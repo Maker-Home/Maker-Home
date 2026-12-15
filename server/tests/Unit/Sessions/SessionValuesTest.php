@@ -82,9 +82,10 @@ final class SessionValuesTest extends TestCase
 
     public function test_the_input_names_only_the_facts_of_a_session(): void
     {
-        $this->assertTrue((new SessionInput(['note', 'registration']))->has('registration'));
+        $this->assertTrue((new SessionInput(['note', 'guestLimit']))->has('guestLimit'));
         $this->expectException(\InvalidArgumentException::class);
 
-        new SessionInput(['title']);
+        // How a person comes is its program's, as its title is.
+        new SessionInput(['registration']);
     }
 }

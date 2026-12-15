@@ -3,7 +3,8 @@
     typed in minutes and sent in seconds (App\Http\Controllers\Admin\Programs\ProgramInput): what it is, its
     name, text, categories and certifications; its rules, who can come (<x-feature::sessions.who-can-come>), which
     every class of it follows; and its
-    length, which every class of it takes, first on its tab, then its pricing levels and seats
+    length, which every class of it takes, first on its tab, then how a person comes to its sessions,
+    Registration (admin.shared.registrationChoices, EVT-28), then its pricing levels and seats
     (admin.shared.pricingLevels), its seats one number or a number on each level in the levels' table, and
     the group Registration and cancellation (admin.shared.termsFields), one table of the terms each new
     class of it starts with as its own, its change of option and its materials fee among them. $program
@@ -85,6 +86,7 @@
         ProgramInput::CATEGORIES => implode(' ', array_map(static fn (\App\ApiClient\SessionNamed $category): string => $category->id, $program->categories)),
         ProgramInput::SESSION_REVIEWS => $program->reviewsAsked === null ? '' : ($program->reviewsAsked ? '1' : '0'),
         ProgramInput::ROSTER_TYPE => $program->rosterType,
+        ProgramInput::REGISTRATION => $program->registration->value,
         ...\App\Support\Admin\Sessions\TermsForm::drawn($program->registrationClosesHoursBefore, $program->cancelHoursBefore, $program->cancellationFeePercent),
     ];
     $certificationIds = static fn (?array $named): array => array_map(static fn (\App\ApiClient\Reference $certification): string => $certification->id, $named ?? []);
@@ -114,6 +116,7 @@
     // A class's own parts follow the choice Type on a new program, and stand disabled on an Event program.
     $classOnlyWhen = $program === null && $newType === null ? ProgramInput::TYPE.':class' : null;
     $classOnlyOff = $classOnlyWhen === null && $typeNow === 'event';
+    $registrationNow = $refused && is_string(old(ProgramInput::REGISTRATION)) ? old(ProgramInput::REGISTRATION) : ($program?->registration->value ?? \App\ApiClient\SessionRegistration::Here->value);
     $agreementsAsked = $refused && is_string(old(ProgramInput::AGREEMENTS)) ? old(ProgramInput::AGREEMENTS) : ($program !== null && ! $program->agreementsAsked ? '0' : '1');
 @endphp
 @if ($shows('about'))
@@ -207,6 +210,7 @@
          hint="Empty is not set. A new class of it lasts this long where its end is left empty." :api-field="ProgramInput::LENGTH_SENT">
     <x-slot:suffix><span class="input-group-text">minutes</span></x-slot:suffix>
 </x-field>
+@include('admin.shared.registrationChoices', ['form' => $form, 'faults' => $faults, 'value' => $registrationNow, 'disabled' => ! $mayManage])
 @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $program?->pricingLevels, 'currency' => $currency, 'rowTaxChoices' => $program === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null,
     'seats' => $drawn['seats'] ?? ''])
 @include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $program?->registrationClosesHoursBefore, 'cancel' => $program?->cancelHoursBefore, 'refund' => $program?->cancellationFeePercent,

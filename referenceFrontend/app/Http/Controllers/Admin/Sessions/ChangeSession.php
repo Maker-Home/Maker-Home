@@ -16,7 +16,6 @@ use App\ApiClient\Session;
 use App\ApiClient\SessionAccessInput;
 use App\ApiClient\SessionPayArrangement;
 use App\ApiClient\SessionRange;
-use App\ApiClient\SessionRegistration;
 use App\ApiClient\SessionState;
 use App\ApiClient\SetSessionLinksRequest;
 use App\Http\Controllers\Admin\InstructorPay\PayArrangementInput;
@@ -29,6 +28,7 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\Sessions\SessionAccessFields;
+use App\Support\Admin\Sessions\TermsForm;
 use App\Support\Admin\SeveralCallSave;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -41,12 +41,14 @@ use Illuminate\Http\Request;
  * are changed on the program (EVT-1). Its calls go in one order, each with the version tag the call before it
  * answered ({@see SeveralCallSave}):
  *
- * 1. The session's own facts (changeSession, {@see SessionInput}): whether it is private, its note, how a
- *    person comes, its terms, guests and when a seat frees, with what a registration lets its holder into
+ * 1. The session's own facts (changeSession, {@see SessionInput}): whether it is private, its note, its
+ *    terms, guests and when a seat frees, with what a registration lets its holder into
  *    ({@see SessionAccessFields}) among them, sent whole where it differs from what the form drew, and its
  *    times, areas and location (EVT-15, EVT-25) where a time, an area or the place differs from what the
  *    form drew ({@see SessionInput::timesChanged()}), with the reason for a published session. It follows
- *    the range chosen. A double booking saves nothing: the page comes back with the server's words at the
+ *    the range chosen. Where the switch Use the program's terms, or Use the program's access, was turned on,
+ *    the program is read and its terms, or its arrangement, as they stand now are sent in their place.
+ *    A double booking saves nothing: the page comes back with the server's words at the
  *    place and Book anyway beside them, which sends the form again with the double booking allowed.
  * 2. Its links (setSessionLinks, EVT-11, {@see SessionLinksInput}), the list whole, where the group Links was
  *    drawn and the list sent differs from the one drawn. It follows the range chosen, as the facts do, and
@@ -143,11 +145,27 @@ final readonly class ChangeSession
         }
         $times = $manages && $input->timesDrawn();
         $repeat = $times && $input->repeats() ? $input->toRepeat($input->start()) : null;
-        $access = $manages ? self::accessToSet($request) : null;
+        // A switch turned on takes the program's terms or access as they stand now, read once for both.
+        $termsOn = $manages && $input->turnedOn(TermsForm::FOLLOWS, SessionInput::TERMS_FOLLOW);
+        $accessOn = $manages && $input->turnedOn(SessionInput::ACCESS_FOLLOWS, SessionInput::ACCESS_FOLLOWS);
+        $program = ($termsOn || $accessOn) && $input->drawnProgram() !== null ? $this->api->readProgram($input->drawnProgram()) : null;
+        if ($program instanceof Refusal) {
+            return $this->unsendable($request, $program, 'readProgram', $form);
+        }
+        $access = match (true) {
+            ! $manages => null,
+            $accessOn && $program?->access !== null => SessionAccessFields::toInput(SessionAccessFields::ofAnswer($program->access)),
+            default => self::accessToSet($request),
+        };
         if ($access instanceof Refusal) {
             return $this->unsendable($request, $access, 'changeSession', $form);
         }
-        $change = $manages ? $input->toChange($access ?? Omitted::Field, $times) : null;
+        $programTerms = $termsOn && $program !== null ? [
+            TermsForm::CLOSES => $program->registrationClosesHoursBefore,
+            TermsForm::CANCEL => $program->cancelHoursBefore,
+            TermsForm::FEE => $program->cancellationFeePercent,
+        ] : null;
+        $change = $manages ? $input->toChange($access ?? Omitted::Field, $times, $programTerms) : null;
         if ($change instanceof Refusal) {
             return $this->unsendable($request, SessionInput::together($change, $repeat instanceof Refusal ? $repeat : null), 'changeSession', $form);
         }
@@ -317,8 +335,8 @@ final readonly class ChangeSession
 
     /**
      * What a registration lets its holder into, to send among the facts: the Access group read whole where
-     * the form drew it, people register for the session here as the form sent it, and what was sent differs
-     * from what the form drew; the new session's page ({@see CreateSession}) sends it so too.
+     * the form drew it, its switch Use the program's access is off, and what was sent differs from what the
+     * form drew; the new session's page ({@see CreateSession}) sends it so too.
      *
      * @param  Request  $request  The form's request.
      * @return SessionAccessInput|Refusal|null Malformed, on its field, for a window or a door's time that cannot
@@ -326,10 +344,8 @@ final readonly class ChangeSession
      */
     public static function accessToSet(Request $request): SessionAccessInput|Refusal|null
     {
-        $registration = FormInput::text($request, 'registration');
-        $drawnRegistration = FormInput::group($request, SessionInput::DRAWN)['registration'] ?? null;
-        if (! SessionAccessFields::drawn($request)
-            || ($registration !== '' ? $registration : $drawnRegistration) !== SessionRegistration::Here->value) {
+        // Switched to the program's, its rows are drawn disabled and send nothing.
+        if (FormInput::text($request, SessionInput::ACCESS_FOLLOWS) === '1' || ! SessionAccessFields::drawn($request)) {
             return null;
         }
         $read = SessionAccessFields::read($request, SessionAccessFields::GROUP.'.');

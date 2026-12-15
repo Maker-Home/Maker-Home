@@ -47,7 +47,7 @@ final readonly class AttendanceDue
         $endedBy = CarbonImmutable::instance($this->days->movedByDays($this->days->now(), -$this->dueDays()))->utc()->format(self::MOMENT_FORMAT);
 
         return Session::query()
-            ->where('sessions.registration', SessionRegistration::Here->value)
+            ->whereIn('sessions.program_id', static fn (QueryBuilder $programs): QueryBuilder => $programs->select('id')->from('programs')->where('registration', SessionRegistration::Here->value))
             ->whereNotNull('sessions.published_at')
             ->whereNull('sessions.canceled_at')
             ->whereNull('sessions.attendance_submitted_at')

@@ -224,7 +224,7 @@ final class AreaClashTest extends SessionsTestCase
             ['areaId' => $shop->id, 'startsAt' => self::iso($start->modify('+1 hour')), 'endsAt' => self::iso($start->modify('+3 hours'))],
         ];
         $start = $this->at(3, 18);
-        $first = (string) $this->callOperationFromRead('POST', $this->sessionsOf('Run in two areas', [$category->id]), ['registration' => 'none', 'place' => ['type' => 'area'], 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+3 hours')), 'areas' => $areas($start)], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+        $first = (string) $this->callOperationFromRead('POST', $this->sessionsOf('Run in two areas', [$category->id], ['registration' => SessionRegistration::None]), ['place' => ['type' => 'area'], 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+3 hours')), 'areas' => $areas($start)], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->json('id');
         $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$first.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
         $parts = fn (string $id): array => array_map(static fn (array $row): array => [$row['area']['id'], $row['startsAt'], $row['endsAt']], (array) $this->callOperation('GET', '/api/v1/sessions/'.$id, headers: $as)->assertStatus(200)->json('areas'));
         $later = $start->modify('+14 days');

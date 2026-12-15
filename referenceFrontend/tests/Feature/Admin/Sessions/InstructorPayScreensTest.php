@@ -176,7 +176,7 @@ final class InstructorPayScreensTest extends SessionsScreenTestCase
         self::assertAdminPage($program);
         $program->assertSeeInOrder(['Instructor pay', 'name="pay[type]" value="flat" required checked', 'name="pay[flatAmount]" value="50.00"'], false);
         $none->assertSee('Sample program')->assertDontSee('data-testid="instructorPayGroup"', false)->assertSee('data-testid="payHidden">'.NoPermission::WORDS, false);
-        $class->assertSeeInOrder(['id="eventPaySection"', 'data-testid="instructorPayGroup"', 'name="pay[flatAmount]" value="50.00"'], false)->assertDontSee('data-testid="payLine"', false);
+        $class->assertSeeInOrder(['data-testid="sectionPay"', 'data-testid="instructorPayGroup"', 'name="pay[flatAmount]" value="50.00"'], false)->assertDontSee('data-testid="payLine"', false);
         foreach ([$program, $class] as $page) {
             $page->assertDontSee('/payArrangement', false)->assertDontSee('data-testid="editInstructorPay"', false)->assertDontSee('data-testid="useProgramPay"', false);
         }
@@ -507,9 +507,10 @@ final class InstructorPayScreensTest extends SessionsScreenTestCase
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="eventPriceFields"', 'data-testid="eventEditAccess"', '<legend class="form-label">Instructor pay</legend>', 'From the program', 'Type', 'Percent for each instructor', 'They must total 100.', 'Ann Teacher', 'Bo Teacher', 'data-testid="listingChoices"'], false);
+        $page->assertSeeInOrder(['data-testid="eventPriceFields"', 'data-testid="eventEditAccess"', '<legend class="form-label">Instructor pay</legend>', 'Use the program&#039;s pay arrangement', 'Type', 'Percent for each instructor', 'They must total 100.', 'Ann Teacher', 'Bo Teacher', 'data-testid="listingChoices"'], false);
         $this->assertMatchesRegularExpression('#name="pay\[fromProgram\]" value="1" checked[^>]*data-testid="payFromProgramChoice"#', $html);
-        $this->assertSame('pay[fromProgram]:', self::element($html, '[data-testid="payOwnFields"]')->getAttribute('data-mh-shown-when'), 'The fields hide while the class follows its program.');
+        $this->assertSame('pay[fromProgram]:', self::element($html, '[data-testid="payOwnFields"]')->getAttribute('data-mh-enabled-when'), 'While the class follows its program, the fields show its arrangement and the split, read only.');
+        $this->assertTrue(self::element($html, '[data-testid="payOwnFields"]')->hasAttribute('disabled'));
         $page->assertSee('name="pay[type]" value="hourly" required checked', false)->assertSee('name="pay[hourlyAmount]" value="25.00"', false);
         $page->assertSee('name="pay[shares]['.A::id('ann').']" value="50"', false)->assertSee('name="pay[shares]['.A::id('bo').']" value="50"', false);
     }
@@ -550,7 +551,8 @@ final class InstructorPayScreensTest extends SessionsScreenTestCase
         $this->assertSame('1', $following['pay']['fromProgram'] ?? null);
 
         $this->patch(self::EVENT_PAGE, [...$own, 'pay' => [...$own['pay'], 'fromProgram' => '1', 'flatAmount' => 'not read']])->assertRedirect(self::EVENT_PAGE);
-        $this->patch(self::EVENT_PAGE, [...$following, 'pay' => array_diff_key($following['pay'], ['fromProgram' => true])])->assertRedirect(self::EVENT_PAGE);
+        // Turned off, the fields the switch held disabled are open and sent, the program's arrangement as they show it.
+        $this->patch(self::EVENT_PAGE, [...$following, 'pay' => [...array_diff_key($following['pay'], ['fromProgram' => true]), 'type' => 'flat', 'flatAmount' => '50.00']])->assertRedirect(self::EVENT_PAGE);
 
         $this->assertSame(['DELETE '.self::EVENT_PATH.'/payArrangement', 'PUT '.self::EVENT_PATH.'/payArrangement'], $this->changes());
         $this->assertSame(['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD']], $this->api->callsTo('PUT', self::EVENT_PATH.'/payArrangement')[0]['body'] ?? null, 'Unticked, the program\'s arrangement drawn becomes the class\'s own.');

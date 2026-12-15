@@ -78,7 +78,7 @@ final class AreaBusyTimesTest extends SessionsTestCase
         $classroom = $this->ground->area('Classroom');
         $shop = $this->ground->area('Wood shop');
         $start = $this->at(3);
-        $made = $this->app->make(SessionRepository::class)->create($this->eventProgram('Private use', [$this->ground->category()->id]), new SessionInput(['private', 'registration'], private: true, registration: SessionRegistration::None), null, new SessionPlaceInput(SessionPlaceType::Area),
+        $made = $this->app->make(SessionRepository::class)->create($this->eventProgram('Private use', [$this->ground->category()->id]), new SessionInput(['private'], private: true), null, new SessionPlaceInput(SessionPlaceType::Area),
             new SessionTimesInput($start, $start->modify('+3 hours'), [new BookedAreaInput($classroom->id, $start, $start->modify('+1 hour')), new BookedAreaInput($shop->id)]),
         );
         $this->assertInstanceOf(Session::class, $made);

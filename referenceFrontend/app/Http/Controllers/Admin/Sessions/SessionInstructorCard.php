@@ -50,7 +50,7 @@ final readonly class SessionInstructorCard
      * The card's facts.
      *
      * @param  Session  $session  The session, as readSession answered it.
-     * @return array{names: list<SessionInstructor>, open: bool, room: bool, links: array<string, string>}
+     * @return array{names: list<SessionInstructor>, open: bool, room: bool, links: array<string, string>, removes: array<int, string>}
      */
     public function of(Session $session): array
     {
@@ -69,6 +69,8 @@ final readonly class SessionInstructorCard
             'open' => $open,
             'room' => $room,
             'links' => $links,
+            // The forms of Remove, drawn after the session's form, by the instructor's place in the card: none where Remove is drawn disabled.
+            'removes' => $open && $this->access->mayCall('setSessionInstructors') ? array_map(static fn (SessionInstructor $instructor): string => $instructor->id, $names) : [],
         ];
     }
 
@@ -108,5 +110,16 @@ final readonly class SessionInstructorCard
     public static function fromTheRoll(Session $session): bool
     {
         return $session->type === ProgramType::Event;
+    }
+
+    /**
+     * The id of the form an instructor's Remove sends, drawn after the session's form
+     * (admin/sessions/instructorForms.blade.php), since the card stands inside that form and a form holds no other.
+     *
+     * @param  int  $row  The instructor's place in the card, from 0.
+     */
+    public static function removeFormId(int $row): string
+    {
+        return 'removeInstructorForm'.$row;
     }
 }

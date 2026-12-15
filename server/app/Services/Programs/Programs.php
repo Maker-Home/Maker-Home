@@ -23,6 +23,7 @@ use App\Services\Demand\Demand;
 use App\Services\SessionRequests\SessionRequestReader;
 use App\Services\Sessions\AgeLineCheck;
 use App\Services\Sessions\PricingLevels;
+use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionRecords;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
@@ -46,6 +47,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -113,6 +115,7 @@ final readonly class Programs implements ProgramRepository
         private ProgramSessionChanges $sessionChanges,
         private PricingLevels $levels,
         private RequestMemo $memo,
+        private SessionDays $days,
     ) {}
 
     /**
@@ -163,6 +166,7 @@ final readonly class Programs implements ProgramRepository
                 'keeps_materials_fee' => $program->keepsMaterialsFee,
                 'reviews_asked' => $program->type === ProgramType::ClassProgram ? $program->reviewsAsked : false,
                 'agreements_asked' => $program->type === ProgramType::ClassProgram || $program->agreementsAsked,
+                'registration' => $program->registration,
                 'cancel_hours_before' => $program->terms->cancelHoursBefore,
                 'cancellation_fee_percent' => $program->terms->cancellationFeePercent,
                 'registration_closes_hours_before' => $program->terms->registrationClosesHoursBefore,
@@ -199,7 +203,9 @@ final readonly class Programs implements ProgramRepository
      *                         retired and not the program's already; `sessionIncomplete` naming
      *                         a level's `memberPrice`, or `nonmemberPrice` on a program for everyone, missing while a
      *                         published class of it that is not over takes registrations here;
-     *                         `unknownReference` naming `rosterType` for a roster type that is not declared.
+     *                         `unknownReference` naming `rosterType` for a roster type that is not declared;
+     *                         `programHasRegistrations` naming `registration` set to none while a published
+     *                         session of it that is not over holds a registration that is not canceled.
      */
     public function change(Program $program, ProgramChange $change, ?SessionAccess $access = null): Program|Refusal
     {
@@ -223,7 +229,8 @@ final readonly class Programs implements ProgramRepository
         return $this->connections->connection()->transaction(function () use ($program, $change, $lines, $categoryKeys, $access): Program|Refusal {
             $stored = Program::query()->whereKey($program->id)->lockForUpdate()->firstOrFail();
             $this->records->recordOverOf($this->getDetails([$stored])[$stored->id]);
-            $needed = $this->neededPriceCleared($stored, $change)
+            $needed = $this->registrationsHeld($stored, $change)
+                ?? $this->neededPriceCleared($stored, $change)
                 ?? PricingLevels::bothLimitsRefusal($change->seatsSent ? $change->seats : $stored->seats, $change->pricingLevels ?? array_values(array_filter($this->levels->ofPrograms([$stored->id])[$stored->id], static fn (PricingLevelDetails $level): bool => ! $level->retired)));
             if ($needed !== null) {
                 return $needed;
@@ -279,6 +286,9 @@ final readonly class Programs implements ProgramRepository
             if ($change->agreementsAsked !== null) {
                 $columns['agreements_asked'] = $change->agreementsAsked;
             }
+            if ($change->registration !== null) {
+                $columns['registration'] = $change->registration;
+            }
             if ($change->rosterType !== null && $this->rosterTypeColumn->isThere()) {
                 $columns['roster_type'] = $change->rosterType;
             }
@@ -321,6 +331,36 @@ final readonly class Programs implements ProgramRepository
     }
 
     /**
+     * Why a change may not stop people registering: a published session of the program, not canceled and
+     * not over, holds a registration that is not canceled (EVT-28). The first such session, soonest first,
+     * is named by its day.
+     *
+     * @param  Program  $stored  The program, locked.
+     * @param  ProgramChange  $change  What changes.
+     * @return ?Refusal A refusal with code `programHasRegistrations` naming `registration`; null where the change keeps registration or no coming session holds one.
+     */
+    private function registrationsHeld(Program $stored, ProgramChange $change): ?Refusal
+    {
+        if ($change->registration !== SessionRegistration::None || $stored->registration === SessionRegistration::None) {
+            return null;
+        }
+        $now = CarbonImmutable::instance($this->clock->now())->format('Y-m-d H:i:s.uP');
+        $held = Session::query()->where('program_id', $stored->id)->whereNotNull('published_at')->whereNull('canceled_at')
+            ->where('ends_at', '>', $now)
+            ->whereExists(static function (QueryBuilder $registrations): void {
+                $registrations->selectRaw('1')->from('registrations')->whereColumn('registrations.session_id', 'sessions.id')->whereNull('registrations.canceled_at');
+            })
+            ->orderBy('starts_at')->orderBy('id')
+            ->first();
+        if ($held === null) {
+            return null;
+        }
+        $day = $this->days->local($held->starts_at)->format('l, F j');
+
+        return new Refusal(RefusalCode::ProgramHasRegistrations, "People are registered for this program's session on {$day}, so it still takes registrations. Cancel their registrations first.", "Session {$held->public_id}, published and not over, holds registrations that are not canceled.", ['registration' => "People are registered for the session on {$day}."]);
+    }
+
+    /**
      * Why a change may not clear a price: a published session of the program that is not over takes
      * registrations here, so each level it offers needs a member's price and, on a program for everyone, a
      * nonmember's.
@@ -341,12 +381,11 @@ final readonly class Programs implements ProgramRepository
                 $cleared[] = PricingLevels::FIELD.".{$place}.nonmemberPrice";
             }
         }
-        if ($cleared === []) {
+        if ($cleared === [] || ($change->registration ?? $stored->registration) !== SessionRegistration::Here) {
             return null;
         }
         $now = CarbonImmutable::instance($this->clock->now())->format('Y-m-d H:i:s.uP');
         $taking = Session::query()->where('program_id', $stored->id)->whereNotNull('published_at')->whereNull('canceled_at')
-            ->where('registration', SessionRegistration::Here->value)
             ->where('ends_at', '>', $now)
             ->exists();
         if (! $taking) {
@@ -710,6 +749,7 @@ final readonly class Programs implements ProgramRepository
                 self::termsOf($program),
                 $program->pricing_level_change_allowed,
                 $program->agreements_asked,
+                $program->registration,
             );
         }
 

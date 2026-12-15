@@ -95,7 +95,7 @@ final readonly class RegistrationQuotes
             return null;
         }
         $session = $this->sessions->find($ask->thingId);
-        if ($session === null || $session->state() !== SessionState::Published || $session->registration !== SessionRegistration::Here) {
+        if ($session === null || $session->state() !== SessionState::Published || $this->sessions->registrationOf($session) !== SessionRegistration::Here) {
             return null;
         }
 

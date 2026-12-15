@@ -81,12 +81,12 @@ final readonly class SessionRules
             if ($session->recorded_at !== null) {
                 $whoCanCome = new WhoCanCome($session->audience ?? $program->whoCanCome->audience, $program->whoCanCome->ageLines);
                 $rules[$session->id] = new SessionRuleSet((string) $session->title, (string) $session->description, $program->categoryKeys, $whoCanCome, $program->agreementsAsked, $program,
-                    SessionDetails::seatsFor($session->registration, $session->seat_limit, self::offeredOf($stated)), self::priced($stated, $session, $whoCanCome->audience, $currency), $this->changeHoursOf($program), $program->keepsMaterialsFee);
+                    SessionDetails::seatsFor($program->registration, $session->seat_limit, self::offeredOf($stated)), self::priced($stated, $session, $program, $whoCanCome->audience, $currency), $this->changeHoursOf($program), $program->keepsMaterialsFee);
 
                 continue;
             }
             $rules[$session->id] = new SessionRuleSet($program->name, $program->description, $program->categoryKeys, $program->whoCanCome, $program->agreementsAsked, $program,
-                SessionDetails::seatsFor($session->registration, $program->seats, self::offeredOf($stated)), self::priced($stated, $session, $program->whoCanCome->audience, $currency), $this->changeHoursOf($program), $program->keepsMaterialsFee);
+                SessionDetails::seatsFor($program->registration, $program->seats, self::offeredOf($stated)), self::priced($stated, $session, $program, $program->whoCanCome->audience, $currency), $this->changeHoursOf($program), $program->keepsMaterialsFee);
         }
 
         return $rules;
@@ -138,14 +138,15 @@ final readonly class SessionRules
      *
      * @param  list<PricingLevelDetails>  $levels  The levels as stated.
      * @param  Session  $session  The session.
+     * @param  ProgramDetails  $program  Its program, which says how a person comes.
      * @param  ProgramAudience  $audience  Who it is for.
      * @param  string  $currency  The organization's currency.
      * @return list<PricingLevelDetails>
      */
-    private static function priced(array $levels, Session $session, ProgramAudience $audience, string $currency): array
+    private static function priced(array $levels, Session $session, ProgramDetails $program, ProgramAudience $audience, string $currency): array
     {
-        return array_map(static function (PricingLevelDetails $level) use ($session, $audience, $currency): PricingLevelDetails {
-            [$member, $nonmember, $materials] = SessionDetails::pricesOf($session->registration, $session->private, $audience, $currency, $level->memberPrice, $level->nonmemberPrice, $level->materialsFee);
+        return array_map(static function (PricingLevelDetails $level) use ($session, $program, $audience, $currency): PricingLevelDetails {
+            [$member, $nonmember, $materials] = SessionDetails::pricesOf($program->registration, $session->private, $audience, $currency, $level->memberPrice, $level->nonmemberPrice, $level->materialsFee);
 
             return $level->withPrices($member, $nonmember, $materials);
         }, $levels);

@@ -3,8 +3,9 @@
     (App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup), inside the form named $form. Its fields
     are sent under `pay` (App\Http\Controllers\Admin\InstructorPay\PayArrangementInput), with the
     signature of what it drew, so a save sends the arrangement only where it changed. On a class it opens
-    with From the program, ticked while the class follows its program; the fields hide while it is ticked
-    (<x-fits>). The type comes first, the flat fee chosen where nothing is set; the fields of the types not
+    with the switch Use the program's pay arrangement, on while the class follows its program; while it is on
+    the fields are drawn disabled, showing the program's arrangement and the split, and the kit's rule
+    (<x-fits> enabledWhen) enables them while it is turned off. The type comes first, the flat fee chosen where nothing is set; the fields of the types not
     chosen hide, and only the chosen type's are sent. $shownWhen, where given, is the choice of the form the
     whole group stands for, drawn as $shownCurrent. An amount is typed in $pay['currency']. $pay['shares'], for a
     class taught by more than one, is each instructor with the percent in force, which must total 100. A
@@ -13,7 +14,7 @@
     is drawn disabled with the kit's sentence where $pay['whyOff'] says so, so none of it is sent; $off
     disables it too, for a session of a run while another range than This session is chosen. Where
     $pay['once'] says it is the one set of a class whose attendance was submitted with none set (INS-3),
-    a line under the legend says so, and From the program is not drawn.
+    a line under the legend says so, and the switch is not drawn.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\PayArrangementInput')
 @use('App\Http\Controllers\Admin\InstructorPay\PayArrangementWords')
@@ -51,10 +52,10 @@
     <input type="hidden" name="{{ $group }}[{{ MoneyForms::CURRENCY }}]" value="{{ $pay['currency'] }}">
     @if ($fromProgram !== null)
         <div class="mb-3">
-            <x-field :field="$group.'.'.PayArrangementInput::FROM_PROGRAM" :name="$group.'['.PayArrangementInput::FROM_PROGRAM.']'" :id="$form.'-pay-fromProgram'" label="From the program" type="checkbox" value="1" :checked="$fromProgram" testid="payFromProgramChoice" />
+            <x-field :field="$group.'.'.PayArrangementInput::FROM_PROGRAM" :name="$group.'['.PayArrangementInput::FROM_PROGRAM.']'" :id="$form.'-pay-fromProgram'" label="Use the program's pay arrangement" type="switch" value="1" :checked="$fromProgram" testid="payFromProgramChoice" />
         </div>
     @endif
-    <x-fits :when="$fieldsWhen" :current="$fromProgram === true ? '1' : ''" data-testid="payOwnFields">
+    <x-fits as="fieldset" :enabled-when="$fieldsWhen" :current="$fromProgram === true ? '1' : ''" data-testid="payOwnFields">
         <x-choices class="mb-3" :name="$group.'[type]'" :id="$form.'-pay-type'" label="Type" required stacked :hide-label="false" :value="$type" :choices="PayArrangementWords::TYPES" :error="$faults->fieldFor($form, $group.'.type')" />
         @foreach ($amountFields as $chosen => $label)
             @php

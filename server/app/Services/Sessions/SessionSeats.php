@@ -46,7 +46,7 @@ final readonly class SessionSeats
         $few = $this->settings->integer(SessionSettings::FEW_SEATS);
         $seats = [];
         foreach ($sessions as $session) {
-            $seats[$session->id] = self::standing($session, $rules[$session->id]->seats, $taken[$session->id] ?? 0, $few);
+            $seats[$session->id] = self::standing($rules[$session->id], $taken[$session->id] ?? 0, $few);
         }
 
         return $seats;
@@ -90,16 +90,16 @@ final readonly class SessionSeats
     }
 
     /**
-     * How one session's seats stand with so many taken.
+     * How one session's seats stand with so many taken: none needed where its program takes no registration.
      *
-     * @param  Session  $session  The session.
-     * @param  ?int  $limit  Its seats as read now; null for no limit.
+     * @param  SessionRuleSet  $rules  What it is, as {@see SessionRules} reads it now: its seats and its program's registration.
      * @param  int  $taken  The seats taken, which may be more than the limit where it was lowered.
      * @param  int  $few  At how many seats left they stand as few.
      */
-    public static function standing(Session $session, ?int $limit, int $taken, int $few): SessionSeatsResource
+    public static function standing(SessionRuleSet $rules, int $taken, int $few): SessionSeatsResource
     {
-        if ($session->registration !== SessionRegistration::Here) {
+        $limit = $rules->seats;
+        if ($rules->program->registration !== SessionRegistration::Here) {
             return new SessionSeatsResource(null, null, SessionSeatsStatus::NotNeeded);
         }
         if ($limit === null) {

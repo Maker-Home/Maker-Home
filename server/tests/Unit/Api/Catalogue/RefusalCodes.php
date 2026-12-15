@@ -169,6 +169,7 @@ final class RefusalCodes
         'ageBandUnknown' => 422,
         'privateNotPublished' => 422,
         'programFixed' => 422,
+        'programHasRegistrations' => 422,
         'notProgramInstructor' => 422,
         'notAClass' => 422,
         // The registrations part.

@@ -26,7 +26,7 @@ final class SessionTimesEditTest extends SessionsScreenTestCase
     private const array MANAGES = [PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat,
         PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView];
 
-    public function test_edit_draws_date_and_time_then_location_after_the_facts_where_the_organization_is(): void
+    public function test_edit_draws_date_and_time_then_location_first_in_when_and_where_where_the_organization_is(): void
     {
         $this->holding(...self::MANAGES);
         $this->scriptChoices();
@@ -36,8 +36,8 @@ final class SessionTimesEditTest extends SessionsScreenTestCase
         $page = $this->get('/admin/sessions/'.self::EVENT);
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['data-testid="eventOwnFields"', 'data-testid="eventTimes"', '<legend class="form-label visually-hidden">Date and time</legend>', '>Starts', '>Ends', 'data-testid="areaRows"',
-            '>Area one</option>', 'data-testid="repeatPreset"', '>Repeat</label>', 'data-testid="eventPlace"', '>Location</', 'data-testid="eventEditAccess"'], false);
+        $page->assertSeeInOrder(['data-testid="whenAndWhere"', 'data-testid="eventTimes"', '<legend class="form-label visually-hidden">Date and time</legend>', '>Starts', '>Ends', 'data-testid="areaRows"',
+            '>Area one</option>', 'data-testid="repeatPreset"', '>Repeat</label>', 'data-testid="eventPlace"', '>Location</', 'data-testid="eventOwnFields"', 'data-testid="eventEditAccess"'], false);
         $page->assertSee('name="areas[0][areaId]"', false)->assertSee('name="drawn[areas]" value="'.self::AREA.'||"', false);
         $page->assertSee('name="areas[__place__][areaId]"', false)->assertSee('value="add areas" formnovalidate data-mh-repeater-add>+ Add area</button>', false);
         $page->assertSee('name="startsAt" value="'.self::typed($session['startsAt']).'"', false)->assertSee('name="endsAt" value="'.self::typed($session['endsAt']).'"', false);

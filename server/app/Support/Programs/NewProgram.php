@@ -8,13 +8,14 @@ use App\Enums\Programs\RosterScope;
 use App\Enums\Sessions\AgeLine;
 use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\ProgramType;
+use App\Enums\Sessions\SessionRegistration;
 use App\Support\Sessions\PricingLevelInput;
 use App\Support\Sessions\RosterTypes;
 use App\Support\Sessions\StatedTerms;
 
 /**
  * A program to make (docs/design.md EVT-1, EVT-5, AGE-4, R570): its name, its description, its categories,
- * who can come and whether the agreements of its place are asked, its roster type and its roster scope, and each default it gives, null for none
+ * who can come, how a person comes to its sessions and whether the agreements of its place are asked, its roster type and its roster scope, and each default it gives, null for none
  * and never read as zero.
  */
 final readonly class NewProgram
@@ -38,6 +39,7 @@ final readonly class NewProgram
      * @param  ?bool  $reviewsAsked  Whether its classes ask their attendees for a review (EVT-47); null for the setting reviewsAsked.
      * @param  bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all; false with no hours (EVT-44).
      * @param  bool  $agreementsAsked  Whether its sessions ask the agreements required for classes and events and those of their place; a class always asks them.
+     * @param  SessionRegistration  $registration  How a person comes to every session of it (EVT-28).
      */
     public function __construct(
         public string $name,
@@ -57,5 +59,6 @@ final readonly class NewProgram
         public ?bool $reviewsAsked = null,
         public bool $pricingLevelChangeAllowed = true,
         public bool $agreementsAsked = true,
+        public SessionRegistration $registration = SessionRegistration::Here,
     ) {}
 }

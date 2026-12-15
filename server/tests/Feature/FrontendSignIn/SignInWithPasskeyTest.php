@@ -259,7 +259,7 @@ final class SignInWithPasskeyTest extends FrontendSignInTestCase
     {
         $answer->assertStatus(422)->assertJsonPath('error.code', 'signInRefused');
         $this->assertSame(SignInFlows::PASSKEY_REFUSED, $answer->json('error.message'));
-        $this->assertSame(['passkey' => SignInFlows::PASSKEY_REFUSED], $answer->json('error.fields'));
+        $this->assertSame(['passkey' => SignInFlows::PASSKEY_REFUSED], self::withoutTags($answer->json('error.fields')));
         $this->assertSame([], $this->openSessionsOf($person));
         $logged = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === 'Passkey sign-in refused'));
         $this->assertSame($reason, $logged === [] ? null : $logged[count($logged) - 1]['context']['reason'] ?? null, 'The log says what did not hold, which the answer never does.');

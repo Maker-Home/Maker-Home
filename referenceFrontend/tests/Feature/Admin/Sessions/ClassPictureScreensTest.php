@@ -16,7 +16,7 @@ use Illuminate\Http\UploadedFile;
 final class ClassPictureScreensTest extends SessionsScreenTestCase
 {
     /** The line the card Set on the program draws over the program's facts. */
-    private const string LINE = 'Its name, description, picture, categories, who can come, prices, seats and store items are the program\'s, for every session of it.';
+    private const string LINE = 'Every session of it reads these. Change them on the program.';
 
     /** The id of the program's picture. */
     private const string PICTURE = 'ProgramPictureProgramPic';
@@ -87,15 +87,15 @@ final class ClassPictureScreensTest extends SessionsScreenTestCase
         self::assertTheProgramsOwn((string) $this->get('/admin/sessions/new?program='.self::PROGRAM)->assertOk()->getContent());
     }
 
-    public function test_the_new_session_form_asks_a_picture_only_among_a_new_programs_fields(): void
+    public function test_the_pick_asks_a_picture_only_among_a_new_programs_fields(): void
     {
         $this->holding(PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit, PermissionKey::EventsProgramCreate, PermissionKey::EventsProgramDelete, PermissionKey::EventsProgramEdit, PermissionKey::EventsProgramInstructorCreate, PermissionKey::EventsProgramInstructorDelete);
         $this->scriptChoices();
 
         $html = (string) $this->get('/admin/sessions/new')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="newProgramFields".*name="picture"#s', $html, 'The picture is a new program\'s.');
+        $this->assertMatchesRegularExpression('#data-testid="newProgramFields".*name="picture"#s', $html, 'The picture is a new program\'s, on the pick.');
         $this->assertSame(1, substr_count($html, 'name="picture"'));
-        $this->assertStringNotContainsString(self::LINE, $html, 'No program is known as the page is drawn.');
+        $this->assertStringNotContainsString(self::LINE, $html, 'No program is known on the pick.');
     }
 }

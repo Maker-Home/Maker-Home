@@ -13,6 +13,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Metrics\MetricDefinition;
 use App\Support\Metrics\MetricValue;
 use App\Support\Sessions\SeatsTaken;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * The sessions' metric (docs/design.md REP-1, REP-4, QUE-1, EVT-6, P6): of the seats offered by the
@@ -105,7 +106,7 @@ final readonly class SessionMetrics implements MetricSource
         $rows = array_values(Session::query()
             ->where('sessions.starts_at', '>=', $start)->where('sessions.starts_at', '<', $end)
             ->whereNotNull('sessions.published_at')->whereNull('sessions.canceled_at')->where('sessions.private', false)
-            ->where('sessions.registration', SessionRegistration::Here->value)
+            ->whereIn('sessions.program_id', static fn (QueryBuilder $programs): QueryBuilder => $programs->select('id')->from('programs')->where('registration', SessionRegistration::Here->value))
             ->orderBy('sessions.starts_at')->orderBy('sessions.id')
             ->limit($this->ceiling + 1)->get()->all());
         $more = count($rows) > $this->ceiling;

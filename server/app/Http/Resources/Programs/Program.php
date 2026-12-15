@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Programs\ProgramInclude;
 use App\Enums\Programs\RosterScope;
 use App\Enums\Sessions\ProgramType;
+use App\Enums\Sessions\SessionRegistration;
 use App\Http\Resources\Calendar\SessionNamed;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\InstructorPay\PayArrangement;
@@ -75,6 +76,7 @@ final readonly class Program implements ShownForRecord
      * @param  string  $name  What it is called.
      * @param  ProgramType  $type  Whether it is a class or an event, set when it is made and never changed.
      * @param  bool  $agreementsAsked  Whether its sessions ask the agreements required for classes and events and those of their place; always for a class.
+     * @param  SessionRegistration  $registration  How a person comes to every session of it: here, where they register here, or none, where they just come and it is free (EVT-28).
      * @param  list<SessionNamed>  $categories  The categories every session of it is listed under, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come to every session of it.
      * @param  string  $description  Its description, written in Markdown as a document's text is (CNT-7), every
@@ -128,6 +130,7 @@ final readonly class Program implements ShownForRecord
         public string $name,
         public ProgramType $type,
         public bool $agreementsAsked,
+        public SessionRegistration $registration,
         public array $categories,
         public WhoCanCome $whoCanCome,
         public string $description,

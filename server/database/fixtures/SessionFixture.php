@@ -86,8 +86,8 @@ final readonly class SessionFixture
      * @param  list<CategoryDetails>  $categories  Its categories.
      * @param  SessionPlaceInput|AreaPlace|null  $place  Where it is, held in the areas of an {@see AreaPlace} for the whole session; null for none.
      * @param  \DateTimeImmutable  $start  Its start.
-     * @param  array<string, mixed>  $facts  Its own `private`, `registration` and `guestLimit`, and for its
-     *                                       program `programId`, `audience`, `seats`, `description`,
+     * @param  array<string, mixed>  $facts  Its own `private` and `guestLimit`, and for its
+     *                                       program `programId`, `audience`, `registration`, `seats`, `description`,
      *                                       `agreementsAsked`, `pricingLevels` as a list of
      *                                       {@see PricingLevelInput}, or one level's `prices.member`,
      *                                       `prices.nonmember` and `prices.materialsFee` as {@see Money}.
@@ -107,11 +107,10 @@ final readonly class SessionFixture
             $programId = $this->eventProgram($title, $categories, $audience, $facts)->public_id;
         }
         $program = $this->programs->find($programId) ?? throw new \LogicException('The sample program is not on record.');
-        $own = array_values(array_intersect(array_keys($facts), ['private', 'registration', 'guestLimit']));
+        $own = array_values(array_intersect(array_keys($facts), ['private', 'guestLimit']));
         $input = new SessionInput(
             sent: $own,
             private: is_bool($facts['private'] ?? null) ? $facts['private'] : null,
-            registration: ($facts['registration'] ?? null) instanceof SessionRegistration ? $facts['registration'] : null,
             guestLimit: is_int($facts['guestLimit'] ?? null) ? $facts['guestLimit'] : null,
         );
         $times = new SessionTimesInput($start, $start->modify("+{$minutes} minutes"), $place instanceof AreaPlace ? $place->areaInputs() : []);
@@ -146,6 +145,7 @@ final readonly class SessionFixture
             audience: $audience ?? ProgramAudience::Everyone,
             categoryIds: array_map(static fn (CategoryDetails $category): string => $category->id, $categories),
             agreementsAsked: is_bool($facts['agreementsAsked'] ?? null) ? $facts['agreementsAsked'] : true,
+            registration: ($facts['registration'] ?? null) instanceof SessionRegistration ? $facts['registration'] : SessionRegistration::Here,
         ));
         if ($made instanceof Refusal) {
             throw new \LogicException("The sample program was refused: {$made->devMessage}");
@@ -447,7 +447,8 @@ final readonly class SessionFixture
         $wanted = array_values(array_unique([...$facts->categoryKeys, ...array_map(static fn (CategoryDetails $category): int => $category->key, $categories)]));
         $levels = self::levelsOf($sent, $facts->pricingLevels[0] ?? null);
         $priced = $levels !== null || array_key_exists('seats', $sent);
-        if (! $priced && $wanted === $facts->categoryKeys && ($audience === null || $audience === $facts->whoCanCome->audience)) {
+        $registration = ($sent['registration'] ?? null) instanceof SessionRegistration && $sent['registration'] !== $facts->registration ? $sent['registration'] : null;
+        if (! $priced && $registration === null && $wanted === $facts->categoryKeys && ($audience === null || $audience === $facts->whoCanCome->audience)) {
             return;
         }
         $ids = array_map(static fn (CategoryDetails $category): string => $category->id, $categories);
@@ -456,7 +457,7 @@ final readonly class SessionFixture
             $levels,
             false, null,
             array_key_exists('seats', $sent), is_int($sent['seats'] ?? null) ? $sent['seats'] : null,
-            $audience === null ? null : $this->linesOf($facts), $audience, array_values(array_unique([...$known, ...$ids]))));
+            $audience === null ? null : $this->linesOf($facts), $audience, array_values(array_unique([...$known, ...$ids])), registration: $registration));
         if ($changed instanceof Refusal) {
             throw new \LogicException("The sample program was refused: {$changed->devMessage}");
         }

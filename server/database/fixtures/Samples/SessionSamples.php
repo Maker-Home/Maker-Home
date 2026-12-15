@@ -399,9 +399,9 @@ final readonly class SessionSamples implements SampleChapter
     }
 
     /**
-     * What a row's first session is sent: its program, how a person comes, whether it is private and its
-     * note. A row that names no program is a session of a program of type event named by its title, made
-     * from the row the first time it is met.
+     * What a row's first session is sent: its program, whether it is private and its note. A row that names
+     * no program is a session of a program of type event named by its title, made from the row the first
+     * time it is met, with how a person comes to it.
      *
      * @param  SampleContext  $context  The load.
      * @param  array<string, mixed>  $details  The row.
@@ -412,9 +412,8 @@ final readonly class SessionSamples implements SampleChapter
     private function input(SampleContext $context, array $details): array
     {
         $program = $details['program'] ?? null;
-        $registration = SessionRegistration::from((string) $details['registration']);
-        $sent = ['registration'];
-        $values = ['registration' => $registration];
+        $sent = [];
+        $values = [];
         $made = is_string($program) ? $context->programs[$program] : $this->eventProgram($context, $details);
         if (($details['audience'] ?? null) === 'private') {
             $sent[] = 'private';
@@ -430,7 +429,7 @@ final readonly class SessionSamples implements SampleChapter
 
     /**
      * The program of type event a row that names no program is a session of: one by the row's title, made
-     * from the row the first time it is met (its text, category, who it is for, prices and seats).
+     * from the row the first time it is met (its text, category, who it is for, how a person comes, prices and seats).
      *
      * @param  SampleContext  $context  The load.
      * @param  array<string, mixed>  $details  The row.
@@ -459,6 +458,7 @@ final readonly class SessionSamples implements SampleChapter
             audience: $audience === 'private' || $audience === 'members' ? ProgramAudience::Members : ProgramAudience::Everyone,
             categoryIds: [$context->categories[(string) $details['category']]->id],
             agreementsAsked: ! isset($details['online']),
+            registration: SessionRegistration::from((string) $details['registration']),
         ));
         if ($made instanceof Refusal) {
             throw new \LogicException("The sample program {$title} was refused: {$made->devMessage}");

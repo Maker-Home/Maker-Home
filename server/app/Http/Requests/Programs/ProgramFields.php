@@ -8,6 +8,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Programs\InstructorEditableField;
 use App\Enums\Programs\RosterScope;
 use App\Enums\Sessions\ProgramType;
+use App\Enums\Sessions\SessionRegistration;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Documents\AttachedDocumentFields;
 use App\Http\Requests\OneLine;
@@ -95,6 +96,9 @@ final class ProgramFields
     /** What an item's key says. */
     public const string EDITABLE_KEY_WORDS = 'The key of the organization\'s field: sent exactly where the field is `profileField`, or the item is refused with invalidArgument.';
 
+    /** What the field of how a person comes says (EVT-28). */
+    public const string REGISTRATION_WORDS = 'How a person comes to every session of it: here, where they register here, or none, where they just come and it is free: the prices of its levels are zero for its sessions and they have no seat limit. Every session of it answers it. It is set to none only while no published session of it that is not over holds a registration that is not canceled, or it is refused with programHasRegistrations.';
+
     /**
      * The rules of every field: the name required where a program is made, and every other field optional.
      *
@@ -133,6 +137,7 @@ final class ProgramFields
             ...AttachedDocumentFields::rules(),
             'reviewsAsked' => ['sometimes', 'nullable', 'boolean:strict'],
             ...AgreementsAskedFields::rules(),
+            'registration' => ['sometimes', Rule::enum(SessionRegistration::class)],
             ...($creating ? ['type' => ['required', Rule::enum(ProgramType::class)]] : []),
             ...WhoCanComeFields::rules(false),
             ...SessionAccessFields::rules(true),
@@ -318,5 +323,17 @@ final class ProgramFields
         return $request->validated(AgreementsAskedFields::FIELD) === false
             ? new Refusal(RefusalCode::InvalidArgument, AgreementsAskedFields::CLASS_WORDS, 'A program of type class always asks the agreements.', [AgreementsAskedFields::FIELD => AgreementsAskedFields::CLASS_WORDS])
             : null;
+    }
+
+    /**
+     * How a person comes, as sent; null where it was not sent.
+     *
+     * @param  array<string, mixed>  $body  The validated input.
+     */
+    public static function registration(array $body): ?SessionRegistration
+    {
+        $sent = $body['registration'] ?? null;
+
+        return is_string($sent) ? SessionRegistration::from($sent) : null;
     }
 }

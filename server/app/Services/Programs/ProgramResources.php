@@ -194,6 +194,7 @@ final readonly class ProgramResources
                 $program->name,
                 $program->type,
                 $program->agreements_asked,
+                $program->registration,
                 $named,
                 new WhoCanCome($program->audience, $everyBand),
                 description: $program->description,

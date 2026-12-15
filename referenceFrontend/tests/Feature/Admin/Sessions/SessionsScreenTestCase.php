@@ -77,6 +77,7 @@ abstract class SessionsScreenTestCase extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT.'/accessRecords', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/sessionPublishers', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/programs/'.self::PROGRAM, 200, self::program(self::PROGRAM, 'Sample program'));
+        $this->api->fallback('GET', '/api/v1/programs/'.self::EVENT_PROGRAM, 200, ['etag' => '"rfe452de2bc4faf77bb325d952db42ba3"', ...self::program(self::EVENT_PROGRAM, 'Open night'), 'type' => 'event']);
         $this->api->fallback('GET', '/api/v1/programs/'.self::EVENT_PROGRAM, 200, ['etag' => '"r56e218e2e6646dbd88ca61b4f3cba5c1"', ...self::program(self::EVENT_PROGRAM, 'Open evening'), 'type' => 'event']);
         $this->api->fallback('GET', '/api/v1/categories', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/programs', 200, A::list([]));
@@ -322,13 +323,13 @@ abstract class SessionsScreenTestCase extends AdminScreenTestCase
             'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff01"', 'name' => $name, 'description' => '', 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], ['amount' => 3500, 'currency' => 'USD'], null), 'lengthSeconds' => 7200, 'seats' => 6,
             'categories' => [], 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
-            'descriptionText' => '', 'type' => 'class', 'agreementsAsked' => true, 'sessionReviewPictures' => [], 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days'),
+            'descriptionText' => '', 'type' => 'class', 'agreementsAsked' => true, 'registration' => 'here', 'sessionReviewPictures' => [], 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days'),
         ];
     }
 
     /**
      * Script the three lists a form chooses from, one area, one category and one program each, and the
-     * program as readProgram answers it, which a class's form reads its prices and seats from.
+     * program, a class's and an event's, as readProgram answers it, which a class's form reads its prices and seats from.
      */
     protected function scriptChoices(): void
     {

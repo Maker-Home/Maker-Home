@@ -141,7 +141,7 @@ final class ImportSessionsTest extends ImportsTestCase
         $this->assertNotNull($session->published_at);
         $this->assertSame([self::titleOf('ev-1'), 'A sample description.', SessionPlaceType::Elsewhere, 'The sample hall', null], [$program->name, $program->description, $session->place_type, $session->place_words, $this->firstAreaKey($session)]);
         $this->assertSame([null, null], [$session->title, $session->description], 'A session still to come keeps none of its program\'s facts.');
-        $this->assertSame([ProgramAudience::Everyone, SessionRegistration::Here, 12, 1500, 2500], [$program->audience, $session->registration, $program->seats, ...$this->levelPrices($session)]);
+        $this->assertSame([ProgramAudience::Everyone, SessionRegistration::Here, 12, 1500, 2500], [$program->audience, $program->registration, $program->seats, ...$this->levelPrices($session)]);
         $this->assertSame([$start->getTimestamp(), $start->addHours(2)->getTimestamp()], $this->timesOf($session));
         $this->assertSame(["Evenings {$tail}", "Workshops {$tail}"], $this->categoryNames($session));
         $this->assertSame(2, $run->madeCount, 'The session, and the program of type event made for its title.');
@@ -237,9 +237,9 @@ final class ImportSessionsTest extends ImportsTestCase
         $both = $this->broughtSession($source, 'ev-both');
         $member = $this->broughtSession($source, 'ev-member');
         $free = $this->broughtSession($source, 'ev-free');
-        $this->assertSame([SessionRegistration::Here, 1500, 2500], [$both->registration, ...$this->levelPrices($both)]);
-        $this->assertSame([SessionRegistration::Here, 1500, null], [$member->registration, ...$this->levelPrices($member)], 'A price not given is not offered.');
-        $this->assertSame([SessionRegistration::None, null], [$free->registration, $free->seat_limit]);
+        $this->assertSame([SessionRegistration::Here, 1500, 2500], [$this->programOf($both)->registration, ...$this->levelPrices($both)]);
+        $this->assertSame([SessionRegistration::Here, 1500, null], [$this->programOf($member)->registration, ...$this->levelPrices($member)], 'A price not given is not offered.');
+        $this->assertSame([SessionRegistration::None, null], [$this->programOf($free)->registration, $free->seat_limit]);
         $this->assertSame([[
             'events',
             'ev-everyone-member-only',

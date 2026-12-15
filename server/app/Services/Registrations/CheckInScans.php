@@ -153,7 +153,7 @@ final readonly class CheckInScans
      */
     private function notRegistered(Session $session): Refusal
     {
-        $standing = SessionSeats::standing($session, $this->sessions->rulesOf($session)->seats, $this->taken->of([$session->id])[$session->id] ?? 0, 1)->status;
+        $standing = SessionSeats::standing($this->sessions->rulesOf($session), $this->taken->of([$session->id])[$session->id] ?? 0, 1)->status;
         $free = $this->checks->openRefusal($session) === null && ! in_array($standing, [SessionSeatsStatus::Full, SessionSeatsStatus::NotNeeded], true);
 
         return self::notRegisteredRefusal($free);

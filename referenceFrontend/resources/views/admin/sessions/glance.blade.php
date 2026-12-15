@@ -7,13 +7,13 @@
     a link to the program. The Summary: Seats, how many are taken of how many, or how the seats stand; Price,
     the lowest, with "members free" where a member pays nothing; and, where people register here, its terms,
     Registration closes, Full refund until and Cancellation fee after deadline, the fee's percent, in the public page's words (TermsWords);
-    each a link to the Registration and prices tab; Waitlist, how many are waiting, where the page read the list; Guests, how many the registrations
-    bring, and Attendance, Not taken, Submitted or Closed, each where the read gives the roster's counts;
-    Instructors, how many, with how many are not certified where some are not; each a link to the People
-    tab; Posted, how many places it is posted to, a link to the Links and posting tab; and Agreements asked,
-    by name or "None", a link to the Who can attend tab. A line whose read was not given is left out. Where
+    each a link to the From the program tab; Waitlist, how many are waiting, where the page read the list; Guests, how many the registrations
+    bring, and Attendance, Not taken, Submitted or Closed, each where the read gives the roster's counts, each a
+    link to the Registrations tab; Instructors, how many, with how many are not certified where some are not, a
+    link to the Session tab; Posted, how many places it is posted to, a link to the Links and posting tab; What
+    it asks, in the server's words, or "Nothing"; and Agreements asked, by name or "None", a link to the Session tab. A line whose read was not given is left out. Where
     the session opens doors or tools, a third card, Access: what it opens, and from when to when around the
-    session, a link to the Access tab where the page draws it. Each card is a part of the page (eventGlance,
+    session, a link to the From the program tab where the page draws it. Each card is a part of the page (eventGlance,
     eventGlanceSummary, eventGlanceAccess): Save, Discard, Cancel and Publish redraw them all
     (ShowSession::GLANCE), and a press that changes what the Summary counts redraws it (ShowSession::REGISTRATIONS,
     ShowSession::HOLDS, ShowSession::INSTRUCTORS, ShowSession::INSTRUCTORS_AND_PAY, ShowSession::LISTING_MARKS).
@@ -27,8 +27,9 @@
 @inject('glanceClock', 'Psr\Clock\ClockInterface')
 @php
     $zone = $glanceTime->zone();
-    $people = '#eventPeopleSection';
-    $prices = '#eventRegistrationSection';
+    $people = '#eventRegistrationsSection';
+    $prices = '#eventProgramSection';
+    $teaching = '#eventSessionSection';
     $seats = $session->seats;
     $seatWords = match (true) {
         $seats !== null && $seats->status === SessionSeatsStatus::NotNeeded => 'Nobody registers here',
@@ -67,7 +68,7 @@
                     <dt>Guests</dt><dd data-testid="glanceGuests"><a href="{{ $people }}">{{ $session->registeredGuestCount === 0 ? 'None' : $session->registeredGuestCount }}</a></dd>
                 @endif
                 @if ($instructorCount !== null)
-                    <dt>Instructors</dt><dd data-testid="glanceInstructors"><a href="{{ $people }}">{{ $instructorCount === 0 ? 'None' : $instructorCount }}</a>@if ($notCertified > 0) <x-status tone="warning" data-testid="glanceNotCertified">{{ $notCertified }} not certified</x-status>@endif</dd>
+                    <dt>Instructors</dt><dd data-testid="glanceInstructors"><a href="{{ $teaching }}">{{ $instructorCount === 0 ? 'None' : $instructorCount }}</a>@if ($notCertified > 0) <x-status tone="warning" data-testid="glanceNotCertified">{{ $notCertified }} not certified</x-status>@endif</dd>
                 @endif
                 @if ($price !== null)
                     <dt>Price</dt><dd data-testid="glancePrice"><a href="{{ $prices }}">{{ $price }}</a></dd>
@@ -83,14 +84,26 @@
                 @if ($posted !== null)
                     <dt>Posted</dt><dd data-testid="glancePosted"><a href="#eventLinksSection">{{ $posted === 0 ? 'Nowhere' : $posted.' '.($posted === 1 ? 'place' : 'places') }}</a></dd>
                 @endif
+                <dt>What it asks</dt>
+                <dd @class(['mb-0' => $session->agreements === null]) data-testid="glanceAsks">
+                    @if (($session->asks ?? []) !== [])
+                        <ul class="mb-0 ps-3">
+                            @foreach ($session->asks ?? [] as $ask)
+                                <li>{{ $ask->words }}</li>
+                            @endforeach
+                        </ul>
+                    @else
+                        Nothing
+                    @endif
+                </dd>
                 @if ($session->agreements !== null)
-                    <dt>Agreements asked</dt><dd class="mb-0" data-testid="glanceAgreements"><a href="#eventDetailsSection">{{ $session->agreements === [] ? 'None' : implode(', ', array_map(static fn (object $sign): string => $sign->title, $session->agreements)) }}</a></dd>
+                    <dt>Agreements asked</dt><dd class="mb-0" data-testid="glanceAgreements"><a href="#eventSessionSection">{{ $session->agreements === [] ? 'None' : implode(', ', array_map(static fn (object $sign): string => $sign->title, $session->agreements)) }}</a></dd>
                 @endif
             </dl>
         </x-card>
         @if ($opens !== [])
             <x-card title="Access" id="eventGlanceAccessTitle" part="eventGlanceAccess" testid="glanceAccess" :level="2">
-                <p class="mb-0" data-testid="glanceAccessLine">@if ($accessChoices !== null)<a href="#eventAccessSection">{{ implode(', ', $opens) }}</a>@else{{ implode(', ', $opens) }}@endif, from {{ $access->startsBeforeSeconds === 0 ? 'the start' : $minutes($access->startsBeforeSeconds).' before the start' }} to {{ $access->endsAfterSeconds === 0 ? 'the end' : $minutes($access->endsAfterSeconds).' after the end' }}</p>
+                <p class="mb-0" data-testid="glanceAccessLine">@if ($accessChoices !== null)<a href="#eventProgramSection">{{ implode(', ', $opens) }}</a>@else{{ implode(', ', $opens) }}@endif, from {{ $access->startsBeforeSeconds === 0 ? 'the start' : $minutes($access->startsBeforeSeconds).' before the start' }} to {{ $access->endsAfterSeconds === 0 ? 'the end' : $minutes($access->endsAfterSeconds).' after the end' }}</p>
             </x-card>
         @else
             <div id="eventGlanceAccess" data-mh-part hidden></div>

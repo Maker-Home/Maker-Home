@@ -8,6 +8,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Registrations\PrerequisiteCancelReason;
 use App\Enums\Sessions\SessionRegistration;
 use App\Enums\Sessions\SessionSeatsStatus;
+use App\Models\Programs\Program;
 use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionDays;
@@ -158,7 +159,7 @@ final readonly class PrerequisiteWindows
         $now = $this->days->now();
         $sessions = array_values(Session::query()->whereIn('program_id', $programKeys)
             ->whereNull('canceled_at')->whereNotNull('published_at')->where('private', false)
-            ->where('registration', SessionRegistration::Here->value)
+            ->whereIn('program_id', Program::query()->select('id')->where('registration', SessionRegistration::Here->value))
             ->where('starts_at', '>', CarbonImmutable::instance($now))
             ->orderBy('id')->get()->all());
         if ($sessions === []) {

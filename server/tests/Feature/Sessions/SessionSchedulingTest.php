@@ -116,7 +116,6 @@ final class SessionSchedulingTest extends SessionSchedulingTestCase
             $this->assertNull($session->getAttribute($column), $column);
         }
         $this->assertFalse($session->private);
-        $this->assertSame('here', $session->registration->value);
         $this->assertSame(0, $session->guest_limit);
     }
 

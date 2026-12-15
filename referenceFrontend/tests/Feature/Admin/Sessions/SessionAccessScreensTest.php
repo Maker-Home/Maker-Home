@@ -50,15 +50,16 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
         $this->scriptPage(['access' => self::access()]);
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $section = (string) HTMLDocument::createFromString($html, LIBXML_NOERROR)->getElementById('eventAccessSection')?->outerHTML;
+        $section = (string) HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="sectionAccess"]')?->outerHTML;
 
         $this->assertStringContainsString('data-testid="eventEditAccess"', $section);
         $this->assertStringContainsString('Main building', $section);
         $this->assertStringContainsString('Laser engraver', $section);
         $this->assertStringContainsString('<legend class="form-label">'.SessionAccessWords::LINE.'</legend>', $section);
         $this->assertStringContainsString('src="/assets/pillsField.js?v=', $html);
-        $this->assertStringContainsString('data-mh-shown-when="registration:here"', $section, 'Its fields stand while people register here.');
-        $this->assertStringContainsString('href="#eventAccessSection"', $html, 'The head links to it.');
+        $this->assertStringContainsString('data-mh-enabled-when="accessFollowsProgram:"', $section, 'Its rows stand open while the switch Use the program\'s access is off.');
+        $this->assertStringContainsString('Use the program\'s access', $section);
+        $this->assertStringContainsString('href="#eventProgramSection"', $html, 'The head links to the tab it stands on.');
     }
 
     public function test_the_section_draws_the_window_each_tools_wait_and_the_outside_doors_from_the_answer(): void
@@ -68,7 +69,7 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
         $this->scriptPlaces();
         $this->scriptPage(['access' => self::access()]);
 
-        $section = (string) HTMLDocument::createFromString((string) $this->get(self::PAGE)->assertOk()->getContent(), LIBXML_NOERROR)->getElementById('eventAccessSection')?->outerHTML;
+        $section = (string) HTMLDocument::createFromString((string) $this->get(self::PAGE)->assertOk()->getContent(), LIBXML_NOERROR)->querySelector('[data-testid="sectionAccess"]')?->outerHTML;
 
         $this->assertMatchesRegularExpression('#<input type="hidden" name="access\[areaIds\]\[\]" value="'.A::id('shop').'"\s*>#', $section);
         $this->assertMatchesRegularExpression('#name="access\[tools\]\['.A::id('laser').'\]\[instructorFirst\]" value="1" checked#', $section, 'The laser cutter waits for an instructor.');
@@ -85,7 +86,7 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
         $this->scriptPlaces();
         $this->scriptPage(['access' => [...self::access(), 'areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true]]);
 
-        $section = (string) HTMLDocument::createFromString((string) $this->get(self::PAGE)->assertOk()->getContent(), LIBXML_NOERROR)->getElementById('eventAccessSection')?->outerHTML;
+        $section = (string) HTMLDocument::createFromString((string) $this->get(self::PAGE)->assertOk()->getContent(), LIBXML_NOERROR)->querySelector('[data-testid="sectionAccess"]')?->outerHTML;
 
         $this->assertDoesNotMatchRegularExpression('#name="access\[(areaIds\]\[\]|tools\]\[[^\]]+\]\[on\])" value="[^"]*" checked#', $section, 'No door and no tool is ticked.');
         $this->assertStringContainsString('name="access[startsBeforeMinutes]" value="15"', $section);
@@ -94,7 +95,7 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
 
         $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed(['access' => self::access()], ['registration' => 'none']));
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $this->assertStringContainsString('data-testid="eventEditAccess" data-mh-shown-when="registration:here" hidden>', $html, 'Its fields stand only while people register here, and the session is drawn registering nowhere.');
+        $this->assertStringNotContainsString('data-testid="eventEditAccess"', $html, 'Its fields stand only where people register for the program here.');
         $this->assertStringNotContainsString('data-testid="eventAccessLog"', $html);
     }
 
@@ -123,7 +124,7 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
         $page = $this->get(self::EDIT)->assertOk();
 
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="eventPriceFields"', 'data-testid="eventEditAccess" data-mh-shown-when="registration:here">', '<legend class="form-label">'.SessionAccessWords::LINE.'</legend>', 'data-testid="listingChoices"'], false);
+        $page->assertSeeInOrder(['data-testid="eventPriceFields"', 'data-testid="eventEditAccess" data-mh-enabled-when="accessFollowsProgram:">', '<legend class="form-label">'.SessionAccessWords::LINE.'</legend>', 'data-testid="listingChoices"'], false);
         $group = self::element($html, 'fieldset[data-testid="eventAccessGroup"]');
         $this->assertFalse($group->hasAttribute('disabled'));
         $this->assertFalse($group->hasAttribute('data-mh-shown-when'), 'A session of no run asks no range.');
@@ -299,20 +300,37 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
         $this->assertSame(['note' => 'Bring gloves.'], $this->api->callsTo('PATCH', self::API)[0]['body'], 'The places carried as they are send no access.');
     }
 
-    public function test_access_is_sent_only_while_people_register_here(): void
+    public function test_use_the_programs_access_turned_on_sends_the_programs_and_turned_off_sends_the_sessions_own(): void
     {
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptChoices();
         $this->scriptPlaces();
+        $programs = ['areaIds' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []];
+        // Its own arrangement differs from the program's, so the switch is drawn off.
         $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed(['access' => self::access()]));
-        $this->api->fallback('PATCH', '/api/v1/sessions/'.self::EVENT, 200, self::managed(['access' => self::access()], ['registration' => 'none']));
-        $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
-        $form['access']['startsBeforeMinutes'] = '20';
+        $this->api->fallback('PATCH', '/api/v1/sessions/'.self::EVENT, 200, self::managed(['access' => self::access()]));
+        $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
+        $form = self::fieldsOf($html, 'eventFactsForm');
+        unset($form['access']);
 
-        $this->patch(self::PAGE, [...$form, 'registration' => 'none'])->assertSessionHas('admin.done', 'Session saved');
+        $this->patch(self::PAGE, [...$form, 'accessFollowsProgram' => '1'])->assertSessionHas('admin.done', 'Session saved');
 
-        $this->assertSame(['PATCH /api/v1/sessions/'.self::EVENT], $this->changes());
-        $this->assertSame(['registration' => 'none'], $this->api->callsTo('PATCH', self::API)[0]['body'], 'No access is sent.');
+        $this->assertDoesNotMatchRegularExpression('#name="accessFollowsProgram" value="1"[^>]*checked#', $html, 'Drawn off: the session has its own.');
+        $this->assertSame(['access' => $programs], $this->api->callsTo('PATCH', self::API)[0]['body'] ?? null, 'Turned on, the program\'s arrangement as it stands now is sent.');
+
+        // Equal to the program's, it is drawn on; turned off, its rows are the session's own and a change of them is sent.
+        $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed(['access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []]]));
+        $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#name="accessFollowsProgram" value="1"[^>]*checked#', $html, 'Drawn on: the session\'s equals the program\'s.');
+        $this->assertStringContainsString('data-testid="eventEditAccess" data-mh-enabled-when="accessFollowsProgram:" disabled', $html, 'While on, its rows are drawn disabled.');
+        $this->assertSame(1, preg_match('#name="access\[drawn\]" value="([^"]*)"#', $html, $drawn));
+        $off = self::fieldsOf($html, 'eventFactsForm');
+        $off['accessFollowsProgram'] = '0';
+        $off['access'] = ['sent' => '1', 'drawn' => html_entity_decode($drawn[1] ?? ''), 'startsBeforeMinutes' => '20', 'endsAfterMinutes' => '15', 'instructorFirstAtOutsideDoors' => '1'];
+
+        $this->patch(self::PAGE, $off)->assertSessionHas('admin.done', 'Session saved');
+
+        $this->assertSame(['access' => [...$programs, 'startsBeforeSeconds' => 1200]], $this->api->callsTo('PATCH', self::API)[1]['body'] ?? null, 'Turned off, its own rows are sent where they changed.');
     }
 
     public function test_for_an_event_of_a_run_access_follows_the_range_chosen_inside_the_facts_call(): void

@@ -9,7 +9,7 @@
     Demand, how many people want it, where the read gives it; each a link to the Sessions tab;
     Grants and Requires, each a link to the Details tab, the certifications by name or "Nothing", each
     where the caller may list the certifications, as the fields show them; the four facts of a class alone
-    are drawn where the read gives them, so an Event program draws none; Seats, of each session, or its levels' joined, or "No limit", Price, the lowest, and the terms a new session
+    are drawn where the read gives them, so an Event program draws none; Registration, how a person comes; Seats, of each session, or its levels' joined, or "No limit", Price, the lowest, and the terms a new session
     starts with, Registration closes, Full refund until and Cancellation fee after deadline, the fee's percent, in the public page's words
     (TermsWords) or "The organization's setting", each a link to the Prices and seats tab; and Documents, how many it carries, a link to the Documents and store items tab. Each card is a
     part of the page (programGlance, programGlanceSummary); Save, Discard and Delete redraw them with the body
@@ -65,6 +65,7 @@
                     <dt>Grants</dt><dd data-testid="glanceGrants"><a href="#programDetails">{{ $names($program->grantedCertifications) }}</a></dd>
                     <dt>Requires</dt><dd data-testid="glanceRequires"><a href="#programDetails">{{ $names($program->requiredCertifications) }}</a></dd>
                 @endif
+                <dt>Registration</dt><dd data-testid="glanceRegistration"><a href="#programPrices">{{ SessionWords::registration($program->registration) }}</a></dd>
                 <dt>Seats</dt><dd data-testid="glanceSeats"><a href="#programPrices">{{ $program->seats === null ? ProgramWords::seats(null, $program->pricingLevels) : $program->seats.' a session' }}</a></dd>
                 <dt>Price</dt><dd data-testid="glancePrice"><a href="#programPrices">{{ $price ?? 'None set' }}</a></dd>
                 <dt>Registration closes</dt><dd data-testid="glanceCloses"><a href="#programPrices">{{ TermsWords::stated($program->registrationClosesHoursBefore, TermsWords::hoursBefore(...)) }}</a></dd>

@@ -259,7 +259,7 @@ final readonly class SessionLists implements ComingSessionCounts
             $this->needs->narrowSessions($inner, $filter->needsTeacher);
         }
         if ($filter->registration !== null) {
-            $inner->where('sessions.registration', $filter->registration->value);
+            $inner->whereIn('sessions.program_id', static fn (QueryBuilder $programs): QueryBuilder => $programs->select('id')->from('programs')->where('registration', $filter->registration->value));
         }
         if ($filter->free !== null) {
             $filter->free ? self::free($inner) : self::notFree($inner);
@@ -473,7 +473,7 @@ final readonly class SessionLists implements ComingSessionCounts
         $everyone = ProgramAudience::Everyone->value;
 
         return $free->where(static fn (QueryBuilder $either): QueryBuilder => $either
-            ->where('sessions.registration', SessionRegistration::None->value)
+            ->whereIn('sessions.program_id', static fn (QueryBuilder $programs): QueryBuilder => $programs->select('id')->from('programs')->where('registration', SessionRegistration::None->value))
             ->orWhereNotExists(static fn (QueryBuilder $priced): QueryBuilder => $priced->from('pricing_levels')
                 ->whereNull('pricing_levels.retired_at')
                 ->where(static fn (QueryBuilder $owned): QueryBuilder => $owned

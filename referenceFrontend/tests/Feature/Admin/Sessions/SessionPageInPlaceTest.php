@@ -39,7 +39,7 @@ final class SessionPageInPlaceTest extends SessionsScreenTestCase
         $this->assertStringNotContainsString('data-testid="publishBox"', $parts['eventHead'], 'A published session is not offered publishing again.');
         $this->assertStringContainsString('data-mh-target="'.ShowSession::SAVED.'"', $parts['eventHead'], 'Cancel names the head, the notices, the form and the people.');
         $this->assertStringContainsString('data-testid="state">Published</span>', $parts['eventHead']);
-        $this->assertStringContainsString('data-testid="programWords"', $parts['eventDetails'], 'The form is drawn again: a published session keeps its program.');
+        $this->assertStringContainsString('data-testid="programFacts"', $parts['eventDetails'], 'The form is drawn again: a published session keeps its program.');
         $this->assertStringContainsString('data-mh-notice data-testid="done">Session published</div>', $html);
     }
 
@@ -120,7 +120,7 @@ final class SessionPageInPlaceTest extends SessionsScreenTestCase
         $parts = InPlace::parts($html, ShowSession::REGISTRATIONS);
         $this->assertStringContainsString('Sample Member', $parts['registrantsList']);
         $this->assertStringContainsString('data-mh-target="'.ShowSession::REGISTRATIONS.'"', $parts['registrantsList']);
-        $this->assertStringContainsString('7 left of 10', $parts['eventSeats']);
+        $this->assertStringContainsString('3 of 10 taken', $parts['eventGlanceSummary'], 'The seats, in the At a glance column.');
         $this->assertArrayNotHasKey(ShowSession::FORM_PART, $parts, 'The seats are worked out, so the form is left as typed.');
         $this->assertStringContainsString('data-testid="hold"', $parts['eventHolds']);
         $this->assertStringContainsString('data-mh-notice data-testid="done">', $html);
@@ -139,7 +139,7 @@ final class SessionPageInPlaceTest extends SessionsScreenTestCase
 
         $parts = InPlace::parts($html, ShowSession::HOLDS);
         $this->assertStringContainsString('data-mh-target="'.ShowSession::HOLDS.'"', $parts['eventHolds']);
-        $this->assertStringContainsString('data-testid="seats"', $parts['eventSeats']);
+        $this->assertStringContainsString('data-testid="glanceSeats"', $parts['eventGlanceSummary']);
         $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/sessions/'.self::EVENT.'/purchases/'.A::id('held')), 'One press makes one call.');
     }

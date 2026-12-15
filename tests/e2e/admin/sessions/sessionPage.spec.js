@@ -1,5 +1,5 @@
 // A session's page is its form (docs/design.md D317), on a desktop, for a published open night: opened and
-// left alone it holds no change, and a note typed lights Save.
+// left alone it holds no change, and a note typed on its first tab, Session, lights Save.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
@@ -34,7 +34,7 @@ test('a session opened and left alone holds no change, and a note typed lights S
     await expect(head.getByTestId('unsavedChanges')).toHaveText('');
     await expect(head.locator('[data-mh-record-dot]:visible')).toHaveCount(0);
 
-    await page.getByTestId('eventFactsForm').getByLabel('A note for this one').fill('Bring gloves.');
+    await page.getByTestId('eventFactsForm').getByLabel('Note', { exact: true }).fill('Bring gloves.');
     await expect(head.getByTestId('save')).toBeEnabled();
     await expect(head.getByTestId('unsavedChanges')).not.toHaveText('');
 });

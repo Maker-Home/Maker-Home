@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Requests\Sessions;
 
 use App\Enums\Sessions\SessionPlaceType;
-use App\Enums\Sessions\SessionRegistration;
 use App\Enums\Sessions\WaitlistMode;
 use App\Http\Requests\ApiRequest;
 use App\Support\Documents\DocumentText;
@@ -84,7 +83,6 @@ final class SessionFields
             ...($programSent ? ['programId' => ['sometimes', 'string', self::ID_PATTERN]] : []),
             'private' => ['sometimes', 'boolean:strict'],
             'note' => ['sometimes', 'nullable', 'string', 'max:'.self::NOTE_MAX, PlainDocumentText::body()],
-            'registration' => ['sometimes', Rule::enum(SessionRegistration::class)],
             ...SessionTermsFields::rules(),
             'guestLimit' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
             'waitlistMode' => ['sometimes', 'nullable', Rule::enum(WaitlistMode::class)],
@@ -308,7 +306,6 @@ final class SessionFields
         return new SessionInput(
             sent: $sent,
             programId: is_string($body['programId'] ?? null) ? $body['programId'] : null,
-            registration: is_string($body['registration'] ?? null) ? SessionRegistration::from($body['registration']) : null,
             cancelHoursBefore: $terms->cancelHoursBefore,
             cancellationFeePercent: $terms->cancellationFeePercent,
             registrationClosesHoursBefore: $terms->registrationClosesHoursBefore,

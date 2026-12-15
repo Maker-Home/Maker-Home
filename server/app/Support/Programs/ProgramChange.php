@@ -7,6 +7,7 @@ namespace App\Support\Programs;
 use App\Enums\Programs\RosterScope;
 use App\Enums\Sessions\AgeLine;
 use App\Enums\Sessions\ProgramAudience;
+use App\Enums\Sessions\SessionRegistration;
 use App\Support\Sessions\PricingLevelInput;
 use App\Support\Sessions\StatedTerms;
 
@@ -40,6 +41,7 @@ final readonly class ProgramChange
      * @param  ?bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all from now (EVT-44); null where it was not sent.
      * @param  bool  $reviewsAskedSent  Whether asking for reviews was sent, as a yes, a no or null.
      * @param  ?bool  $agreementsAsked  Whether its sessions ask the agreements from now; null where it was not sent.
+     * @param  ?SessionRegistration  $registration  How a person comes to every session of it from now (EVT-28); null where it was not sent.
      */
     public function __construct(
         public ?string $name,
@@ -63,5 +65,6 @@ final readonly class ProgramChange
         public ?bool $pricingLevelChangeAllowed = null,
         public bool $reviewsAskedSent = false,
         public ?bool $agreementsAsked = null,
+        public ?SessionRegistration $registration = null,
     ) {}
 }

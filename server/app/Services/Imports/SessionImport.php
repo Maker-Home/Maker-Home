@@ -19,7 +19,6 @@ use App\Enums\Integrations\ImportType;
 use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\ProgramType;
 use App\Enums\Sessions\SessionPlaceType;
-use App\Enums\Sessions\SessionRegistration;
 use App\Http\Requests\Programs\ProgramFields;
 use App\Http\Requests\Sessions\PricingLevelFields;
 use App\Http\Requests\Sessions\SessionFields;
@@ -430,18 +429,6 @@ final readonly class SessionImport
     }
 
     /**
-     * How a person comes to a session the import brings: where either price is given, they register here,
-     * and a price not given is not offered; where neither is, nobody registers.
-     *
-     * @param  ?int  $memberPrice  The member's price given, in minor units; null for none.
-     * @param  ?int  $nonmemberPrice  The nonmember's price given, in minor units; null for none.
-     */
-    private static function registrationOf(?int $memberPrice, ?int $nonmemberPrice): SessionRegistration
-    {
-        return $memberPrice !== null || $nonmemberPrice !== null ? SessionRegistration::Here : SessionRegistration::None;
-    }
-
-    /**
      * Place one session read in full: make it where it is not linked, change it where it is, and leave it
      * where it was changed here. One not linked whose title or a tag marks it an event of type Event, or that has no
      * tag, is made an event of type Event; any other is made a session of the program {@see ProgramImport::programFor()} finds
@@ -516,7 +503,7 @@ final readonly class SessionImport
         $connection->beginTransaction();
         try {
             $made = $this->repository->bring(
-                new SessionInput(['programId', 'registration'], programId: $program->id, registration: self::registrationOf($wanted['memberPrice']?->amount, $wanted['nonmemberPrice']?->amount)),
+                new SessionInput(['programId'], programId: $program->id),
                 new SessionPlaceInput(SessionPlaceType::Elsewhere, words: $wanted['place']),
                 new SessionTimesInput($wanted['startsAt'], $wanted['endsAt']),
                 $published,
@@ -802,7 +789,7 @@ final readonly class SessionImport
         if ($published && ! $over) {
             // Its prices are its program's and the import changes none, so it is held to the same check as it stands.
             $rules = $this->repository->rulesOf($session);
-            $lacks = SessionRepository::lacksToPublish(true, true, $session->registration, $rules->whoCanCome->audience, $rules->offered());
+            $lacks = SessionRepository::lacksToPublish(true, true, $rules->program->registration, $rules->whoCanCome->audience, $rules->offered());
             if ($lacks !== []) {
                 return SessionRepository::incomplete($lacks);
             }

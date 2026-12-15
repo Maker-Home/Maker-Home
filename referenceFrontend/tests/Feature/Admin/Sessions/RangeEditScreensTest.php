@@ -49,7 +49,7 @@ final class RangeEditScreensTest extends SessionsScreenTestCase
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="rangeChoice"', '>This session</label>', '>This and following sessions<span class="visually-hidden">, Nothing left to change</span></label>', '>All sessions</label>', 'data-testid="eventOwnFields"', 'data-testid="eventTimes"'], false);
+        $page->assertSeeInOrder(['data-testid="rangeChoice"', '>This session</label>', '>This and following sessions<span class="visually-hidden">, Nothing left to change</span></label>', '>All sessions</label>', 'data-testid="eventTimes"', 'data-testid="eventOwnFields"'], false);
         $this->assertMatchesRegularExpression('#data-testid="range-thisAndFollowing" title="Nothing left to change">\s*<input[^>]*value="thisAndFollowing"\s+disabled>#', $html);
         $page->assertSee('<button type="submit" class="btn btn-primary btn-sm" name="saveRange" value="allSessions" form="eventForm" data-mh-record-save data-testid="saveRange-allSessions" data-mh-shown-when="range:allSessions" hidden>Save 4 sessions</button>', false)->assertSee('<button type="submit" class="btn btn-primary btn-sm" form="eventForm" id="eventHeadSave" data-mh-record-save data-testid="save" data-mh-shown-when="range:thisSession">Save</button>', false);
         $this->assertStringNotContainsString('registered people', InPlace::part($html, 'eventDetails'), 'The form says nothing of who is told: Cancel does.');
@@ -119,8 +119,8 @@ final class RangeEditScreensTest extends SessionsScreenTestCase
         $this->assertStringNotContainsString('addRange-allSessions', $add);
         $remove = self::between($html, 'data-testid="removeInstructor"', '</details>');
         $this->assertStringContainsString('data-testid="rangeChoice"', $remove);
-        $this->assertMatchesRegularExpression('#name="range" value="thisAndFollowing" data-testid="removeRange-thisAndFollowing" data-mh-shown-when="range:thisAndFollowing" hidden(="")?>Remove from 3 sessions</button>#', $remove);
-        $this->assertStringContainsString('<button type="submit" class="btn btn-danger" data-mh-shown-when="range:thisSession">Remove</button>', $remove);
+        $this->assertMatchesRegularExpression('#name="range" value="thisAndFollowing" form="removeInstructorForm0" data-testid="removeRange-thisAndFollowing" data-mh-shown-when="range:thisAndFollowing" hidden(="")?>Remove from 3 sessions</button>#', $remove);
+        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-danger" form="removeInstructorForm0"[^>]*data-mh-shown-when="range:thisSession">Remove</button>#', $remove, 'Remove sends, by its form attribute, the form drawn after the session\'s form.');
         $this->assertSame([
             ['personIds' => [A::id('avery'), A::id('blake')], 'range' => 'thisAndFollowing'],
             ['personIds' => [], 'range' => 'thisAndFollowing'],
@@ -137,7 +137,7 @@ final class RangeEditScreensTest extends SessionsScreenTestCase
         $this->api->fallback('PATCH', '/api/v1/sessions/'.self::EVENT, 200, $session);
         $this->api->fallback('PUT', self::SET, 200, $session);
         $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
-        $thisEvent = '#data-testid="range-thisSession">\s*<input[^>]*value="thisSession"\s+checked(="")?\s*>#';
+        $thisEvent = '#data-testid="range-thisSession">\s*<input[^>]*value="thisSession"(\s+form="[^"]+")?\s+checked(="")?\s*>#';
 
         $edit = (string) $this->get('/admin/sessions/'.self::EVENT)->assertOk()->getContent();
         $card = (string) $this->get('/admin/sessions/'.self::EVENT)->assertOk()->getContent();
@@ -157,7 +157,7 @@ final class RangeEditScreensTest extends SessionsScreenTestCase
         $remove = self::between($card, 'data-testid="removeInstructor"', '</details>');
         $this->assertMatchesRegularExpression($thisEvent, $remove);
         $this->assertStringContainsString('data-mh-shown-when="range:thisSession">Remove</button>', $remove);
-        $this->assertMatchesRegularExpression('#name="range" value="allSessions" data-testid="removeRange-allSessions" data-mh-shown-when="range:allSessions" hidden(="")?>Remove from 3 sessions</button>#', $remove);
+        $this->assertMatchesRegularExpression('#name="range" value="allSessions" form="removeInstructorForm0" data-testid="removeRange-allSessions" data-mh-shown-when="range:allSessions" hidden(="")?>Remove from 3 sessions</button>#', $remove);
         $this->assertStringNotContainsString('Nothing left to change', $edit.$add.$remove);
         $this->assertMatchesRegularExpression($thisEvent, $found);
         $this->assertStringContainsString('data-testid="addThisInstructor" data-mh-shown-when="range:thisSession">Add', $found);

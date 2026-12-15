@@ -217,20 +217,20 @@ final class SessionOperationsTest extends SessionsTestCase
         $key = fn (): array => [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value];
         $currency = $this->money(0)->currency;
 
-        $none = $this->callOperationFromRead('POST', $this->sessionsOf('Just come', [$category->id], ['seats' => 20, 'pricingLevels' => [new PricingLevelInput(null, null, null, $this->money(500), null, null, null)]]), [...$this->timesBody(), 'registration' => 'none'], $key())->assertStatus(201);
-        $none->assertJsonPath('pricingLevels.0.memberPrice.amount', 0)->assertJsonPath('pricingLevels.0.nonmemberPrice.amount', 0)->assertJsonPath('pricingLevels.0.materialsFee', null)
+        $none = $this->callOperationFromRead('POST', $this->sessionsOf('Just come', [$category->id], ['seats' => 20, 'registration' => SessionRegistration::None, 'pricingLevels' => [new PricingLevelInput(null, null, null, $this->money(500), null, null, null)]]), $this->timesBody(), $key())->assertStatus(201);
+        $none->assertJsonPath('registration', 'none')->assertJsonPath('pricingLevels.0.memberPrice.amount', 0)->assertJsonPath('pricingLevels.0.nonmemberPrice.amount', 0)->assertJsonPath('pricingLevels.0.materialsFee', null)
             ->assertJsonPath('seats', ['limit' => null, 'left' => null, 'status' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
         $members = $this->callOperationFromRead('POST', $this->sessionsOf('For members', [$category->id], ['audience' => ProgramAudience::Members, 'pricingLevels' => [new PricingLevelInput(null, null, null, null, new Money(500, $currency), null, null)]]), $this->timesBody(), $key())->assertStatus(201);
         $members->assertJsonPath('pricingLevels.0.nonmemberPrice', null);
         $this->assertContains(['type' => 'membersOnly', 'words' => 'It is for members only.'], ApiTestCase::withoutTags((array) $members->json('asks')));
     }
 
-    public function test_an_event_is_registered_for_here_or_by_nobody_and_nothing_else(): void
+    public function test_a_session_states_no_registration_of_its_own_and_the_list_asks_here_or_none(): void
     {
         [, $as] = $this->admin();
         $category = $this->ground->category();
 
-        $this->callOperationFromRead('POST', $this->sessionsOf('A fair', [$category->id]), [...$this->timesBody(), 'registration' => 'elsewhere'], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', $this->sessionsOf('A fair', [$category->id]), [...$this->timesBody(), 'registration' => 'here'], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['registration']]]);
         $this->callOperation('GET', '/api/v1/sessions?'.$this->span($category->id).'&registration=elsewhere', headers: $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['registration']]]);
