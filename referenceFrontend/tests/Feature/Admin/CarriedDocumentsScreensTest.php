@@ -68,7 +68,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $card = InPlace::part((string) $this->get($this->programPage())->assertOk()->getContent(), 'programBody');
 
         $card = substr($card, (int) strpos($card, 'data-testid="programDocuments"'));
-        $this->assertStringContainsString('Documents and store items', $card);
+        $this->assertStringContainsString('Documents', $card);
         $this->assertStringContainsString('data-testid="carriedDocumentsField"', $card, 'The documents are a group of the program\'s form.');
         $this->assertStringNotContainsString('Choose documents', $card);
         $this->get($this->programPage().'/documents')->assertNotFound();
@@ -101,7 +101,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('rules').'\]" value="1".*name="documentPositions\['.A::id('handout').'\]" value="2".*name="documentPositions\['.A::id('alpha').'\]" value=""#s', $group);
         $this->assertStringContainsString('name="documentIdsCarried" value="'.A::id('rules').' '.A::id('handout').'"', $group, 'What it carries, in its order.');
         $this->assertStringNotContainsString('data-testid="programAgreements"', $html, 'No line of its own for its agreements.');
-        $this->assertLessThan(strpos($html, 'data-testid="carriedDocumentsField"'), (int) strpos($html, 'id="programDocumentsTitle"'), 'Documents stand in the card Documents and store items.');
+        $this->assertLessThan(strpos($html, 'data-testid="carriedDocumentsField"'), (int) strpos($html, 'id="programDocumentsTitle"'), 'Documents stand in the card Documents.');
         $this->assertStringContainsString('src="/assets/orderRows.js?v=', $html);
         $this->assertStringContainsString('action="'.url($this->programPage()).'"', $html);
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/documents')[0]['query']);

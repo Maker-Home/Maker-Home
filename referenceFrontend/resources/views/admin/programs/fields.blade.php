@@ -3,10 +3,10 @@
     typed in minutes and sent in seconds (App\Http\Controllers\Admin\Programs\ProgramInput): what it is, its
     name, text, categories and certifications; its rules, who can come (<x-feature::sessions.who-can-come>), which
     every class of it follows; and its
-    pricing levels and seats (admin.shared.pricingLevels), its seats one number or a number on each level
-    in the levels' table, the group Registration and cancellation (admin.shared.termsFields), one table of the terms
-    each new class of it starts with as its own, its change of option and its materials fee among them, and
-    its length, which every class of it takes. $program
+    length, which every class of it takes, first on its tab, then its pricing levels and seats
+    (admin.shared.pricingLevels), its seats one number or a number on each level in the levels' table, and
+    the group Registration and cancellation (admin.shared.termsFields), one table of the terms each new
+    class of it starts with as its own, its change of option and its materials fee among them. $program
     is the program they start from, or null for a new one; $currency is the organization's currency, which
     every price is typed in and which the form carries. With a program, the form also carries what each
     field was drawn with, so that only what is chosen otherwise is sent: its pricing levels are carried as
@@ -203,16 +203,16 @@
 </x-fits>
 @endif
 @if ($shows('prices'))
+<x-field :form="$form" :faults="$faults" :field="ProgramInput::LENGTH" :name="ProgramInput::LENGTH" label="Length of program" type="number" width="short" :value="$drawn[ProgramInput::LENGTH] ?? ''"
+         hint="Empty is not set. A new class of it lasts this long where its end is left empty." :api-field="ProgramInput::LENGTH_SENT">
+    <x-slot:suffix><span class="input-group-text">minutes</span></x-slot:suffix>
+</x-field>
 @include('admin.shared.pricingLevels', ['form' => $form, 'levels' => $program?->pricingLevels, 'currency' => $currency, 'rowTaxChoices' => $program === null && $taxChoices !== null && $taxChoices['refusal'] === null && $taxChoices['classes'] !== null ? $taxChoices : null,
     'seats' => $drawn['seats'] ?? ''])
 @include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $program?->registrationClosesHoursBefore, 'cancel' => $program?->cancelHoursBefore, 'refund' => $program?->cancellationFeePercent,
     'optionChange' => ['hours' => $program?->pricingLevelChangeHoursBefore, 'allowed' => $program?->pricingLevelChangeAllowed !== false], 'materialsFee' => ['keepsFee' => $keepsFee], 'noPermission' => ! $mayManage,
     'classLine' => 'Each new class of it starts with these as its own.', 'recordWord' => 'program'])
 @include('admin.programs.taxClassFields')
-<x-field :form="$form" :faults="$faults" :field="ProgramInput::LENGTH" :name="ProgramInput::LENGTH" label="Length of program" type="number" width="short" :value="$drawn[ProgramInput::LENGTH] ?? ''"
-         hint="Empty is not set. A new class of it lasts this long where its end is left empty." :api-field="ProgramInput::LENGTH_SENT">
-    <x-slot:suffix><span class="input-group-text">minutes</span></x-slot:suffix>
-</x-field>
 @endif
 @if ($shows('access'))
     @if ($program === null || $program->access !== null)

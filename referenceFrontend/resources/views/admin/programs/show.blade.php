@@ -38,9 +38,9 @@
     3. Access overrides: one card, the areas and tools its classes' registrations also unlock, as one line
        of pills, with the minutes around each class once one is added ($accessChoices).
     4. Roster and documents: Roster (its type, $rosterTypes, its scope and the fields its instructors can
-       edit, $editableFields), then Documents and store items (admin.documents.carriedFields from
-       $documentRows and $documentsCarried, admin.store.listedFields from $itemRows, $itemsListed and
-       $itemsWhyOff).
+       edit, $editableFields), then the card Documents (admin.documents.carriedFields from $documentRows
+       and $documentsCarried) and the card Store items (admin.store.listedFields from $itemRows,
+       $itemsListed and $itemsWhyOff).
     5. Instructor pay (admin.instructorPay.fields), where $pay is given; otherwise the kit's sentence.
     The fields a person may not change are drawn disabled with the kit's sentence: its own fields,
     documents and picture where $mayManage is false, and the pay where $pay says why. On an Event program
@@ -225,8 +225,10 @@
                     <x-card title="Roster" id="rosterTitle" testid="rules" :level="3">
                         @include('admin.programs.fields', ['only' => 'roster'])
                     </x-card>
-                    <x-card title="Documents and store items" id="programDocumentsTitle" testid="programDocuments" :level="3">
+                    <x-card title="Documents" id="programDocumentsTitle" testid="programDocuments" :level="3">
                         @include('admin.documents.carriedFields', ['rows' => $documentRows, 'carried' => $documentsCarried, 'form' => 'program', 'signedInOrder' => true])
+                    </x-card>
+                    <x-card title="Store items" id="programStoreItemsTitle" testid="programStoreItems" :level="3">
                         @include('admin.store.listedFields', ['rows' => $itemRows, 'listed' => $itemsListed, 'form' => 'program', 'whyOff' => $itemsWhyOff])
                     </x-card>
                 </x-record-section>
