@@ -623,7 +623,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary btn-sm" form="programForm" id="programHeadSave" data-mh-record-save(="")? data-testid="save">Create</button>#', $head, 'Create stands where Save stands, to press.');
         $this->assertStringNotContainsString('data-testid="more"', $head, 'No More.');
         $this->assertStringNotContainsString('data-testid="discard"', $head, 'No Discard: Back is the way out.');
-        $this->assertSame(['programDetails', 'programPrices', 'programAccess', 'programRoster'], self::sectionLinks($head), 'The program\'s first four sections, the fourth with its documents.');
+        $this->assertSame(['programDetails', 'programPrices', 'programRoster', 'programDocumentsAndItems'], self::sectionLinks($head), 'The program\'s first four sections, the fourth with its documents.');
         $this->assertStringContainsString('action="http://localhost/admin/programs" enctype="multipart/form-data"', $html);
         $this->assertMatchesRegularExpression('#data-mh-file-not-arrived="[^"]+"\s+data-mh-page\s+data-testid="programForm"#', $html, 'Its answer is another address, so it is sent as a page.');
         $this->assertStringNotContainsString('name="_method"', $html);
@@ -965,11 +965,17 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="retireProgram"', $more, 'Delete is in More.');
         $this->assertMatchesRegularExpression('#<a class="dropdown-item mh-record-head__narrow" href="http://localhost/admin/programs/'.A::id('members').'" data-mh-target="'.ShowProgram::WHOLE.'" data-mh-record-discard-item(="")? hidden(="")? data-testid="discardItem" aria-disabled="true" tabindex="-1">Discard changes</a>#', $more, 'On a narrow screen Discard changes is in More, disabled until a field changes.');
         $this->assertGreaterThan(0, $moreAt);
-        foreach (['programDetails' => 'Details', 'programPrices' => 'Prices and seats', 'programAccess' => 'Access overrides', 'programRoster' => 'Roster and documents', 'programPay' => 'Instructor pay', 'programSessions' => 'Sessions'] as $id => $words) {
+        foreach (['programDetails' => 'Details', 'programPrices' => 'Prices and seats', 'programRoster' => 'Roster and access', 'programDocumentsAndItems' => 'Documents and store items', 'programPay' => 'Instructor pay', 'programSessions' => 'Sessions'] as $id => $words) {
             $this->assertMatchesRegularExpression('#<a href="\#'.$id.'" id="'.$id.'Tab" role="tab" aria-controls="'.$id.'" aria-selected="(true|false)" data-mh-record-link="'.$id.'">'.$words.'<span class="mh-record-head__dot" data-mh-record-dot(="")? hidden(="")?>#', $head);
-            // A section whose first card has its title leaves its name to that card (<x-record-section>).
-            $this->assertStringContainsString('<section class="mh-record-section" id="'.$id.'"'.($id === 'programAccess' ? '' : ' aria-labelledby="'.$id.'Title"').' data-mh-record-section', $html);
+            $this->assertStringContainsString('<section class="mh-record-section" id="'.$id.'" aria-labelledby="'.$id.'Title" data-mh-record-section', $html);
         }
+        $cards = [];
+        foreach (['id="programRoster"', 'data-testid="rules"', 'data-testid="accessCard"', 'id="programDocumentsAndItems"', 'data-testid="programDocuments"', 'data-testid="programStoreItems"', 'id="programPay"'] as $mark) {
+            $cards[] = (int) strpos($html, $mark);
+        }
+        $inOrder = array_values(array_unique(array_filter($cards)));
+        sort($inOrder);
+        $this->assertSame($inOrder, $cards, 'Roster and access holds Roster then Access overrides; Documents and store items holds Documents then Store items.');
         $this->assertStringContainsString('src="/assets/recordHead.js?v=', $html);
         $page->assertDontSee('/edit"', false)->assertDontSee('data-testid="editProgram"', false);
         $page->assertSee('Changes reach every session of it, but scheduled sessions keep their access and registered people their seat and price.');
@@ -1363,7 +1369,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#data-testid="glanceInstructors"><a href="\#programSessions"><span class="badge [^"]*warning[^"]*" title="One instructor or none">1</span></a>#', $summary, 'One instructor is drawn in the warning tone.');
         $this->assertStringContainsString('data-testid="glanceSeats"><a href="#programPrices">6 a session</a>', $summary);
         $this->assertStringContainsString('data-testid="glancePrice"><a href="#programPrices">$35.00, members free</a>', $summary);
-        $this->assertStringContainsString('data-testid="glanceDocuments"><a href="#programRoster">None</a>', $summary);
+        $this->assertStringContainsString('data-testid="glanceDocuments"><a href="#programDocumentsAndItems">None</a>', $summary);
     }
 
     public function test_the_program_page_lists_its_coming_sessions_and_schedule_a_session_leads_to_the_new_sessions_page_with_the_program_chosen(): void

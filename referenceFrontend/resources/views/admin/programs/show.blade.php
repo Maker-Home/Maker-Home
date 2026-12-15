@@ -13,7 +13,7 @@
     Its head (<x-record-head>, the part #programHead) stays in view as the page scrolls: the way back to the
     list and stepping through it ($steps), the program's name with "Deleted" or "Needs more instructors"
     beside it where it is so (on a narrow screen a mark in the status's colour), then "Unsaved changes", Discard, More and Save, and under them the links to
-    the six sections, in the order Details, Prices and seats, Access overrides, Roster and documents,
+    the six sections, in the order Details, Prices and seats, Roster and access, Documents and store items,
     Instructor pay, and Sessions. More holds Delete (retireProgram), behind a box that asks first, drawn disabled for a
     person who may not call it, which a retired program does not draw; on a narrow screen it holds Discard
     changes too.
@@ -35,12 +35,14 @@
        limit or a number, and with several a total for the program, one or the other (EVT-43), the time
        for changing one, the materials fee kept, the tax classes of its lines ($taxChoices) and its
        duration.
-    3. Access overrides: one card, the areas and tools its classes' registrations also unlock, as one line
-       of pills, with the minutes around each class once one is added ($accessChoices).
-    4. Roster and documents: Roster (its type, $rosterTypes, its scope and the fields its instructors can
-       edit, $editableFields), then the card Documents (admin.documents.carriedFields from $documentRows
-       and $documentsCarried) and the card Store items (admin.store.listedFields from $itemRows,
-       $itemsListed and $itemsWhyOff).
+    3. Roster and access, what happens while a session runs: Roster (its type, $rosterTypes, its scope and
+       the fields its instructors can edit, $editableFields), then Access overrides, the areas and tools its
+       classes' registrations also unlock, as one line of pills, with the minutes around each class once one
+       is added ($accessChoices).
+    4. Documents and store items: the card Documents (admin.documents.carriedFields from $documentRows and
+       $documentsCarried) and the card Store items (admin.store.listedFields from $itemRows, $itemsListed and
+       $itemsWhyOff). Its id is programDocumentsAndItems, since the section's heading takes its id and "Title"
+       and the card Documents is programDocumentsTitle.
     5. Instructor pay (admin.instructorPay.fields), where $pay is given; otherwise the kit's sentence.
     The fields a person may not change are drawn disabled with the kit's sentence: its own fields,
     documents and picture where $mayManage is false, and the pay where $pay says why. On an Event program
@@ -101,13 +103,13 @@
     $sections = $new ? [
         'programDetails' => 'Details',
         'programPrices' => 'Prices and seats',
-        'programAccess' => 'Access overrides',
-        'programRoster' => 'Roster and documents',
+        'programRoster' => 'Roster and access',
+        'programDocumentsAndItems' => 'Documents and store items',
     ] : [
         'programDetails' => 'Details',
         'programPrices' => 'Prices and seats',
-        'programAccess' => 'Access overrides',
-        'programRoster' => 'Roster and documents',
+        'programRoster' => 'Roster and access',
+        'programDocumentsAndItems' => 'Documents and store items',
         'programPay' => 'Instructor pay',
         'programSessions' => 'Sessions',
     ];
@@ -216,15 +218,15 @@
                 <x-record-section id="programPrices" title="Prices and seats" card testid="defaults">
                     @include('admin.programs.fields', ['only' => 'prices'])
                 </x-record-section>
-                <x-record-section id="programAccess" title="Access overrides" testid="sectionAccess">
-                    <x-card title="Access overrides" id="accessTitle" testid="accessCard" :level="3">
-                        @include('admin.programs.fields', ['only' => 'access'])
-                    </x-card>
-                </x-record-section>
                 <x-record-section id="programRoster" :title="$sections['programRoster']" testid="sectionRoster">
                     <x-card title="Roster" id="rosterTitle" testid="rules" :level="3">
                         @include('admin.programs.fields', ['only' => 'roster'])
                     </x-card>
+                    <x-card title="Access overrides" id="accessTitle" testid="accessCard" :level="3">
+                        @include('admin.programs.fields', ['only' => 'access'])
+                    </x-card>
+                </x-record-section>
+                <x-record-section id="programDocumentsAndItems" :title="$sections['programDocumentsAndItems']" testid="sectionDocuments">
                     <x-card title="Documents" id="programDocumentsTitle" testid="programDocuments" :level="3">
                         @include('admin.documents.carriedFields', ['rows' => $documentRows, 'carried' => $documentsCarried, 'form' => 'program', 'signedInOrder' => true])
                     </x-card>
