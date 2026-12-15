@@ -781,7 +781,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $table = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="termsFields"]');
         $this->assertNotNull($table);
         $this->assertSame('Registration and cancellation', trim((string) $table->querySelector('legend')?->textContent));
-        $this->assertSame(['Before the class starts', 'Until'], array_map(static fn (Element $heading): string => trim((string) $heading->textContent), iterator_to_array($table->querySelectorAll('thead th'))));
+        $this->assertSame(['Before the session starts', 'Until'], array_map(static fn (Element $heading): string => trim((string) $heading->textContent), iterator_to_array($table->querySelectorAll('thead th'))));
         $switch = $table->querySelector('input[type="checkbox"][name="followsOrganizationSettings"]');
         $this->assertNotNull($switch, 'The switch heads the table.');
         $this->assertSame(['1', true], [$switch->getAttribute('value'), $switch->hasAttribute('checked')], 'A new program starts following the settings.');

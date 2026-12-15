@@ -36,8 +36,8 @@
     session started from another: no switch is drawn, and a row left empty is the session's it starts from.
     $lineWords, where given, is the whole line in place of the class's or program's words and the line about
     the settings, the switch drawn as ever, as on a new program's fields of New session.
-    $startWord names what starts in the table's heading, class or session, and $recordWord what the form is
-    of in the line, program, class or session, $startWord where not given. $shownWhen, where given, is the
+    $startWord names what starts in the table's heading, session, and $recordWord what the form is
+    of in the line, program, class or session, class where not given. $shownWhen, where given, is the
     choice the group is shown for, as a session's while people register here, and $shownCurrent that choice
     as the form is drawn. $noPermission draws the whole group disabled with the kit's sentence.
 --}}
@@ -53,8 +53,8 @@
     $shownCurrent ??= null;
     $optionChange ??= null;
     $materialsFee ??= null;
-    $startWord ??= 'class';
-    $recordWord ??= $startWord;
+    $startWord ??= 'session';
+    $recordWord ??= 'class';
     $noPermission ??= false;
     $followsProgram ??= false;
     $group ??= null;
