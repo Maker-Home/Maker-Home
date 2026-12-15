@@ -5498,8 +5498,9 @@ dialog.mh-badge-dialog::backdrop {
 
 /* A program's page for a visitor and an event's own page: the marks in the head's line, the main column
    stacked, the picture at the column's width at sixteen to nine (a program's plain tile too), and the
-   description at reading width. On the event's page a part of the main column that shows nothing takes no
-   gap, and the lines under the facts stand close under them. */
+   description at reading width. The program's page is one column, its two cards of registering under the
+   description, side by side from 48rem and one above the other below it. On the event's page a part of the
+   main column that shows nothing takes no gap, and the lines under the facts stand close under them. */
 .mh-program-page__marks,
 .mh-session-page__marks {
     display: flex;
@@ -5507,11 +5508,24 @@ dialog.mh-badge-dialog::backdrop {
     gap: 0.375rem;
 }
 
-.mh-program-page .mh-split__main,
+.mh-program-page__main,
 .mh-session-page .mh-split__main {
     display: flex;
     flex-direction: column;
     gap: var(--mh-gutter);
+}
+
+.mh-program-page__actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--mh-gutter);
+    align-items: start;
+}
+
+@media (min-width: 48rem) {
+    .mh-program-page__actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
 }
 
 .mh-program-page .mh-program-page__picture,

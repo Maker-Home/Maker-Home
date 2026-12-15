@@ -126,8 +126,8 @@ final class ClassesTest extends PortalTestCase
         $page = $this->get('/classes/'.A::id('lathe'));
 
         $page->assertOk();
-        $page->assertSeeInOrder(['All classes', 'Wood lathe', 'Woodshop', 'Coming classes', 'Pick a day and register', '$40', 'Members $25', 'Full', 'Register', 'Request a date', 'Sign in to ask',
-            'Price', '$40', 'Member price', '$25', 'Turning between centers.', 'Bring glasses.']);
+        $page->assertSeeInOrder(['All classes', 'Wood lathe', 'Woodshop', 'Price', '$40', 'Member price', '$25', 'Turning between centers.', 'Bring glasses.',
+            'Coming classes', 'Pick a day and register', '$40', 'Members $25', 'Full', 'Register', 'Request a date', 'Sign in to ask']); // The description comes first, and the cards of registering stand under it.
         $html = (string) $page->getContent();
         $this->assertStringNotContainsString('data-mh-modal-body', $html, 'The program\'s page is a page of its own.');
         $this->assertStringContainsString('class="btn btn-outline-primary w-100" data-testid="publicProgramSignIn"', $html, 'While a class is coming, Register is the page\'s act.');
@@ -152,7 +152,7 @@ final class ClassesTest extends PortalTestCase
         $page = $this->get('/classes/'.A::id('cnc'));
 
         $page->assertOk();
-        $page->assertSeeInOrder(['Router sign-off', 'Members', 'Coming classes', '$25', 'For members', 'Sign in', 'Request a date', 'Member price', '$25', 'Cutting sheet goods.']);
+        $page->assertSeeInOrder(['Router sign-off', 'Members', 'Member price', '$25', 'Cutting sheet goods.', 'Coming classes', '$25', 'For members', 'Sign in', 'Request a date']);
         $html = (string) $page->getContent();
         $this->assertStringContainsString('href="http://localhost/signIn?returnTo=%2Fsessions%2F'.A::id('cncClass').'" data-mh-page data-testid="publicProgramClassSignIn"', $html, 'Sign in comes back to the class\'s page.');
         $this->assertSame(2, substr_count($html, 'data-testid="publicProgramClassSignIn"'), 'Every coming class of it is listed.');

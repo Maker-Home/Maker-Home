@@ -5,15 +5,16 @@
     The head (<x-page-header>): "All classes", the way back to the Classes page ($back); the program's name as
     the page's title; and in its line the marks, its first category, or "Class" ($mark), in the teaching
     colour, and who can come ($who), "Members" first for a program for members, as its card marks it, in the
-    teaching colour and the rest in the plain colour. Under it the kit's two columns (<x-split>).
+    teaching colour and the rest in the plain colour. Under it one column (.mh-program-page__main), as the
+    member's page of a program stands: its picture at sixteen to nine, the column's width, or the kit's
+    plain tile with its icon where it has none; the facts ($facts) with <x-facts>; its description ($text),
+    drawn as a document's text is (<x-feature::documents.version-body>), at reading width; under the
+    description the two cards of registering (.mh-program-page__actions, side by side where the width
+    allows, else one above the other); and last the card Pictures from classes, the kit's gallery of the
+    approved pictures of its classes' reviews ($gallery, App\Support\Programs\ProgramGallery), each opening
+    its own page in the modal; left out where it has none.
 
-    The main column: its picture at sixteen to nine, the column's width, or the kit's plain tile with its icon
-    where it has none; the facts ($facts) with <x-facts>; and its description ($text), drawn as a document's
-    text is (<x-feature::documents.version-body>), at reading width. Under it the card Pictures from classes, the kit's gallery of the approved pictures of its classes'
-    reviews ($gallery, App\Support\Programs\ProgramGallery), each opening its own page in the modal; left out
-    where it has none.
-
-    The side, two cards, each with the head of a registration side (<x-feature::sessions.register.side>). "Coming classes":
+    The two cards, each with the head of a registration side (<x-feature::sessions.register.side>). "Coming classes":
     the line "Pick a day and register" and the price a visitor pays ($price) large, with the member's
     ($otherPrice) small under it, or for a program for members the member's price with "For members" under
     it; then each class still to come ($classes), the soonest first, as a row of its moment (<x-moment>),
@@ -39,9 +40,28 @@
                 @endforeach
             </span>
         </x-page-header>
-        <x-split>
-            <x-slot:side>
-                <div class="card mb-3">
+        <div class="mh-program-page__main">
+            @if ($picture !== null)
+                <x-picture class="mh-session-picture mh-program-page__picture" :picture="$picture" public testid="publicProgramPicture" />
+            @else
+                <span class="mh-program-tile__picture mh-program-page__picture" data-testid="publicProgramNoPicture">
+                    <span class="mh-program-tile__placeholder"><x-icon name="calendar-event" /></span>
+                </span>
+            @endif
+            @if ($facts !== [])
+                <x-facts testid="publicProgramFacts">
+                    @foreach ($facts as $fact)
+                        <x-facts.fact :label="$fact['label']" :value="$fact['value']" />
+                    @endforeach
+                </x-facts>
+            @endif
+            @if (! $text->isEmpty())
+                <div class="mh-program-page__text" data-testid="publicProgramText">
+                    <x-feature::documents.version-body :body="$text" />
+                </div>
+            @endif
+            <div class="mh-program-page__actions" data-testid="publicProgramActions">
+                <div class="card">
                     <div class="card-body">
                         <x-feature::sessions.register.side id="publicProgramClassesTitle" title="Coming classes" :line="ShowPublicProgram::PICK" :price="$price" :price-note="$otherPrice" level="2" data-testid="publicProgramClasses">
                             @if ($classesUnavailable)
@@ -81,26 +101,7 @@
                         </x-feature::sessions.register.side>
                     </div>
                 </div>
-            </x-slot:side>
-            @if ($picture !== null)
-                <x-picture class="mh-session-picture mh-program-page__picture" :picture="$picture" public testid="publicProgramPicture" />
-            @else
-                <span class="mh-program-tile__picture mh-program-page__picture" data-testid="publicProgramNoPicture">
-                    <span class="mh-program-tile__placeholder"><x-icon name="calendar-event" /></span>
-                </span>
-            @endif
-            @if ($facts !== [])
-                <x-facts testid="publicProgramFacts">
-                    @foreach ($facts as $fact)
-                        <x-facts.fact :label="$fact['label']" :value="$fact['value']" />
-                    @endforeach
-                </x-facts>
-            @endif
-            @if (! $text->isEmpty())
-                <div class="mh-program-page__text" data-testid="publicProgramText">
-                    <x-feature::documents.version-body :body="$text" />
-                </div>
-            @endif
+            </div>
             @if ($gallery !== [])
                 <x-card :title="\App\Support\Programs\ProgramGallery::TITLE" id="publicProgramPicturesTitle" testid="publicProgramPictures" class="mt-3">
                     <x-gallery :label="\App\Support\Programs\ProgramGallery::TITLE" testid="publicProgramGallery">
@@ -110,6 +111,6 @@
                 </x-gallery>
                 </x-card>
             @endif
-        </x-split>
+        </div>
     </div>
 </x-layouts.public>
