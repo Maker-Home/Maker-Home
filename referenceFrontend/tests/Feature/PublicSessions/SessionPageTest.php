@@ -568,7 +568,7 @@ final class SessionPageTest extends PortalTestCase
         self::assertStringContainsString('data-testid="publicNavigation"', $html);
         self::assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
         self::assertDoesNotMatchRegularExpression('/<style\b/i', $html, 'No style element.');
-        self::assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
+        self::assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)(?![^>]*application\/ld\+json)[^>]*>/i', $html, 'No inline script; the Event markup is a data block, not a script (POR-24).');
         preg_match_all('/<form\b[^>]*method="post"[^>]*>(.*?)<\/form>/is', $html, $forms);
         foreach ($forms[1] as $form) {
             self::assertStringContainsString('name="_token"', $form, 'Every form carries the forgery token.');
