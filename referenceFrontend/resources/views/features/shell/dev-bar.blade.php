@@ -49,7 +49,7 @@
             <table class="mh-devbar__table" data-testid="devBarTable">
                 <thead>
                     <tr>
-                        <th class="mh-devbar__number" scope="col"></th>
+                        <th class="mh-devbar__number" scope="col"><span class="visually-hidden">Call</span></th>
                         <th class="mh-devbar__operation-head" scope="col">Operation</th>
                         <th class="mh-devbar__request mh-devbar__wide" scope="col">Request</th>
                         <th class="mh-devbar__status" scope="col">Status</th>

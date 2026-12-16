@@ -69,7 +69,7 @@
                 @endif
                 <fieldset @disabled(! $open['plan']) class="mh-record__fields" data-testid="planFields">
                     <x-record-section id="planDetailsSection" title="Details" testid="sectionDetails">
-                        <x-card title="Details" id="planFieldsTitle" testid="planDetailsCard" :level="3">
+                        <x-card title="Details" id="planFieldsTitle" testid="planDetailsCard" :level="2">
                             @include('admin.memberships.planFields', ['form' => $form, 'drawn' => ! $new])
                         </x-card>
                         @unless ($new)

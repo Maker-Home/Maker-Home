@@ -7,12 +7,15 @@ import { expect, test } from '../../helpers/watch.js';
 import { signInAsAdmin } from '../adminSession.js';
 
 test('the page lists the capabilities and a signature leads to its object', async ({ page, request }) => {
+    // The page draws every interface and object the server has, and axe reads it whole twice.
+    test.setTimeout(30_000);
     await signInAsAdmin(page, request);
     await openPage(page, '/admin/plugin-interfaces');
 
     await expect(page.getByRole('heading', { level: 1, name: 'Plugin interfaces' })).toBeVisible();
     await expect(page.getByTestId('capabilities')).toContainText('paymentInterface');
-    await page.locator('#interface-paymentInterface').locator('..').locator('..').getByRole('link', { name: 'PaymentChargeRequest' }).first().click();
+    const payment = page.getByTestId('capabilityCard').filter({ has: page.locator('#interface-paymentInterface') });
+    await payment.getByRole('link', { name: 'PaymentChargeRequest' }).first().click();
     await expect(page).toHaveURL(/#object-PaymentChargeRequest$/);
     await expect(page.locator('#object-PaymentChargeRequest')).toBeInViewport();
 });

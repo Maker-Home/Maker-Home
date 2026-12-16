@@ -339,8 +339,11 @@
         overflow-wrap: anywhere;
     }
 
-    /* The timeline keeps room to read on a phone: the table is wider than the screen and scrolls sideways. */
+    /* The timeline keeps room to read on a phone: the table is wider than the screen and scrolls sideways.
+       The list holds what is placed within it, a heading's words for a screen reader among them, so none
+       of it reaches past the screen. */
     .mh-devbar__list {
+        position: relative;
         overflow-x: auto;
     }
 

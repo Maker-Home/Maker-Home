@@ -19,7 +19,7 @@ test('a legacy reader is made with the access card alone and its row carries the
     await openAdminPage(page, '/admin/hardware');
     await page.getByTestId('addHardware').click();
     await expect(page).toHaveURL(/\/admin\/hardware\/new$/);
-    await form.getByLabel('Name').fill(name);
+    await form.getByRole('textbox', { name: /^Name\*?$/ }).fill(name);
     await form.getByRole('radio', { name: 'Legacy reader' }).check();
     await expect(form.getByLabel('Badge')).toBeDisabled();
     await expect(form.getByLabel('Access card')).toBeEnabled();

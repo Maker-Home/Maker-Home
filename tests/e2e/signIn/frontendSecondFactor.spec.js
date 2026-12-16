@@ -3,8 +3,8 @@
 // recovery code signs in once; a wrong code is refused and drawn back empty, and the right one then goes
 // through; a role holder with no second factor is led from the password to setting one up, sees the
 // recovery codes once, and goes on to the page asked for with the role's powers live; and a passkey made
-// on the frontend with the browser's virtual authenticator signs in there, while the server's own pages
-// say it belongs to another address and offer a recovery code.
+// on the frontend with the browser's virtual authenticator signs in there alone as the sign-in page loads
+// (SEC-70), while the server's own pages say it belongs to another address and offer a recovery code.
 
 import { runFixture } from '../helpers/fixtures.js';
 import { openPage } from '../helpers/pages.js';
@@ -180,10 +180,18 @@ test('a passkey made on the frontend signs in there, and the server\'s own pages
 
     await page.goto('/portal');
     await signOutOfThePortal(page);
-    await signInWithPassword(page, made.address, PASSWORD);
-    await expectTheStep(page);
-    await page.getByTestId('passkeyForm').getByRole('button', { name: 'Use your passkey' }).click();
+    const visited = [];
+    page.on('framenavigated', (frame) => {
+        if (frame === page.mainFrame()) {
+            visited.push(new URL(frame.url()).pathname);
+        }
+    });
+    // The sign-in page asks the browser for a passkey as it loads (conditional mediation, SEC-70), and the
+    // virtual authenticator answers at once: the passkey signs in alone, with no password and no second step.
+    await page.goto('/portal');
     await expect(page).toHaveURL(frontendUrl('/portal'));
+    expect(visited, 'the browser went through the sign-in page').toContain('/sign-in');
+    expect(visited, 'no second step was asked').not.toContain('/sign-in/second-factor');
 
     await openSignInPage(page, '/signIn');
     const form = page.locator('form[action$="/signIn/password"]');
@@ -193,8 +201,12 @@ test('a passkey made on the frontend signs in there, and the server\'s own pages
     await expect(page).toHaveURL(serverUrl('/signIn/secondFactor'));
     await checkSignInPage(page, null);
     await expect(page.getByTestId('passkeyElsewhere')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Use your passkey or security key' })).toHaveCount(0);
-    const recovery = page.getByRole('region', { name: WITH_RECOVERY_CODE });
+    await expect(page.getByRole('button', { name: 'Use your passkey' })).toHaveCount(0);
+    const useRecoveryCode = page.getByRole('link', { name: 'Use a recovery code' });
+    if (await useRecoveryCode.isVisible()) {
+        await useRecoveryCode.click();
+    }
+    const recovery = page.locator('form').filter({ has: page.getByLabel('Recovery code', { exact: true }) });
     await recovery.getByLabel('Recovery code', { exact: true }).fill(recoveryCodes[0].trim());
     await recovery.getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(serverUrl('/signIn/security'));

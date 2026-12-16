@@ -90,16 +90,19 @@ export function serverVisits(context) {
 
 /**
  * Give the browser a virtual authenticator that answers as a passkey would, with the person present and
- * verified.
+ * verified. It holds discoverable credentials, so what it registers is a passkey that signs in alone, and
+ * a sign-in page's request as it loads (conditional mediation) is answered at once (docs/design.md
+ * SEC-70). With `discoverable` false it is a plain security key, whose credential is a second factor alone.
  *
  * @param {import('@playwright/test').Page} page The page.
  * @param {import('@playwright/test').BrowserContext} context Its context.
+ * @param {{ discoverable?: boolean }} [holds] Whether it holds discoverable credentials.
  */
-export async function addVirtualAuthenticator(page, context) {
+export async function addVirtualAuthenticator(page, context, { discoverable = true } = {}) {
     const devtools = await context.newCDPSession(page);
     await devtools.send('WebAuthn.enable');
     await devtools.send('WebAuthn.addVirtualAuthenticator', {
-        options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true },
+        options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: discoverable, hasUserVerification: true, isUserVerified: true },
     });
 }
 
@@ -108,11 +111,11 @@ export async function addVirtualAuthenticator(page, context) {
  * as an error of its own (helpers/watch.js): the address is the one the form posts to, as the page drew it.
  *
  * @param {import('@playwright/test').Page} page The page.
- * @param {import('@playwright/test').Locator} region The region that holds the form.
+ * @param {import('@playwright/test').Locator} region The form, or the region that holds it.
  * @param {number} status The refusal's status.
  */
 export async function mayBeRefusedInPlace(page, region, status) {
-    const action = await region.locator('form').first().getAttribute('action');
+    const action = await region.locator('xpath=descendant-or-self::form').first().getAttribute('action');
     expect(action, 'the form says where it posts').toBeTruthy();
     expectErrorStatus(page, action, status);
 }

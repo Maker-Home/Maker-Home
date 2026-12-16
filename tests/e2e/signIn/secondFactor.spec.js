@@ -61,7 +61,7 @@ test('a recovery code signs in once', async ({ page, request }) => {
     await page.getByRole('button', { name: 'Sign out' }).click();
 
     await useRecoveryCode();
-    await expect(page).toHaveURL(serverUrl('/signIn/secondFactor'));
+    await expect(page).toHaveURL(serverUrl('/signIn/secondFactor#recoveryCode'));
     await expect(page.getByTestId('errors')).toContainText('That recovery code is not right, or was used already.');
 });
 
@@ -99,7 +99,8 @@ test('an authenticator app is set up from its secret and counts once its first c
 });
 
 test('a passkey registered on the virtual authenticator signs in as the second factor', async ({ page, context, request }) => {
-    await addVirtualAuthenticator(page, context);
+    // A security key that holds no discoverable credential: its passkey is a second factor alone (SEC-70).
+    await addVirtualAuthenticator(page, context, { discoverable: false });
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
     await givePassword(page, made.address);
     await openSignInPage(page, '/signIn/security/secondFactor');

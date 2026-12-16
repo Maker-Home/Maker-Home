@@ -27,7 +27,7 @@ async function makeCalendar(request) {
  * @returns {import('@playwright/test').Locator} Its card.
  */
 function card(page, session) {
-    return page.getByTestId('calendar').locator(`a[href*="/sessions/${session.publicId}/"]`);
+    return page.getByTestId('calendar').locator(`a.mh-session[href*="/sessions/${session.publicId}/"]`);
 }
 
 test('the chip for what a person can just come to lists the open nights and leaves the classes out', async ({ page, request }) => {

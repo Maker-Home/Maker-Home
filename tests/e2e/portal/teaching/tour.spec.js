@@ -1,5 +1,6 @@
 // The guided tour of the instructor's card (docs/design.md POR-21, POR-12), at 360 pixels, for a person
-// who teaches: an admin named instructor of an open night. The first time they open the night's card, a
+// who teaches: an admin named instructor of a class that takes registrations here, since a session nobody
+// registers for has no roster and makes nobody its teacher. The first time they open the class's card, a
 // notice offers the tour; Not now ends the offer for good and keeps the small "?" link in the card's head.
 // The watch fails any breach of the content security policy.
 
@@ -14,20 +15,22 @@ const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 test.use({ viewport: { width: NARROWEST, height: 740 } });
 
 /**
- * Sign an admin in and name them instructor of an open night, so Teaching is offered to them.
+ * Sign an admin in and name them instructor of a class that takes registrations here, so they teach it
+ * and Teaching is offered to them.
  *
  * @param {import('@playwright/test').Page} page The page.
  * @param {import('@playwright/test').APIRequestContext} request The fixture's request context.
- * @returns {Promise<string>} The night's card on the member's side.
+ * @returns {Promise<string>} The class's card on the member's side.
  */
 async function signInTeaching(page, request) {
-    const night = await runFixture(request, 'adminSessionsScreens', 'openNight');
-    const nightPath = `/admin/sessions/${night.event.publicId}`;
-    const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: nightPath });
-    await openPage(page, `${nightPath}/instructors/new?search=${encodeURIComponent(admin.address)}`);
+    const sessions = await runFixture(request, 'publicSessionScreens', 'events');
+    const session = sessions.twoPriceClass;
+    const sessionPath = `/admin/sessions/${session.publicId}`;
+    const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: sessionPath });
+    await openPage(page, `${sessionPath}/instructors/new?search=${encodeURIComponent(admin.address)}`);
     await page.getByTestId('addThisInstructor').first().click();
     await expect(page.getByTestId('instructors').getByTestId('instructor')).toHaveCount(1);
-    return `/portal/teaching/${night.event.publicId}`;
+    return `/portal/teaching/${session.publicId}`;
 }
 
 test('Not now ends the offer for good and shows the link in its place', async ({ page, request }) => {

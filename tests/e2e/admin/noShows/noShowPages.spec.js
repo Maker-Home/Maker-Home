@@ -32,7 +32,7 @@ for (const width of [null, NARROWEST]) {
         await expect(page).toHaveURL(idPattern('\\/admin\\/no-shows\\/', ID, '\\?from=%2Fadmin%2Fno-shows'));
         await expect(page.getByTestId('place')).toHaveText(/^1 of \d+/);
         await expect(page.getByTestId('save')).toHaveCount(0);
-        await expect(page.getByTestId('sectionLinks').getByRole('tab')).toHaveText(['Block', 'History']);
+        await expect(page.getByTestId('sectionLinks').getByRole('tab')).toHaveText(['Block', 'History'], { useInnerText: true });
         const approve = page.getByTestId('recordHead').locator('[data-testid="approveBlock"] > summary');
         if (await approve.count() > 0) {
             await approve.click();

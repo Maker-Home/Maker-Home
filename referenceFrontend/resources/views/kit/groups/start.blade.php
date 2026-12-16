@@ -27,7 +27,7 @@
     </x-kit.part>
 
     <x-kit.part tag="hero" :usage="['title' => 'the headline', 'eyebrow' => 'the small line over it', 'slot' => 'the line under it', 'level' => 'the heading level', 'id' => 'the headline\'s id']" :pages="['Home', 'Member home']">
-        <x-hero eyebrow="Classes and events" title="A sample headline" id="kitHeroTitle" level="3" testid="kitHero">A sample line under it.</x-hero>
+        <x-hero eyebrow="Classes and events" title="Another sample headline" id="kitHeroTitle" level="3" testid="kitHero">A sample line under it.</x-hero>
     </x-kit.part>
 
     <x-kit.part tag="icon" :usage="['name' => 'an icon of resources/icons']" :pages="['Hardware', 'Onboarding', 'Teaching', 'Classes', 'People']" more>

@@ -2,7 +2,7 @@
 // SEC-16, SEC-18, SEC-19, D199): a password signs the browser in and it comes back to the page it asked
 // for; a wrong password and an address nobody signs in with are told the same, in one sentence drawn
 // once, and the password typed is never drawn back; after the free wrong guesses the next one waits, and the right password goes through
-// once the wait is over; the browser holds the frontend's two cookies and none of the server's; signing
+// once the wait is over; the browser holds the frontend's cookies and none of the server's; signing
 // out signs the browser out, and the next page asks again. The registration panel's sign-in comes back to
 // the page it was on, a refusal with the form empty. A person signing in here never visits the
 // server's host: the frontend passes what was typed to the API.
@@ -26,7 +26,7 @@ const WRONG = 'not the password at all, typed';
 /** The address the sign-in form posts its password to. */
 const PASSWORD_FORM = '/sign-in/password';
 
-test('a password signs the browser in on the frontend, back to the page asked for, with the frontend\'s two cookies and no visit to the server', async ({ page, context, request }) => {
+test('a password signs the browser in on the frontend, back to the page asked for, with the frontend\'s cookies and no visit to the server', async ({ page, context, request }) => {
     const visits = serverVisits(context);
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
 

@@ -90,7 +90,7 @@ test('a member with no saved card pays the member\'s price with a card typed at 
     await page.goto(`/sign-in?returnTo=${encodeURIComponent(path)}`);
     await page.getByTestId('signInForm').getByLabel('Email address').fill(member.address);
     await page.getByTestId('signInForm').getByLabel('Password').fill(PASSWORD);
-    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByTestId('signInForm').getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(new RegExp(`${path}/[a-z0-9-]+$`));
 
     const side = page.getByTestId('eventRegisterMember');

@@ -28,7 +28,7 @@ test('the menu is in groups, each closed on the home, the page\'s group open els
     const areaSwitch = page.getByTestId('areaSwitch');
     await expect(areaSwitch.getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'true');
     const account = page.getByTestId('accountMenu');
-    await account.locator('summary').click();
+    await account.locator(':scope > summary').click();
     await expect(account.getByRole('link', { name: 'Profile' })).toBeVisible();
     await expect(account.getByRole('button', { name: 'Sign out' })).toBeVisible();
     await account.getByTestId('signInAndSecurity').click();

@@ -64,7 +64,7 @@
     </x-kit.part>
 
     <x-kit.part tag="list-bar" testid="listBarPart" :usage="['bar' => 'what the list declares', 'label' => 'the list\'s name', 'target' => 'the parts it redraws', 'x-list-bar.results' => 'the rows, the refusal and the pager under it', 'x-list-bar.pill' => 'one filter', 'x-list-bar.choices' => 'a filter\'s fields']" :pages="['Money', 'Demand', 'Violations', 'Store', 'People']" more>
-        <x-chips id="kitChips" data-mh-part label="Sample filters" target="kitChips" :chips="[
+        <x-chips id="kitListBarChips" data-mh-part label="Sample filters of a list" target="kitListBarChips" :chips="[
             ['label' => 'Everything', 'href' => $here, 'current' => false],
             ['label' => 'Classes', 'href' => $here, 'current' => true],
             ['label' => 'Free', 'href' => $here, 'current' => false],

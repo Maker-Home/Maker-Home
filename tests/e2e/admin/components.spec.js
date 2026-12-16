@@ -54,7 +54,7 @@ test('the account menu opens under the name and closes on Escape and on a press 
     await openPage(page, '/components/shell/admin');
 
     const account = page.getByTestId('accountMenu');
-    const opener = account.locator('summary');
+    const opener = account.locator(':scope > summary');
     const security = account.getByRole('link', { name: 'Sign-in and security' });
     await expect(security).toBeHidden();
 

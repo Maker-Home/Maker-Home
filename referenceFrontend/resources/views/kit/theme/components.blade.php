@@ -396,7 +396,7 @@
                 <a href="#themePricing" class="btn pricing-btn">Choose</a>
             </div>
             <div class="pricing-card featured">
-                <div class="pricing-label"><span class="badge bg-green">Most chosen</span></div>
+                <div class="pricing-label"><span class="badge bg-green text-green-fg">Most chosen</span></div>
                 <h3 class="pricing-title">Second plan</h3>
                 <div class="pricing-price"><span class="pricing-price-currency">$</span>60<div class="pricing-price-description"><div>a month</div></div></div>
                 <ul class="pricing-features my-4"><li>Access at any hour</li><li>A storage shelf</li></ul>
@@ -463,8 +463,8 @@
     </x-kit.element>
 
     <x-kit.element element="themeSparkline">
-        <p class="mb-0">Sign-ins this week <span class="sparkline text-primary" data-bs-toggle="sparkline" data-bs-values="3,4,2,6,5,8,7" aria-label="Sign-ins this week"></span></p>
-        <p class="mb-0">Larger <span class="sparkline sparkline-lg text-green" data-bs-toggle="sparkline" data-bs-values="2,3,5,4,6,7,9" aria-label="A rising sample"></span></p>
+        <p class="mb-0">Sign-ins this week <span class="sparkline text-primary" role="img" data-bs-toggle="sparkline" data-bs-values="3,4,2,6,5,8,7" aria-label="Sign-ins this week"></span></p>
+        <p class="mb-0">Larger <span class="sparkline sparkline-lg text-green" role="img" data-bs-toggle="sparkline" data-bs-values="2,3,5,4,6,7,9" aria-label="A rising sample"></span></p>
     </x-kit.element>
 
     <x-kit.element element="themeSpinner">
@@ -589,7 +589,7 @@
     <x-kit.element element="themeTracking">
         <div class="tracking">
             @foreach (['bg-success', 'bg-success', 'bg-success', 'bg-danger', 'bg-success', 'bg-warning', 'bg-success', 'bg-success'] as $state)
-                <div class="tracking-block {{ $state }}" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ ['bg-success' => 'Up', 'bg-danger' => 'Down', 'bg-warning' => 'Slow'][$state] }}"></div>
+                <div class="tracking-block {{ $state }}" role="img" data-bs-toggle="tooltip" data-bs-placement="top" title="{{ ['bg-success' => 'Up', 'bg-danger' => 'Down', 'bg-warning' => 'Slow'][$state] }}"></div>
             @endforeach
         </div>
         <div class="tracking tracking-squares mt-2">

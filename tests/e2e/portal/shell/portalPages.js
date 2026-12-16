@@ -47,7 +47,7 @@ export async function openPortalPage(page, path) {
 export async function openAccountMenu(page) {
     const menu = page.getByTestId('accountMenu');
     if (!(await menu.evaluate((element) => element.open))) {
-        await menu.locator('summary').click();
+        await menu.locator(':scope > summary').click();
     }
     await expect(menu.getByTestId('signedIn')).toBeVisible();
     return menu;

@@ -31,7 +31,7 @@ for (const width of [null, NARROWEST]) {
         await expect(page).toHaveURL(idPattern('\\/admin\\/payments\\/', ID, '\\?from=%2Fadmin%2Fpayments'));
         await expect(page.getByTestId('place')).toHaveText(/^1 of \d+/);
         await expect(page.getByTestId('save')).toHaveCount(0);
-        await expect(page.getByTestId('sectionLinks').getByRole('tab')).toHaveText(['Payment', 'Refunds']);
+        await expect(page.getByTestId('sectionLinks').getByRole('tab')).toHaveText(['Payment', 'Refunds'], { useInnerText: true });
         await page.getByTestId('more').locator(':scope > summary').click();
         await expect(page.getByTestId('more').getByTestId('recordExternalRefund')).toBeVisible();
         await page.getByTestId('more').locator(':scope > summary').click();

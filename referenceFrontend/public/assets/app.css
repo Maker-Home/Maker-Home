@@ -21,7 +21,8 @@
  *
  * Light: each color is dark, with white text on it. As text on white, and white text on each, they give
  * success 5.9, warning 6.8, info 6.3, danger 6.5 and primary 7.5 to 1; primary as text on its tint gives
- * 6.0, and on its strong tint 5.0.
+ * 6.0, and on its strong tint 5.0. The kit's pink, orange, lime, teal and cyan are darkened the same way,
+ * giving 6.3, 5.4, 5.0, 5.5 and 5.4 to 1 with white text.
  *
  * The organization's own colors come from settings, later.
  */
@@ -85,6 +86,44 @@
     --tblr-yellow-fg: #fff;
     --tblr-azure-fg: #fff;
     --tblr-red-fg: #fff;
+    --tblr-pink: #b02a5b;
+    --tblr-pink-rgb: 176, 42, 91;
+    --tblr-orange: #b54708;
+    --tblr-orange-rgb: 181, 71, 8;
+    --tblr-lime: #4d7c0f;
+    --tblr-lime-rgb: 77, 124, 15;
+    --tblr-teal: #0f766e;
+    --tblr-teal-rgb: 15, 118, 110;
+    --tblr-cyan: #0e7490;
+    --tblr-cyan-rgb: 14, 116, 144;
+}
+
+/* A form's line under a field, valid or not, in the theme's own success and danger colors, which keep
+   their contrast where the kit's own do not. */
+[data-bs-theme="dark"],
+[data-bs-theme="light"] {
+    --tblr-form-valid-color: var(--tblr-success);
+    --tblr-form-invalid-color: var(--tblr-danger);
+}
+
+/* A floating label keeps the contrast of words to read: the kit draws it at 65% of the text's color. */
+.form-floating {
+    --tblr-form-floating-label-opacity: 0.85;
+}
+
+/* A key is drawn in the text's own color, which keeps its contrast on the key's tint. */
+kbd {
+    --tblr-kbd-color: var(--tblr-body-color);
+}
+
+/* A card's status on top is a bar of its own height. The kit draws it as a layer over the whole card that
+   a mask shows only at the top, which the accessibility check cannot see, so it read the card's words as
+   standing on the status's color. */
+.card-status-top {
+    inset: var(--tblr-card-status-offset) var(--tblr-card-status-offset) auto;
+    height: var(--tblr-card-status-size);
+    border-radius: var(--tblr-card-border-radius) var(--tblr-card-border-radius) 0 0;
+    mask-image: none;
 }
 
 /* The skip link: the first thing a keyboard reaches, shown only when it has the focus. */
@@ -120,9 +159,11 @@ main:focus {
 
 /*
  * A link inside a sentence is underlined: the kit tells it from the text around it by its color alone,
- * which WCAG 2.1 AA does not allow where the two colors are close, as they are on the muted text.
+ * which WCAG 2.1 AA does not allow where the two colors are close, as they are on the muted text. A link
+ * to another site in a list's line is too, since its host follows it as text (<x-external-link>).
  */
 p a:not(.btn),
+li a[target="_blank"]:not(.btn),
 .form-check-label a,
 .mh-modal__foot a {
     text-decoration: underline;

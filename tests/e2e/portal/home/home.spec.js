@@ -1,8 +1,8 @@
-// The member's home, on a phone and on a wide screen (docs/design.md section 12, POR-1, POR-6): the
-// membership with its plan and the last day paid for, the calendar at the centre, a
-// guardian's children, and for an admin the card of what waits for them. On a phone the membership card
-// is not shown; on a wide screen the calendar stands on the left and the cards in a column on the right,
-// the membership card first. A member with no role sees no word of the admin pages.
+// The member's home, on a phone and on a wide screen (docs/design.md section 12, POR-1, POR-6, POR-19):
+// the calendar at the centre, a guardian's children, and for an admin the card of what waits for them.
+// The home has no membership card, and a membership in good standing draws no warning at its top, at
+// either width. A member with no role sees no word of the admin pages but the account menu's Developer
+// group.
 
 import { signIn } from '../../admin/adminSession.js';
 import { runFixture } from '../../helpers/fixtures.js';
@@ -14,33 +14,31 @@ import { PASSWORD, openPortalPage, signInAsPortalMember } from '../shell/portalP
 /** A wide screen, where the cards stand beside the calendar. */
 const WIDE = { width: 1440, height: 900 };
 
-test('a member sees their membership, the calendar, and no admin card', async ({ page, request }) => {
+test('a member in good standing sees no warning at the top, the calendar, and no admin card', async ({ page, request }) => {
     await signInAsPortalMember(page, request);
 
     await openPortalPage(page, '/portal');
 
-    const membership = page.getByTestId('standing');
-    await expect(membership.getByTestId('standingWords')).toHaveText('Your membership is in good standing.');
-    await expect(membership).toContainText('Plan: ');
+    await expect(page.getByTestId('standing')).toHaveCount(0);
     await expect(page.getByTestId('calendar').getByRole('heading', { name: 'Upcoming' })).toBeVisible();
     await expect(page.getByTestId('adminCard')).toHaveCount(0);
-    await expect(page.locator('a[href*="/admin"]')).toHaveCount(0);
+    // The account menu's Developer group, which everyone signed in has, is the one place a link to an
+    // /admin address stands (docs/design.md section 5.4).
+    await expect(page.locator('a[href*="/admin"]:not([data-testid="accountDeveloper"] a)')).toHaveCount(0);
 });
 
-test('on a phone the membership card is not shown, and on a wide screen it stands beside the calendar', async ({ page, request }) => {
+test('on a phone and on a wide screen the calendar stands on the home with no membership card beside it', async ({ page, request }) => {
     await signInAsPortalMember(page, request);
     await openPortalPage(page, '/portal');
 
-    await expect(page.getByTestId('standing')).toBeHidden();
+    await expect(page.getByTestId('standing')).toHaveCount(0);
     await expect(page.getByTestId('calendar').getByRole('heading', { name: 'Upcoming' })).toBeVisible();
 
     await page.setViewportSize(WIDE);
     await page.reload();
     await checkNoSidewaysScroll(page);
-    const wideMembership = await page.getByTestId('standing').boundingBox();
-    const wideCalendar = await page.getByTestId('calendar').getByRole('heading', { name: 'Upcoming' }).boundingBox();
-    expect(wideCalendar.x + wideCalendar.width).toBeLessThanOrEqual(wideMembership.x);
-    expect(wideMembership.y).toBeLessThan(wideCalendar.y + wideCalendar.height);
+    await expect(page.getByTestId('standing')).toHaveCount(0);
+    await expect(page.getByTestId('calendar').getByRole('heading', { name: 'Upcoming' })).toBeVisible();
 });
 
 test('the calendar\'s chips filter by the address and a filter with nothing offers everything again', async ({ page, request }) => {

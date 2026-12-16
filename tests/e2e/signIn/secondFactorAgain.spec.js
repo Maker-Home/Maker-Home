@@ -18,7 +18,7 @@ test('an admin whose role powers lapsed gives the second factor again on the ser
     const admin = await makeAdmin(request, 'securityScreens', 'systemAdmin');
     // The stage's client return page, on another origin than the server's pages, as a client's is.
     const redirectUri = siblingAddress(`/stage/clientReturns/otherClient${Date.now()}`);
-    const client = await runFixture(request, 'frontend', 'otherClient', { redirectUri });
+    const client = await runFixture(request, 'frontend', 'otherClient', { returnUrl: redirectUri });
     const state = `again${Date.now()}${Math.floor(Math.random() * 1e9)}`;
     await openSignInPage(page, '/signIn');
     const form = page.locator('form[action$="/signIn/password"]');

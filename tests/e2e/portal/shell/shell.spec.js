@@ -29,7 +29,7 @@ test('the menu opens as a sheet on a phone, and the account menu holds the perso
     await expect(account.getByRole('link', { name: 'Profile' })).toBeVisible();
     await expect(account.getByRole('button', { name: 'Sign out' })).toBeVisible();
     await account.getByRole('link', { name: 'Sign-in and security' }).click();
-    await expect(page).toHaveURL(new RegExp(`^${stage.frontendUrl}/portal/security/signIn`));
+    await expect(page).toHaveURL(new RegExp(`^${stage.frontendUrl}/portal/security/sign-in`));
     await expect(page.getByTestId('securityTabs').getByRole('link', { name: 'How you sign in' })).toHaveAttribute('aria-current', 'page');
 });
 
@@ -65,7 +65,7 @@ test.describe('at a phone\'s width', () => {
         await context.setOffline(true);
         await page.goto('/portal/profile');
 
-        await expect(page.locator('.mh-badge__drawing svg')).toHaveAttribute('data-modules', '49');
+        await expect(page.locator('.mh-badge__drawing svg')).toHaveAttribute('data-modules', '41');
         await expect(page.locator('[data-mh-badge-network]')).toHaveText('You are offline. Your badge still works.');
         await expect(page.locator('[data-mh-badge-network]')).toBeVisible();
         await context.setOffline(false);

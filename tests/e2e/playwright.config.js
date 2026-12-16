@@ -42,13 +42,16 @@ export default defineConfig({
         // still sliding under a smooth scroll is never stable enough to press.
         contextOptions: { reducedMotion: 'reduce' },
     },
+    // The public projects run last: their specs fill the shared calendar with hundreds of sessions and
+    // the payments list with their purchases, and the portal's home and the admin's lists, which draw
+    // them, then take a phone or a desktop longer than a test's ten seconds to draw and check.
     projects: [
-        { name: 'public', testDir: './public', use: { ...devices['Desktop Chrome'] } },
-        { name: 'publicPhone', testDir: './public', use: phone },
         { name: 'portal', testDir: './portal', use: { ...phone, hasTouch: true } },
         { name: 'admin', testDir: './admin', use: { ...devices['Desktop Chrome'] } },
         { name: 'tablet', testDir: './tablet', use: { ...devices['Galaxy Tab S4'] } },
         { name: 'stage', testDir: './stage', use: { ...devices['Desktop Chrome'] } },
         { name: 'signIn', testDir: './signIn', use: { ...devices['Desktop Chrome'] } },
+        { name: 'public', testDir: './public', use: { ...devices['Desktop Chrome'] } },
+        { name: 'publicPhone', testDir: './public', use: phone },
     ],
 });

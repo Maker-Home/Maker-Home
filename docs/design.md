@@ -1195,7 +1195,7 @@ The badge shows two things at once: which member's enrollment this is, and that 
 mb.v1.<base64url(personId|enrollmentId|issuedAt)>.<base64url(signature)>
 ```
 
-`issuedAt` is the phone's clock in seconds. The whole code is about 168 characters. Making it needs no network: the key is on the phone, so the badge works with no signal.
+`issuedAt` is the phone's clock in seconds. The whole code is about 131 characters. Making it needs no network: the key is on the phone, so the badge works with no signal.
 
 **Checking the badge.** When a reader sends the code, the server:
 

@@ -57,7 +57,7 @@
     </x-kit.part>
 
     <x-kit.part tag="popover" :usage="['id' => 'its id, for its host and button', 'label' => 'its name for a screen reader', 'slot' => 'what it holds', 'x-popover.button' => 'for, label: opens it on a press']" :pages="['Home', 'Classes']">
-        <p class="mb-0"><span data-mh-popover-host="samplePopover">A day with two classes</span> <x-popover.button for="samplePopover" label="Show the two classes">2</x-popover.button></p>
+        <p class="mb-0"><span data-mh-popover-host="samplePopover">A day with two classes</span> <x-popover.button for="samplePopover" label="Show the 2 classes">2</x-popover.button></p>
         <x-popover id="samplePopover" label="The classes of the day"><p class="mb-0">Two sample classes.</p></x-popover>
     </x-kit.part>
 

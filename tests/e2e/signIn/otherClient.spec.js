@@ -29,7 +29,7 @@ function base64Url(bytes) {
 
 test('a client that is not first-party sends the browser to the server\'s pages and exchanges the code it is given with its own secret', async ({ page, context, request }) => {
     const redirectUri = siblingAddress(`/stage/clientReturns/otherClient${Date.now()}`);
-    const client = await runFixture(request, 'frontend', 'otherClient', { redirectUri });
+    const client = await runFixture(request, 'frontend', 'otherClient', { returnUrl: redirectUri });
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
     const verifier = base64Url(randomBytes(48));
     const state = base64Url(randomBytes(24));

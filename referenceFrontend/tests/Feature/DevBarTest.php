@@ -94,7 +94,7 @@ final class DevBarTest extends TestCase
         $this->assertSame($made, substr_count($bar, 'data-testid="devBarCall"'), 'One row for each call the page made.');
         $this->assertSame($made, substr_count($bar, 'data-testid="devBarCallBar"'), 'One bar for each call.');
         $this->assertMatchesRegularExpression('#<span class="mh-devbar__page">Page [\d,]+ ms</span> <span class="mh-devbar__sep" aria-hidden="true">·</span> <span>'.$made.' API calls, [\d,]+ ms</span>#', $bar);
-        $this->assertMatchesRegularExpression('#scope="col"></th>\s*<th[^>]*>Operation</th>\s*<th[^>]*>Request</th>\s*<th[^>]*>Status</th>\s*<th[^>]*>Time</th>\s*<th[^>]*><span class="visually-hidden">Timeline</span>.*?</th>\s*<th[^>]*>Request id</th>#s', $bar, 'The columns, in order.');
+        $this->assertMatchesRegularExpression('#scope="col"><span class="visually-hidden">Call</span></th>\s*<th[^>]*>Operation</th>\s*<th[^>]*>Request</th>\s*<th[^>]*>Status</th>\s*<th[^>]*>Time</th>\s*<th[^>]*><span class="visually-hidden">Timeline</span>.*?</th>\s*<th[^>]*>Request id</th>#s', $bar, 'The columns, in order.');
         $this->assertMatchesRegularExpression('#<td class="mh-devbar__operation">(<a [^>]*>)?readOrganization(</a>)?</td>\s*<td class="mh-devbar__request mh-devbar__wide">(<a [^>]*>)?<code>GET /api/v1/organization</code>(</a>)?</td>\s*<td class="mh-devbar__status">200</td>\s*<td class="mh-devbar__time">[\d,]+ ms</td>#', $bar);
         $sessions = $this->api->callsTo('GET', '/api/v1/sessions')[0];
         $this->assertNotSame([], $sessions['query'], 'The calendar\'s call carries a query.');

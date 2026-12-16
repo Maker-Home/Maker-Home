@@ -22,7 +22,7 @@ for (const javaScriptEnabled of [true, false]) {
 
             await openPage(page, '/admin/people');
             const bar = page.getByTestId('listBar');
-            for (const label of ['Standing', 'Plan', 'Suspended', 'Can sign in']) {
+            for (const label of ['Status', 'Plan', 'Suspended', 'Can sign in']) {
                 await expect(bar.locator('summary.mh-pill', { hasText: label }).first()).toBeVisible();
             }
             await checkNoSidewaysScroll(page);

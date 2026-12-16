@@ -77,7 +77,7 @@ test('a filter that matches nothing says so and offers everything again', async 
     const empty = await runFixture(request, 'publicCalendarScreens', 'categoryWithNothing');
     await openPage(page, '/');
 
-    await page.getByTestId('calendar').getByRole('link', { name: empty.name, exact: true }).click();
+    await (await chipLink(page.getByTestId('calendar'), empty.name)).click();
     await expect(page.getByTestId('calendarEmpty')).toHaveText(/No results\./);
     await page.getByRole('link', { name: 'Show everything' }).click();
     await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);

@@ -50,7 +50,7 @@ test.describe('with script off', () => {
         await expect(bar.getByTestId('devBarCall').first()).toBeVisible();
         await expect(bar).toContainText('GET /api/v1/');
         await expect(bar.getByTestId('devBarCallBar').first()).toHaveAttribute('title', /Server boot [\d,]+ ms · Server work [\d,]+ ms · Database [\d.,]+ ms, \d+ statements? · Wire [\d,]+ ms/);
-        await expect(bar.getByTestId('devBarPage')).toContainText(/Frontend [\d,]+ ms/);
+        await expect(bar.getByTestId('devBarPageAccount')).toContainText(/Frontend [\d,]+ ms/);
         await expect(bar.getByTestId('devBarLegend')).toContainText('Server boot');
     });
 
@@ -68,7 +68,7 @@ test.describe('with script off', () => {
 
 test('Preferences, opened from the account menu, turns the bar off and on again', async ({ page }) => {
     await openPage(page, '/admin');
-    await page.getByTestId('accountMenu').locator('summary').click();
+    await page.getByTestId('accountMenu').locator(':scope > summary').click();
     await page.getByTestId('preferencesEntry').first().click();
     const dialog = page.getByTestId('modalDialog');
     await expect(dialog.getByTestId('preferencesAdvanced')).toBeVisible();
@@ -80,7 +80,7 @@ test('Preferences, opened from the account menu, turns the bar off and on again'
     await dialog.getByTestId('modalClose').click();
     await expect(page.getByTestId('devBar')).toHaveCount(0);
 
-    await page.getByTestId('accountMenu').locator('summary').click();
+    await page.getByTestId('accountMenu').locator(':scope > summary').click();
     await page.getByTestId('preferencesEntry').first().click();
     await dialog.getByTestId('devBar-on').click();
     await expect(dialog.getByTestId('devBar-on')).toHaveAttribute('aria-pressed', 'true');

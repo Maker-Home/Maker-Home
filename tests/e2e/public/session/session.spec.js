@@ -187,7 +187,7 @@ test('a line of the calendar opens the session as a page of its own, and Back go
     await page.setViewportSize({ width: WIDE, height: 900 });
     await openPage(page, '/');
 
-    await page.locator(`a[data-mh-page][href$="${pathOf(events.twoPriceClass)}"]`).first().click();
+    await page.locator(`a[data-mh-page][href*="${pathOf(events.twoPriceClass)}/"]`).first().click();
 
     await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}/[a-z0-9-]+$`));
     await expect(page.getByTestId('eventRegisterNonmember')).toBeVisible();
@@ -196,7 +196,7 @@ test('a line of the calendar opens the session as a page of its own, and Back go
     await page.goBack();
     await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
 
-    await page.locator(`a[data-mh-page][href$="${pathOf(events.openNight)}"]`).first().click();
+    await page.locator(`a[data-mh-page][href*="${pathOf(events.openNight)}/"]`).first().click();
     await expect(page.getByTestId('eventWay')).toBeVisible();
     await page.getByTestId('eventHead').getByRole('link', { name: 'Calendar' }).click();
     await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);

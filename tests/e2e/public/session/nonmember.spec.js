@@ -159,14 +159,14 @@ test('a parent adds a child, then a second, and removes one, with what was typed
 test('from a line of the calendar the press goes on to the checkout page, and letting the seat go draws the form again', async ({ page, request }) => {
     const events = await makeEvents(request);
     await openPage(page, '/');
-    await page.locator(`a[href$="${pathOf(events.twoPriceClass)}"]`).first().click();
+    await page.locator(`a[href*="${pathOf(events.twoPriceClass)}/"]`).first().click();
     const side = page.getByTestId('eventRegisterNonmember');
     await expect(side).toBeVisible();
 
     await holdASeat(page, side);
 
     await openPage(page, '/');
-    await page.locator(`a[href$="${pathOf(events.twoPriceClass)}"]`).first().click();
+    await page.locator(`a[href*="${pathOf(events.twoPriceClass)}/"]`).first().click();
     await expect(side.getByRole('heading', { name: 'Your seat is held', level: 2 })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}/[a-z0-9-]+$`));
     await side.getByTestId('eventPurchaseLetGoButton').click();

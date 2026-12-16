@@ -1,6 +1,6 @@
 // The member's badge on a phone (docs/design.md section 10.3, ACC-5, ACC-26, ACC-28, POR-3, POR-4,
 // POR-5): the first signed-in page at a phone's width enrolls the phone once, asking nothing, and the
-// badge page draws a code of 49 modules a side; the bench's reader key checks it, allowed and told the
+// badge page draws a code of 41 modules a side; the bench's reader key checks it, allowed and told the
 // phone is new, and the same code again is refused as used; 8 seconds on the page draws another code;
 // with the network cut the page still draws one; the worker's store holds the badge page and its files
 // alone; the button shows at a phone's width and not at a desk's, where nothing is enrolled; a
@@ -38,10 +38,10 @@ test.describe('on a phone', () => {
         await expect(page).toHaveURL(/\/portal\/profile$/);
         await expect(page.getByTestId('badgeName')).toHaveText(member.name);
         await expect(page.getByTestId('badgeTurn')).toHaveText(/^New code in [1-8] seconds?$/);
-        await expect(page.locator('.mh-badge__drawing svg')).toHaveAttribute('data-modules', '49');
+        await expect(page.locator('.mh-badge__drawing svg')).toHaveAttribute('data-modules', '41');
         expect(enrolling, 'The phone is enrolled once.').toHaveLength(1);
         const code = await shownCode(page);
-        expect(code).toHaveLength(168);
+        expect(code).toHaveLength(131);
 
         const first = await scan(request, code);
         expect(first).toMatchObject({ allowed: true, line2: 'New phone enrolled' });
@@ -76,7 +76,7 @@ test.describe('on a phone', () => {
         await context.setOffline(true);
         await page.goto('/portal/badge');
 
-        await expect(page.locator('.mh-badge__drawing svg')).toHaveAttribute('data-modules', '49');
+        await expect(page.locator('.mh-badge__drawing svg')).toHaveAttribute('data-modules', '41');
         await expect(page.getByTestId('badgeTurn')).toHaveText(/^New code in/);
         await context.setOffline(false);
     });

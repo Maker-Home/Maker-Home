@@ -4,7 +4,9 @@
     plugin is written, with its manifest's fields and the services a manifest may name; what every plugin
     implements; the capabilities, as a table and then a card each; the interfaces a plugin implements beside
     its capability; the objects, a card each, which every signature on the page links to; and what the core
-    hands a plugin. Every word but the headings and the lead paragraph is the server's. No script.
+    hands a plugin. Every word but the headings and the lead paragraph is the server's. No script. An
+    object's card says to a screen reader that it is an object, since an interface of what the core hands a
+    plugin may bear the same name, and two landmarks are never named alike.
 --}}
 @php
     use App\ApiClient\PluginInterfaceRole;
@@ -109,7 +111,7 @@
 
     <h2 class="h3 mt-4 mb-3" id="objects">The objects</h2>
     @foreach ($interfaces->objects as $object)
-        <x-card :title="$object->name" :id="W::OBJECT_ANCHOR.$object->name" :level="3" class="mb-3" testid="objectCard">
+        <x-card :title="new \Illuminate\Support\HtmlString(e($object->name).'<span class=visually-hidden>, an object</span>')" :id="W::OBJECT_ANCHOR.$object->name" :level="3" class="mb-3" testid="objectCard">
             <x-slot:actions><x-status data-testid="objectType">{{ W::objectType($object->type) }}</x-status></x-slot:actions>
             <p class="text-secondary"><code>{{ $object->className }}</code></p>
             @foreach (W::paragraphs($object->summary) as $paragraph)

@@ -55,13 +55,13 @@ test('a cell\'s tick sets every single box under it, and the card\'s count follo
     await openPage(page, PAGE);
 
     const count = page.getByTestId('permsFormCount-members');
-    await expect(count).toHaveText('5 of 23');
+    await expect(count).toHaveText('4 of 21');
     await page.getByRole('button', { name: 'People' }).first().click();
     await page.locator('#permsForm-people-create').check();
     for (const key of ['members-person-create', 'members-guardian-create', 'members-importRefresh-create', 'members-importRefresh-view']) {
         await expect(page.locator(`#permsForm-${key}`)).toBeChecked();
     }
-    await expect(count).toHaveText('9 of 23');
+    await expect(count).toHaveText('8 of 21');
 });
 
 test('on a phone a row is a block: its name over its cells, two to a line', async ({ page }) => {

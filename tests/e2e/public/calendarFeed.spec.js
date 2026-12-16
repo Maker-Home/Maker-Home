@@ -4,7 +4,7 @@
 // the line's address carries that category, so a calendar program subscribes to that category alone.
 
 import { runFixture } from '../helpers/fixtures.js';
-import { openPage } from '../helpers/pages.js';
+import { chipLink, openPage } from '../helpers/pages.js';
 import { expect, test } from '../helpers/watch.js';
 
 test('a visitor who chooses a category gets the feed of that category', async ({ page, request }) => {
@@ -14,7 +14,7 @@ test('a visitor who chooses a category gets the feed of that category', async ({
     const line = page.getByTestId('calendarFeedLine').getByRole('link', { name: 'Add to your calendar', exact: true });
     await expect(line).toHaveAttribute('href', /\/calendarFeed$/);
 
-    await page.getByTestId('calendar').getByRole('link', { name: made.category.name, exact: true }).click();
+    await (await chipLink(page.getByTestId('calendar'), made.category.name)).click();
 
     await expect(page).toHaveURL(new RegExp(`category=${made.category.id}`));
     await expect(line).toHaveAttribute('href', new RegExp(`/calendarFeed\\?categoryId=${made.category.id}$`));

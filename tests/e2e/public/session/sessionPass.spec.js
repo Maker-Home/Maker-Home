@@ -1,5 +1,5 @@
 // The session pass's page (docs/design.md EVT-33), on the sample pass that `mh db load-samples` makes
-// (ClassPassSampleFixture), at 390 pixels wide. The link's pass is the part after `#`: the page draws it as
+// (SessionPassSampleFixture), at 390 pixels wide. The link's pass is the part after `#`: the page draws it as
 // a QR code that the scanner's committed decoder (public/assets/vendor/jsqr/) reads back as the pass, no
 // request the page makes carries it, and Print is shown. Printed, the code is 6 cm wide, and the header,
 // Print and the footer are not printed. With the part after `#` cut short, the page says the link is not
@@ -12,7 +12,7 @@ import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 
 /** The sample pass: a development value, and no secret. */
-const SAMPLE_PASS = 'mhp_devSampleClassPassForDevelopmentOnly0000000';
+const SAMPLE_PASS = 'mhp_devSampleSessionPassForDevelopmentOnly00000';
 
 /** The sample pass's page, its path and query, and the pass after `#`, as the samples print it. */
 async function samplePassPage(request) {

@@ -6,7 +6,7 @@
 // leaves out a minor cell; the calendar is a list by day with no month; the gallery wraps within the screen and
 // a thumbnail opens in the modal.
 
-import { openPage } from '../helpers/pages.js';
+import { chipLink, openPage } from '../helpers/pages.js';
 import { smokeTest } from '../helpers/smoke.js';
 import { expect, test } from '../helpers/watch.js';
 
@@ -46,7 +46,7 @@ test('on a phone the menu opens as a sheet under the header with the switch firs
  */
 async function openTheAccountSheet(page) {
     const menu = page.getByTestId('accountMenu');
-    await menu.locator('summary').click();
+    await menu.locator(':scope > summary').click();
     const list = menu.locator('.dropdown-menu');
     await expect(list).toBeVisible();
     await expect(list).toHaveAttribute('data-mh-sheet-title', 'Your account');
@@ -63,7 +63,7 @@ test('on a phone a dropdown opens as a sheet from the foot of the screen and clo
     const menu = await openTheAccountSheet(page);
     await menu.getByRole('button', { name: 'Cancel' }).click();
     await expect(menu.locator('.dropdown-menu')).toBeHidden();
-    await expect(menu.locator('summary'), 'Cancel gives the focus back to the button').toBeFocused();
+    await expect(menu.locator(':scope > summary'), 'Cancel gives the focus back to the button').toBeFocused();
     await expect(menu.getByRole('button', { name: 'Cancel' }), 'Cancel goes with the sheet').toHaveCount(0);
 
     await openTheAccountSheet(page);
@@ -78,7 +78,7 @@ test('on a phone a dropdown opens as a sheet from the foot of the screen and clo
     const phone = page.viewportSize();
     await page.setViewportSize({ width: 800, height: phone?.height ?? 800 });
     await expect(menu.locator('.dropdown-menu'), 'turned past the breakpoint it closes').toBeHidden();
-    await menu.locator('summary').click();
+    await menu.locator(':scope > summary').click();
     await expect(menu.getByRole('button', { name: 'Cancel' }), 'opened again it is the popover').toHaveCount(0);
 });
 
@@ -100,7 +100,7 @@ test.describe('with script off', () => {
 
         const menu = await openTheAccountSheet(page);
         await expect(menu.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
-        await menu.locator('summary').click();
+        await menu.locator(':scope > summary').click();
         await expect(menu.locator('.dropdown-menu')).toBeHidden();
     });
 });
@@ -122,7 +122,7 @@ test('the calendar on a phone is a list by day with no month beside it', async (
 
     const calendar = page.getByTestId('sampleCalendar');
     await expect(calendar.getByRole('link', { name: /Introduction to welding/ })).toBeVisible();
-    await expect(calendar.getByRole('link', { name: 'Free', exact: true })).toBeVisible();
+    await chipLink(calendar, 'Free');
     await expect(calendar.getByRole('heading', { name: /^[A-Z][a-z]+ \d{4}$/ }), 'the month, whose heading names its year, is not drawn').toBeHidden();
 });
 
@@ -130,10 +130,12 @@ test('the gallery wraps its thumbnails within a phone\'s width and a thumbnail o
     await openPage(page, '/components/cards');
 
     const gallery = page.getByTestId('sampleGallery');
+    const items = gallery.getByRole('listitem');
     const pictures = gallery.getByTestId('galleryPicture');
-    await expect(pictures).toHaveCount(5);
+    await expect(items).toHaveCount(5);
+    await expect(pictures, 'four of the five are links').toHaveCount(4);
     const width = await page.evaluate(() => document.documentElement.clientWidth);
-    for (const box of await pictures.evaluateAll((links) => links.map((link) => link.getBoundingClientRect().right))) {
+    for (const box of await items.evaluateAll((shown) => shown.map((item) => item.getBoundingClientRect().right))) {
         expect(box, 'each thumbnail stands within the screen').toBeLessThanOrEqual(width);
     }
     await expect(pictures.first().getByRole('img', { name: 'Sample picture 1' })).toHaveAttribute('loading', 'lazy');

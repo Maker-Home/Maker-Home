@@ -15,7 +15,7 @@
         @foreach ($reference->kit()->entries as $shownEntry)
             @php($group = $shownEntry->group)
             @php($page = route($shownEntry->routeName, $shownEntry->parameters))
-            <section aria-labelledby="kitGroup-{{ $group->value }}-title" data-testid="kitGroup-{{ $group->value }}">
+            <section aria-labelledby="kitIndexTitle kitGroup-{{ $group->value }}-title" data-testid="kitGroup-{{ $group->value }}">
                 <h3 class="h4 mt-3" id="kitGroup-{{ $group->value }}-title"><a href="{{ $page }}">{{ $group->title() }}</a></h3>
                 <ul class="mh-kit-index">
                     @foreach ($group->entries() as $tag => [$name, $line])
@@ -29,7 +29,7 @@
         @foreach ($reference->theme()->entries as $shownEntry)
             @php($group = $shownEntry->group)
             @php($page = route($shownEntry->routeName, $shownEntry->parameters))
-            <section aria-labelledby="themeGroup-{{ $group->value }}-title" data-testid="themeGroup-{{ $group->value }}">
+            <section aria-labelledby="themeIndexTitle themeGroup-{{ $group->value }}-title" data-testid="themeGroup-{{ $group->value }}">
                 <h3 class="h4 mt-3" id="themeGroup-{{ $group->value }}-title"><a href="{{ $page }}">{{ $group->title() }}</a></h3>
                 <ul class="mh-kit-index mh-kit-index--inline">
                     @foreach ($group->elements() as $element => $shown)

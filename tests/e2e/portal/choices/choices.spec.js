@@ -1,7 +1,8 @@
 // A member's own choices, on a phone (docs/design.md MSG-5, MSG-9, POR-9, POR-15): the consent to texts,
 // confirmed by a code in one modal, and their mailing lists. Each press acts in place
 // (public/assets/parts.js): a mark set on the window before it survives, so the page was not loaded
-// again, and a notice says what was done.
+// again. Join or Leave answers by drawing the list's row again with no notice: whether the member gets it
+// turns over.
 
 import { expect, test } from '../../helpers/watch.js';
 import { openPortalPage, signInAsPortalMember } from '../shell/portalPages.js';
@@ -50,12 +51,15 @@ test('the mailing lists page says what the member gets, and Join or Leave acts i
     await openPortalPage(page, '/portal/lists');
 
     await expect(page.getByTestId('mailingLists')).toBeVisible();
-    const press = page.getByTestId('mailingListForm').first();
-    if (await press.count() === 0) {
+    const row = page.getByTestId('mailingList').filter({ has: page.getByTestId('mailingListForm') }).first();
+    if (await row.count() === 0) {
         return;
     }
+    const before = await row.getByTestId('mailingListSubscribed').innerText();
     await mark(page);
-    await press.getByRole('button').click();
-    await expect(page.getByTestId('notice').filter({ hasText: /^You (joined|left) / })).toBeVisible();
+    await row.getByTestId('mailingListForm').getByRole('button').click();
+    await expect(row.getByTestId('mailingListSubscribed')).toHaveText(before === 'Yes' ? 'No' : 'Yes');
+    await expect(row.getByTestId('mailingListForm').getByRole('button')).toHaveText(before === 'Yes' ? /^Join/ : /^Leave/);
+    await expect(page.getByTestId('notice')).toHaveCount(0);
     expect(await notLoaded(page)).toBe(true);
 });
