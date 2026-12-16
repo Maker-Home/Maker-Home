@@ -18,6 +18,7 @@ use App\Services\SecondFactor\SessionRolePowers;
 use App\Services\SignIn\ClientService;
 use App\Services\SignIn\SignInSessionService;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\PublicId;
 use App\Support\SecondFactor\SecondFactorSettings;
 use App\Support\SecondFactorPages\AgainReturn;
 use App\Support\SignIn\FrontendRedirectUris;
@@ -73,7 +74,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
     {
         $made = $this->withAuthenticator();
         $this->signInWithCode($made);
-        $frontend = $this->app->make(ClientService::class)->register('Sample frontend', FrontendRedirectUris::withReauthentications(['https://frontend.example.org/signIn/return']))->client;
+        $frontend = $this->app->make(ClientService::class)->register('Sample frontend', FrontendRedirectUris::withReauthentications(['https://frontend.example.org/sign-in/return']))->client;
         $returnUrl = 'https://frontend.example.org'.FrontendRedirectUris::REAUTHENTICATION_PATH;
         // As the reference frontend writes it: its client id, its one return address and a state of 24 random bytes, RFC 3986.
         $state = 'Ab-Cd_Ef0123456789GhIjKlMnOpQrSt';
@@ -125,7 +126,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         [, $client] = $this->tokenFor($session);
 
         foreach ([
-            '/signIn/secondFactor/again?'.http_build_query(['client' => str_repeat('A', 22), 'redirectUri' => $client->redirect_uris[0], 'state' => self::STATE]),
+            '/signIn/secondFactor/again?'.http_build_query(['client' => str_repeat('A', PublicId::LENGTH), 'redirectUri' => $client->redirect_uris[0], 'state' => self::STATE]),
             '/signIn/secondFactor/again?'.http_build_query(['client' => $client->public_id, 'redirectUri' => $client->redirect_uris[0].'/elsewhere', 'state' => self::STATE]),
             '/signIn/secondFactor/again?'.http_build_query(['client' => $client->public_id, 'redirectUri' => $client->redirect_uris[0], 'state' => 'short']),
             $this->againUrl($client).'&more=1',

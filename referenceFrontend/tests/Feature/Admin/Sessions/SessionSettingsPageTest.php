@@ -34,10 +34,10 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
     private const array MANAGER = ['system.setting.view', 'system.setting.edit'];
 
     /** The tab Defaults. */
-    private const string PAGE = 'http://localhost/admin/sessionSettings';
+    private const string PAGE = 'http://localhost/admin/session-settings';
 
     /** The tab Every program and session. */
-    private const string EVERY_SESSION = 'http://localhost/admin/sessionSettings/everySession';
+    private const string EVERY_SESSION = 'http://localhost/admin/session-settings/every-session';
 
     /** The parts a tab's Save redraws. */
     private const string PANEL = 'tabPanel';
@@ -59,7 +59,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->scriptSettings();
 
-        $page = $this->get('/admin/sessionSettings');
+        $page = $this->get('/admin/session-settings');
 
         self::assertAdminPage($page);
         self::assertMenuEntryIn($page, 'Session settings', 'Programs');
@@ -82,9 +82,9 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->scriptSettings();
         $drawn = self::defaults();
 
-        $page = (string) $this->get('/admin/sessionSettings')->getContent();
-        $this->call('POST', '/admin/sessionSettings', $drawn, [], [], InPlace::pressed(self::PANEL, self::PAGE))->assertNoContent();
-        $this->call('POST', '/admin/sessionSettings', [...$drawn, 'keepsMaterialsFee' => '1'], [], [], InPlace::pressed(self::PANEL, self::PAGE))->assertNoContent();
+        $page = (string) $this->get('/admin/session-settings')->getContent();
+        $this->call('POST', '/admin/session-settings', $drawn, [], [], InPlace::pressed(self::PANEL, self::PAGE))->assertNoContent();
+        $this->call('POST', '/admin/session-settings', [...$drawn, 'keepsMaterialsFee' => '1'], [], [], InPlace::pressed(self::PANEL, self::PAGE))->assertNoContent();
 
         $document = HTMLDocument::createFromString('<!doctype html><body>'.self::card($page, 'eventSettingTerms'), LIBXML_NOERROR);
         $tick = $document->querySelector('[data-testid="eventTermsCancelRow"] input[type="checkbox"][name="keepsMaterialsFee"]');
@@ -103,9 +103,9 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->scriptSettings(['sessionPricingLevelChangeHoursBefore' => 24]);
         $drawn = self::defaults();
 
-        $this->call('POST', '/admin/sessionSettings', [...$drawn, 'drawn' => [...$drawn['drawn'], 'pricingLevelChangeHoursBefore' => '24']], [], [], InPlace::pressed(self::PANEL, self::PAGE))
+        $this->call('POST', '/admin/session-settings', [...$drawn, 'drawn' => [...$drawn['drawn'], 'pricingLevelChangeHoursBefore' => '24']], [], [], InPlace::pressed(self::PANEL, self::PAGE))
             ->assertNoContent();
-        $this->call('POST', '/admin/sessionSettings', [...$drawn, 'pricingLevelChangeHoursBefore' => ['amount' => '2', 'unit' => 'days']], [], [], InPlace::pressed(self::PANEL, self::PAGE))
+        $this->call('POST', '/admin/session-settings', [...$drawn, 'pricingLevelChangeHoursBefore' => ['amount' => '2', 'unit' => 'days']], [], [], InPlace::pressed(self::PANEL, self::PAGE))
             ->assertNoContent();
 
         $this->assertSame([['value' => -1], ['value' => 48]], self::sent($this->api->callsTo('PUT', '/api/v1/settings/sessionPricingLevelChangeHoursBefore')), 'Emptied, it allows no switching; typed, it is its hours.');
@@ -119,7 +119,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->api->respond('PUT', '/api/v1/settings/sessionWaitlistMode', 200, self::answer('sessionWaitlistMode', 'text', 'inTurn'));
         $this->scriptSettings();
 
-        $this->call('POST', '/admin/sessionSettings', [...self::defaults(), 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'cancellationFeePercent' => '50', 'sessionWaitlistMode' => 'inTurn'], [], [], InPlace::pressed(self::PANEL, self::PAGE))
+        $this->call('POST', '/admin/session-settings', [...self::defaults(), 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'cancellationFeePercent' => '50', 'sessionWaitlistMode' => 'inTurn'], [], [], InPlace::pressed(self::PANEL, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(self::PANEL))->assertOk()->getContent();
 
@@ -142,7 +142,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->scriptSettings();
 
-        $this->from(self::PAGE)->post('/admin/sessionSettings', [...self::defaults(), 'cancelHoursBefore' => ['amount' => '', 'unit' => 'hours'], 'cancellationFeePercent' => '50'])->assertRedirect(self::PAGE);
+        $this->from(self::PAGE)->post('/admin/session-settings', [...self::defaults(), 'cancelHoursBefore' => ['amount' => '', 'unit' => 'hours'], 'cancellationFeePercent' => '50'])->assertRedirect(self::PAGE);
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/sessionCancellationFeePercent'));
         $this->get(self::PAGE)->assertSee('Enter a number.');
@@ -155,14 +155,14 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->api->respond('PUT', '/api/v1/settings/sessionCancellationFeePercent', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->scriptSettings(['sessionCancellationFeePercent' => 60]);
 
-        $this->call('POST', '/admin/sessionSettings', [...self::defaults(), 'cancellationFeePercent' => '50'], [], [], InPlace::pressed(self::PANEL, self::PAGE))
+        $this->call('POST', '/admin/session-settings', [...self::defaults(), 'cancellationFeePercent' => '50'], [], [], InPlace::pressed(self::PANEL, self::PAGE))
             ->assertRedirect(self::PAGE);
         $card = self::card((string) $this->get(self::PAGE, InPlace::read(self::PANEL))->assertOk()->getContent(), 'eventSettingTerms');
 
         $this->assertStringContainsString('Enter a percent from 0 to 50.', $card, 'The refusal of a value stands beside its field, in its card.');
         $this->assertMatchesRegularExpression('#name="cancellationFeePercent"\s+value="50"#', $card, 'What was typed is kept, as every form keeps it after a refusal.');
 
-        $this->call('POST', '/admin/sessionSettings', [...self::defaults(), 'cancellationFeePercent' => '50'], [], [], InPlace::pressed(self::PANEL, self::PAGE))
+        $this->call('POST', '/admin/session-settings', [...self::defaults(), 'cancellationFeePercent' => '50'], [], [], InPlace::pressed(self::PANEL, self::PAGE))
             ->assertRedirect(self::PAGE);
         $panel = InPlace::part((string) $this->get(self::PAGE, InPlace::read(self::PANEL))->assertOk()->getContent(), self::PANEL);
 
@@ -173,7 +173,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
 
-        $again = $this->sendThroughReauthentication('PUT', '/api/v1/settings/sessionRegistrationClosesHoursBefore', 200, ViolationAnswers::setting('sessionRegistrationClosesHoursBefore', 5), '/admin/sessionSettings', 'POST', '/admin/sessionSettings',
+        $again = $this->sendThroughReauthentication('PUT', '/api/v1/settings/sessionRegistrationClosesHoursBefore', 200, ViolationAnswers::setting('sessionRegistrationClosesHoursBefore', 5), '/admin/session-settings', 'POST', '/admin/session-settings',
             // The tick's one-figure value is left out, since the helper looks for each value typed in the dialog's words.
             [...array_diff_key(self::defaults(), ['keepsMaterialsFee' => true]), 'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours']], 'setSetting', ['settingKey' => 'sessionRegistrationClosesHoursBefore']);
 
@@ -193,7 +193,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->assertTrue($document->querySelector('#eventSettingReviews-reviewsAsked')?->hasAttribute('checked'), 'The switch is drawn as the setting holds it.');
         $this->assertSame('1', $document->querySelector('[name="drawn[reviewsAsked]"]')?->getAttribute('value'));
 
-        $this->call('POST', '/admin/sessionSettings', [...self::defaults(), 'reviewsAsked' => '0'], [], [], InPlace::pressed(self::PANEL, self::PAGE))
+        $this->call('POST', '/admin/session-settings', [...self::defaults(), 'reviewsAsked' => '0'], [], [], InPlace::pressed(self::PANEL, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
 
         $sent = $this->api->callsTo('PUT', '/api/v1/settings/reviewsAsked');
@@ -216,7 +216,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="sessionWaitlistMode" value="everyone" checked', self::card((string) $defaults->getContent(), 'eventSettingWaitlistDefault'), 'The waiting list default is its choices.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/sessionEarlyCheckInMinutes'), 'A tab reads its own settings alone.');
 
-        $page = $this->get('/admin/sessionSettings/everySession')->assertOk();
+        $page = $this->get('/admin/session-settings/every-session')->assertOk();
         $html = (string) $page->getContent();
         $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
         $page->assertSeeInOrder(['These apply to every program and session. None changes them on its own page.', 'Registering', 'Timings', 'Check-in',
@@ -247,7 +247,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->api->respond('PUT', '/api/v1/settings/sessionEarlyCheckInRefused', 200, self::answer('sessionEarlyCheckInRefused', 'boolean', true));
         $this->scriptSettings();
 
-        $this->call('POST', '/admin/sessionSettings/everySession', [...self::everySession(), 'sessionEarlyCheckInMinutes' => '30', 'sessionEarlyCheckInRefused' => '1'], [], [], InPlace::pressed(self::PANEL, self::EVERY_SESSION))
+        $this->call('POST', '/admin/session-settings/every-session', [...self::everySession(), 'sessionEarlyCheckInMinutes' => '30', 'sessionEarlyCheckInRefused' => '1'], [], [], InPlace::pressed(self::PANEL, self::EVERY_SESSION))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::EVERY_SESSION);
 
         $minutes = $this->api->callsTo('PUT', '/api/v1/settings/sessionEarlyCheckInMinutes');
@@ -281,7 +281,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->assertCount(0, $document->querySelectorAll('[name="sessionSeatHoldSeconds[unit]"] option[value="seconds"]'), 'Seconds are offered only where the value needs them.');
         $this->assertStringContainsString('How long a seat is held while the person pays', self::card($html, 'eventSettingRegistering'));
 
-        $this->call('POST', '/admin/sessionSettings/everySession', [...self::everySession(), 'sessionSeatHoldSeconds' => ['amount' => '15', 'unit' => 'minutes'], 'sessionWaitlistReminderSeconds' => ['amount' => '1', 'unit' => 'days']], [], [], InPlace::pressed(self::PANEL, self::EVERY_SESSION))
+        $this->call('POST', '/admin/session-settings/every-session', [...self::everySession(), 'sessionSeatHoldSeconds' => ['amount' => '15', 'unit' => 'minutes'], 'sessionWaitlistReminderSeconds' => ['amount' => '1', 'unit' => 'days']], [], [], InPlace::pressed(self::PANEL, self::EVERY_SESSION))
             ->assertNoContent();
 
         $this->assertSame([['value' => 900]], self::sent($this->api->callsTo('PUT', '/api/v1/settings/sessionSeatHoldSeconds')));
@@ -295,7 +295,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->scriptSettings();
 
-        $this->from(self::EVERY_SESSION)->post('/admin/sessionSettings/everySession', [...self::everySession(), 'sessionSeatHoldSeconds' => ['amount' => '1.5', 'unit' => 'hours'], 'sessionEarlyCheckInMinutes' => '30'])
+        $this->from(self::EVERY_SESSION)->post('/admin/session-settings/every-session', [...self::everySession(), 'sessionSeatHoldSeconds' => ['amount' => '1.5', 'unit' => 'hours'], 'sessionEarlyCheckInMinutes' => '30'])
             ->assertRedirect(self::EVERY_SESSION);
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/sessionEarlyCheckInMinutes'));
@@ -317,13 +317,13 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="eventTermsFields-noPermission">'.NoPermission::WORDS.'</p>', $card);
         $this->assertStringNotContainsString('type="submit"', InPlace::part($html, self::PANEL));
         $this->assertTrue(HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('#eventSettingReviews-reviewsAsked')?->hasAttribute('disabled'), 'The switch is drawn disabled, never left out.');
-        $everySession = (string) $this->get('/admin/sessionSettings/everySession')->assertOk()->getContent();
+        $everySession = (string) $this->get('/admin/session-settings/every-session')->assertOk()->getContent();
         InPlace::assertDisabledIn(InPlace::part($everySession, self::PANEL), 'saveSessionSettings', ShowSessionSettings::NO_PERMISSION);
         $checkInFields = HTMLDocument::createFromString($everySession, LIBXML_NOERROR);
         $this->assertTrue($checkInFields->querySelector('#eventSettingCheckIn-sessionEarlyCheckInMinutes')?->hasAttribute('disabled'), 'A number is drawn disabled, never left out.');
         $this->assertTrue($checkInFields->querySelector('#eventSettingCheckIn-sessionEarlyCheckInRefused')?->hasAttribute('disabled'), 'A switch is drawn disabled, never left out.');
         $this->assertTrue($checkInFields->querySelector('[name="sessionSeatHoldSeconds[unit]"]')?->hasAttribute('disabled'), 'A time with a unit is drawn disabled, never left out.');
-        $this->assertControlsDisabledNotLeftOut('/admin/sessionSettings', [PermissionKey::SystemSettingView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/session-settings', [PermissionKey::SystemSettingView], function (): void {
             $this->scriptSettings();
         });
     }

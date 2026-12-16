@@ -62,7 +62,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $this->assertCount(1, $sent);
         $words = implode(' ', $sent[0]->values());
         $this->assertStringNotContainsString('Robin', $words, 'An address nobody proved is sent nothing a person typed.');
-        $this->assertSame(1, preg_match('#https://members\.example\.org/membershipInvitation\?link=([^\s&]+)#', $words, $found));
+        $this->assertSame(1, preg_match('#https://members\.example\.org/membership-invitation\?link=([^\s&]+)#', $words, $found));
         $secret = rawurldecode($found[1] ?? '');
         $exchanged = $this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201);
         $this->callOperation('GET', $this->invitationPath($id), headers: ['Authorization' => 'Bearer '.$exchanged->json('token')])->assertStatus(200)->assertJsonPath('state', 'pending');

@@ -24,7 +24,7 @@ use Illuminate\Validation\Validator;
 #[Describes(SessionFields::AREA_STARTS_WORDS, field: 'areas.*.startsAt')]
 #[Describes(SessionFields::AREA_ENDS_WORDS, field: 'areas.*.endsAt')]
 #[Describes(SessionFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
-#[Example(['startsAt' => '2030-05-04T18:00:00Z', 'endsAt' => '2030-05-04T21:00:00Z', 'areas' => [['areaId' => 'Ar4tLb9WpY8sHdKq7mZx2N']]])]
+#[Example(['startsAt' => '2030-05-04T18:00:00Z', 'endsAt' => '2030-05-04T21:00:00Z', 'areas' => [['areaId' => 'Ar4tLb9W']]])]
 final class AcceptTeachingOfferRequest extends ApiRequest
 {
     /** The fields this request takes, as {@see acceptance()} reports which were sent. */

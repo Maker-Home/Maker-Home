@@ -188,8 +188,8 @@ final class CatalogueAdditionsTest extends TestCase
         }
         $settings = new StaticSettings($values);
         $this->swap(SettingsReader::class, $settings);
-        $person = PublicId::fromBits(str_repeat(chr(7), 16));
-        $caller = new Caller(CredentialType::Token, $person, PublicId::fromBits(str_repeat(chr(8), 16)), [TokenScope::Everything]);
+        $person = PublicId::fromBytes(str_repeat(chr(7), 16));
+        $caller = new Caller(CredentialType::Token, $person, PublicId::fromBytes(str_repeat(chr(8), 16)), [TokenScope::Everything]);
 
         foreach ([RateLimitClass::SignedInMember, RateLimitClass::Admin] as $class) {
             $this->assertContains(CountedBy::Target, $class->countedBy(), $class->value);
@@ -214,7 +214,7 @@ final class CatalogueAdditionsTest extends TestCase
             $values[$name] = $declaration->default;
         }
         $this->swap(SettingsReader::class, new StaticSettings($values));
-        $caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat(chr(7), 16)), PublicId::fromBits(str_repeat(chr(8), 16)), [TokenScope::Everything]);
+        $caller = new Caller(CredentialType::Token, PublicId::fromBytes(str_repeat(chr(7), 16)), PublicId::fromBytes(str_repeat(chr(8), 16)), [TokenScope::Everything]);
 
         $fingerprints = $this->app->make(AddressFingerprints::class);
         $subject = 'typedAddress:'.$fingerprints->of('someone@example.org');

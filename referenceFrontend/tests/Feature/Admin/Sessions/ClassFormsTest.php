@@ -48,7 +48,7 @@ final class ClassFormsTest extends SessionsScreenTestCase
         $this->scriptChoices();
         $levels = static fn (int $laptop, bool $soldOut): array => [
             PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Standard', ['amount' => 2000, 'currency' => 'USD'], null, null, ['limit' => 4, 'soldOut' => false]),
-            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'Bring a laptop', ['amount' => $laptop, 'currency' => 'USD'], null, null, ['limit' => 2, 'soldOut' => $soldOut]),
+            PricingLevelAnswers::level('Leveel02', 'Bring a laptop', ['amount' => $laptop, 'currency' => 'USD'], null, null, ['limit' => 2, 'soldOut' => $soldOut]),
         ];
         // A class that is over answers what it recorded; its program has changed since.
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed(['over' => true, 'recordedAt' => self::at('-1 hour')], ['pricingLevels' => $levels(2500, true)]));

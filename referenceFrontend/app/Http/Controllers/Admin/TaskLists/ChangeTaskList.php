@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/taskLists/{taskListKey}/settings`: change which roles work a task list and where it posts
+ * `POST /admin/task-lists/{taskListKey}/settings`: change which roles work a task list and where it posts
  * (docs/design.md QUE-3, QUE-4, SLK-6, changeTaskList). The form carries, beside the roles ticked and the
  * posting chosen, the values its page was drawn with, under {@see DRAWN}: each of the two is sent only
  * where it was changed, so a save from a page drawn before another change does not put that change back,

@@ -257,9 +257,9 @@ final class ProfileTest extends PortalTestCase
         $section = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), 'profileEmail');
 
         $this->assertMatchesRegularExpression('#<dt class="col-12 col-sm-5">Email</dt>\s*<dd class="col-12 col-sm-7" data-testid="detailsEmail">\s*<span class="text-break">member@example.org</span>#', $section);
-        $this->assertStringContainsString('href="http://localhost/portal/security/signInAddress?from=profile" data-testid="changeEmail">Edit</a>', $section);
+        $this->assertStringContainsString('href="http://localhost/portal/security/sign-in-address?from=profile" data-testid="changeEmail">Edit</a>', $section);
         $this->assertStringContainsString('You sign in with this address and we send your messages to it.', $section);
-        $this->assertStringContainsString('<a href="http://localhost/portal/profile/messageEmail" data-mh-modal="" data-mh-target="profileHead profileDetails profileEmail" data-testid="addMessageEmail">Send messages to a different address</a>', $section);
+        $this->assertStringContainsString('<a href="http://localhost/portal/profile/message-email" data-mh-modal="" data-mh-target="profileHead profileDetails profileEmail" data-testid="addMessageEmail">Send messages to a different address</a>', $section);
         $this->assertStringNotContainsString('Email for messages', $section);
     }
 
@@ -268,9 +268,9 @@ final class ProfileTest extends PortalTestCase
         $this->signInReadEveryTime();
         $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['email' => 'other@example.org', 'emailConfirmed' => false]));
 
-        $page = $this->get('/portal/profile/messageEmail');
-        $modal = $this->get('/portal/profile/messageEmail', self::FROM_MODAL);
-        $saved = $this->call('PUT', '/portal/profile/messageEmail', ['email' => 'other@example.org', 'etag' => self::MEMBER_TAG], [], [], InPlace::fromModal(url('/portal/profile')));
+        $page = $this->get('/portal/profile/message-email');
+        $modal = $this->get('/portal/profile/message-email', self::FROM_MODAL);
+        $saved = $this->call('PUT', '/portal/profile/message-email', ['email' => 'other@example.org', 'etag' => self::MEMBER_TAG], [], [], InPlace::fromModal(url('/portal/profile')));
 
         self::assertPortalPage($page);
         $page->assertSee('<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="Send messages to a different address"', false);
@@ -289,7 +289,7 @@ final class ProfileTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-notice data-testid="done">Email saved</div>', $html);
         $this->assertMatchesRegularExpression('#<dt class="col-12 col-sm-5">Email for messages</dt>\s*<dd class="col-12 col-sm-7 mb-0" data-testid="detailsEmailForMessages">\s*<span class="text-break">other@example.org</span>\s*<span class="badge bg-warning-lt" data-testid="emailNotConfirmed">Not confirmed</span>#', $section);
         $this->assertStringContainsString('We send your messages to member@example.org until you open the link we sent to other@example.org.', $section);
-        $this->assertStringContainsString('<a class="btn btn-outline-primary btn-sm" href="http://localhost/portal/profile/messageEmail" data-mh-modal="" data-mh-target="profileHead profileDetails profileEmail" data-testid="changeMessageEmail">Edit</a>', $section);
+        $this->assertStringContainsString('<a class="btn btn-outline-primary btn-sm" href="http://localhost/portal/profile/message-email" data-mh-modal="" data-mh-target="profileHead profileDetails profileEmail" data-testid="changeMessageEmail">Edit</a>', $section);
         $this->assertStringNotContainsString('data-testid="addMessageEmail"', $section);
     }
 
@@ -298,7 +298,7 @@ final class ProfileTest extends PortalTestCase
         $this->signInReadEveryTime(['email' => 'other@example.org', 'emailConfirmed' => true]);
 
         $section = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), 'profileEmail');
-        $form = $this->get('/portal/profile/messageEmail')->assertOk();
+        $form = $this->get('/portal/profile/message-email')->assertOk();
 
         $this->assertStringContainsString('<span class="text-break">other@example.org</span>', $section);
         $this->assertStringNotContainsString('Not confirmed', $section);
@@ -313,11 +313,11 @@ final class ProfileTest extends PortalTestCase
         $this->api->respond('PATCH', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId));
 
         $html = (string) $this->get('/portal/profile')->assertOk()->getContent();
-        $this->call('DELETE', '/portal/profile/messageEmail', ['etag' => self::MEMBER_TAG], [], [], InPlace::pressed(ShowProfile::EMAIL, url('/portal/profile')))
+        $this->call('DELETE', '/portal/profile/message-email', ['etag' => self::MEMBER_TAG], [], [], InPlace::pressed(ShowProfile::EMAIL, url('/portal/profile')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/profile');
 
         $section = InPlace::part($html, 'profileEmail');
-        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="removeMessageEmail" data-mh-confirm-action="" data-testid="removeMessageEmail">\s*<summary class="btn btn-outline-danger btn-sm">Remove</summary>.*Remove other@example\.org\?.*<form class="mh-modal__form" method="post" action="http://localhost/portal/profile/messageEmail" data-mh-target="profileHead profileDetails profileEmail">#s', $section, 'Remove asks first, in its box.');
+        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="removeMessageEmail" data-mh-confirm-action="" data-testid="removeMessageEmail">\s*<summary class="btn btn-outline-danger btn-sm">Remove</summary>.*Remove other@example\.org\?.*<form class="mh-modal__form" method="post" action="http://localhost/portal/profile/message-email" data-mh-target="profileHead profileDetails profileEmail">#s', $section, 'Remove asks first, in its box.');
         $this->assertStringNotContainsString('removeMessageEmail', InPlace::part($html, 'profileDetails'), 'It stands outside the page\'s form.');
         $this->assertSame(['email' => null], $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId)[0]['body']);
         $this->drawAfresh();
@@ -359,10 +359,10 @@ final class ProfileTest extends PortalTestCase
         $this->api->respond('PUT', '/api/v1/people/'.$this->personId.'/dateOfBirth', 200, self::personResponse($this->personId, ['dateOfBirth' => '1990-04-02']));
 
         $form = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), 'profileDetails');
-        $page = $this->get('/portal/profile/dateOfBirth');
-        $saved = $this->call('PUT', '/portal/profile/dateOfBirth', ['dateOfBirth' => '1990-04-02', 'etag' => self::MEMBER_TAG], [], [], InPlace::fromModal(url('/portal/profile')));
+        $page = $this->get('/portal/profile/date-of-birth');
+        $saved = $this->call('PUT', '/portal/profile/date-of-birth', ['dateOfBirth' => '1990-04-02', 'etag' => self::MEMBER_TAG], [], [], InPlace::fromModal(url('/portal/profile')));
 
-        $this->assertMatchesRegularExpression('#<span>None</span>\s*<a class="btn btn-outline-primary btn-sm" href="http://localhost/portal/profile/dateOfBirth" data-mh-modal="" aria-label="Add your date of birth" data-mh-target="profileHead profileDetails profileEmail" data-testid="addDateOfBirth">Add</a>#', $form);
+        $this->assertMatchesRegularExpression('#<span>None</span>\s*<a class="btn btn-outline-primary btn-sm" href="http://localhost/portal/profile/date-of-birth" data-mh-modal="" aria-label="Add your date of birth" data-mh-target="profileHead profileDetails profileEmail" data-testid="addDateOfBirth">Add</a>#', $form);
         self::assertPortalPage($page);
         $page->assertSee('<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="Add your date of birth"', false);
         $page->assertSee('Check it before you save. You can&#039;t change it later. Only an admin can correct it.', false);
@@ -382,9 +382,9 @@ final class ProfileTest extends PortalTestCase
         $this->signInReadEveryTime(['dateOfBirth' => null, 'under18' => null]);
         $this->api->respond('PUT', '/api/v1/people/'.$this->personId.'/dateOfBirth', 409, A::refusal('dateOfBirthConflict', 'That date of birth doesn\'t match the age on your record. Ask an admin to add your date of birth.', ['dateOfBirth' => 'Not the age on your record.']));
 
-        $this->from('/portal/profile')->put('/portal/profile/dateOfBirth', ['dateOfBirth' => '2015-04-02', 'etag' => self::MEMBER_TAG], self::FROM_MODAL)
-            ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/dateOfBirth');
-        $body = self::bodyOf((string) $this->get('/portal/profile/dateOfBirth', self::FROM_MODAL)->getContent());
+        $this->from('/portal/profile')->put('/portal/profile/date-of-birth', ['dateOfBirth' => '2015-04-02', 'etag' => self::MEMBER_TAG], self::FROM_MODAL)
+            ->assertStatus(303)->assertRedirect('http://localhost/portal/profile/date-of-birth');
+        $body = self::bodyOf((string) $this->get('/portal/profile/date-of-birth', self::FROM_MODAL)->getContent());
 
         $this->assertStringContainsString('data-code="dateOfBirthConflict"', $body);
         $this->assertStringContainsString('Not the age on your record.', $body);
@@ -394,10 +394,10 @@ final class ProfileTest extends PortalTestCase
     public function test_the_date_of_birth_form_leads_back_to_the_profile_where_a_date_is_on_record_or_the_old_member_system_keeps_it(): void
     {
         $this->signInReadEveryTime();
-        $this->get('/portal/profile/dateOfBirth')->assertRedirect('http://localhost/portal/profile');
+        $this->get('/portal/profile/date-of-birth')->assertRedirect('http://localhost/portal/profile');
         $this->drawAfresh();
         $this->signInReadEveryTime(['dateOfBirth' => null, 'under18' => null, 'inChargeElsewhere' => true]);
-        $this->get('/portal/profile/dateOfBirth')->assertRedirect('http://localhost/portal/profile');
+        $this->get('/portal/profile/date-of-birth')->assertRedirect('http://localhost/portal/profile');
     }
 
     public function test_no_emergency_contact_says_so_above_its_empty_fields(): void
@@ -569,21 +569,21 @@ final class ProfileTest extends PortalTestCase
 
     public function test_each_agreement_has_one_line_signed_with_the_day_or_not_signed_with_the_page_that_signs_it(): void
     {
-        $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', true), $this->agreementLine('toolRulesxxxxxxxxxxxxx', 'Tool rules', false)]));
+        $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabc48a', 'Liability waiver', true), $this->agreementLine('toodb0aa', 'Tool rules', false)]));
 
         $this->get('/portal/profile')->assertOk()
-            ->assertSeeInOrder(['Agreements', 'Liability waiver:', 'signed on 15 Jan 2030', 'Tool rules:', 'not signed.', 'href="/portal/agreements/toolRulesxxxxxxxxxxxxx/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign it</a>'], false);
+            ->assertSeeInOrder(['Agreements', 'Liability waiver:', 'signed on 15 Jan 2030', 'Tool rules:', 'not signed.', 'href="/portal/agreements/toodb0aa/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign it</a>'], false);
     }
 
     public function test_an_agreement_no_longer_asked_of_the_person_reads_the_day_it_was_signed_and_offers_nothing_to_sign(): void
     {
-        $signed = $this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', true);
+        $signed = $this->agreementLine('liabc48a', 'Liability waiver', true);
         $this->signInReadEveryTime(self::agreementsIncluded([[...$signed, 'asked' => false, 'current' => false, 'signAgainBy' => '2030-02-01', 'signatures' => [[...$signed['signatures'][0], 'counts' => false]]]]));
 
         $page = $this->get('/portal/profile')->assertOk();
         $page->assertSeeInOrder(['Liability waiver:', 'signed on 15 Jan 2030', 'View version 2, signed on 15 Jan 2030'], false);
         $html = (string) $page->getContent();
-        $this->assertStringNotContainsString('/portal/agreements/liabilityWaiverxxxxxxx/versions/2"', $html, 'No Sign is offered.');
+        $this->assertStringNotContainsString('/portal/agreements/liabc48a/versions/2"', $html, 'No Sign is offered.');
         $this->assertStringNotContainsString('not signed.', $html);
         $this->assertStringNotContainsString('Sign again by', $html);
     }
@@ -591,17 +591,17 @@ final class ProfileTest extends PortalTestCase
     public function test_an_agreement_to_sign_again_by_a_day_says_the_day_while_current_and_sign_again_once_not_with_the_link_to_the_new_version(): void
     {
         $this->signInReadEveryTime(self::agreementsIncluded([
-            [...$this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', true), 'signAgainBy' => '2030-02-01'],
-            [...$this->agreementLine('toolRulesxxxxxxxxxxxxx', 'Tool rules', false), 'signAgainBy' => '2030-01-10'],
-            $this->agreementLine('memberAgreementxxxxxxx', 'Member agreement', true),
+            [...$this->agreementLine('liabc48a', 'Liability waiver', true), 'signAgainBy' => '2030-02-01'],
+            [...$this->agreementLine('toodb0aa', 'Tool rules', false), 'signAgainBy' => '2030-01-10'],
+            $this->agreementLine('mem98cd9', 'Member agreement', true),
         ]));
 
         $page = $this->get('/portal/profile')->assertOk();
         $html = (string) $page->getContent();
 
         $page->assertSeeInOrder([
-            'Liability waiver:', 'signed on 15 Jan 2030. Sign again by 1 Feb 2030.', 'href="/portal/agreements/liabilityWaiverxxxxxxx/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign the new version</a>',
-            'Tool rules:', 'sign again.', 'href="/portal/agreements/toolRulesxxxxxxxxxxxxx/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign the new version</a>',
+            'Liability waiver:', 'signed on 15 Jan 2030. Sign again by 1 Feb 2030.', 'href="/portal/agreements/liabc48a/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign the new version</a>',
+            'Tool rules:', 'sign again.', 'href="/portal/agreements/toodb0aa/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign the new version</a>',
             'Member agreement:', 'signed on 15 Jan 2030',
         ], false);
         $this->assertStringNotContainsString('memberAgreement/versions/2"', $html, 'A person current with no day to sign again by is offered no link.');
@@ -611,8 +611,8 @@ final class ProfileTest extends PortalTestCase
     public function test_each_signature_links_to_the_page_that_shows_what_it_signed(): void
     {
         $olderAt = (new \DateTimeImmutable(A::MOMENT))->modify('-1 year');
-        $older = ['id' => A::id('olderSignature'), 'etag' => '"rf7f650623e968714b4b4db07a7af2e5f"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => $olderAt->format(\DATE_ATOM), 'voided' => false, 'hasScan' => false, 'counts' => true];
-        $line = $this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', true);
+        $older = ['id' => A::id('olderSignature'), 'etag' => '"rf7f650623e968714b4b4db07a7af2e5f"', 'personId' => $this->personId, 'documentId' => 'liabc48a', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => $olderAt->format(\DATE_ATOM), 'voided' => false, 'hasScan' => false, 'counts' => true];
+        $line = $this->agreementLine('liabc48a', 'Liability waiver', true);
         $this->signInReadEveryTime(self::agreementsIncluded([[...$line, 'signatures' => [...$line['signatures'], $older]]]));
 
         $this->get('/portal/profile')->assertOk()->assertSeeInOrder([
@@ -623,7 +623,7 @@ final class ProfileTest extends PortalTestCase
 
     public function test_a_signature_made_at_a_check_in_tablet_is_listed_as_any_other(): void
     {
-        $line = $this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', true);
+        $line = $this->agreementLine('liabc48a', 'Liability waiver', true);
         $line['signatures'][0] = [...$line['signatures'][0], 'place' => 'checkInTablet', 'credentialType' => 'sessionPass'];
         $this->signInReadEveryTime(self::agreementsIncluded([$line]));
 
@@ -634,18 +634,18 @@ final class ProfileTest extends PortalTestCase
 
     public function test_a_agreement_not_signed_or_run_out_links_to_the_page_that_signs_it_and_says_no_day(): void
     {
-        $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', false)]));
+        $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabc48a', 'Liability waiver', false)]));
 
         $unsigned = (string) $this->get('/portal/profile')->assertOk()->getContent();
 
-        $this->assertStringContainsString('href="/portal/agreements/liabilityWaiverxxxxxxx/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign it</a>', $unsigned);
+        $this->assertStringContainsString('href="/portal/agreements/liabc48a/versions/2" data-mh-modal data-mh-target="profileAgreements">Sign it</a>', $unsigned);
         $this->assertStringNotContainsString('signed on', $unsigned);
     }
 
     public function test_a_signature_a_merge_voided_is_shown_as_not_counted_beside_the_way_to_sign(): void
     {
-        $voided = ['id' => A::id('signature'), 'etag' => '"r20da7d163ccf9e766d1ce8175f858642"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 2, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'registering', 'credentialType' => null, 'nameAsSigned' => 'Typed Name', 'signedAt' => A::MOMENT, 'voided' => true, 'hasScan' => false, 'counts' => false];
-        $this->signInReadEveryTime(self::agreementsIncluded([[...$this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', false), 'signatures' => [$voided]], $this->agreementLine('toolRulesxxxxxxxxxxxxx', 'Tool rules', true)]));
+        $voided = ['id' => A::id('signature'), 'etag' => '"r20da7d163ccf9e766d1ce8175f858642"', 'personId' => $this->personId, 'documentId' => 'liabc48a', 'versionNumber' => 2, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'registering', 'credentialType' => null, 'nameAsSigned' => 'Typed Name', 'signedAt' => A::MOMENT, 'voided' => true, 'hasScan' => false, 'counts' => false];
+        $this->signInReadEveryTime(self::agreementsIncluded([[...$this->agreementLine('liabc48a', 'Liability waiver', false), 'signatures' => [$voided]], $this->agreementLine('toodb0aa', 'Tool rules', true)]));
 
         $page = $this->get('/portal/profile')->assertOk()->assertSeeInOrder(['Liability waiver:', 'not signed.', 'Sign it</a>', 'Not counted: signed before the email address was confirmed.', 'Tool rules:', 'signed on'], false);
 
@@ -661,14 +661,14 @@ final class ProfileTest extends PortalTestCase
 
     public function test_the_profile_reads_the_record_with_its_agreements_certifications_and_id_checks_and_never_calls_their_lists(): void
     {
-        $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', true)]));
+        $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabc48a', 'Liability waiver', true)]));
 
         $this->get('/portal/profile')->assertOk()->assertSee('Liability waiver:');
         $this->assertSame([
             'GET /api/v1/tokens/current include',
-            'GET /api/v1/people/signedInxxxxxxxxxxxxxx include',
+            'GET /api/v1/people/signedIn include',
             'GET /api/v1/organization',
-            'GET /api/v1/people/signedInxxxxxxxxxxxxxx/recoveryCases limit,status',
+            'GET /api/v1/people/signedIn/recoveryCases limit,status',
             'GET /api/v1/profileFields limit',
         ], $this->callsMade(), 'The agreements, the certifications and the ID checks come with the record.');
 

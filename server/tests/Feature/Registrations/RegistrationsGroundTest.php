@@ -62,7 +62,7 @@ final class RegistrationsGroundTest extends RegistrationsTestCase
         $this->registrations->registered($registered, $member);
         $this->registrations->registered($full, $this->member());
 
-        $details = $this->app->make(RegistrationDetails::class)->listForPerson($member, [$registered, $open, $full], new Caller(CredentialType::Token, $member->publicId(), PublicId::fromBits(random_bytes(16)), [TokenScope::Everything]));
+        $details = $this->app->make(RegistrationDetails::class)->listForPerson($member, [$registered, $open, $full], new Caller(CredentialType::Token, $member->publicId(), PublicId::fromStream(random_bytes(...)), [TokenScope::Everything]));
 
         $this->assertSame(RegistrationState::Confirmed, $details[$registered->id]->registration?->state);
         $this->assertFalse($details[$registered->id]->mayRegister);

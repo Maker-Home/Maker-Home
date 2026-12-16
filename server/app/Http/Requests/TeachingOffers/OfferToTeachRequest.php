@@ -25,7 +25,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The starts the instructor can teach the program, one to five, each later than now and at most a year ahead, each moment once. Sent with programId alone.', field: 'starts', checkedBeyondRules: true)]
 #[Describes('The session offered for, while it is coming with no instructor. Sent with no programId and no starts.', field: 'sessionId', checkedBeyondRules: true)]
 #[Describes('A note for the admins who run events.', field: 'note')]
-#[Example(['programId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'starts' => ['2030-05-04T18:00:00Z', '2030-05-11T18:00:00Z'], 'note' => 'Evenings suit me best.'])]
+#[Example(['programId' => 'Kq7m8sHd', 'starts' => ['2030-05-04T18:00:00Z', '2030-05-11T18:00:00Z'], 'note' => 'Evenings suit me best.'])]
 final class OfferToTeachRequest extends ApiRequest
 {
     /**

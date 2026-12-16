@@ -10,7 +10,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/security/secondFactors/authenticatorSetUps/{setUpId}`: the form that confirms an app with
+ * `GET /portal/security/second-factors/authenticator-set-ups/{setUpId}`: the form that confirms an app with
  * its first code, drawn again after the API refused a code (docs/design.md SEC-2). The set-up still waits
  * at the server, but its secret is not here: it was shown once, on the page that answered the press that
  * began the set-up, and the frontend never kept it. So the page says to type the code the app shows now,

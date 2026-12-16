@@ -121,7 +121,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
             '<button type="submit" class="btn btn-outline-primary" form="signingClose" data-testid="signingCodePanelClose">Close</button>',
         ]);
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" id="signingNewCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">#', $html);
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/signingCode" id="signingClose" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">#', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/signing-code" id="signingClose" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">#', $html);
         $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s*>#', $html, 'The codes do not read themselves again.');
         $this->assertStringContainsString('<div id="cardRoster" data-mh-part>', $html, 'The roster has no read of its own.');
         $this->assertLessThan(strpos($html, 'id="signingPanel"'), strpos($html, 'id="walkInPaying"'), 'Under the walk-in.');
@@ -194,7 +194,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->assertStringNotContainsString(self::SECRET, serialize(session(TeachingSignatureRequests::SESSION)));
 
         $calls = count($this->api->calls);
-        $this->delete(self::card().'/signingCode')->assertStatus(303)->assertRedirect(self::card());
+        $this->delete(self::card().'/signing-code')->assertStatus(303)->assertRedirect(self::card());
         $this->assertCount($calls, $this->api->calls, 'Close calls nothing.');
         $this->assertNull(session(TeachingSignatureRequests::SESSION));
         $this->assertStringNotContainsString('data-testid="signingCodePanel"', (string) $this->get(self::card())->assertOk()->getContent());
@@ -423,7 +423,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
      */
     private function requestsAt(): string
     {
-        return self::person('zed').'/checkIns/'.A::id('zedC').'/signatureRequests';
+        return self::person('zed').'/check-ins/'.A::id('zedC').'/signature-requests';
     }
 
     /**

@@ -10,7 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /portal/teaching/{sessionId}/registrations/{registrationId}/checkIns/{checkInId}`:
+ * `DELETE /portal/teaching/{sessionId}/registrations/{registrationId}/check-ins/{checkInId}`:
  * Undo a check-in, on a class's roster (docs/design.md POR-12, EVT-9), and go back to the roster. A
  * refusal of a press on the person's sheet goes back to the sheet ({@see ShowRosterPerson}).
  */

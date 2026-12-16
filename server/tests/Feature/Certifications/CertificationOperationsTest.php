@@ -119,7 +119,7 @@ final class CertificationOperationsTest extends CertificationsTestCase
     {
         $admin = $this->keeper();
         $id = $this->certification($admin['headers']);
-        $headers = [...$admin['headers'], 'Idempotency-Key' => 'sample-certification-'.$this->ids->next()->value];
+        $headers = [...$admin['headers'], 'Idempotency-Key' => 'sample-certification-'.self::idempotencyKey()];
         $name = 'Repeated '.$this->ids->next()->value;
 
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Bandsaw', 'state' => 'current'], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);

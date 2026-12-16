@@ -10,6 +10,7 @@ use App\Console\Front\E2e\StageState;
 use App\Console\Front\E2e\StageStatus;
 use App\Support\Api\PlainHttp;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\FrontendPaths;
 use App\Support\Hooks\HookQueue;
 use App\Support\JobQueue\LongQueue;
 use App\Support\Payments\PaymentsQueue;
@@ -73,7 +74,7 @@ final class StageCommand extends Command
     private const string FRONTEND_RESPONDS_AT = '/';
 
     /** The frontend's return address, the path its sign-in comes back to. */
-    private const string FRONTEND_RETURNS_TO = '/signIn/return';
+    private const string FRONTEND_RETURNS_TO = FrontendPaths::SIGN_IN_RETURN;
 
     /** How many free ports a server is tried on before the stage gives up: another process can take one first. */
     private const int PORT_TRIES = 3;

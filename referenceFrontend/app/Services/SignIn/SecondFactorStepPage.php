@@ -38,16 +38,16 @@ use Illuminate\Http\Response;
 final readonly class SecondFactorStepPage
 {
     /** Where a signed-in browser goes on to: the sign-in form's finish, which asks for the one-time code. */
-    public const string FINISH = '/signIn/finish';
+    public const string FINISH = '/sign-in/finish';
 
     /** Where a link's step goes on to when the new password is needed: the link pages' form. */
-    public const string NEW_PASSWORD = '/signIn/newPassword';
+    public const string NEW_PASSWORD = '/sign-in/new-password';
 
     /** Where a person starts again: the sign-in form. */
-    public const string START_AGAIN = '/signIn';
+    public const string START_AGAIN = '/sign-in';
 
     /** The step page's own address, with its step in the query. */
-    public const string URL = '/signIn/secondFactor';
+    public const string URL = '/sign-in/second-factor';
 
     /** The ways the page draws a form for; the page's view sets where each stands. */
     private const array DRAWN = [AuthenticationWay::PasskeyOrSecurityKey, AuthenticationWay::AuthenticatorCode, AuthenticationWay::RecoveryCode];

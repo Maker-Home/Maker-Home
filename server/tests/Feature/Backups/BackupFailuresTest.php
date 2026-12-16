@@ -63,7 +63,7 @@ final class BackupFailuresTest extends BackupsTestCase
         $random = new FixedRandomSource('failingRun'.bin2hex(random_bytes(4)));
         $batchBytes = random_bytes(16);
         $random->queue($batchBytes);
-        $batch = PublicId::fromBits($batchBytes)->value;
+        $batch = PublicId::fromBytes($batchBytes)->value;
         $stamp = CarbonImmutable::now()->utc()->format('Ymd\THis\Z');
         mkdir("{$this->folder}/auditTrail-{$stamp}-{$batch}.mhbk");
         $maker = $this->app->make(BackupMaker::class, ['ids' => new PublicIdGenerator($random)]);

@@ -1,6 +1,9 @@
 {{--
-    A program's page for a visitor (App\Http\Controllers\Public\Classes\ShowPublicProgram, POR-8, EVT-17), a
-    page of its own in the public layout, whose sign-in comes back to the member's page of the program.
+    A program's page for a visitor (App\Http\Controllers\Public\Classes\ShowProgram, POR-8, EVT-17), a
+    page of its own in the public layout, whose sign-in comes back to this page, which draws the member's
+    view of the program once they are signed in. Its head carries the page's canonical address and a sentence
+    of its description ($canonical, $description, POR-24) and its Open Graph tags
+    (public/classes/openGraph.blade.php).
 
     The head (<x-page-header>): "All classes", the way back to the Classes page ($back); the program's name as
     the page's title; and in its line the marks, its first category, or "Class" ($mark), in the teaching
@@ -23,14 +26,15 @@
     back to the class's page; with none, "No dates scheduled", and where they cannot be read, that they
     cannot be shown now. Then
     "Request a date", which says that a person signed in asks for a date and is told first when one is set,
-    with Sign in to ask, a form that opens signing in ($signIn) and comes back to the member's page of the
-    program ($signInReturnTo), in the look $askVariant gives.
+    with Sign in to ask, a form that opens signing in ($signIn) and comes back to this page
+    ($signInReturnTo), in the look $askVariant gives.
 --}}
 @use('App\Enums\CalendarTone')
 @use('App\Enums\ButtonVariant')
 @use('App\Http\Controllers\Public\Classes\PublicProgramCard')
-@use('App\Http\Controllers\Public\Classes\ShowPublicProgram')
-<x-layouts.public :title="$program->name" :site-name="$organizationName" :sign-in-return-to="$signInReturnTo">
+@use('App\Http\Controllers\Public\Classes\ShowProgram')
+<x-layouts.public :title="$program->name" :site-name="$organizationName" :sign-in-return-to="$signInReturnTo" :canonical="$canonical" :description="$description">
+    <x-slot:head>@include('public.classes.openGraph')</x-slot:head>
     <div class="mh-program-page" data-testid="publicProgramPage">
         <x-page-header :title="$program->name" :back="$back" back-label="All classes" data-testid="publicProgramHead">
             <span class="mh-program-page__marks">
@@ -63,7 +67,7 @@
             <div class="mh-program-page__actions" data-testid="publicProgramActions">
                 <div class="card">
                     <div class="card-body">
-                        <x-feature::sessions.register.side id="publicProgramClassesTitle" title="Coming classes" :line="ShowPublicProgram::PICK" :price="$price" :price-note="$otherPrice" level="2" data-testid="publicProgramClasses">
+                        <x-feature::sessions.register.side id="publicProgramClassesTitle" title="Coming classes" :line="ShowProgram::PICK" :price="$price" :price-note="$otherPrice" level="2" data-testid="publicProgramClasses">
                             @if ($classesUnavailable)
                                 <p class="text-secondary mb-0" data-testid="publicProgramClassesUnavailable">The coming classes cannot be shown now. Try again in a minute.</p>
                             @elseif ($classes === [])
@@ -79,7 +83,7 @@
                                                 @endif
                                             </span>
                                             @if ($class['signIn'])
-                                                <x-button :variant="ButtonVariant::Primary" small :href="$class['href']" testid="publicProgramClassSignIn" data-mh-page>{{ ShowPublicProgram::SIGN_IN_TO_REGISTER }}</x-button>
+                                                <x-button :variant="ButtonVariant::Primary" small :href="$class['href']" testid="publicProgramClassSignIn" data-mh-page>{{ ShowProgram::SIGN_IN_TO_REGISTER }}</x-button>
                                             @else
                                                 <x-button :variant="ButtonVariant::Primary" small :href="$class['href']" testid="publicProgramRegister" data-mh-page>Register</x-button>
                                             @endif
@@ -92,11 +96,11 @@
                 </div>
                 <div class="card">
                     <div class="card-body">
-                        <x-feature::sessions.register.side id="publicProgramAskTitle" :title="ShowPublicProgram::ASK" level="2" data-testid="publicProgramAsk">
+                        <x-feature::sessions.register.side id="publicProgramAskTitle" :title="ShowProgram::ASK_TITLE" level="2" data-testid="publicProgramAsk">
                             <p class="text-secondary">Want a date that suits you? Sign in to say when, and you will be told first when one is set.</p>
                             <form method="get" action="{{ $signIn }}" data-testid="publicProgramSignInForm" data-mh-page>
                                 <input type="hidden" name="returnTo" value="{{ $signInReturnTo }}">
-                                <x-button :variant="$askVariant" class="w-100" testid="publicProgramSignIn">{{ ShowPublicProgram::SIGN_IN }}</x-button>
+                                <x-button :variant="$askVariant" class="w-100" testid="publicProgramSignIn">{{ ShowProgram::SIGN_IN }}</x-button>
                             </form>
                         </x-feature::sessions.register.side>
                     </div>

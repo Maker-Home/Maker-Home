@@ -11,6 +11,8 @@ use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
 
@@ -25,7 +27,7 @@ use App\Support\SignIn\LinkSubject;
 final readonly class SignatureRequestLinks
 {
     /** The path of the frontend's page the link opens. */
-    public const string PATH = '/sign/open';
+    public const string PATH = FrontendPaths::SIGNATURE_REQUEST_LINK;
 
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the link.
@@ -46,13 +48,13 @@ final readonly class SignatureRequestLinks
      */
     public function link(SignatureRequest $request): ?string
     {
-        $frontend = $this->frontendHome->origin() ?? '';
-        if ($frontend === '') {
+        $frontend = FrontendLinks::of($this->frontendHome);
+        if (! $frontend->isSet()) {
             return null;
         }
         $secret = $this->links->issue(SinglePurposeLinkType::SignatureRequest, $request->public_id);
 
-        return $secret instanceof Refusal ? null : $frontend.self::PATH.'?secret='.rawurlencode($secret);
+        return $secret instanceof Refusal ? null : $frontend->to(self::PATH, ['secret' => $secret]);
     }
 
     /**

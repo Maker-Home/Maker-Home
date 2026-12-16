@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `PUT /join/purchases/{purchaseId}/discountCode`: "Apply" under what a joining pays (docs/design.md
+ * `PUT /join/purchases/{purchaseId}/discount-code`: "Apply" under what a joining pays (docs/design.md
  * PAY-17, R622, `setPurchaseDiscountCode`). The code typed is sent once, with the purchase's secret from
  * the joining this browser keeps, never from the request; the server prices every line again, and the
  * join page then draws its lines, its discounts and the total it answered. It acts in place

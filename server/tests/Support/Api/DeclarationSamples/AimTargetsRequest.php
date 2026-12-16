@@ -6,6 +6,7 @@ namespace Tests\Support\Api\DeclarationSamples;
 
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\ApiRequest;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\SecretInput;
 use Illuminate\Validation\Rule;
@@ -28,7 +29,7 @@ final class AimTargetsRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'regex:/^[A-Za-z0-9]{22}$/'],
+            'code' => ['required', 'string', 'regex:'.InputIdNames::ID_PATTERN],
             'type' => ['sometimes', 'string', 'in:plain,special'],
             'count' => ['required', 'integer:strict', 'min:1'],
             'listedType' => ['required', 'string', Rule::enum(TokenScope::class)],

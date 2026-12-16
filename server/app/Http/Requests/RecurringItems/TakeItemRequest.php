@@ -25,7 +25,7 @@ use App\Support\Memberships\Money;
 #[NamedInput(ExpectedTotalField::FIELD, ExpectedTotalField::SCHEMA)]
 #[Describes(ExpectedTotalField::AMOUNT_WORDS, field: ExpectedTotalField::FIELD.'.amount')]
 #[Describes(ExpectedTotalField::CURRENCY_WORDS, field: ExpectedTotalField::FIELD.'.currency')]
-#[Example(['itemPriceId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'expectedTotal' => ['amount' => 3500, 'currency' => 'USD']])]
+#[Example(['itemPriceId' => 'Kq7m8sHd', 'expectedTotal' => ['amount' => 3500, 'currency' => 'USD']])]
 #[PartOf('itemPriceId', 'itemId')]
 final class TakeItemRequest extends ApiRequest
 {

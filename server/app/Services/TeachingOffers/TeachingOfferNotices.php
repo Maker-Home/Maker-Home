@@ -87,7 +87,7 @@ final readonly class TeachingOfferNotices
                     Wording::long('{person} offered to teach', 'Hello {name}. {person} offered to teach at {organization}. Find it among the offers to teach: {record}'),
                     Wording::short('{person} offered to teach. Find it among the offers to teach: {record}'),
                 ],
-                samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample program (h4Tq9ZsLw2RxK7nVb5McJp)'],
+                samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample program (h4Tq9ZsL)'],
                 startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
                 namesRecord: 'teachingOfferId',
             ),

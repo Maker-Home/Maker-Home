@@ -278,6 +278,6 @@ final class KeyPayInvoiceTest extends PaymentsTestCase
      */
     private function idempotency(): array
     {
-        return ['Idempotency-Key' => 'pay-'.$this->unknownId()->value];
+        return ['Idempotency-Key' => 'pay-'.self::idempotencyKey()];
     }
 }

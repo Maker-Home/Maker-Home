@@ -14,7 +14,7 @@ final class CalendarFeedLineTest extends TestCase
     private const string FEED = 'https://server.example.org/api/v1/calendarFeed';
 
     /** A category's id, as the API gives one. */
-    private const string CATEGORY = 'h4Tq9ZsLw2RxK7nVb5McJp';
+    private const string CATEGORY = 'h4Tq9ZsL';
 
     public function test_with_no_category_chosen_it_is_the_public_feed_alone(): void
     {

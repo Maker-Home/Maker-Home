@@ -18,8 +18,8 @@ final class FakeCredentialResolverTest extends TestCase
     public function test_it_answers_the_person_who_holds_a_text_and_nobody_for_any_other(): void
     {
         $at = new \DateTimeImmutable('@1000000000');
-        $one = PublicId::fromBits(str_repeat("\x03", 16));
-        $two = PublicId::fromBits(str_repeat("\x04", 16));
+        $one = PublicId::fromBytes(str_repeat("\x03", 16));
+        $two = PublicId::fromBytes(str_repeat("\x04", 16));
         $fake = new FakeCredentialResolver;
         $fake->holds('code_one', $one);
         $fake->holds('code_two', $two);

@@ -62,7 +62,7 @@
             <x-table label="Upcoming registrations of {{ $shown->displayName }}" :headings="['Session', 'Starts', 'Status', 'Actions']" actions>
                 @foreach ($registrations as $registration)
                     <tr data-testid="personRegistration">
-                        <td><a href="{{ route('sessions.show', ['sessionId' => $registration->session->id]) }}">{{ $registration->session->name }}</a></td>
+                        <td><a href="{{ app(\App\Support\Addresses\Addresses::class)->sessionById($registration->session->id) }}">{{ $registration->session->name }}</a></td>
                         <td>{{ $moments->show($registration->mayCancelUntil) }}</td>
                         <td>{{ RegistrationsReader::stateWords($registration->state) }}</td>
                         <td class="text-end">

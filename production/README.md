@@ -191,7 +191,7 @@ This starts everything but the tunnel's connector, which waits for step 10.
 
 ```
 ./mh admin add <their email address> --name="<their name>"
-./mh client add --for=<the new admin's person id> --name="Reference frontend" --return-address=https://<the frontend's host name>/signIn/return --frontend-key --own-sign-in-pages
+./mh client add --for=<the new admin's person id> --name="Reference frontend" --return-address=https://<the frontend's host name>/sign-in/return --frontend-key --own-sign-in-pages
 ```
 
 The first prints the person's id and a one-time link (OPS-31). Printed before any frontend is registered, that link opens the server's own sign-in pages. The second prints the client's id, its secret and the frontend's key, once (API-13, API-17). Keep the key as you keep the server's secrets: it can try passwords. Put the three in the environment file as `MH_CLIENT_ID`, `MH_CLIENT_SECRET` and `MH_FRONTEND_KEY`, then:

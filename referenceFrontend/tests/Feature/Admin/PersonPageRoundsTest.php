@@ -35,7 +35,7 @@ final class PersonPageRoundsTest extends AdminTestCase
 
     private const string PAGE = '/admin/people/'.self::OTHER;
 
-    private const string RUN = 'RunRunRunRunRunRunRun01';
+    private const string RUN = 'RunRunRu';
 
     /** The includes the person is read with, in the order the page names them. */
     private const string INCLUDES = 'agreements,identityChecks,affiliations,messages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,registrations,noShows';
@@ -153,9 +153,9 @@ final class PersonPageRoundsTest extends AdminTestCase
     public static function closedSections(): array
     {
         return [
-            'Billing' => [[PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView], self::BILLING, true, ['/account', '/paymentMethods', '/invoices', '/payments', '/recoveryCases', '/creditPayoutOrders']],
-            'Access' => [[PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView, PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView], self::ACCESS_LATER, false, ['/certificationHoldings', '/accessCards', '/badgeEnrollments']],
-            'Registrations' => [[PermissionKey::EventsRegistrationView, PermissionKey::EventsRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView], self::REGISTRATIONS_LATER, false, ['/registrations', '/noShows']],
+            'Billing' => [[PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView], self::BILLING, true, ['/account', '/paymentMethods', '/invoices', '/payments', '/recovery-cases', '/creditPayoutOrders']],
+            'Access' => [[PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView, PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView], self::ACCESS_LATER, false, ['/certificationHoldings', '/access-cards', '/badgeEnrollments']],
+            'Registrations' => [[PermissionKey::EventsRegistrationView, PermissionKey::EventsRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView], self::REGISTRATIONS_LATER, false, ['/registrations', '/no-shows']],
             'Violations' => [[PermissionKey::MembersViolationView], self::VIOLATIONS, false, ['/violations']],
             'Messages' => [[PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView], ['listPersonMessages'], false, ['/messages']],
             'Activity' => [[PermissionKey::MembersActivityView, PermissionKey::SystemAuditEntryView], ['listPersonActivity'], false, ['/activity']],
@@ -328,7 +328,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     {
         $this->api->respond('GET', self::PERSON, 200, array_diff_key(self::person(self::OTHER, [
             'etag' => '"r48056cc0ae104abc675a590c6250ffcd"',
-            'photoUrl' => ContractAnswers::PHOTO_URL, 'privatePhoto' => ['url' => 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/privatePhoto?v=0123456789abcdef', 'takenAt' => self::at('-3 days'), 'takenBy' => null], 'secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org',
+            'photoUrl' => ContractAnswers::PHOTO_URL, 'privatePhoto' => ['url' => 'https://server.example.org/api/v1/people/Ph0to001/privatePhoto?v=0123456789abcdef', 'takenAt' => self::at('-3 days'), 'takenBy' => null], 'secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org',
             'roles' => [A::roleGrant('membershipRole', 'other', 'Sample Person', 'membership', 'Membership')], 'memberships' => [],
             'included' => ['certificationHoldings' => self::guideHoldings(), 'messages' => self::page([])],
             'includable' => ['agreements', 'identityChecks', 'certificationHoldings', 'messages'], 'includeWaiting' => [],

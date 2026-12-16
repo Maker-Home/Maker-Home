@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/signInAddress/new`: the form that gives a person a new sign-in address,
+ * `GET /admin/people/{personId}/sign-in-address/new`: the form that gives a person a new sign-in address,
  * or a first one, after an admin has checked a photo ID (docs/design.md MEM-21, D178), opened from the
  * Sign-in card in a modal and a page of its own with script off. Its title is Add sign-in email where the
  * read says the person has none, and Change email otherwise. It carries an idempotency key

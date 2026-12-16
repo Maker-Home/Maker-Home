@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /portal/profile/dateOfBirth`: the form on which a person gives their own date of birth, once, where
+ * `GET /portal/profile/date-of-birth`: the form on which a person gives their own date of birth, once, where
  * their record holds none (docs/design.md PRM-10, PRM-15, `readPerson`), a form's own page, which the profile
  * opens in a modal over itself and which is a page of its own with script off. It is the confirm: it says
  * the day can't be changed later, and no second dialog follows it. Opened where a date is on record, or while

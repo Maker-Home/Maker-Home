@@ -6,6 +6,7 @@ namespace Tests\Feature\Documents;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiTransport;
+use App\Http\Controllers\Public\Documents\ShowVersionPdf;
 use App\Http\Middleware\ContentSecurityHeaders;
 use Dom\Element;
 use Dom\HTMLDocument;
@@ -113,6 +114,17 @@ final class VersionPdfTest extends PortalTestCase
             $page->assertHeader(ContentSecurityHeaders::HEADER, ContentSecurityHeaders::POLICY);
         }
         $this->assertCount(2, $this->api->callsTo('GET', self::api()), 'One call for each.');
+    }
+
+    public function test_a_refusal_as_a_public_page_carries_its_canonical_address_and_a_sentence(): void
+    {
+        $this->api->respond('GET', self::api(), 404, A::refusal('notFound', 'There is no such agreement.'));
+
+        $page = (string) $this->get(self::url())->assertNotFound()->getContent();
+
+        $this->assertStringContainsString('<link rel="canonical" href="http://localhost'.self::url().'">', $page);
+        $this->assertStringContainsString('<meta name="description" content="'.ShowVersionPdf::DESCRIPTION.'">', $page);
+        $this->assertStringNotContainsString('noindex', $page);
     }
 
     public function test_a_refusal_is_drawn_with_no_menu_and_no_link_but_back_to_the_frontends_page_the_person_came_from(): void

@@ -7,6 +7,7 @@ namespace App\Services\Payments;
 use App\Contracts\PathRecordResolver;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
+use App\Support\PublicId;
 
 /**
  * Resolves `paymentMethodId` in a path (docs/design.md SEC-10): a person's saved method, by its public id,
@@ -25,7 +26,7 @@ final readonly class PaymentMethodPathResolver implements PathRecordResolver
     public function resolve(string $value, array $resolvedBefore): ?PaymentMethod
     {
         $person = $resolvedBefore['personId'] ?? null;
-        if (! $person instanceof Person || preg_match('/^[0-9A-Za-z]{22}$/', $value) !== 1) {
+        if (! $person instanceof Person || ! PublicId::isWellFormed($value)) {
             return null;
         }
         $method = PaymentMethod::query()->where('public_id', $value)->where('person_id', $person->id)->first();

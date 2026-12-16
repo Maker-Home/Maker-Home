@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/tools/{toolId}/outOfService` and the same for an area: take it out of service with the
+ * `PUT /admin/tools/{toolId}/out-of-service` and the same for an area: take it out of service with the
  * reason typed (docs/design.md ACC-12, R598), and go to its page. Every scan there is refused until it is
  * returned to service.
  */

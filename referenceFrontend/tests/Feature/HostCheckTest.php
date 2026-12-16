@@ -27,7 +27,7 @@ final class HostCheckTest extends TestCase
         $this->inProduction('https://members.example.org,https://door.example.org:8443');
 
         foreach (['GET', 'POST'] as $method) {
-            $response = $this->call($method, 'https://forged.example.net/signIn');
+            $response = $this->call($method, 'https://forged.example.net/sign-in');
 
             $response->assertNotFound();
             $this->assertStringNotContainsString('forged.example.net', (string) $response->getContent(), $method);
@@ -48,7 +48,7 @@ final class HostCheckTest extends TestCase
             $response = $this->get($url);
 
             $response->assertOk();
-            $response->assertSee('href="'.strtolower(rtrim($url, '/')).'/signIn"', false);
+            $response->assertSee('href="'.strtolower(rtrim($url, '/')).'/sign-in"', false);
         }
     }
 

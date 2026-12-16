@@ -145,7 +145,7 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $admin = $this->keeper();
         $person = $this->people->person();
         $id = $this->certification($admin['headers']);
-        $headers = [...$admin['headers'], 'Idempotency-Key' => 'sample-grant-'.$this->ids->next()->value];
+        $headers = [...$admin['headers'], 'Idempotency-Key' => 'sample-grant-'.self::idempotencyKey()];
         $body = ['certificationId' => $id, 'note' => 'Checked.'];
 
         $this->callOperation('POST', $this->holdingsOf($person), [...$body, 'method' => 'import'], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['method']]]);

@@ -90,13 +90,13 @@ final class OptionChangeTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/registrations/'.$id.'/changePricingLevel', 200, ['registration' => C::yoursRegistration($id), 'givenBack' => null, 'heldAsCredit' => null, 'purchase' => ['purchase' => $this->purchase($purchaseId, 'open'), 'secret' => 'sample-secret-of-the-change']]);
 
         $this->post('/portal/registrations/'.$id.'/option', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('cd', 16), 'pricingLevelId' => A::id('kit'), 'from' => 'admin'])
-            ->assertStatus(303)->assertRedirect('/portal/registrations/optionPayments/'.$purchaseId.'?from=admin&sessionId='.A::id('event'));
-        $code = (string) $this->get('/portal/registrations/optionPayments/'.$purchaseId.'?from=admin&sessionId='.A::id('event'))->assertOk()->getContent();
-        $this->assertStringContainsString('/optionPayment/'.$purchaseId.'/open?secret=sample-secret-of-the-change', $code);
+            ->assertStatus(303)->assertRedirect('/portal/registrations/option-payments/'.$purchaseId.'?from=admin&sessionId='.A::id('event'));
+        $code = (string) $this->get('/portal/registrations/option-payments/'.$purchaseId.'?from=admin&sessionId='.A::id('event'))->assertOk()->getContent();
+        $this->assertStringContainsString('/option-payment/'.$purchaseId.'/open?secret=sample-secret-of-the-change', $code);
 
         $this->app->make(OptionPayments::class)->keep($purchaseId, 'sample-secret-of-the-change');
         $this->api->respond('GET', '/api/v1/purchases/'.$purchaseId, 200, $this->purchase($purchaseId, 'open'));
-        $pay = (string) $this->get('/optionPayment/'.$purchaseId)->assertOk()->getContent();
+        $pay = (string) $this->get('/option-payment/'.$purchaseId)->assertOk()->getContent();
         $this->assertStringContainsString('Pay $20.00', $pay);
     }
 
@@ -107,7 +107,7 @@ final class OptionChangeTest extends PortalTestCase
         $this->app->make(OptionPayments::class)->keep($purchaseId, 'sample-secret-of-the-change');
         $this->api->respond('GET', '/api/v1/purchases/'.$purchaseId, 200, $this->purchase($purchaseId, 'completed'));
 
-        $this->assertStringContainsString('Paid. The option is changed.', (string) $this->get('/optionPayment/'.$purchaseId)->assertOk()->getContent());
+        $this->assertStringContainsString('Paid. The option is changed.', (string) $this->get('/option-payment/'.$purchaseId)->assertOk()->getContent());
     }
 
     public function test_a_dearer_option_paid_with_the_saved_card_sends_the_amount_shown_and_says_it_is_changed_once_charged(): void
@@ -154,8 +154,8 @@ final class OptionChangeTest extends PortalTestCase
         $this->app->make(OptionPayments::class)->keep($purchaseId, 'sample-secret-of-the-change');
         $this->api->respond('GET', '/api/v1/purchases/'.$purchaseId, 200, $this->purchase($purchaseId, 'open'));
 
-        $this->get('/optionPayment/'.$purchaseId.'/open?secret=sample-secret-of-the-change')->assertStatus(303)->assertRedirect('/optionPayment/'.$purchaseId);
-        $this->assertStringContainsString('Pay $20.00', (string) $this->get('/optionPayment/'.$purchaseId)->assertOk()->getContent());
+        $this->get('/option-payment/'.$purchaseId.'/open?secret=sample-secret-of-the-change')->assertStatus(303)->assertRedirect('/option-payment/'.$purchaseId);
+        $this->assertStringContainsString('Pay $20.00', (string) $this->get('/option-payment/'.$purchaseId)->assertOk()->getContent());
     }
 
     public function test_the_cancel_box_says_the_materials_fee_is_not_refunded_after_the_day_the_server_gives(): void

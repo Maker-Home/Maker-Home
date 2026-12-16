@@ -8,6 +8,7 @@ use App\ApiClient\Session;
 use App\Http\Controllers\Public\Sessions\SessionPanel;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Links\LinkApi;
+use App\Support\Ids;
 use App\Support\Portal\PortalShell;
 use App\Support\SecretFields;
 use Illuminate\Contracts\View\Factory;
@@ -54,7 +55,7 @@ final readonly class ShowRegistrationPass
     public const string NEWEST = 'If you asked for a new pass, use the one in the newest email. An older pass no longer works.';
 
     /** The shape of a session's id, as the routes take one. */
-    private const string EVENT_ID = '/^[A-Za-z0-9]{22,64}$/';
+    private const string EVENT_ID = Ids::REGEX;
 
     /** How a day is written. */
     private const string DAY = 'D j F';

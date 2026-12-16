@@ -30,11 +30,11 @@ final class TaskListSettingsTest extends AdminTestCase
     /** A task list of the catalogue that the scripted server declares no part for, so it answers not found. */
     private const string UNDECLARED = 'demand';
 
-    private const string HELPERS = 'RoleHelpersHelpers0001';
+    private const string HELPERS = 'RoleHelp';
 
-    private const string BOARD = 'RoleBoardBoardBoard001';
+    private const string BOARD = 'RoleBoar';
 
-    private const string PLUGIN = 'PluginChatChatChat0001';
+    private const string PLUGIN = 'PluginCh';
 
     public function test_a_manager_is_offered_every_task_lists_settings_from_the_menu_and_no_task_list_the_server_does_not_declare(): void
     {
@@ -47,16 +47,16 @@ final class TaskListSettingsTest extends AdminTestCase
             }
         }
 
-        $page = $this->get('/admin/taskLists')->assertOk();
+        $page = $this->get('/admin/task-lists')->assertOk();
 
         $page->assertSee('<span class="nav-link-title">Task lists</span>', false)->assertSee('<title>Task lists', false);
         $page->assertSee('Who sees each list, and what it sends to chat')->assertDontSee('Needs Attention lists');
         foreach (self::taskListKeys() as $key) {
             if ($key !== self::UNDECLARED) {
-                $page->assertSee('href="http://localhost/admin/taskLists/'.$key.'/settings"', false);
+                $page->assertSee('href="http://localhost/admin/task-lists/'.$key.'/settings"', false);
             }
         }
-        $page->assertDontSee('/admin/taskLists/'.self::UNDECLARED.'/settings', false)->assertDontSee('There is no such list.');
+        $page->assertDontSee('/admin/task-lists/'.self::UNDECLARED.'/settings', false)->assertDontSee('There is no such list.');
         self::assertNothingInline($page);
     }
 
@@ -71,9 +71,9 @@ final class TaskListSettingsTest extends AdminTestCase
             }
         }
 
-        $page = $this->get('/admin/taskLists')->assertOk();
+        $page = $this->get('/admin/task-lists')->assertOk();
 
-        $page->assertDontSee('/admin/taskLists/securityEvents/settings', false)->assertDontSee('You can&#039;t do that, or it doesn&#039;t exist.', false);
+        $page->assertDontSee('/admin/task-lists/securityEvents/settings', false)->assertDontSee('You can&#039;t do that, or it doesn&#039;t exist.', false);
     }
 
     public function test_a_person_who_reaches_no_task_list_is_answered_the_refused_page_naming_the_permission(): void
@@ -83,7 +83,7 @@ final class TaskListSettingsTest extends AdminTestCase
             $this->api->respond('GET', '/api/v1/taskLists/'.$key, 403, A::refusal('permissionMissing', 'You may not see the lists.', permission: 'system.taskList.view'));
         }
 
-        $page = $this->get('/admin/taskLists')->assertForbidden();
+        $page = $this->get('/admin/task-lists')->assertForbidden();
 
         $page->assertSeeText(ListTaskListSettings::TITLE)->assertSeeInOrder(['You may not see the lists.', 'The permission missing is <code>system.taskList.view</code>.'], false);
         $page->assertDontSee('data-testid="taskListSettingsList"', false);
@@ -99,7 +99,7 @@ final class TaskListSettingsTest extends AdminTestCase
         }
         $this->api->respondWithAValueAdded('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'weeklyDigest', []));
 
-        $page = $this->get('/admin/taskLists')->assertOk();
+        $page = $this->get('/admin/task-lists')->assertOk();
 
         $page->assertSee('Sends to chat in a way this page does not know')->assertDontSee('weeklyDigest');
     }
@@ -110,7 +110,7 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->api->respondWithAValueAdded('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'weeklyDigest', []));
         $this->api->respond('GET', '/api/v1/roles', 200, self::page([self::role(self::BOARD, 'Board')]));
 
-        $page = $this->get('/admin/taskLists/securityEvents/settings')->assertOk();
+        $page = $this->get('/admin/task-lists/securityEvents/settings')->assertOk();
 
         $page->assertSee('This list sends to chat in a way this page does not know.')->assertDontSee('<code>weeklyDigest</code>', false);
         $content = (string) $page->getContent();
@@ -124,7 +124,7 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->holding(PermissionKey::SystemTaskMineEdit, PermissionKey::SystemTaskMineResolve, PermissionKey::SystemTaskMineView);
         $this->api->respond('GET', '/api/v1/taskLists/securityEvents/tasks', 200, self::page([]));
 
-        $this->get('/admin/taskLists/securityEvents')->assertOk()->assertDontSee('href="http://localhost/admin/taskLists/securityEvents/settings"', false)
+        $this->get('/admin/task-lists/securityEvents')->assertOk()->assertDontSee('href="http://localhost/admin/task-lists/securityEvents/settings"', false)
             ->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Task lists</span>', false);
     }
 
@@ -135,8 +135,8 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'dailySummary', [['pluginId' => self::PLUGIN, 'destination' => 'adminAlerts']]));
         $this->api->respond('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers'), self::role(self::BOARD, 'Board')]));
 
-        $this->get('/admin/taskLists/securityEvents')->assertSee('href="http://localhost/admin/taskLists/securityEvents/settings"', false);
-        $page = $this->get('/admin/taskLists/securityEvents/settings')->assertOk();
+        $this->get('/admin/task-lists/securityEvents')->assertSee('href="http://localhost/admin/task-lists/securityEvents/settings"', false);
+        $page = $this->get('/admin/task-lists/securityEvents/settings')->assertOk();
 
         $page->assertSee('Board')->assertSee('+ Add a role');
         $content = (string) $page->getContent();
@@ -154,7 +154,7 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
         $this->api->respond('PATCH', self::TASK_LIST, 200, self::taskList([self::HELPERS, self::BOARD], 'eachItem', []));
 
-        $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG,
+        $this->post('/admin/task-lists/securityEvents/settings', ['etag' => self::TAG,
             'roleIds' => [self::HELPERS, self::BOARD],
             'mode' => 'eachItem',
             'destinations' => [
@@ -162,7 +162,7 @@ final class TaskListSettingsTest extends AdminTestCase
                 ['pluginId' => '', 'destination' => ''],
                 ['pluginId' => self::PLUGIN, 'destination' => 'second destination'],
             ],
-        ])->assertRedirect('http://localhost/admin/taskLists/securityEvents/settings')->assertSessionHas('admin.done', 'Settings saved');
+        ])->assertRedirect('http://localhost/admin/task-lists/securityEvents/settings')->assertSessionHas('admin.done', 'Settings saved');
 
         $this->assertSame([
             'roleIds' => [self::BOARD, self::HELPERS],
@@ -178,12 +178,12 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
         $this->api->always('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'eachItem', [['pluginId' => self::PLUGIN, 'destination' => 'adminAlerts'], ['pluginId' => self::PLUGIN, 'destination' => 'second destination']]));
 
-        $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::BOARD], 'mode' => 'eachItem',
+        $this->post('/admin/task-lists/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::BOARD], 'mode' => 'eachItem',
             'destinations' => [['pluginId' => self::PLUGIN, 'destination' => 'adminAlerts'], ['pluginId' => self::PLUGIN, 'destination' => 'second destination']], 'mhRepeater' => 'remove destinations 0'])
-            ->assertRedirect('http://localhost/admin/taskLists/securityEvents/settings');
+            ->assertRedirect('http://localhost/admin/task-lists/securityEvents/settings');
 
         $this->assertSame([], $this->api->callsTo('PATCH', self::TASK_LIST), 'Remove saves nothing.');
-        $form = (string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', (string) $this->get('/admin/taskLists/securityEvents/settings')->assertOk()->getContent());
+        $form = (string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', (string) $this->get('/admin/task-lists/securityEvents/settings')->assertOk()->getContent());
         $this->assertSame(1, substr_count($form, 'data-testid="sharedPlace"'), 'The channel left.');
         $this->assertStringContainsString('name="destinations[1][destination]" value="second destination"', $form);
         $this->assertStringContainsString('>+ Add channel</button>', $form);
@@ -196,7 +196,7 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->api->respond('PATCH', self::TASK_LIST, 200, self::taskList([], 'none', []));
         $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
 
-        $confirm = $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'destinations' => [['pluginId' => '', 'destination' => '']], 'drawn' => $drawn])->assertOk();
+        $confirm = $this->post('/admin/task-lists/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'destinations' => [['pluginId' => '', 'destination' => '']], 'drawn' => $drawn])->assertOk();
 
         $this->assertCount(0, $this->api->callsTo('PATCH', self::TASK_LIST), 'Nothing is sent before the confirm.');
         $confirm->assertSee('data-testid="confirmNoRole"', false)->assertSee('Leave Security events with no role?')->assertSee('nobody will see the tasks in Security events');
@@ -209,8 +209,8 @@ final class TaskListSettingsTest extends AdminTestCase
         self::assertEveryFormCarriesTheToken($confirm);
         self::assertNothingInline($confirm);
 
-        $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'destinations' => [['pluginId' => '', 'destination' => '']], 'drawn' => $drawn, 'noRoleConfirmed' => '1'])
-            ->assertRedirect('http://localhost/admin/taskLists/securityEvents/settings')->assertSessionHas('admin.done', 'Settings saved');
+        $this->post('/admin/task-lists/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'destinations' => [['pluginId' => '', 'destination' => '']], 'drawn' => $drawn, 'noRoleConfirmed' => '1'])
+            ->assertRedirect('http://localhost/admin/task-lists/securityEvents/settings')->assertSessionHas('admin.done', 'Settings saved');
 
         $this->assertSame(['roleIds' => []], $this->api->callsTo('PATCH', self::TASK_LIST)[0]['body']);
         $this->assertSame(self::TAG, $this->api->callsTo('PATCH', self::TASK_LIST)[0]['headers']['If-Match'] ?? null);
@@ -224,16 +224,16 @@ final class TaskListSettingsTest extends AdminTestCase
         $fromModal = [RespondToModal::HEADER => '1'];
         $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
 
-        $form = (string) $this->get('/admin/taskLists/securityEvents/settings', $fromModal)->assertOk()->getContent();
-        $confirm = $this->from('http://localhost/admin/taskLists')->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'drawn' => $drawn], $fromModal);
-        $saved = $this->from('http://localhost/admin/taskLists')->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'drawn' => $drawn, 'noRoleConfirmed' => '1'], $fromModal);
+        $form = (string) $this->get('/admin/task-lists/securityEvents/settings', $fromModal)->assertOk()->getContent();
+        $confirm = $this->from('http://localhost/admin/task-lists')->post('/admin/task-lists/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'drawn' => $drawn], $fromModal);
+        $saved = $this->from('http://localhost/admin/task-lists')->post('/admin/task-lists/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'drawn' => $drawn, 'noRoleConfirmed' => '1'], $fromModal);
 
         $this->assertSame(1, substr_count($form, 'data-mh-modal-body'));
         $this->assertStringContainsString('data-mh-modal-title="Security events: settings"', $form);
-        $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/taskLists" data-mh-modal-close>Cancel</a>', $form);
+        $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/task-lists" data-mh-modal-close>Cancel</a>', $form);
         $confirm->assertOk()->assertSee('data-mh-modal-title="Leave Security events with no role?"', false);
         $this->assertSame(1, substr_count((string) $confirm->getContent(), 'data-mh-modal-body'), 'The question is drawn in the modal that asked it.');
-        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/taskLists');
+        $saved->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/task-lists');
         $this->assertCount(1, $this->api->callsTo('PATCH', self::TASK_LIST), 'Only the confirmed form is sent.');
     }
 
@@ -248,17 +248,17 @@ final class TaskListSettingsTest extends AdminTestCase
         $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
         $sent = ['etag' => self::TAG, 'roleIds' => [self::BOARD], 'mode' => 'eachItem', 'drawn' => $drawn];
 
-        $this->call('POST', '/admin/taskLists/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://localhost/admin/taskLists'))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/taskLists');
-        $list = (string) $this->get('/admin/taskLists', InPlace::read(ListTaskListSettings::LIST))->assertOk()->getContent();
-        $this->call('POST', '/admin/taskLists/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://localhost/admin/taskLists/securityEvents?assigneeId=none'))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/taskLists/securityEvents?assigneeId=none');
-        $this->call('POST', '/admin/taskLists/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://elsewhere.example/admin/taskLists'))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/taskLists/securityEvents/settings');
+        $this->call('POST', '/admin/task-lists/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://localhost/admin/task-lists'))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/task-lists');
+        $list = (string) $this->get('/admin/task-lists', InPlace::read(ListTaskListSettings::LIST))->assertOk()->getContent();
+        $this->call('POST', '/admin/task-lists/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://localhost/admin/task-lists/securityEvents?assigneeId=none'))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/task-lists/securityEvents?assigneeId=none');
+        $this->call('POST', '/admin/task-lists/securityEvents/settings', $sent, [], [], InPlace::fromModal('http://elsewhere.example/admin/taskLists'))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/task-lists/securityEvents/settings');
 
         $this->assertStringContainsString('data-testid="taskListSettings-securityEvents"', InPlace::part($list, ListTaskListSettings::LIST));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Settings saved</div>', $list);
-        $this->assertStringContainsString('data-mh-target="'.ShowTaskList::ITEMS.'"', (string) $this->get('/admin/taskLists/securityEvents')->getContent(), 'The task list\'s own page names its items for the modal.');
+        $this->assertStringContainsString('data-mh-target="'.ShowTaskList::ITEMS.'"', (string) $this->get('/admin/task-lists/securityEvents')->getContent(), 'The task list\'s own page names its items for the modal.');
     }
 
     public function test_a_task_list_given_to_no_role_says_nobody_sees_its_items_on_its_settings_and_in_the_list(): void
@@ -269,8 +269,8 @@ final class TaskListSettingsTest extends AdminTestCase
         }
         $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([], 'none', []));
 
-        $list = $this->get('/admin/taskLists')->assertOk();
-        $settings = $this->get('/admin/taskLists/securityEvents/settings')->assertOk();
+        $list = $this->get('/admin/task-lists')->assertOk();
+        $settings = $this->get('/admin/task-lists/securityEvents/settings')->assertOk();
 
         $this->assertSame(1, substr_count((string) $list->getContent(), 'data-testid="givenToNoRole"'));
         $list->assertSee('No role handles it, so nobody sees its tasks');
@@ -283,14 +283,14 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'none', []));
         $this->api->respond('GET', '/api/v1/plugins', 200, self::page([
             self::transport(self::PLUGIN, 'Sample chat', ['carriesChat', 'postsToDestinations']),
-            self::transport('PluginMailMailMail0001', 'Sample email', []),
-            self::transport('PluginDirectDirect0001', 'Sample direct chat', ['carriesChat']),
+            self::transport('PluginMa', 'Sample email', []),
+            self::transport('PluginDi', 'Sample direct chat', ['carriesChat']),
         ]));
 
-        $page = $this->get('/admin/taskLists/securityEvents/settings')->assertOk();
+        $page = $this->get('/admin/task-lists/securityEvents/settings')->assertOk();
 
         $page->assertSee('<option value="'.self::PLUGIN.'"', false)->assertSee('Sample chat');
-        $page->assertDontSee('PluginMailMailMail0001')->assertDontSee('PluginDirectDirect0001');
+        $page->assertDontSee('PluginMa')->assertDontSee('PluginDi');
     }
 
     public function test_a_refused_change_comes_back_beside_the_form_in_the_apis_words_with_what_was_typed(): void
@@ -300,9 +300,9 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([], 'none', []));
         $this->api->respond('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers')]));
 
-        $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::HELPERS], 'mhPillShapes' => ['roleIds' => '{"":[["roleIds[]","{id}"]]}'], 'mhPillNames' => ['roleIds' => [self::HELPERS => 'Helpers']], 'mode' => 'eachItem', 'destinations' => [['pluginId' => self::PLUGIN, 'destination' => 'general']]])
-            ->assertRedirect('http://localhost/admin/taskLists/securityEvents/settings');
-        $page = $this->get('/admin/taskLists/securityEvents/settings');
+        $this->post('/admin/task-lists/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::HELPERS], 'mhPillShapes' => ['roleIds' => '{"":[["roleIds[]","{id}"]]}'], 'mhPillNames' => ['roleIds' => [self::HELPERS => 'Helpers']], 'mode' => 'eachItem', 'destinations' => [['pluginId' => self::PLUGIN, 'destination' => 'general']]])
+            ->assertRedirect('http://localhost/admin/task-lists/securityEvents/settings');
+        $page = $this->get('/admin/task-lists/securityEvents/settings');
 
         $page->assertSee('A destination must be at a transport that posts to one.')->assertSee('data-code="unknownReference"', false);
         $page->assertSee('This transport does not post to a destination.')->assertSee('value="general"', false);
@@ -317,15 +317,15 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->api->respond('PATCH', self::TASK_LIST, 422, self::refusal('unknownReference', 'A destination must be at a transport that posts to one.', ['posting.destinations.0.pluginId' => 'This transport does not post to a destination.']));
         $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'eachItem', [['pluginId' => self::PLUGIN, 'destination' => 'adminAlerts']]));
 
-        $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::BOARD], 'mode' => 'eachItem', 'destinations' => [
+        $this->post('/admin/task-lists/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::BOARD], 'mode' => 'eachItem', 'destinations' => [
             ['pluginId' => '', 'destination' => ''],
-            ['pluginId' => 'PluginMailMailMail0001', 'destination' => 'refusedPlace'],
-        ]])->assertRedirect('http://localhost/admin/taskLists/securityEvents/settings');
-        $page = $this->get('/admin/taskLists/securityEvents/settings');
+            ['pluginId' => 'PluginMa', 'destination' => 'refusedPlace'],
+        ]])->assertRedirect('http://localhost/admin/task-lists/securityEvents/settings');
+        $page = $this->get('/admin/task-lists/securityEvents/settings');
 
         $body = $this->api->callsTo('PATCH', self::TASK_LIST)[0]['body'];
         $this->assertIsArray($body);
-        $this->assertSame(['mode' => 'eachItem', 'destinations' => [['pluginId' => 'PluginMailMailMail0001', 'destination' => 'refusedPlace']]], $body['posting'] ?? null);
+        $this->assertSame(['mode' => 'eachItem', 'destinations' => [['pluginId' => 'PluginMa', 'destination' => 'refusedPlace']]], $body['posting'] ?? null);
         $content = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="destination-1-destination" name="destinations\[1\]\[destination\]" value="refusedPlace"#', $content);
         $this->assertDoesNotMatchRegularExpression('#is-invalid" id="destination-0-#', $content);
@@ -336,9 +336,9 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->holding();
         $this->api->respond('GET', self::TASK_LIST, 403, self::refusal('permissionMissing', 'You may not manage task lists.'));
 
-        $this->get('/admin/taskLists/securityEvents/settings')->assertForbidden()->assertSee('You may not manage task lists.');
-        $this->get('/admin/taskLists/noSuchList/settings')->assertNotFound();
-        $this->post('/admin/taskLists/noSuchList/settings', ['etag' => self::TAG, 'mode' => 'none'])->assertNotFound();
+        $this->get('/admin/task-lists/securityEvents/settings')->assertForbidden()->assertSee('You may not manage task lists.');
+        $this->get('/admin/task-lists/noSuchList/settings')->assertNotFound();
+        $this->post('/admin/task-lists/noSuchList/settings', ['etag' => self::TAG, 'mode' => 'none'])->assertNotFound();
     }
 
     /**

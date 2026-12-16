@@ -27,7 +27,7 @@
     $refusal = $faults->refusalFor($form);
     $pressed = $faults->form === $form ? old(GiveDonation::CHOSEN) : null;
 @endphp
-<x-layouts.public :title="ShowDonate::TITLE" width="reading" :site-name="$organizationName">
+<x-layouts.public :title="ShowDonate::TITLE" width="reading" :site-name="$organizationName" :canonical="route('donate')" :description="'Make a donation to '.$organizationName.'.'">
     <x-page-header :title="ShowDonate::TITLE" />
     @if ($refusal !== null)
         <x-refusal :refusal="$refusal" />

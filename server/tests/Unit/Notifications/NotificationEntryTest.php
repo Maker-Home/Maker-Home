@@ -142,9 +142,9 @@ final class NotificationEntryTest extends TestCase
     {
         $entry = self::entry(samples: ['name' => 'N', 'when' => 'W'], onlyWhen: ['replacedBadgeEnrollmentId' => null]);
 
-        $this->assertTrue($entry->isFor([], ['personId' => 'h4Tq9ZsLw2RxK7nVb5McJp']));
+        $this->assertTrue($entry->isFor([], ['personId' => 'h4Tq9ZsL']));
         $this->assertTrue($entry->isFor(['replacedBadgeEnrollmentId' => null]));
-        $this->assertFalse($entry->isFor([], ['replacedBadgeEnrollmentId' => 'h4Tq9ZsLw2RxK7nVb5McJp']));
+        $this->assertFalse($entry->isFor([], ['replacedBadgeEnrollmentId' => 'h4Tq9ZsL']));
         $this->assertFalse($entry->isFor(['replacedBadgeEnrollmentId' => false]));
     }
 

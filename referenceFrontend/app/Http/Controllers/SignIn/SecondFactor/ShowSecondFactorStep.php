@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /signIn/secondFactor?step=signIn|link`: the step after the first factor (docs/design.md SEC-2,
+ * `GET /sign-in/second-factor?step=signIn|link`: the step after the first factor (docs/design.md SEC-2,
  * SEC-59, D199), for a sign-in whose password was right or for a link that was pressed, in this browser.
  * The step is begun at the server each time the page is drawn ({@see SecondFactorStepPage}). Anyone may
  * open it: the server says whether this browser has a step waiting. A browser that holds no handle has

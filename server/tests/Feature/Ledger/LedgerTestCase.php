@@ -100,7 +100,7 @@ abstract class LedgerTestCase extends MembershipsTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         if ($this->freshKeyForEachWrite && $method === 'POST' && ! array_key_exists('Idempotency-Key', $headers)) {
-            $headers['Idempotency-Key'] = 'fresh-'.$this->unknownId()->value;
+            $headers['Idempotency-Key'] = 'fresh-'.self::idempotencyKey();
         }
         $response = parent::callOperation($method, $uri, $body, $headers);
         foreach (self::FORM_REQUESTS as $formRequest) {

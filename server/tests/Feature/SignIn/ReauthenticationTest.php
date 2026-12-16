@@ -94,15 +94,15 @@ final class ReauthenticationTest extends SignInTestCase
     {
         $signedIn = $this->callers->signedIn();
         $verifier = $this->app->make(ReauthenticationVerifier::class);
-        $this->grant($this->ask($signedIn, 'changeClient', ['clientId' => 'ClientOne000000000000a']));
+        $this->grant($this->ask($signedIn, 'changeClient', ['clientId' => 'ClientOn']));
         $caller = $this->callerOf($signedIn['headers']);
 
-        $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'changeClient', ['ClientTwo000000000000a']));
+        $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'changeClient', ['ClientTw']));
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'registerClient', []));
-        $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Each, 'changeClient', ['ClientOne000000000000a']));
+        $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Each, 'changeClient', ['ClientOn']));
         $this->assertTrue(DB::transaction(static fn (): bool => $verifier->claim()));
 
-        $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'changeClient', ['ClientOne000000000000a']), 'It was claimed by the call that committed.');
+        $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'changeClient', ['ClientOn']), 'It was claimed by the call that committed.');
     }
 
     public function test_a_reauthentication_given_each_time_is_not_a_recent_reauthentication_and_one_asked_for_a_recent_operation_is(): void
@@ -127,7 +127,7 @@ final class ReauthenticationTest extends SignInTestCase
         $caller = $this->callerOf($signedIn['headers']);
         $membership = ['membershipId' => 'Membership000000000000a'];
 
-        $this->ask($signedIn, 'payInvoiceWithSavedMethod', ['invoiceId' => 'Invoice00000000000000a'])->assertStatus(201);
+        $this->ask($signedIn, 'payInvoiceWithSavedMethod', ['invoiceId' => 'Invoice0'])->assertStatus(201);
         $this->ask($signedIn, 'takeItem', ['personId' => $signedIn['person']->public_id])->assertStatus(201);
         $this->ask($signedIn, 'reactivateMembership', $membership)->assertStatus(201);
         $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Recent, 'cancelMembership', array_values($membership)), 'Asked for and not given, it counts for nothing.');
@@ -135,7 +135,7 @@ final class ReauthenticationTest extends SignInTestCase
         $this->grant($this->ask($signedIn, 'cancelMembership', $membership));
 
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'cancelMembership', array_values($membership)));
-        $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::RecentForOthers, 'payInvoiceWithSavedMethod', ['Invoice00000000000000b']));
+        $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::RecentForOthers, 'payInvoiceWithSavedMethod', ['Invo000b']));
         $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Recent, 'raiseInvoice', []), 'It stands for every action that asks a recent one.');
     }
 

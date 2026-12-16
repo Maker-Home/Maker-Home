@@ -233,7 +233,7 @@ final class SwitchToHereTest extends BillingSwitchTestCase
         $this->switchTo($membership, MembershipBiller::ImportSource, $as)->assertStatus(200)->assertJsonPath('billedBy', 'importSource');
         $this->assertSame($entries, DB::table('audit_entries')->where('record_public_id', $membership->public_id)->count(), 'Nothing is written.');
 
-        $headers = [...$as, 'Idempotency-Key' => 'switch-once-'.$this->ids->next()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'switch-once-'.self::idempotencyKey()];
         $first = $this->switchTo($membership, MembershipBiller::Here, $headers)->assertStatus(200);
         $this->assertSame($first->json(), $this->switchTo($membership, MembershipBiller::Here, $headers)->assertStatus(200)->json(), 'The repeat answers the first.');
         $this->assertSame(1, $this->stored(AccountBillingDay::class)->where('membership_id', $membership->id)->count(), 'The day is written once.');

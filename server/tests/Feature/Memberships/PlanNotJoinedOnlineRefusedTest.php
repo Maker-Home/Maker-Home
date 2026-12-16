@@ -71,6 +71,6 @@ final class PlanNotJoinedOnlineRefusedTest extends MembershipsTestCase
         $tail = bin2hex(random_bytes(4));
         $body = $headers === [] ? ['legalName' => "Sample Visitor {$tail}", 'email' => "visitor-{$tail}@example.org", 'dateOfBirth' => '1990-01-01'] : [];
 
-        return $this->callOperation('POST', '/api/v1/plans/'.$planId.'/purchases', $body, [...$headers, 'Idempotency-Key' => 'join-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/plans/'.$planId.'/purchases', $body, [...$headers, 'Idempotency-Key' => 'join-'.self::idempotencyKey()]);
     }
 }

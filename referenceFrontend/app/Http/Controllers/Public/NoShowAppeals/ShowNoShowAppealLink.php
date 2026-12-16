@@ -17,22 +17,21 @@ use App\Support\Portal\NoShowAppealWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /noShowAppeals/{registrationId}`: the page a no-show's appeal link opens (docs/design.md
- * EVT-22, SEC-32). With the link's token, never a signed-in person's, it reads that one registration
- * (`readRegistration`), and the class as anyone may read it (`readSession`), and shows the class, the
- * day it ended and the last day to appeal, and nothing else of the person or the registration; then the
- * field Reason and Send appeal, with the form's own idempotency key. After Send it says the appeal was
- * sent, from what the press left in this browser's session, since the link then no longer works. Where
- * this browser holds no token for the registration, a refusal of the read ends the link, or the no-show
- * can no longer be appealed, it leads to the page that says the link can't be used any more. Any other
- * refusal (a server that is down, too many requests) is drawn on the page in the server's words, and the
- * token is kept, as the page of the link that manages a registration draws it.
+ * `GET /no-show-appeals/{registrationId}`: the page a no-show's appeal link opens (docs/design.md EVT-22,
+ * SEC-32). With the link's token, never a signed-in person's, it reads that one registration
+ * (`readRegistration`), and the class as anyone may read it (`readSession`), and shows the class, the day it
+ * ended and the last day to appeal, and nothing else of the person or the registration; then the field Reason
+ * and Send appeal, with the form's own idempotency key. After Send it says the appeal was sent, from what the
+ * press left in this browser's session, since the link then no longer works. Where this browser holds no token
+ * for the registration, a refusal of the read ends the link, or the no-show can no longer be appealed, it
+ * draws at this address the page that says the link can't be used any more. Any other refusal (a server that
+ * is down, too many requests) is drawn on the page in the server's words, and the token is kept, as the page
+ * of the link that manages a registration draws it.
  */
 final readonly class ShowNoShowAppealLink
 {
@@ -57,7 +56,8 @@ final readonly class ShowNoShowAppealLink
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  ClockInterface  $clock  Now.
      * @param  Session  $sessionStore  What the last press left.
-     * @param  UrlGenerator  $urls  The page that says the link can't be used.
+     * @param  UrlGenerator  $urls  The form's address.
+     * @param  ShowNoShowAppealLinkNotWorking  $notWorking  The page that says the link can't be used, drawn at this address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -70,6 +70,7 @@ final readonly class ShowNoShowAppealLink
         private ClockInterface $clock,
         private Session $sessionStore,
         private UrlGenerator $urls,
+        private ShowNoShowAppealLinkNotWorking $notWorking,
         private Factory $views,
     ) {}
 
@@ -79,7 +80,7 @@ final readonly class ShowNoShowAppealLink
      * @param  Request  $request  The request, with what the last sending of the form left.
      * @param  string  $registrationId  The no-show's registration the link is for.
      */
-    public function __invoke(Request $request, string $registrationId): Response|RedirectResponse
+    public function __invoke(Request $request, string $registrationId): Response
     {
         if ($this->sessionStore->get(self::SENT) === $registrationId) {
             return $this->page(['sent' => true]);
@@ -97,7 +98,7 @@ final readonly class ShowNoShowAppealLink
                 $this->tokens->forget($registrationId, $type);
             }
 
-            return new RedirectResponse($this->urls->route('noShowAppealLinks.notWorking', [], false), 303);
+            return ($this->notWorking)();
         }
 
         return $this->page([

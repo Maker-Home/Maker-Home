@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/onboarding/{personId}/accessCards`: assign an access card to the person at onboarding
+ * `POST /portal/onboarding/{personId}/access-cards`: assign an access card to the person at onboarding
  * (docs/design.md MEM-22, ACC-6, ACC-18, assignAccessCard), from {@see ShowAssignCard}. The number is sent
  * exactly as it was held to the desk reader or typed, and the server says whether it is a card assigned
  * already, and whether the caller may assign one. The number is a member's secret

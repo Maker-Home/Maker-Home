@@ -12,9 +12,10 @@ declare(strict_types=1);
 use App\Http\Controllers\Portal\MailingLists\ChangeMailingList;
 use App\Http\Controllers\Portal\MailingLists\ShowMailingLists;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = ['mailingListId' => '[A-Za-z0-9]{22}'];
+$id = ['mailingListId' => Ids::PATTERN];
 
 Route::prefix('portal/lists')->middleware(RequireSignIn::ALIAS)->name('portal.lists')->group(function () use ($id): void {
     Route::get('/', ShowMailingLists::class);

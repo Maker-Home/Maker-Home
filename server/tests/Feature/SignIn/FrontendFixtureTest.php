@@ -54,7 +54,7 @@ final class FrontendFixtureTest extends SignInTestCase
     {
         $given = FrontendCredentials::fresh();
         [$clientId, $secret, $key] = [$given->clientId, $given->clientSecret, $given->frontendKey];
-        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
+        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/sign-in/return';
 
         $made = $this->app->make(FrontendFixture::class)->registered($clientId, $secret, $key, $returnUrl);
 
@@ -86,7 +86,7 @@ final class FrontendFixtureTest extends SignInTestCase
     {
         $given = FrontendCredentials::fresh();
 
-        $made = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return');
+        $made = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/sign-in/return');
 
         $this->assertSame([Permission::SystemCallerAddressState, Permission::SystemSignInPass], $made['integrationKey']->listGrantedPermissions());
         $this->assertSame([IntegrationKeyType::Frontend, $given->clientId], [$made['integrationKey']->type(), $made['integrationKey']->client_id]);
@@ -155,7 +155,7 @@ final class FrontendFixtureTest extends SignInTestCase
         $made = $fixture->development();
         $this->assertNotInstanceOf(Refusal::class, $made);
 
-        $this->assertSame(['https://frontend.localhost:8191/signIn/return', 'https://frontend.localhost:8191/reauthentication/return', 'https://frontend.localhost:8191/checkout/return', 'https://frontend.localhost:8191/checkout/cancel'], $made['client']->redirect_uris);
+        $this->assertSame(['https://frontend.localhost:8191/sign-in/return', 'https://frontend.localhost:8191/reauthentication/return', 'https://frontend.localhost:8191/checkout/return', 'https://frontend.localhost:8191/checkout/cancel'], $made['client']->redirect_uris);
         $this->assertSame(FrontendFixture::DEVELOPMENT_RETURN_URL, DevelopmentSite::frontendReturnUrl(DevelopmentSite::FRONTEND_HOST));
     }
 
@@ -172,7 +172,7 @@ final class FrontendFixtureTest extends SignInTestCase
             $loadedAgain = $fixture->development();
             $this->assertNotInstanceOf(Refusal::class, $loadedAgain);
             $again = $loadedAgain['client']->redirect_uris;
-            $client = ['client' => $made['client'], 'secret' => FrontendFixture::DEVELOPMENT_CLIENT_SECRET, 'redirectUri' => 'https://192.0.2.1:8191/signIn/return'];
+            $client = ['client' => $made['client'], 'secret' => FrontendFixture::DEVELOPMENT_CLIENT_SECRET, 'redirectUri' => 'https://192.0.2.1:8191/sign-in/return'];
             $token = $this->callers->exchange($client, $this->callers->authorize($this->callers->signedIn()['session'], $client))['access_token'];
         } finally {
             // The development client is one for the whole run, so it is given back its own two addresses.
@@ -180,9 +180,9 @@ final class FrontendFixtureTest extends SignInTestCase
         }
 
         $both = [
-            'https://frontend.localhost:8191/signIn/return', 'https://frontend.localhost:8191/reauthentication/return',
+            'https://frontend.localhost:8191/sign-in/return', 'https://frontend.localhost:8191/reauthentication/return',
             'https://frontend.localhost:8191/checkout/return', 'https://frontend.localhost:8191/checkout/cancel',
-            'https://192.0.2.1:8191/signIn/return', 'https://192.0.2.1:8191/reauthentication/return',
+            'https://192.0.2.1:8191/sign-in/return', 'https://192.0.2.1:8191/reauthentication/return',
             'https://192.0.2.1:8191/checkout/return', 'https://192.0.2.1:8191/checkout/cancel',
         ];
         $this->assertSame($both, $first);
@@ -203,7 +203,7 @@ final class FrontendFixtureTest extends SignInTestCase
             $loadedAgain = $fixture->development();
             $this->assertNotInstanceOf(Refusal::class, $loadedAgain);
             $again = $loadedAgain['client']->redirect_uris;
-            $client = ['client' => $made['client'], 'secret' => FrontendFixture::DEVELOPMENT_CLIENT_SECRET, 'redirectUri' => 'https://192.0.2.1:8191/signIn/return'];
+            $client = ['client' => $made['client'], 'secret' => FrontendFixture::DEVELOPMENT_CLIENT_SECRET, 'redirectUri' => 'https://192.0.2.1:8191/sign-in/return'];
             $token = $this->callers->exchange($client, $this->callers->authorize($this->callers->signedIn()['session'], $client))['access_token'];
         } finally {
             // The development client is one for the whole run, so it is given back its own addresses.
@@ -211,11 +211,11 @@ final class FrontendFixtureTest extends SignInTestCase
         }
 
         $all = [
-            'https://frontend.localhost:8191/signIn/return', 'https://frontend.localhost:8191/reauthentication/return',
+            'https://frontend.localhost:8191/sign-in/return', 'https://frontend.localhost:8191/reauthentication/return',
             'https://frontend.localhost:8191/checkout/return', 'https://frontend.localhost:8191/checkout/cancel',
-            'https://192.0.2.1:8191/signIn/return', 'https://192.0.2.1:8191/reauthentication/return',
+            'https://192.0.2.1:8191/sign-in/return', 'https://192.0.2.1:8191/reauthentication/return',
             'https://192.0.2.1:8191/checkout/return', 'https://192.0.2.1:8191/checkout/cancel',
-            'https://192.0.2.1:8191/signIn/return', 'https://192.0.2.1:8191/reauthentication/return',
+            'https://192.0.2.1:8191/sign-in/return', 'https://192.0.2.1:8191/reauthentication/return',
             'https://192.0.2.1:8191/checkout/return', 'https://192.0.2.1:8191/checkout/cancel',
         ];
         $this->assertSame($all, $first);
@@ -230,7 +230,7 @@ final class FrontendFixtureTest extends SignInTestCase
         $made = $this->app->make(FrontendFixture::class)->development();
         $this->assertNotInstanceOf(Refusal::class, $made);
 
-        $this->assertSame(['https://frontend.localhost:8191/signIn/return', 'https://frontend.localhost:8191/reauthentication/return', 'https://frontend.localhost:8191/checkout/return', 'https://frontend.localhost:8191/checkout/cancel'], $made['client']->redirect_uris);
+        $this->assertSame(['https://frontend.localhost:8191/sign-in/return', 'https://frontend.localhost:8191/reauthentication/return', 'https://frontend.localhost:8191/checkout/return', 'https://frontend.localhost:8191/checkout/cancel'], $made['client']->redirect_uris);
     }
 
     public function test_a_loopback_address_is_never_registered(): void
@@ -241,13 +241,13 @@ final class FrontendFixtureTest extends SignInTestCase
         $made = $this->app->make(FrontendFixture::class)->development();
         $this->assertNotInstanceOf(Refusal::class, $made);
 
-        $this->assertSame(['https://frontend.localhost:8191/signIn/return', 'https://frontend.localhost:8191/reauthentication/return', 'https://frontend.localhost:8191/checkout/return', 'https://frontend.localhost:8191/checkout/cancel'], $made['client']->redirect_uris);
+        $this->assertSame(['https://frontend.localhost:8191/sign-in/return', 'https://frontend.localhost:8191/reauthentication/return', 'https://frontend.localhost:8191/checkout/return', 'https://frontend.localhost:8191/checkout/cancel'], $made['client']->redirect_uris);
     }
 
     public function test_a_frontend_registered_with_only_its_sign_in_return_is_given_its_reauthentications_return_when_registered_again(): void
     {
         $given = FrontendCredentials::fresh();
-        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
+        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/sign-in/return';
         $id = PublicId::fromText($given->clientId);
         $this->assertInstanceOf(PublicId::class, $id);
         $clients = $this->app->make(ClientService::class);
@@ -257,7 +257,7 @@ final class FrontendFixtureTest extends SignInTestCase
         $made = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnUrl);
         $again = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnUrl);
 
-        $reauthenticationReturn = str_replace('/signIn/return', '/reauthentication/return', $returnUrl);
+        $reauthenticationReturn = str_replace('/sign-in/return', '/reauthentication/return', $returnUrl);
         $this->assertSame($kept->id, $made['client']->id, 'The client is the one registered before.');
         $this->assertSame([$returnUrl, $reauthenticationReturn, FrontendRedirectUris::checkoutReturn($returnUrl), FrontendRedirectUris::checkoutCancel($returnUrl)], $clients->find($given->clientId)?->redirect_uris);
         $this->assertSame(1, $changes->count(), 'The change is written on the audit path, once.');
@@ -267,13 +267,13 @@ final class FrontendFixtureTest extends SignInTestCase
     public function test_the_reauthentications_return_is_registered_on_the_host_its_sign_in_returns_to(): void
     {
         $this->assertSame('https://frontend.localhost:8191/reauthentication/return', FrontendFixture::reauthenticationReturnUrl(FrontendFixture::DEVELOPMENT_RETURN_URL));
-        $this->assertSame('https://frontend.localhost/reauthentication/return', FrontendFixture::reauthenticationReturnUrl('https://frontend.localhost/signIn/return'));
+        $this->assertSame('https://frontend.localhost/reauthentication/return', FrontendFixture::reauthenticationReturnUrl('https://frontend.localhost/sign-in/return'));
     }
 
     public function test_a_frontend_client_kept_under_a_slow_hash_is_given_the_secret_named_and_signs_a_person_in_again(): void
     {
         $given = FrontendCredentials::fresh();
-        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
+        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/sign-in/return';
         $fixture = $this->app->make(FrontendFixture::class);
         $made = $fixture->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnUrl)['client'];
         $slow = Hash::make($given->clientSecret);
@@ -339,11 +339,11 @@ final class FrontendFixtureTest extends SignInTestCase
         $keys = DB::table('integration_keys')->count();
 
         foreach ([
-            fn (): mixed => $this->app->make(ClientService::class)->registerKnown(PublicId::fromBits(random_bytes(16)), 'a given secret', 'Refused', ['https://refused.example.org/back']),
-            fn (): mixed => $this->app->make(FrontendFixture::class)->registered(PublicId::fromBits(random_bytes(16))->value, 'a given secret', FrontendFixture::DEVELOPMENT_KEY, 'https://refused.example.org/back'),
+            fn (): mixed => $this->app->make(ClientService::class)->registerKnown(PublicId::fromStream(random_bytes(...)), 'a given secret', 'Refused', ['https://refused.example.org/back']),
+            fn (): mixed => $this->app->make(FrontendFixture::class)->registered(PublicId::fromStream(random_bytes(...))->value, 'a given secret', FrontendFixture::DEVELOPMENT_KEY, 'https://refused.example.org/back'),
             fn (): mixed => $this->app->make(IntegrationKeyService::class)->makeKnown(
                 KeyText::parse('mhk_refusedKey00_'.str_repeat('a', 32)) ?? throw new \LogicException('A key of the right shape.'),
-                'Refused', [Permission::SystemCallerAddressState], PublicId::fromBits(random_bytes(16)),
+                'Refused', [Permission::SystemCallerAddressState], PublicId::fromStream(random_bytes(...)),
             ),
         ] as $attempt) {
             try {
@@ -361,7 +361,7 @@ final class FrontendFixtureTest extends SignInTestCase
     {
         $fixture = $this->app->make(FrontendFixture::class);
         $given = FrontendCredentials::fresh();
-        $made = $fixture->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
+        $made = $fixture->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/sign-in/return');
         $this->assertNull($fixture->goneAlready($given->clientId, $given->frontendKey));
         $this->app->make(IntegrationKeyService::class)->revoke($made['integrationKey']);
 

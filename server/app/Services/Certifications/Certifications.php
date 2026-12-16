@@ -24,6 +24,7 @@ use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Certifications\CertificationChange;
 use App\Support\Certifications\CertificationDetails;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Connection;
@@ -348,7 +349,7 @@ final readonly class Certifications
      */
     public function record(string $publicId): ?Certification
     {
-        return preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1 ? Certification::query()->where('public_id', $publicId)->first() : null;
+        return PublicId::isWellFormed($publicId) ? Certification::query()->where('public_id', $publicId)->first() : null;
     }
 
     /**
@@ -371,7 +372,7 @@ final readonly class Certifications
      */
     public function inUseAmong(array $publicIds): array
     {
-        $wellFormed = array_values(array_filter($publicIds, static fn (string $publicId): bool => preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1));
+        $wellFormed = array_values(array_filter($publicIds, static fn (string $publicId): bool => PublicId::isWellFormed($publicId)));
         $found = [];
         foreach ($wellFormed === [] ? [] : Certification::query()->whereIn('public_id', $wellFormed)->whereNull('retired_at')->get() as $certification) {
             $found[$certification->public_id] = $certification;

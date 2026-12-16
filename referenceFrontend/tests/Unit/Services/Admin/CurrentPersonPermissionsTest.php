@@ -18,7 +18,7 @@ use Tests\Support\MemorySignInStore;
 
 final class CurrentPersonPermissionsTest extends TestCase
 {
-    private const string PERSON_ID = 'Person0000000000000000001';
+    private const string PERSON_ID = 'Person00';
 
     public function test_the_keys_name_and_address_come_from_the_one_read_of_who_is_calling_once_a_request(): void
     {
@@ -89,12 +89,12 @@ final class CurrentPersonPermissionsTest extends TestCase
             'person' => ['id' => self::PERSON_ID, 'etag' => '"r5fecdb468c2222da202704825f334dcf"', 'name' => 'Sample Person'],
             'signInAddress' => 'sample.person@example.org',
             'grantedPermissions' => $held,
-            'clientId' => 'Client0000000000000000001',
+            'clientId' => 'Client00',
             'personalTokenId' => null,
             'scopes' => ['everything'],
             'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time()),
             'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600),
-            'signInSessionId' => 'Session000000000000000001',
+            'signInSessionId' => 'Sess0001',
             'factors' => [],
             'rolePowersLive' => true,
             'rolePowersUntil' => null,

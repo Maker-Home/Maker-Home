@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Purchase;
 use App\ApiClient\PurchaseState;
 use App\Services\Admin\FormOutcome;
-use Illuminate\Contracts\Routing\UrlGenerator;
+use App\Support\Addresses\Addresses;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -26,13 +26,13 @@ final readonly class FinishWithSessionPurchase
      * @param  ApiClient  $api  The API, with no person's token for a visitor.
      * @param  HeldPurchases  $held  The purchase kept.
      * @param  FormOutcome  $outcome  Back to the page.
-     * @param  UrlGenerator  $urls  The session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private ApiClient $api,
         private HeldPurchases $held,
         private FormOutcome $outcome,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -44,7 +44,7 @@ final readonly class FinishWithSessionPurchase
      */
     public function __invoke(Request $request, string $sessionId, string $purchaseId): RedirectResponse
     {
-        $backTo = $this->urls->route('sessions.show', ['sessionId' => $sessionId]);
+        $backTo = $this->addresses->sessionById($sessionId);
         $secret = $this->held->secretOf($sessionId, $purchaseId);
         if ($secret === null) {
             return $this->outcome->shown($request, $backTo, NonmemberSide::PART);

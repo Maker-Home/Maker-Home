@@ -17,9 +17,9 @@ final class HookAnnouncementTest extends TestCase
 {
     public function test_keys_ending_in_id_are_ids_a_null_one_is_left_out_and_the_rest_are_facts(): void
     {
-        $split = HookAnnouncement::split(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'idCheckId' => null, 'reason' => 'duplicate', 'count' => 2, 'paid' => false, 'note' => null]);
+        $split = HookAnnouncement::split(['personId' => 'Kq7m8sHd', 'idCheckId' => null, 'reason' => 'duplicate', 'count' => 2, 'paid' => false, 'note' => null]);
 
-        $this->assertSame(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd'], $split['ids']);
+        $this->assertSame(['personId' => 'Kq7m8sHd'], $split['ids']);
         $this->assertSame(['reason' => 'duplicate', 'count' => 2, 'paid' => false, 'note' => null], $split['details']);
     }
 

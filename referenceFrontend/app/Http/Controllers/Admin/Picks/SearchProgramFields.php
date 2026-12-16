@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET|POST /admin/picks/programFields`: the fields a program can let its instructors edit whose name holds the
+ * `GET|POST /admin/picks/program-fields`: the fields a program can let its instructors edit whose name holds the
  * words searched for, for the line of pills that adds one (a program's Fields instructors can edit,
  * docs/design.md EVT-1, MEM-13): the built-in fields and the organization's own in use, by the names
  * {@see EditableFieldChoices} gives them, only those the signed-in person may add, since one they could not

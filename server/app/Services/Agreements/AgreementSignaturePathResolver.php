@@ -6,6 +6,7 @@ namespace App\Services\Agreements;
 
 use App\Contracts\PathRecordResolver;
 use App\Models\Agreements\AgreementSignature;
+use App\Support\PublicId;
 
 /**
  * Resolves `agreementSignatureId` in a path (docs/design.md SEC-10, AGR-2): a signature, by its public id.
@@ -23,7 +24,7 @@ final readonly class AgreementSignaturePathResolver implements PathRecordResolve
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?AgreementSignature
     {
-        return preg_match('/^[0-9A-Za-z]{22}$/', $value) === 1 ? AgreementSignature::query()->where('public_id', $value)->first() : null;
+        return PublicId::isWellFormed($value) ? AgreementSignature::query()->where('public_id', $value)->first() : null;
     }
 
     /**

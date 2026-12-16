@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Tasks;
 
+use App\Support\PublicId;
+
 /**
  * The fingerprint of a fault or a security event (docs/design.md QUE-2, LOG-5, SEC-28): what repeats of
  * one problem share, so that the two task lists that count repeats show them as one task. The one place the
@@ -39,7 +41,7 @@ final class FaultFingerprints
 
     /**
      * The variable parts of a message, in the order they are taken out: an email address, a quoted word,
-     * a UUID, one of the system's ids (22 letters and digits holding a digit), a long run of hexadecimal,
+     * a UUID, one of the system's ids (letters and digits of its length, holding a digit), a long run of hexadecimal,
      * and any run of digits.
      *
      * @var list<string>
@@ -48,7 +50,7 @@ final class FaultFingerprints
         '/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/',
         '/"[^"\n]*"|\'[^\'\n]*\'|`[^`\n]*`/',
         '/\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b/',
-        '/\b(?=[0-9A-Za-z]*[0-9])[0-9A-Za-z]{22}\b/',
+        '/\b(?=[0-9A-Za-z]*[0-9])[0-9A-Za-z]{'.PublicId::LENGTH.'}\b/',
         '/\b(?:0x)?[0-9a-fA-F]{8,}\b/',
         '/\d+/',
     ];

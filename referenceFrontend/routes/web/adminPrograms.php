@@ -22,9 +22,10 @@ use App\Http\Controllers\Admin\Programs\RetireProgram;
 use App\Http\Controllers\Admin\Programs\ShowCreateProgram;
 use App\Http\Controllers\Admin\Programs\ShowProgram;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/programs')->middleware(RequireSignIn::ALIAS)->name('admin.programs.')->group(function () use ($id): void {
     Route::get('/', ListPrograms::class)->name('index');

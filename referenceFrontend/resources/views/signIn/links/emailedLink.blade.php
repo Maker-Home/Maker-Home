@@ -1,6 +1,6 @@
 {{--
-    The page a sign-in link leads to (App\Http\Controllers\SignIn\Links\ShowEmailedLink): whose sign-in it
-    is, whose sign-in in this browser a press replaces, and the press, which names the opening it was drawn
+    The page a sign-in link leads to, at the landing's address with no secret
+    (App\Http\Controllers\SignIn\Links\ShowEmailedLink): whose sign-in it is, whose sign-in in this browser a press replaces, and the press, which names the opening it was drawn
     for. Opening it does nothing.
 --}}
 <x-layouts.public title="Sign in with your link" width="reading">
@@ -18,7 +18,7 @@
                 <p data-testid="linkReplaces">This browser is signed in as {{ $opened->replaces }}. Signing in with the link signs {{ $opened->replaces }} out here.</p>
             @endif
             <p>Press Sign in to sign in on this browser. If this is not you, close this page: nothing has happened.</p>
-            <form method="post" action="{{ \App\Support\SignIn\LinkPaths::EMAILED_LINK }}" data-mh-page>
+            <form method="post" action="{{ \App\Support\SignIn\LinkPaths::LANDING }}" data-mh-page>
                 @csrf
                 <input type="hidden" name="{{ \App\Support\SignIn\OpenedLink::FIELD }}" value="{{ $opened->openingId }}">
                 <x-button variant="primary">Sign in</x-button>

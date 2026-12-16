@@ -19,6 +19,7 @@ use App\Services\JobQueue\QueuePayloads;
 use App\Support\Audit\Actor;
 use App\Support\Hooks\HookListeners;
 use App\Support\JobQueue\QueuedJobDetails;
+use App\Support\PublicId;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
@@ -94,7 +95,7 @@ final class HookAnnouncerTest extends HooksTestCase
         ksort($ids);
         $this->assertSame(['mergedPersonId' => $mergedId, 'personId' => $personId], $ids, 'A key ending in Id is an id; a null one is left out.');
         $this->assertSame(['reason' => 'duplicate'], json_decode((string) $row->details, true), 'Every other key is a fact.');
-        $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', (string) $row->request_id);
+        $this->assertMatchesRegularExpression(PublicId::PATTERN, (string) $row->request_id);
         $this->assertSame(1, DB::table('jobs')->where('queue', $this->queue)->count());
         $payload = (array) json_decode((string) DB::table('jobs')->where('queue', $this->queue)->value('payload'), true);
         $this->assertSame([FanOutHook::class, 'fanOutHook', $personId], [$payload['displayName'] ?? null, QueuedJobDetails::fromPayload($payload)?->type, QueuedJobDetails::fromPayload($payload)?->forPersonId]);

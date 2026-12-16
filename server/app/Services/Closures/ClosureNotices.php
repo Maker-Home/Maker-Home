@@ -17,6 +17,8 @@ use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionRules;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -44,7 +46,7 @@ final readonly class ClosureNotices
     public const string UNTIL = 'until';
 
     /** The path of a session's page on the member's side, under the frontend's address, before its id. */
-    public const string CLASS_PATH = '/portal/teaching/';
+    public const string CLASS_PATH = FrontendPaths::PORTAL_TEACHING_SESSION;
 
     /** How a moment is written in a notice. */
     public const string MOMENT_WORDS = 'l j F Y \a\t g:i a';
@@ -59,7 +61,7 @@ final readonly class ClosureNotices
         'class' => 'Sample class',
         'day' => 'Wednesday 11 September',
         'reason' => 'A storm is coming.',
-        'link' => 'https://members.example.org/portal/teaching/h4Tq9ZsLw2RxK7nVb5McJp',
+        'link' => 'https://members.example.org/portal/teaching/h4Tq9ZsL',
         self::FROM => 'Tuesday 10 September at 6:00 pm',
         self::UNTIL => 'Thursday 12 September at 6:00 pm',
     ];
@@ -146,7 +148,7 @@ final readonly class ClosureNotices
             'class' => $this->rules->one($session)->title,
             'day' => $this->days->local($session->starts_at)->format(self::DAY_WORDS),
             'reason' => $closure->reason,
-            'link' => ($this->frontendHome->origin() ?? '').self::CLASS_PATH.$session->public_id,
+            'link' => FrontendLinks::of($this->frontendHome)->to(self::CLASS_PATH.$session->public_id),
             ...$this->period($closure),
         ];
         foreach ($people as $person) {

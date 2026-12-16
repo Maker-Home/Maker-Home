@@ -24,7 +24,7 @@ final class SessionFormsTest extends SessionsScreenTestCase
     public function test_new_event_is_a_page_under_the_record_head_with_the_choices_the_api_gives(): void
     {
         $this->holding(PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
-        $this->api->respond('GET', '/api/v1/sessionAreas', 200, A::list([self::area(self::AREA, 'Area one'), self::area('AreaAreaAreaAreaArea02', 'Wood shop')]));
+        $this->api->respond('GET', '/api/v1/sessionAreas', 200, A::list([self::area(self::AREA, 'Area one'), self::area('Areaea02', 'Wood shop')]));
         $this->scriptChoices();
 
         $page = $this->get('/admin/sessions/new?program='.self::PROGRAM);
@@ -133,7 +133,7 @@ final class SessionFormsTest extends SessionsScreenTestCase
             'place' => ['type' => 'area', 'onlineLink' => 'https://x.example.org', 'words' => 'Not sent'],
             'startsAt' => self::typed($starts), 'endsAt' => self::typed($ends), 'areas' => [
                 ['areaId' => self::AREA, 'startsAt' => self::typed($starts), 'endsAt' => self::typed(self::at('+3 days +1 hour'))],
-                ['areaId' => 'AreaAreaAreaAreaArea02', 'startsAt' => '', 'endsAt' => ''],
+                ['areaId' => 'Areaea02', 'startsAt' => '', 'endsAt' => ''],
                 ['areaId' => '', 'startsAt' => '', 'endsAt' => ''],
             ],
         ])->assertRedirect('http://localhost/admin/sessions/'.self::EVENT)->assertSessionMissing('admin.done');
@@ -150,7 +150,7 @@ final class SessionFormsTest extends SessionsScreenTestCase
             'private' => false, 'note' => 'Bring shoes.', 'place' => ['type' => 'area'],
             'endsAt' => substr($ends, 0, 16).':00Z', 'areas' => [
                 ['areaId' => self::AREA, 'startsAt' => substr($starts, 0, 16).':00Z', 'endsAt' => substr(self::at('+3 days +1 hour'), 0, 16).':00Z'],
-                ['areaId' => 'AreaAreaAreaAreaArea02'],
+                ['areaId' => 'Areaea02'],
             ],
         ], $call['body'], 'The session is sent its times read where the organization is, and none of its program\'s facts.');
     }
@@ -347,7 +347,7 @@ final class SessionFormsTest extends SessionsScreenTestCase
     {
         $this->holding(PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->scriptChoices();
-        $general = self::managed([], ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening', 'guestLimit' => 2]);
+        $general = self::managed([], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening', 'guestLimit' => 2]);
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, $general);
         $this->api->respond('PATCH', '/api/v1/sessions/'.self::EVENT, 200, $general);
         $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'programId' => 'none',
@@ -367,7 +367,7 @@ final class SessionFormsTest extends SessionsScreenTestCase
     {
         $this->holding(PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->scriptChoices();
-        $general = self::managed([], ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening', 'registrationClosesHoursBefore' => 0, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100]);
+        $general = self::managed([], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening', 'registrationClosesHoursBefore' => 0, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100]);
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, $general);
         $this->api->respond('PATCH', '/api/v1/sessions/'.self::EVENT, 200, $general);
         $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'programId' => 'none',
@@ -419,7 +419,7 @@ final class SessionFormsTest extends SessionsScreenTestCase
         $this->holding(PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->scriptChoices();
         $this->api->fallback('POST', '/api/v1/programs/'.self::EVENT_PROGRAM.'/sessions', 201, self::managed());
-        $own = self::managed(['waitlistModeOwn' => true], ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening', 'waitlistMode' => 'inTurn']);
+        $own = self::managed(['waitlistModeOwn' => true], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening', 'waitlistMode' => 'inTurn']);
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, $own);
         $this->api->respond('PATCH', '/api/v1/sessions/'.self::EVENT, 200, $own);
         $created = ['idempotencyKey' => self::KEY, 'programId' => self::EVENT_PROGRAM,

@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/noShows/{registrationBlockId}/end`: End block, from the box of a block that holds, on its
+ * `PUT /admin/no-shows/{registrationBlockId}/end`: End block, from the box of a block that holds, on its
  * page, on a row of the person's page or on an appeal's page (`endRegistrationBlock`, docs/design.md
  * EVT-21, EVT-22), with its reason. The page it was sent from then says "Block ended" once, or on an
  * appeal's page that the appeal is granted by it; a refusal is shown at its top in the server's words. It

@@ -17,6 +17,7 @@ use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\ActedBy;
 use App\Support\Memberships\NewMembership;
+use App\Support\PublicId;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -47,7 +48,7 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
         $response = $this->scan($person, $reader)->assertJsonPath('allowed', true)->assertJsonPath('line1', 'Sample Member One')->assertJsonPath('seconds', 900);
 
         $session = $this->storedSession((string) $response->json('sessionId'));
-        $this->assertSame(22, strlen($session->public_id));
+        $this->assertSame(PublicId::LENGTH, strlen($session->public_id));
         $this->assertSame([ToolSessionMode::OnOnly, $person->id, $this->toolOf($tool)->id, $this->lastRecord()], [$session->mode, $session->person_id, $session->tool_id, $session->opened_by_access_record_id]);
         $this->assertTrue($session->started_at->equalTo(CarbonImmutable::now()));
         $this->assertTrue($session->ends_by->equalTo(CarbonImmutable::now()->addSeconds(900)));

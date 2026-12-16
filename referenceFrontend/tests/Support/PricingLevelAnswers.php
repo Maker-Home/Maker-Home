@@ -12,7 +12,7 @@ namespace Tests\Support;
 final class PricingLevelAnswers
 {
     /** The id of the one level, or the first of several. */
-    public const string ID = 'LevelLevelLevelLevel01';
+    public const string ID = 'LevelLev';
 
     /** The etag every level here carries. */
     public const string ETAG = '"r3f1a5c7e9b2d4f6a8c0e2b4d6f8a0c2e"';

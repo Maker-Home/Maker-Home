@@ -7,6 +7,7 @@ namespace App\Http\Requests\WaitlistPurchases;
 use App\Contracts\People\PersonAges;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
@@ -57,7 +58,7 @@ final class AcceptWaitlistOfferRequest extends ApiRequest
             'attendeeIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
             'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
             'pricingLevelIds' => ['sometimes', 'list', 'max:'.GuestRule::MOST_SEATS_A_CALL],
-            'pricingLevelIds.*' => ['string', 'regex:/^[A-Za-z0-9]{22}$/'],
+            'pricingLevelIds.*' => ['string', 'regex:'.InputIdNames::ID_PATTERN],
         ];
     }
 

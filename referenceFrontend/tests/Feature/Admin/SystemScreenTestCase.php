@@ -33,7 +33,7 @@ abstract class SystemScreenTestCase extends TestCase
     protected const string API = 'https://api.mh.test';
 
     /** The person signed in. */
-    protected const string PERSON_ID = 'Person0000000000000000001';
+    protected const string PERSON_ID = 'Person00';
 
     /** @var array<string, list<array{0: int, 1: string}>> The answers scripted, by method and path. */
     private array $responses = [];
@@ -105,12 +105,12 @@ abstract class SystemScreenTestCase extends TestCase
             'person' => ['id' => self::PERSON_ID, 'etag' => '"rd9f7cffb0ede7f154af3180ef5dfb137"', 'name' => AdminScreenTestCase::ACCOUNT_NAME],
             'signInAddress' => AdminScreenTestCase::ACCOUNT_ADDRESS,
             'grantedPermissions' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
-            'clientId' => 'Client0000000000000000001',
+            'clientId' => 'Client00',
             'personalTokenId' => null,
             'scopes' => ['everything'],
             'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60),
             'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600),
-            'signInSessionId' => 'Session000000000000000001',
+            'signInSessionId' => 'Sess0001',
             'factors' => [],
             'rolePowersLive' => true,
             'rolePowersUntil' => gmdate('Y-m-d\TH:i:s\Z', time() + 3600),
@@ -181,7 +181,7 @@ abstract class SystemScreenTestCase extends TestCase
     {
         $this->refuse($method, $path, 403, 'reauthenticationNeeded', 'Please prove it is you again before doing this.');
         $this->respond('POST', '/api/v1/frontendReauthentications', 200, [
-            'id' => 'Proof0000000000000000001',
+            'id' => 'Proo0001',
             'etag' => '"racf35e76ee9da46fcc7d550ed624c2c5"',
             'action' => 'Change a setting.',
             'records' => [],
@@ -191,7 +191,7 @@ abstract class SystemScreenTestCase extends TestCase
             'elsewhere' => false,
             'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 300),
         ]);
-        $this->respond('POST', '/api/v1/frontendReauthentications/Proof0000000000000000001/answers', 204);
+        $this->respond('POST', '/api/v1/frontendReauthentications/Proo0001/answers', 204);
     }
 
     /**

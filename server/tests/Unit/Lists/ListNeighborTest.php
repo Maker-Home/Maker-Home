@@ -20,7 +20,7 @@ final class ListNeighborTest extends TestCase
         $neighbor = new ListNeighbor(RecordKey::of('tShirtSize', ProfileFieldPathResolver::KEY_PATTERN), 'T-shirt size');
         $this->assertSame(['tShirtSize', 'T-shirt size'], [$neighbor->id, $neighbor->name]);
 
-        foreach (['Kq7mZx2NvR9tLb4WpY8sHd', 'T-shirt size', 'a/b', "skills\n", ''] as $notAKey) {
+        foreach (['Kq7m8sHd', 'T-shirt size', 'a/b', "skills\n", ''] as $notAKey) {
             try {
                 RecordKey::of($notAKey, ProfileFieldPathResolver::KEY_PATTERN);
                 $this->fail("{$notAKey} was taken as a key.");

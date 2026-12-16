@@ -28,11 +28,11 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Services\Sessions\SessionDocumentsToSign;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\MoneyWords;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\OptionChangeWords;
 use App\Support\Portal\PortalRefusals;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -78,7 +78,7 @@ final class RegistrationsReader implements PooledReader
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  ClockInterface  $clock  Today.
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
-     * @param  UrlGenerator  $urls  Each session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  SessionDocumentsToSign  $toSign  What of each is still the person's to sign, with the page that signs it.
      */
     public function __construct(
@@ -87,7 +87,7 @@ final class RegistrationsReader implements PooledReader
         private readonly OrganizationTime $organization,
         private readonly ClockInterface $clock,
         private readonly RefusalsForPeople $refusals,
-        private readonly UrlGenerator $urls,
+        private readonly Addresses $addresses,
         private readonly SessionDocumentsToSign $toSign,
     ) {}
 
@@ -186,7 +186,7 @@ final class RegistrationsReader implements PooledReader
                 'programId' => $session->program->id,
                 'title' => $session->title,
                 'level' => $session->severalPricingLevels === true ? $registration->pricingLevel?->name : null,
-                'href' => $this->urls->route('sessions.show', ['sessionId' => $session->id]),
+                'href' => $this->addresses->session($session),
                 'when' => self::when($session, $zone),
                 'where' => self::where($session),
                 'paying' => $registration->state === RegistrationState::AwaitingPayment,

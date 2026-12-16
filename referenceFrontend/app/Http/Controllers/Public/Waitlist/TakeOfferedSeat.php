@@ -23,6 +23,7 @@ use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Services\Purchases\KeptPurchase;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RespondsWith;
@@ -70,6 +71,7 @@ final readonly class TakeOfferedSeat
      * @param  FormOutcome  $outcome  Back to a page with the server's refusal.
      * @param  ClockInterface  $clock  Now.
      * @param  UrlGenerator  $urls  The place's page and the session's.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  CheckoutStarts  $starts  The check of the plugin chosen.
      */
     public function __construct(
@@ -80,6 +82,7 @@ final readonly class TakeOfferedSeat
         private FormOutcome $outcome,
         private ClockInterface $clock,
         private UrlGenerator $urls,
+        private Addresses $addresses,
         private CheckoutStarts $starts,
     ) {}
 
@@ -119,7 +122,7 @@ final readonly class TakeOfferedSeat
         // offers an agreement not signed; else to the checkout page where there is something to pay; else the
         // purchase completed, from the purchase as the offer's taking answered it, with its version tag, and the
         // session's page.
-        $session = $this->urls->route('sessions.show', ['sessionId' => $sessionId], false);
+        $session = $this->addresses->sessionById($sessionId, false);
         foreach ($purchase->agreements as $agreement) {
             if (! $agreement->signed) {
                 return new RedirectResponse($session, 303);

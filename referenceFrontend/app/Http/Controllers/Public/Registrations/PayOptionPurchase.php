@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /optionPayment/{purchaseId}/checkouts`: Pay, on the page that pays for a dearer option
+ * `POST /option-payment/{purchaseId}/checkouts`: Pay, on the page that pays for a dearer option
  * (docs/design.md EVT-44, PAY-24, `startPurchaseCheckout`). It starts the checkout of the purchase for the
  * total the page drew, with the press's idempotency key, and sends the browser to the checkout page, which
  * comes back to the purchase's page once it is paid. A refusal goes back to that page in the server's words.

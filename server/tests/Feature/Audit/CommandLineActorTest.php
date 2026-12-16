@@ -7,6 +7,7 @@ namespace Tests\Feature\Audit;
 use App\Contracts\ActorContext;
 use App\Contracts\OperatorDetails;
 use App\Models\People\Person;
+use App\Support\PublicId;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
@@ -42,10 +43,10 @@ final class CommandLineActorTest extends TestCase
     {
         $name = 'for-nobody-'.bin2hex(random_bytes(4));
 
-        [$exit, $printed] = $this->runCommand('mh:oneoff:sample-record', ['name' => $name, '--dry-run' => 'no', '--for' => 'P3rsonFor000000000002b']);
+        [$exit, $printed] = $this->runCommand('mh:oneoff:sample-record', ['name' => $name, '--dry-run' => 'no', '--for' => 'P3rs002b']);
 
         $this->assertSame(1, $exit, $printed);
-        $this->assertStringContainsString('--for: no person on file has the id P3rsonFor000000000002b', $printed);
+        $this->assertStringContainsString('--for: no person on file has the id P3rs002b', $printed);
         $this->assertSame(0, DB::table('audit_test_things')->where('name', $name)->count());
     }
 
@@ -63,7 +64,7 @@ final class CommandLineActorTest extends TestCase
             ['commandLine', 'commandLine', 'commandLine', $this->person, 'server-host', 'operator'],
             [$entry->actor_origin, $entry->actor_type, $entry->credential_type, $entry->for_person_id, $entry->host, $entry->system_account],
         );
-        $this->assertMatchesRegularExpression('/^[A-Za-z0-9]{22}$/', (string) $entry->request_id);
+        $this->assertMatchesRegularExpression(PublicId::PATTERN, (string) $entry->request_id);
     }
 
     public function test_a_dry_run_acts_as_nobody_and_writes_nothing(): void

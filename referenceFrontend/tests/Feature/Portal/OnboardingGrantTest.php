@@ -29,7 +29,7 @@ use Tests\Support\RequirementAnswers as R;
 final class OnboardingGrantTest extends PortalTestCase
 {
     /** The person onboarded. */
-    private const string NEW_MEMBER = 'newMemberxxxxxxxxxxxxx';
+    private const string NEW_MEMBER = 'new3928c';
 
     /** Their page. */
     private const string PAGE = '/portal/onboarding/'.self::NEW_MEMBER;
@@ -65,13 +65,13 @@ final class OnboardingGrantTest extends PortalTestCase
     {
         $grant = [];
         foreach ([
-            'nothing met' => [R::agreement('releasexxxxxxxxxxxxxxx', 'Liability waiver', false), R::identityCheck(false), R::credential('accessCard', false)],
-            'some met' => [R::agreement('releasexxxxxxxxxxxxxxx', 'Liability waiver', true), R::identityCheck(false), R::credential('accessCard', false)],
-            'all met' => [R::agreement('releasexxxxxxxxxxxxxxx', 'Liability waiver', true), R::identityCheck(true), R::credential('accessCard', true)],
+            'nothing met' => [R::agreement('releasex', 'Liability waiver', false), R::identityCheck(false), R::credential('accessCard', false)],
+            'some met' => [R::agreement('releasex', 'Liability waiver', true), R::identityCheck(false), R::credential('accessCard', false)],
+            'all met' => [R::agreement('releasex', 'Liability waiver', true), R::identityCheck(true), R::credential('accessCard', true)],
         ] as $case => $requirements) {
             $this->scriptPage(requirements: $requirements);
             $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
-            $this->assertMatchesRegularExpression('#id="stepAgreementreleasexxxxxxxxxxxxxxx".*id="stepIdentity".*id="stepCredential".*id="stepPhoto".*id="stepGrant"#s', $steps, $case.': what is required, in the server\'s order, then the fields, then Grant.');
+            $this->assertMatchesRegularExpression('#id="stepAgreementreleasex".*id="stepIdentity".*id="stepCredential".*id="stepPhoto".*id="stepGrant"#s', $steps, $case.': what is required, in the server\'s order, then the fields, then Grant.');
             $grant[$case] = $steps;
         }
 
@@ -86,13 +86,13 @@ final class OnboardingGrantTest extends PortalTestCase
 
     public function test_a_requirement_two_certifications_share_is_one_step_and_named_once(): void
     {
-        $shared = R::agreement('releasexxxxxxxxxxxxxxx', 'Liability waiver', false);
+        $shared = R::agreement('releasex', 'Liability waiver', false);
         $this->scriptPage(requirements: [$shared, R::identityCheck(false), ['certification' => ['id' => A::id('tools'), 'etag' => '"rcebc1f09cdc56a2d58733caa8d4de3ce"', 'name' => 'Hand tools']] + $shared], certifications: ['orientation' => 'Orientation', 'tools' => 'Hand tools']);
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
         $this->assertSame(['certificationId' => A::id('orientation').','.A::id('tools')], $this->api->callsTo('GET', self::PERSON.'/requirements')[0]['query'], 'Each certification Grant is for is asked of, in one read.');
-        $this->assertSame(1, substr_count($steps, 'id="stepAgreementreleasexxxxxxxxxxxxxxx"'), 'The agreement the area above both requires is one step.');
+        $this->assertSame(1, substr_count($steps, 'id="stepAgreementreleasex"'), 'The agreement the area above both requires is one step.');
         $this->assertStringContainsString('title="Still needed: Liability waiver and ID check."', $steps);
         $this->assertStringContainsString('data-testid="onboardingCount">0 of 4 done</p>', $steps);
     }
@@ -114,12 +114,12 @@ final class OnboardingGrantTest extends PortalTestCase
 
     public function test_a_caller_who_may_open_the_tool_and_not_grant_is_drawn_the_steps_and_grant_disabled(): void
     {
-        $this->scriptPage(['members.identityCheck.view', 'members.identityCheck.create'], requirements: [R::agreement('releasexxxxxxxxxxxxxxx', 'Liability waiver', false), R::identityCheck(false)]);
+        $this->scriptPage(['members.identityCheck.view', 'members.identityCheck.create'], requirements: [R::agreement('releasex', 'Liability waiver', false), R::identityCheck(false)]);
 
         $page = $this->get(self::PAGE)->assertOk();
         $steps = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS);
 
-        $this->assertStringContainsString('id="stepAgreementreleasexxxxxxxxxxxxxxx"', $steps);
+        $this->assertStringContainsString('id="stepAgreementreleasex"', $steps);
         $this->assertStringContainsString('data-testid="stepIdentityAction">Check ID</a>', $steps);
         self::assertControlDisabled($page, 'stepAgreementAction');
         self::assertControlDisabled($page, 'stepOrientationAction');
@@ -128,14 +128,14 @@ final class OnboardingGrantTest extends PortalTestCase
     public function test_a_caller_who_may_not_list_certifications_is_drawn_every_required_step_from_the_tools_read(): void
     {
         $this->api->respond('GET', '/api/v1/certifications', 403, A::refusal('permissionMissing', 'You do not have permission to do that.'));
-        $this->scriptPage(self::STARTING_EMPLOYEE, requirements: [R::agreement('releasexxxxxxxxxxxxxxx', 'Liability waiver', false), R::identityCheck(false), R::credential('accessCard', false)], keep: true);
+        $this->scriptPage(self::STARTING_EMPLOYEE, requirements: [R::agreement('releasex', 'Liability waiver', false), R::identityCheck(false), R::credential('accessCard', false)], keep: true);
 
         $page = $this->get(self::PAGE)->assertOk();
         $steps = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS);
 
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/requirements')[0]['query'], 'The tool\'s read names no certification.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/certifications'), 'What the tool grants comes from its read.');
-        $this->assertMatchesRegularExpression('#id="stepAgreementreleasexxxxxxxxxxxxxxx".*id="stepIdentity".*id="stepCredentialAccessCard".*id="stepPhoto".*id="stepGrant"#s', $steps);
+        $this->assertMatchesRegularExpression('#id="stepAgreementreleasex".*id="stepIdentity".*id="stepCredentialAccessCard".*id="stepPhoto".*id="stepGrant"#s', $steps);
         $this->assertStringContainsString('data-testid="stepIdentityAction">Check ID</a>', $steps);
         $this->assertStringContainsString('Orientation', $steps);
         self::assertControlDisabled($page, 'stepOrientationAction');
@@ -195,13 +195,13 @@ final class OnboardingGrantTest extends PortalTestCase
             $this->api->forgetResponses();
             $this->api->respond('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));
             $this->api->respond('GET', self::PERSON.'/requirements', 422, A::refusal('unknownReference', 'There is no such certification. Choose one from the list.'));
-            $this->scriptPage($permissions, requirements: [R::agreement('releasexxxxxxxxxxxxxxx', 'Liability waiver', false), R::identityCheck(false), R::credential('accessCard', false)], keep: true);
+            $this->scriptPage($permissions, requirements: [R::agreement('releasex', 'Liability waiver', false), R::identityCheck(false), R::credential('accessCard', false)], keep: true);
 
             $page = $this->get(self::PAGE)->assertOk();
             $steps = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS);
 
             $this->assertSame([['certificationId' => A::id('orientation')], []], array_slice(array_column($this->api->callsTo('GET', self::PERSON.'/requirements'), 'query'), -2), $who.': the tool\'s read after the named one is refused.');
-            $this->assertMatchesRegularExpression('#id="stepAgreementreleasexxxxxxxxxxxxxxx".*id="stepIdentity".*id="stepCredentialAccessCard".*id="stepGrant"#s', $steps, $who);
+            $this->assertMatchesRegularExpression('#id="stepAgreementreleasex".*id="stepIdentity".*id="stepCredentialAccessCard".*id="stepGrant"#s', $steps, $who);
             $this->assertStringNotContainsString('data-testid="stepRefused"', $steps, $who);
             $this->assertStringContainsString('title="Still needed: Liability waiver, ID check and Access card." data-testid="stepOrientationAction">Grant', $steps, $who);
         }
@@ -209,7 +209,7 @@ final class OnboardingGrantTest extends PortalTestCase
 
     public function test_a_step_whose_state_the_caller_is_not_shown_has_no_mark_and_its_acts_are_disabled(): void
     {
-        $this->scriptPage(self::STARTING_EMPLOYEE, requirements: [R::agreement('releasexxxxxxxxxxxxxxx', 'Liability waiver', null), R::identityCheck(false), R::credential('either', null)]);
+        $this->scriptPage(self::STARTING_EMPLOYEE, requirements: [R::agreement('releasex', 'Liability waiver', null), R::identityCheck(false), R::credential('either', null)]);
 
         $page = $this->get(self::PAGE)->assertOk();
         $steps = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS);

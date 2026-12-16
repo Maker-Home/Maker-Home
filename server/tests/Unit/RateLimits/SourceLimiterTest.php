@@ -118,6 +118,6 @@ final class SourceLimiterTest extends TestCase
      */
     private function id(int $seed): PublicId
     {
-        return PublicId::fromBits(str_repeat(chr($seed), 16));
+        return PublicId::fromBytes(str_repeat(chr($seed), 16));
     }
 }

@@ -134,11 +134,11 @@ final readonly class ComponentSamples
         $price = static fn (string $id, ItemPriceTerm $term, ?int $amount): ItemPrice => new ItemPrice($id, self::sampleTag($id), $term, $amount === null ? null : new Money($amount, $currency), true, null, null);
 
         return [
-            new Item('sampleItemWithPicture1', self::sampleTag('sampleItemWithPicture1'), 'Sample storage shelf', null, false, true, ItemTakenBy::MembersInGoodStanding, 0, 30, null, true, true,
-                [$price('sampleItemPriceMonthly', ItemPriceTerm::Monthly, 500), $price('sampleItemPriceYearly1', ItemPriceTerm::Yearly, 5000)],
-                [new ItemPicture('sampleItemPicture00001', self::sampleTag('sampleItemPicture00001'), 'https://server.invalid/api/v1/items/sampleItemWithPicture1/pictures/sampleItemPicture00001', 400, 300)], 40, 39, 0, $at, $at, null, null, null, null, null),
-            new Item('sampleItemNoPicture001', self::sampleTag('sampleItemNoPicture001'), 'Sample fund', null, true, false, ItemTakenBy::Anyone, 0, 30, null, true, true,
-                [$price('sampleItemPriceAnyOnce', ItemPriceTerm::Once, null)], [], null, null, null, $at, $at, null, null, null, null, null),
+            new Item('smpItem1', self::sampleTag('smpItem1'), 'Sample storage shelf', null, false, true, ItemTakenBy::MembersInGoodStanding, 0, 30, null, true, true,
+                [$price('smpPrcM1', ItemPriceTerm::Monthly, 500), $price('smpPrcY1', ItemPriceTerm::Yearly, 5000)],
+                [new ItemPicture('smpPic01', self::sampleTag('smpPic01'), 'https://server.invalid/api/v1/items/smpItem1/pictures/smpPic01', 400, 300)], 40, 39, 0, $at, $at, null, null, null, null, null),
+            new Item('smpItem2', self::sampleTag('smpItem2'), 'Sample fund', null, true, false, ItemTakenBy::Anyone, 0, 30, null, true, true,
+                [$price('smpPrcO1', ItemPriceTerm::Once, null)], [], null, null, null, $at, $at, null, null, null, null, null),
         ];
     }
 

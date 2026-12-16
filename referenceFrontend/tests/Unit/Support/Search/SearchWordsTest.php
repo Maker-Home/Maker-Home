@@ -73,7 +73,7 @@ final class SearchWordsTest extends TestCase
     {
         $this->assertSame(['admin.people.show', ['personId' => 'p1']], SearchArea::Admin->lineRoute(SearchGroup::People, 'p1'));
         $this->assertSame(['admin.sessions.show', ['sessionId' => 'e1']], SearchArea::Admin->lineRoute(SearchGroup::Sessions, 'e1'));
-        $this->assertSame(['portal.classes.program', ['programId' => 'p1']], SearchArea::Member->lineRoute(SearchGroup::Programs, 'p1'));
+        $this->assertSame(['public.classes.program', ['programId' => 'p1']], SearchArea::Member->lineRoute(SearchGroup::Programs, 'p1'));
         foreach ([SearchGroup::Invoices, SearchGroup::Payments, SearchGroup::Documents] as $group) {
             $this->assertNull(SearchArea::Admin->lineRoute($group, 'x1'));
         }

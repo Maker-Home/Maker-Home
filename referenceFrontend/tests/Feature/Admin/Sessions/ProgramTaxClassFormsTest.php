@@ -28,7 +28,7 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
     private const string READ_TAG = '"r2d6b0c1e9f8a7b6c5d4e3f2a1b0c9d8e"';
 
     /** The second pricing level's id. */
-    private const string SECOND_LEVEL = 'LevelLevelLevelLevel02';
+    private const string SECOND_LEVEL = 'Leveel02';
 
     /** The program's tag as the write of its seat's class answers it. */
     private const string CHANGED_TAG = '"r9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b"';
@@ -182,7 +182,7 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
     {
         $this->managing();
         $this->api->respond('PUT', '/api/v1/programs/'.self::PROGRAM.'/lineTypes/materialsFee/taxClass', 200, self::taxedProgram(['etag' => self::CHANGED_TAG]));
-        $levels = static fn (string $vipFee): array => ['levels' => ['LevelLevelLevelLevel01' => ['classSeat' => '', 'materialsFee' => ''], 'LevelLevelLevelLevel02' => ['classSeat' => '', 'materialsFee' => $vipFee]]];
+        $levels = static fn (string $vipFee): array => ['levels' => ['LevelLev' => ['classSeat' => '', 'materialsFee' => ''], 'Leveel02' => ['classSeat' => '', 'materialsFee' => $vipFee]]];
         $drawn = [...self::DRAWN, 'taxClasses' => $levels('')];
 
         $this->patch('/admin/programs/'.self::PROGRAM, [...$drawn, 'categoryIds' => [], 'currency' => 'USD', 'drawn' => $drawn, 'etag' => self::READ_TAG, 'taxClasses' => $levels('supplies'), 'advisedBy' => 'The accountant'])
@@ -190,7 +190,7 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
 
         $calls = $this->api->callsTo('PUT', '/api/v1/programs/'.self::PROGRAM.'/lineTypes/materialsFee/taxClass');
         $this->assertCount(1, $calls);
-        $this->assertSame(['taxClassKey' => 'supplies', 'advisedBy' => 'The accountant', 'pricingLevelId' => 'LevelLevelLevelLevel02'], $calls[0]['body']);
+        $this->assertSame(['taxClassKey' => 'supplies', 'advisedBy' => 'The accountant', 'pricingLevelId' => 'Leveel02'], $calls[0]['body']);
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/programs/'.self::PROGRAM.'/lineTypes/classSeat/taxClass'));
     }
 

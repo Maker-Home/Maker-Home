@@ -51,7 +51,7 @@ final readonly class RecoveryDailySummary implements TaskListSummary
     private const int BATCH = 200;
 
     /** The made-up link a preview and a test send show. */
-    private const string SAMPLE_LINK = 'https://members.example.org/admin/taskLists/paymentsToRecover';
+    private const string SAMPLE_LINK = 'https://members.example.org/admin/task-lists/paymentsToRecover';
 
     /**
      * @param  RecoveryReader  $reader  Where each case stands.

@@ -24,7 +24,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The area the program suggested belongs to, whose stewards are told of it and answer it. Left out or null for none.', field: 'suggestion.areaId')]
 #[Describes('The days of the week that suit, each once. Left out or empty for any.', field: 'weekdays')]
 #[Describes('The times of day that suit, each once. Left out or empty for any.', field: 'timesOfDay')]
-#[Example(['programId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'weekdays' => ['tuesday', 'saturday'], 'timesOfDay' => ['evening']])]
+#[Example(['programId' => 'Kq7m8sHd', 'weekdays' => ['tuesday', 'saturday'], 'timesOfDay' => ['evening']])]
 final class RequestSessionRequest extends ApiRequest
 {
     use SessionRequestFields;

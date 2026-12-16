@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/directorySyncs/new`: add a directory sync (docs/design.md SLK-4, createDirectorySync), from its
+ * `POST /admin/directory-syncs/new`: add a directory sync (docs/design.md SLK-4, createDirectorySync), from its
  * page ({@see DirectorySyncInput}), with the idempotency key the page drew, so a second press makes it once.
  * The API asks for a recent reauthentication: the form is sent to the page's own address, which GET opens as
  * the page, so the one dialog that confirms it is you is drawn over the page, and its one answer sends this

@@ -28,9 +28,9 @@ final class ModalTest extends AdminTestCase
 
     private const string PERSON_PAGE = '/admin/people/'.self::OTHER;
 
-    private const string PLAN = 'PlanPlanPlanPlanPlan01';
+    private const string PLAN = 'Planan01';
 
-    private const string MEMBERSHIP = 'MemberMemberMember0001';
+    private const string MEMBERSHIP = 'MemberMe';
 
     /** The header the script sends. */
     private const array FROM_MODAL = [RespondToModal::HEADER => '1'];
@@ -123,8 +123,8 @@ final class ModalTest extends AdminTestCase
     {
         $this->mayAssign();
         $this->api->respond('POST', '/api/v1/memberships', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"r330b9f293b554c253d8004ce2d83ccf8"', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
-        $this->api->respond('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ZqZqZq01', 'etag' => '"r330b9f293b554c253d8004ce2d83ccf8"', 'action' => 'Assign a membership.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/ZqZqZq01/answers', 204);
         $this->api->respond('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP));
 
         $asked = $this->from(self::PERSON_PAGE)->post(self::ACTION, self::filled(), self::FROM_MODAL);

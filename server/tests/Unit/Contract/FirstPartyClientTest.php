@@ -108,7 +108,7 @@ final class FirstPartyClientTest extends TestCase
         $this->assertSame([
             'signIn' => ['POST', '/api/v1/sketchSignIns', ['MH-First-Party' => '1', 'MH-Key-Only' => '1']],
             'make' => ['POST', '/api/v1/sketches', ['Idempotency-Key' => 'once', 'MH-First-Party' => '1']],
-            'remove' => ['DELETE', '/api/v1/sketches/Kq7mZx2NvR9tLb4WpY8sHd', []],
+            'remove' => ['DELETE', '/api/v1/sketches/Kq7m8sHd', []],
             'signInTraced' => 'SensitiveParameterValue',
             'makeTraced' => 'App\\ApiClient\\MakeSketchRequest',
             'passwordAnywhere' => false,
@@ -355,7 +355,7 @@ $make = new MakeSketchRequest('A sketch', SketchType::Draft, shared: true);
 $client = new ApiClient($recording);
 $client->signInSketch($signIn);
 $client->makeSketch($make, 'once');
-$client->removeSketch('Kq7mZx2NvR9tLb4WpY8sHd');
+$client->removeSketch('Kq7m8sHd');
 
 $traced = static function (callable $call, string $method): string {
     try {

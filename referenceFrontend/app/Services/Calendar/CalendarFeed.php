@@ -21,13 +21,13 @@ use App\Enums\CalendarView;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\SignIn\SignedInSession;
+use App\Support\Addresses\Addresses;
 use App\Support\Calendar\CalendarBusyTime;
 use App\Support\Calendar\CalendarLines;
 use App\Support\Calendar\CalendarMonth;
 use App\Support\Calendar\CalendarQuery;
 use App\Support\Calendar\CalendarShown;
 use App\Support\Calendar\CalendarSpan;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -97,7 +97,7 @@ final class CalendarFeed
      * @param  OrganizationTime  $organization  The organization's time zone.
      * @param  ClockInterface  $clock  Today.
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
-     * @param  UrlGenerator  $urls  The address of a session's own page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
      * @param  SignedInSession  $session  Whether a person is signed in, for whom Mine is a filter.
      */
@@ -106,7 +106,7 @@ final class CalendarFeed
         private readonly OrganizationTime $organization,
         private readonly ClockInterface $clock,
         private readonly RefusalsForPeople $refusals,
-        private readonly UrlGenerator $urls,
+        private readonly Addresses $addresses,
         private readonly LoggerInterface $log,
         private readonly SignedInSession $session,
     ) {}
@@ -188,7 +188,7 @@ final class CalendarFeed
         }
         $lines = [];
         foreach ($answers as $result) {
-            $lines[] = CalendarLines::line($result, $this->urls->to('/sessions/'.rawurlencode($result->id)), $zone, $result->picture, ! $signedIn);
+            $lines[] = CalendarLines::line($result, $this->addresses->session($result), $zone, $result->picture, ! $signedIn);
         }
 
         $busyTimes = $this->busyCall !== null ? $this->busyTimes($this->busyCall, $span, $zone) : [];

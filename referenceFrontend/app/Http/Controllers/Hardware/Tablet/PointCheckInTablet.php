@@ -9,7 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT …/{sessionId}/checkInTablets/{hardwareId}`, under the teaching card and under the admin's session page:
+ * `PUT …/{sessionId}/check-in-tablets/{hardwareId}`, under the teaching card and under the admin's session page:
  * Point here, on the card "Check-in tablets" (docs/design.md HW-11): points an available tablet at the
  * class (`pointCheckInTablet`), and goes back to the page it was pressed on, which redraws the card in
  * place ({@see CheckInTabletsCard::point()}).

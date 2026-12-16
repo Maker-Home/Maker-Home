@@ -11,9 +11,10 @@ declare(strict_types=1);
 use App\Http\Controllers\Portal\NoShows\SendNoShowAppeal;
 use App\Http\Controllers\Portal\NoShows\ShowNoShowAppeal;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('portal/noShows')->middleware(RequireSignIn::ALIAS)->name('portal.noShowAppeal.')->group(function (): void {
-    Route::get('/{registrationId}/appeal', ShowNoShowAppeal::class)->where('registrationId', '[A-Za-z0-9]{22,64}')->name('show');
-    Route::post('/{registrationId}/appeal', SendNoShowAppeal::class)->where('registrationId', '[A-Za-z0-9]{22,64}')->name('send');
+Route::prefix('portal/no-shows')->middleware(RequireSignIn::ALIAS)->name('portal.noShowAppeal.')->group(function (): void {
+    Route::get('/{registrationId}/appeal', ShowNoShowAppeal::class)->where('registrationId', Ids::PATTERN)->name('show');
+    Route::post('/{registrationId}/appeal', SendNoShowAppeal::class)->where('registrationId', Ids::PATTERN)->name('send');
 });

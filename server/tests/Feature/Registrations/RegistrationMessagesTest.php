@@ -214,7 +214,7 @@ final class RegistrationMessagesTest extends AttendanceTestCase
         }
         [, $stranger] = $this->signedIn();
         $theirs = $this->send($registration, $stranger, 'Not mine.');
-        $none = $this->callOperation('POST', '/api/v1/registrations/'.$this->unknownId()->value.'/messages', ['text' => 'Nobody.'], [...$stranger, 'Idempotency-Key' => 'message-'.$this->unknownId()->value]);
+        $none = $this->callOperation('POST', '/api/v1/registrations/'.$this->unknownId()->value.'/messages', ['text' => 'Nobody.'], [...$stranger, 'Idempotency-Key' => 'message-'.self::idempotencyKey()]);
         $this->assertSame([$none->status(), $none->json('error.code')], [$theirs->status(), $theirs->json('error.code')], 'Another person\'s registration is answered as one that does not exist.');
         $this->assertSame(1, $this->stored(RegistrationMessage::class)->where('registration_id', $registration->id)->count());
     }
@@ -301,7 +301,7 @@ final class RegistrationMessagesTest extends AttendanceTestCase
      */
     private function send(Registration $registration, array $as, string $text, ?string $key = null): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/registrations/'.$registration->public_id.'/messages', ['text' => $text], [...$as, 'Idempotency-Key' => $key ?? 'message-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/registrations/'.$registration->public_id.'/messages', ['text' => $text], [...$as, 'Idempotency-Key' => $key ?? 'message-'.self::idempotencyKey()]);
     }
 
     /**

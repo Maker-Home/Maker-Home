@@ -115,7 +115,7 @@ final class JoinStartTest extends JoinTestCase
         $this->assertStringContainsString('<title>Sample monthly plan · '.A::organization('UTC')['name'].'</title>', $html);
         $this->assertStringContainsString('<span class="mh-header__name">'.A::organization('UTC')['name'].'</span>', $html);
         $this->assertInOrder($html, ['Sample monthly plan', '$500.00 a year', '<p data-testid="planDescription">One adult.<br> Every day. </p>', 'Your details', 'Sign the agreements', 'Pay',
-            'action="/join/plans/'.$this->planId.'/purchases"', 'Have an account already?', 'href="/signIn?returnTo=%2Fjoin%2Fplans%2F'.$this->planId.'"',
+            'action="/join/plans/'.$this->planId.'/purchases"', 'Have an account already?', 'href="/sign-in?returnTo=%2Fjoin%2Fplans%2F'.$this->planId.'"',
             '>Legal name</label>', 'name="legalName"', 'As your government ID shows it.', '>Display name</label>', 'name="displayName"', 'Leave it empty to use your legal name.', '>Email</label>', 'name="email"', '>Confirm email</label>', 'name="emailConfirmation"', 'type="date"', 'name="dateOfBirth"', 'You can add these now, or later on your profile', 'name="phone"',
             'name="postalAddress[city]"', 'name="emergencyContact[name]"', '>Continue</button>', 'Nothing is charged yet.']);
         $this->assertPlainPage($html);
@@ -244,7 +244,7 @@ final class JoinStartTest extends JoinTestCase
             'dateOfBirth' => self::day('-34 years'), 'phone' => '', 'postalAddress' => ['lines' => ['', '', ''], 'city' => '', 'region' => '', 'postalCode' => '', 'country' => ''],
             'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '+15555550199', 'relationship' => '']]);
 
-        $sent->assertStatus(303)->assertRedirect('/join/purchases/'.$this->purchaseId.'/agreements/liabilityWaiverxxxxxxx/versions/3');
+        $sent->assertStatus(303)->assertRedirect('/join/purchases/'.$this->purchaseId.'/agreements/liabc48a/versions/3');
         $call = $this->api->callsTo('POST', '/api/v1/plans/'.$this->planId.'/purchases');
         $this->assertCount(1, $call);
         $this->assertSame(['legalName' => 'Sample Visitor', 'displayName' => 'Sam', 'email' => 'visitor@example.org', 'emergencyContact' => ['name' => 'Sample Contact', 'phone' => '+15555550199'], 'dateOfBirth' => self::day('-34 years')], $call[0]['body'], 'What was left empty and is only taken is left out.');
@@ -283,8 +283,8 @@ final class JoinStartTest extends JoinTestCase
             ->assertStatus(303)->assertRedirect('/join/plans/'.$this->planId);
         $html = (string) $this->get('/join/plans/'.$this->planId)->assertOk()->getContent();
 
-        $this->assertInOrder($html, ['An account with this email address exists already.', 'No password yet, or forgot it?', 'href="/signIn?returnTo=%2Fjoin%2Fplans%2F'.$this->planId.'"', '>Sign in</a>', 'href="/signIn/reset"', 'Forgot your password?</a>', 'name="email"', 'value="taken@example.org"']);
-        $this->assertStringNotContainsString('/signIn/linkRequest', $html);
+        $this->assertInOrder($html, ['An account with this email address exists already.', 'No password yet, or forgot it?', 'href="/sign-in?returnTo=%2Fjoin%2Fplans%2F'.$this->planId.'"', '>Sign in</a>', 'href="/sign-in/reset"', 'Forgot your password?</a>', 'name="email"', 'value="taken@example.org"']);
+        $this->assertStringNotContainsString('/sign-in/link-request', $html);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts'), 'Nothing goes on to payment.');
     }
 

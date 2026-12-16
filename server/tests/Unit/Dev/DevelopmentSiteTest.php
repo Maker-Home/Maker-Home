@@ -91,13 +91,13 @@ final class DevelopmentSiteTest extends TestCase
         }
     }
 
-    public function test_the_three_variables_are_the_only_ones_the_development_file_reads(): void
+    public function test_the_four_variables_are_the_only_ones_the_development_file_reads(): void
     {
         preg_match_all('/\$\{([A-Z0-9_]+)/', DevelopmentFiles::read('compose.override.yml'), $found);
         $read = array_values(array_unique($found[1]));
         sort($read);
 
-        $this->assertSame(['MH_DEV_ADDRESS', 'MH_DEV_DEBUGGER', 'MH_DEV_SECOND_ADDRESS'], $read);
+        $this->assertSame(['MH_DEV_ADDRESS', 'MH_DEV_CLIENT_ID', 'MH_DEV_DEBUGGER', 'MH_DEV_SECOND_ADDRESS'], $read);
     }
 
     /**

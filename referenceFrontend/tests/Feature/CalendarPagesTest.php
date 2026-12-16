@@ -65,7 +65,7 @@ final class CalendarPagesTest extends PortalTestCase
             C::session('fair', 'Fair elsewhere', self::at(6, 10), [
                 'etag' => '"rf65557562dfa356ca26777567666264c"',
                 'type' => 'event',
-                'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'],
+                'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'],
                 'registration' => 'none',
                 'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'At a hall across town'],
                 'seats' => ['limit' => null, 'left' => null, 'status' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
@@ -363,7 +363,9 @@ final class CalendarPagesTest extends PortalTestCase
     public function test_a_day_of_the_month_with_events_holds_a_popover_listing_them_with_its_button_drawn_hidden(): void
     {
         $day = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('first day of this month')->modify('+2 days');
-        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([C::session('morning', 'Morning class', $day->setTime(10, 0)), C::dropIn('evening', 'Evening meetup', $day->setTime(19, 0))]));
+        $morning = C::session('morning', 'Morning class', $day->setTime(10, 0));
+        $evening = C::dropIn('evening', 'Evening meetup', $day->setTime(19, 0));
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$morning, $evening]));
 
         $html = (string) $this->get('/?view=month')->assertOk()->getContent();
 
@@ -371,7 +373,7 @@ final class CalendarPagesTest extends PortalTestCase
         $words = $day->format('l j F');
         $this->assertStringContainsString('<td  data-mh-popover-host="'.$id.'" >', $html, 'The day is the popover\'s host.');
         $this->assertStringContainsString('<button type="button" class="mh-popover__button mh-month__more" popovertarget="'.$id.'" aria-label="2 sessions on '.$words.'" hidden data-mh-popover-button>2</button>', $html);
-        $this->assertMatchesRegularExpression('#<div class="mh-popover mh-month__popover" data-testid="calendarDayPopover" id="'.$id.'" popover role="group" aria-label="'.$words.'" data-mh-popover>\s*<p class="mh-popover__title">'.$words.'</p>\s*<ul class="mh-popover__list">\s*<li><a href="http://localhost/sessions/'.A::id('morning').'" data-mh-page>Morning class</a> <span class="mh-popover__note">10:00 am to 12:00 pm</span></li>\s*<li><a href="http://localhost/sessions/'.A::id('evening').'" data-mh-page>Evening meetup</a> <span class="mh-popover__note">7:00 pm to#', $html);
+        $this->assertMatchesRegularExpression('#<div class="mh-popover mh-month__popover" data-testid="calendarDayPopover" id="'.$id.'" popover role="group" aria-label="'.$words.'" data-mh-popover>\s*<p class="mh-popover__title">'.$words.'</p>\s*<ul class="mh-popover__list">\s*<li><a href="'.preg_quote($this->sessionAddress($morning), '#').'" data-mh-page>Morning class</a> <span class="mh-popover__note">10:00 am to 12:00 pm</span></li>\s*<li><a href="'.preg_quote($this->sessionAddress($evening), '#').'" data-mh-page>Evening meetup</a> <span class="mh-popover__note">7:00 pm to#', $html);
         $this->assertSame(1, substr_count($html, 'data-mh-popover-host='), 'Only the day with sessions has one.');
     }
 }

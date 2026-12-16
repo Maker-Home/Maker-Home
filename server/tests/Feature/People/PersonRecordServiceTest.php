@@ -15,6 +15,7 @@ use App\Support\People\EmergencyContact;
 use App\Support\People\NewPerson;
 use App\Support\People\PostalAddress;
 use App\Support\People\UpdateDetailsRequest;
+use App\Support\PublicId;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -52,7 +53,7 @@ final class PersonRecordServiceTest extends PeopleTestCase
         $this->assertSame('+1 555 010 2000', $this->people->getPhone($stored)?->value);
         $this->assertTrue($this->people->getEmail($stored)?->for_messages);
         $this->assertNull($this->app->make(SignInAddressRepository::class)->findForPerson($stored));
-        $this->assertSame(22, strlen($stored->public_id));
+        $this->assertSame(PublicId::LENGTH, strlen($stored->public_id));
         $this->assertSame([['personId' => $stored->public_id]], $this->announced(HookName::PersonCreated));
         $this->assertSame(1, $this->entries('person', $stored->public_id, 'created'));
     }
@@ -76,7 +77,7 @@ final class PersonRecordServiceTest extends PeopleTestCase
 
         $this->assertSame($person->id, $this->people->find($person->public_id)?->id);
         $this->assertNull($this->people->find('short'));
-        $this->assertNull($this->people->find(str_repeat('A', 22)));
+        $this->assertNull($this->people->find(str_repeat('A', PublicId::LENGTH)));
     }
 
     public function test_changing_details_changes_only_what_is_sent(): void

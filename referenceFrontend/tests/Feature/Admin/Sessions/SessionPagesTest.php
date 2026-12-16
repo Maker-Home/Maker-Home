@@ -22,7 +22,7 @@ final class SessionPagesTest extends SessionsScreenTestCase
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([
             self::managed(),
-            self::managed(['state' => 'private', 'runEndsOn' => substr(self::at('+60 days'), 0, 10)], ['id' => 'PrivatePrivatePrivate01', 'etag' => '"r4b958b58354526a1704f9fff73e47099"', 'title' => 'Held for a workshop', 'type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'audience' => 'members', 'registration' => 'none']),
+            self::managed(['state' => 'private', 'runEndsOn' => substr(self::at('+60 days'), 0, 10)], ['id' => 'PrivateP', 'etag' => '"r4b958b58354526a1704f9fff73e47099"', 'title' => 'Held for a workshop', 'type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'audience' => 'members', 'registration' => 'none']),
         ], 'nextOne'));
         $this->api->respond('GET', '/api/v1/categories', 200, A::list([['id' => self::CATEGORY, 'etag' => '"rf9954dcc33c12e515a06ccf3e19bbded"', 'name' => 'Sample category', 'comingSessionCount' => 0]]));
 
@@ -224,11 +224,11 @@ final class SessionPagesTest extends SessionsScreenTestCase
     {
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $day = substr(self::at('+300 days'), 0, 10);
-        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed(['runEndsOn' => $day, 'firstOfRunId' => 'FirstFirstFirstFirst01']));
+        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed(['runEndsOn' => $day, 'firstOfRunId' => 'FirstFir']));
 
         $page = $this->get('/admin/sessions/'.self::EVENT)->assertOk();
 
-        $page->assertSee('href="http://localhost/admin/sessions?firstOfRunId=FirstFirstFirstFirst01" data-testid="runEvents">All sessions in this run</a>', false);
+        $page->assertSee('href="http://localhost/admin/sessions?firstOfRunId=FirstFir" data-testid="runEvents">All sessions in this run</a>', false);
         $page->assertDontSee('The run ends on')->assertDontSee('The first of the run');
     }
 
@@ -289,7 +289,7 @@ final class SessionPagesTest extends SessionsScreenTestCase
             'the session' => ['GET', $session, []],
             'a new session from another' => ['GET', '/admin/sessions/new?from='.self::EVENT, []],
             'mark as posted' => ['GET', $session.'/listings/'.A::id('publisher').'/posting', []],
-            'a change request' => ['GET', $session.'/changeRequests/'.A::id('changeRequest'), []],
+            'a change request' => ['GET', $session.'/change-requests/'.A::id('changeRequest'), []],
             'the roster' => ['GET', $session.'/attendance', []],
             'a person on the roster' => ['GET', $person, []],
             'completing a person' => ['GET', $person.'/completion', []],

@@ -90,7 +90,7 @@ final class ShellTest extends PortalTestCase
 
     public function test_the_worker_is_answered_under_the_portal_as_a_script_that_may_govern_it(): void
     {
-        $response = $this->get('/portal/serviceWorker.js');
+        $response = $this->get('/portal/service-worker.js');
 
         self::assertShellResponse($response, 'text/javascript; charset=utf-8');
         $response->assertHeader('Service-Worker-Allowed', '/portal');
@@ -103,7 +103,7 @@ final class ShellTest extends PortalTestCase
         $this->signInAsMember();
         $this->app->make('session.store')->flash('portalShellSample', 'kept for the next page');
 
-        foreach (['/portal/serviceWorker.js', '/portal/manifest.webmanifest', '/portal/updateBrowser', '/portal/serviceWorker.js'] as $path) {
+        foreach (['/portal/service-worker.js', '/portal/manifest.webmanifest', '/portal/update-browser', '/portal/service-worker.js'] as $path) {
             $this->get($path)->assertOk()->assertCookieMissing((string) config('session.cookie'));
         }
 
@@ -155,7 +155,7 @@ final class ShellTest extends PortalTestCase
 
     public function test_the_page_for_an_old_browser_loads_no_script_of_the_portal(): void
     {
-        $response = $this->get('/portal/updateBrowser');
+        $response = $this->get('/portal/update-browser');
 
         self::assertShellResponse($response, 'text/html; charset=utf-8');
         $response->assertSee('Update your browser')->assertSee('data-testid="updateBrowser"', false);

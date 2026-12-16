@@ -156,7 +156,7 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
 
         $recorded = $this->sentFor(NoShowNotices::RECORDED, NoShowNotices::RECORDED.'.'.$missed->public_id);
         $this->assertSame([$child->id, $guardian->id], array_map(static fn (array $sent): ?int => $sent[0], $recorded));
-        $this->assertStringContainsString(self::FRONTEND.'/noShowAppeals/open?secret=', $recorded[0][1]['link']);
+        $this->assertStringContainsString(self::FRONTEND.'/no-show-appeals/open?secret=', $recorded[0][1]['link']);
         $this->assertSame(self::FRONTEND.'/portal', $recorded[1][1]['link'], 'The guardian\'s copy carries the portal, and no secret.');
         $this->assertNotSame('', $recorded[0][1]['appealUntil']);
 

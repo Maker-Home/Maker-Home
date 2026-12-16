@@ -89,7 +89,7 @@ final class RegistrationAddressTest extends SessionPurchasesTestCase
         $secret = (string) $known->json('secret');
         $version = (int) $known->json('purchase.agreements.0.versionNumber');
         foreach ([0, 1] as $attendee) {
-            $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version, 'nameAsSigned' => $body['name'], 'attendee' => $attendee], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version, 'nameAsSigned' => $body['name'], 'attendee' => $attendee], ['Idempotency-Key' => 'sign-'.self::idempotencyKey()])->assertStatus(200);
         }
         $this->pay($id, $secret);
         $purchase = $this->purchase($id);
@@ -121,7 +121,7 @@ final class RegistrationAddressTest extends SessionPurchasesTestCase
         $this->assertSame($body['dateOfBirth'], (string) $buyer->date_of_birth, 'What was typed stays on the record the purchase made.');
 
         $this->callOperation('GET', '/api/v1/registrations/'.$own->public_id, headers: $manage)->assertStatus(200)->assertJsonPath('person.id', $holder->public_id);
-        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$own->public_id.'/cancel', [], [...$manage, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$own->public_id.'/cancel', [], [...$manage, 'Idempotency-Key' => 'cancel-'.self::idempotencyKey()])
             ->assertStatus(200)->assertJsonPath('registration.state', 'canceled')->assertJsonPath('givenBack.amount', 4000);
     }
 
@@ -184,7 +184,7 @@ final class RegistrationAddressTest extends SessionPurchasesTestCase
         $this->assertInstanceOf(Person::class, $merged);
         $this->assertFalse($this->app->make(SignInSessionRepository::class)->isLive($this->stored(SignInSession::class)->whereKey($browser->id)->sole()), 'The browser of the record merged away is ended.');
         $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $manage)->assertStatus(200)->assertJsonPath('person.id', $other->public_id);
-        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], [...$manage, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], [...$manage, 'Idempotency-Key' => 'cancel-'.self::idempotencyKey()])
             ->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
     }
 
@@ -203,13 +203,13 @@ final class RegistrationAddressTest extends SessionPurchasesTestCase
             ->assertHeader('Cache-Control', 'no-store');
         $this->assertStringNotContainsString($buyer->display_name, (string) $read->getContent(), 'The name typed is not shown before the press.');
         $this->callOperation('GET', '/api/v1/registrations/'.$other->public_id, headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$other->public_id.'/cancel', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$other->public_id.'/cancel', [], [...$token, 'Idempotency-Key' => 'cancel-'.self::idempotencyKey()])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('POST', '/api/v1/registrations/'.$mine->public_id.'/confirmAddress', null, $token)->assertStatus(403);
 
         $this->callOperationFromRead('POST', '/api/v1/registrations/'.$mine->public_id.'/confirmAddress', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))->assertStatus(200);
         $this->callOperation('GET', '/api/v1/registrations/'.$mine->public_id, headers: $token)->assertStatus(200)->assertJsonPath('person.name', $buyer->display_name);
 
-        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$mine->public_id.'/cancel', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$mine->public_id.'/cancel', [], [...$token, 'Idempotency-Key' => 'cancel-'.self::idempotencyKey()])
             ->assertStatus(200)->assertJsonPath('registration.state', 'canceled')->assertJsonPath('registration.mayCancel', false);
         $this->assertNull($this->stored(Registration::class)->whereKey($other->id)->sole()->canceled_at);
     }

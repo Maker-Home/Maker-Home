@@ -40,11 +40,11 @@ final class ClosureScreensTest extends SessionsScreenTestCase
     private const string KEY = '0123456789abcdef0123456789abcdef';
 
     /** The three sessions of the period. */
-    private const string FIRST = 'EventEventEventEvent0A';
+    private const string FIRST = 'Evennt0A';
 
-    private const string SECOND = 'EventEventEventEvent0B';
+    private const string SECOND = 'Evennt0B';
 
-    private const string THIRD = 'EventEventEventEvent0C';
+    private const string THIRD = 'Evennt0C';
 
     /** The transports at the API. */
     private const string TRANSPORTS = '/api/v1/messageTransports';
@@ -114,8 +114,8 @@ final class ClosureScreensTest extends SessionsScreenTestCase
         $this->api->fallback('GET', self::EVENTS, 200, A::list([
             self::sessionAnswer(self::THIRD, 'Sample session three', '+4 days', 4, false),
             self::sessionAnswer(self::FIRST, 'Sample session one', '+2 days', 3, true),
-            self::sessionAnswer('EventEventEventEvent0D', 'Sample session outside', '+9 days', 1, true),
-            self::sessionAnswer('EventEventEventEvent0E', 'Sample draft', '+3 days', 0, true, 'draft'),
+            self::sessionAnswer('Evennt0D', 'Sample session outside', '+9 days', 1, true),
+            self::sessionAnswer('Evennt0E', 'Sample draft', '+3 days', 0, true, 'draft'),
             self::sessionAnswer(self::SECOND, 'Sample session two', '+3 days', 5, true),
         ]));
     }
@@ -231,8 +231,8 @@ final class ClosureScreensTest extends SessionsScreenTestCase
      */
     private function scriptReauthentication(): void
     {
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'AgainAgainAgainAgain02', 'etag' => '"rf91b3229d6a379be7ae68c9fc4d5ee32"', 'action' => 'Declare a closure.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
-        $this->api->respond('POST', '/api/v1/frontendReauthentications/AgainAgainAgainAgain02/answers', 204);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'AgainAga', 'etag' => '"rf91b3229d6a379be7ae68c9fc4d5ee32"', 'action' => 'Declare a closure.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/AgainAga/answers', 204);
     }
 
     public function test_the_menu_offers_closures_to_a_person_who_may_read_them(): void

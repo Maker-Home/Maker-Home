@@ -248,7 +248,7 @@ final class FirstPartyKeyWatchTest extends IntegrationKeysTestCase
      */
     private function marked(Person $maker): MadeKey
     {
-        $client = $this->app->make(ClientService::class)->register('Frontend '.$this->ids->next()->value, ['https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return'])->client;
+        $client = $this->app->make(ClientService::class)->register('Frontend '.$this->ids->next()->value, ['https://frontend-'.bin2hex(random_bytes(4)).'.example.org/sign-in/return'])->client;
 
         return $this->app->make(IntegrationKeyService::class)->make('Frontend', [Permission::SystemCallerAddressState, Permission::SystemSignInPass], null, null, $maker->publicId(), $client->public_id);
     }

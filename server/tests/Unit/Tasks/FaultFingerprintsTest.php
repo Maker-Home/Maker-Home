@@ -18,9 +18,9 @@ final class FaultFingerprintsTest extends TestCase
     {
         $cases = [
             'numbers' => ['Could not reach the chat service: connection timed out after 30 s', 'Could not reach the chat service: connection timed out after # s'],
-            'a quoted word' => ['No such registration "h4Tq9ZsLw2RxK7nVb5McJp"', 'No such registration #'],
+            'a quoted word' => ['No such registration "h4Tq9ZsL"', 'No such registration #'],
             'a single-quoted word' => ["The setting 'organizationName' is empty", 'The setting # is empty'],
-            'an id of the system' => ['The class h4Tq9ZsLw2RxK7nVb5McJp has no room', 'The class # has no room'],
+            'an id of the system' => ['The class h4Tq9ZsL has no room', 'The class # has no room'],
             'an email address' => ['Mail to member@example.org bounced', 'Mail to # bounced'],
             'a UUID' => ['The job 6f1c2a4e-1b2c-4d5e-8f90-123456789abc stopped', 'The job # stopped'],
             'a long run of hexadecimal' => ['The token deadbeefcafe0011 was refused', 'The token # was refused'],
@@ -49,13 +49,13 @@ final class FaultFingerprintsTest extends TestCase
 
     public function test_a_failed_jobs_and_a_scheduled_runs_fingerprint_never_carry_the_occurrences_id(): void
     {
-        $job = FaultFingerprints::ofFailedJob('sendNotification', "RuntimeException: The transport refused message h4Tq9ZsLw2RxK7nVb5McJp in /app/Send.php:12\nStack trace:\n#0 one");
-        $jobAgain = FaultFingerprints::ofFailedJob('sendNotification', "RuntimeException: The transport refused message Zx81Lm2Qa9Ws4Ed6Rf7Tg3 in /app/Send.php:12\nStack trace:\n#0 two");
-        $scheduled = FaultFingerprints::ofLogLine('The run 77 of the sample export failed', ['job' => 'scheduledJob:h4Tq9ZsLw2RxK7nVb5McJp']);
-        $scheduledAgain = FaultFingerprints::ofLogLine('The run 78 of the sample export failed', ['job' => 'scheduledJob:h4Tq9ZsLw2RxK7nVb5McJp']);
-        $otherSchedule = FaultFingerprints::ofLogLine('The run 77 of the sample export failed', ['job' => 'scheduledJob:Zx81Lm2Qa9Ws4Ed6Rf7Tg3']);
-        $queued = FaultFingerprints::ofLogLine('The sample export failed', ['job' => 'sendNotification:h4Tq9ZsLw2RxK7nVb5McJp']);
-        $queuedAgain = FaultFingerprints::ofLogLine('The sample export failed', ['job' => 'sendNotification:Zx81Lm2Qa9Ws4Ed6Rf7Tg3']);
+        $job = FaultFingerprints::ofFailedJob('sendNotification', "RuntimeException: The transport refused message h4Tq9ZsL in /app/Send.php:12\nStack trace:\n#0 one");
+        $jobAgain = FaultFingerprints::ofFailedJob('sendNotification', "RuntimeException: The transport refused message Zx81Lm2Q in /app/Send.php:12\nStack trace:\n#0 two");
+        $scheduled = FaultFingerprints::ofLogLine('The run 77 of the sample export failed', ['job' => 'scheduledJob:h4Tq9ZsL']);
+        $scheduledAgain = FaultFingerprints::ofLogLine('The run 78 of the sample export failed', ['job' => 'scheduledJob:h4Tq9ZsL']);
+        $otherSchedule = FaultFingerprints::ofLogLine('The run 77 of the sample export failed', ['job' => 'scheduledJob:Zx81Lm2Q']);
+        $queued = FaultFingerprints::ofLogLine('The sample export failed', ['job' => 'sendNotification:h4Tq9ZsL']);
+        $queuedAgain = FaultFingerprints::ofLogLine('The sample export failed', ['job' => 'sendNotification:Zx81Lm2Q']);
 
         $this->assertSame($job, $jobAgain, 'Two jobs of one name that failed alike are one fault.');
         $this->assertSame($scheduled, $scheduledAgain, 'Two runs of one scheduled job that failed alike are one fault.');

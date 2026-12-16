@@ -17,7 +17,7 @@ use App\Support\Contract\Example;
  */
 #[Describes('The affiliation type shown. A retired type is refused as unknownReference.', field: 'affiliationTypeId')]
 #[Describes('The last day the affiliation holds, as the document shows it, in the organization\'s time zone: today or later.', field: 'expiresOn')]
-#[Example(['affiliationTypeId' => 'Ab3dEf6hIj9kLm2nOp5qRs', 'expiresOn' => '2099-06-14'])]
+#[Example(['affiliationTypeId' => 'Ab3dEf6h', 'expiresOn' => '2099-06-14'])]
 final class RecordAffiliationRequest extends ApiRequest
 {
     /**

@@ -42,7 +42,7 @@ final class SecretFieldsTest extends TestCase
     {
         $this->get('/somePage')->assertOk();
 
-        $this->get('/signIn/link?secret='.self::LINK_SECRET);
+        $this->get('/sign-in/link?secret='.self::LINK_SECRET);
 
         $this->assertStringEndsWith('/somePage', (string) $this->browserSession()->previousUrl());
         $this->assertStringNotContainsString(self::LINK_SECRET, $this->storedEntry());
@@ -90,7 +90,7 @@ final class SecretFieldsTest extends TestCase
     {
         config(['app.debug' => true]);
 
-        $response = $this->post('/signIn/aFailingPage', ['address' => 'a@example.org', 'password' => self::PASSWORD]);
+        $response = $this->post('/sign-in/a-failing-page', ['address' => 'a@example.org', 'password' => self::PASSWORD]);
 
         $response->assertStatus(500);
         $response->assertSee('data-testid="errorPage"', false);
@@ -121,7 +121,14 @@ final class SecretFieldsTest extends TestCase
 
     public function test_an_http_failure_on_a_sign_in_page_keeps_its_own_page(): void
     {
-        $this->get('/signIn/noSuchPage')->assertNotFound();
+        $this->get('/sign-in/no-such-page')->assertNotFound();
+    }
+
+    public function test_a_session_reviews_a_waiting_lists_and_a_dearer_options_pages_are_link_landings(): void
+    {
+        foreach (['/session-reviews/Ab12Cd34', '/waitlist/Ab12Cd34', '/option-payment/Ab12Cd34', '/option-payment/Ab12Cd34/open'] as $path) {
+            $this->assertTrue(SecretFields::inUrl(Request::create($path)), $path.' sends no referrer and is never kept.');
+        }
     }
 
     public function test_the_fields_are_named_once_and_taken_out_by_name(): void
@@ -131,7 +138,7 @@ final class SecretFieldsTest extends TestCase
         $this->assertTrue(SecretFields::inRequest(Request::create('/confirm', 'POST')));
         $this->assertTrue(SecretFields::inRequest(Request::create('/admin/people', 'POST', ['passwordInUse' => 'x'])));
         $this->assertFalse(SecretFields::inRequest(Request::create('/admin/people', 'POST', ['name' => 'A'])));
-        $this->assertFalse(SecretFields::inRequest(Request::create('/signInSomewhereElse', 'GET')));
+        $this->assertFalse(SecretFields::inRequest(Request::create('/sign-in-somewhere-else', 'GET')));
     }
 
     /**
@@ -172,7 +179,7 @@ final class SecretFieldsTest extends TestCase
 
             return 'valid';
         });
-        Route::middleware('web')->post('/signIn/aFailingPage', static fn (): never => throw new \LogicException('A failure on a sign-in page.'));
+        Route::middleware('web')->post('/sign-in/a-failing-page', static fn (): never => throw new \LogicException('A failure on a sign-in page.'));
         Route::middleware('web')->post('/admin/aFailingForm', static fn (): never => throw new \LogicException('A failure on an admin form.'));
     }
 }

@@ -39,7 +39,7 @@ final class BillingSwitchTagsTest extends StorageSwitchTestCase
                     'method' => 'POST',
                     'uri' => $uri,
                     'body' => ['billedBy' => 'here'],
-                    'send' => fn (array $headers): TestResponse => $this->callOperation('POST', $uri, ['billedBy' => 'here'], ['Idempotency-Key' => 'switch-'.$this->ids->next()->value, ...$headers]),
+                    'send' => fn (array $headers): TestResponse => $this->callOperation('POST', $uri, ['billedBy' => 'here'], ['Idempotency-Key' => 'switch-'.self::idempotencyKey(), ...$headers]),
                     'meanwhile' => function () use ($membership): void {
                         $this->asImport(fn (): bool => DB::transaction(function () use ($membership): bool {
                             $stored = $this->reread($membership);
@@ -60,7 +60,7 @@ final class BillingSwitchTagsTest extends StorageSwitchTestCase
                     'method' => 'POST',
                     'uri' => $uri,
                     'body' => $body,
-                    'send' => fn (array $headers): TestResponse => $this->callOperation('POST', $uri, $body, ['Idempotency-Key' => 'storage-'.$this->ids->next()->value, ...$headers]),
+                    'send' => fn (array $headers): TestResponse => $this->callOperation('POST', $uri, $body, ['Idempotency-Key' => 'storage-'.self::idempotencyKey(), ...$headers]),
                     'meanwhile' => function () use ($tote): void {
                         $this->asImport(fn (): bool => DB::transaction(function () use ($tote): bool {
                             $stored = $this->rereadHolding($tote);

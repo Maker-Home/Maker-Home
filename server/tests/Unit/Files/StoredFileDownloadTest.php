@@ -40,7 +40,7 @@ final class StoredFileDownloadTest extends TestCase
 
         $this->assertSame('Fotografía.jpg', $named->fileName());
         $this->assertStringContainsString("filename*=utf-8''Fotograf%C3%ADa.jpg", (string) $named->toResponse(new Request)->headers->get('Content-Disposition'));
-        $this->assertSame('F1leId00000000000000aa.png', $unnamed->fileName());
+        $this->assertSame('F1leId00.png', $unnamed->fileName());
     }
 
     /**
@@ -55,6 +55,6 @@ final class StoredFileDownloadTest extends TestCase
         $stream = new \SplFileObject('php://temp', 'w+b');
         $stream->fwrite($bytes);
 
-        return new StoredFileDownload(new OpenedFile('F1leId00000000000000aa', $type, strlen($bytes), hash('sha256', $bytes), $stream, null), $name);
+        return new StoredFileDownload(new OpenedFile('F1leId00', $type, strlen($bytes), hash('sha256', $bytes), $stream, null), $name);
     }
 }

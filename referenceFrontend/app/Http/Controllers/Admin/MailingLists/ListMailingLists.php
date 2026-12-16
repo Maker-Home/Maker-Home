@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/mailingLists`: the Mailing lists page (docs/design.md MSG-3, MIG-25, ADM-1): a page of the API's
+ * `GET /admin/mailing-lists`: the Mailing lists page (docs/design.md MSG-3, MIG-25, ADM-1): a page of the API's
  * list as the list declares itself ({@see MailingListList}), each list with its type, how many it reaches now
  * and its status, its name a link to its page with the list's address, so that page steps through the list.
  * New mailing list leads to its page, and is drawn disabled where the person may not make one. Its pager

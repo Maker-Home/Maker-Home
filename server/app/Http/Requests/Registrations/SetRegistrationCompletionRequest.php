@@ -22,7 +22,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The certifications the person earned, each one the session\'s program grants; left out for all that it grants. Sent only with completed.', field: 'certificationIds', checkedBeyondRules: true)]
 #[Describes('A certification the session\'s program grants.', field: 'certificationIds.*')]
 #[Describes('Why they did not complete it, and what is left to do, for whoever teaches them next. Required with incomplete, and sent with nothing else.', field: 'note', checkedBeyondRules: true)]
-#[Example(['status' => 'completed', 'certificationIds' => ['Kq7mZx2NvR9tLb4WpY8sHd']])]
+#[Example(['status' => 'completed', 'certificationIds' => ['Kq7m8sHd']])]
 final class SetRegistrationCompletionRequest extends ApiRequest
 {
     /** The most certifications one marking names. */

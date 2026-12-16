@@ -129,6 +129,15 @@ final class SetUpByKeyTest extends HardwareTestCase
         $this->setUpWithKey($admin['headers'], 'not-an-id')->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
+    public function test_an_id_followed_by_a_newline_is_an_invalid_argument(): void
+    {
+        $admin = $this->keeper();
+        $added = $this->addReader($admin['headers']);
+
+        $this->setUpWithKey($admin['headers'], $added['id']."\n")->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->assertSame(0, $this->keysOf($added['id']));
+    }
+
     public function test_a_piece_with_a_working_key_is_refused_another_and_takes_one_once_that_key_is_revoked_or_past_its_end(): void
     {
         $admin = $this->keeper();

@@ -6,6 +6,7 @@ namespace App\Services\Payments;
 
 use App\Contracts\PathRecordResolver;
 use App\Models\Payments\Charge;
+use App\Support\PublicId;
 
 /**
  * Resolves `chargeId` in a path (docs/design.md SEC-10): a charge, by its public id. Whether the caller may
@@ -24,7 +25,7 @@ final readonly class ChargePathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?Charge
     {
-        return preg_match('/^[0-9A-Za-z]{22}$/', $value) === 1 ? Charge::query()->where('public_id', $value)->first() : null;
+        return PublicId::isWellFormed($value) ? Charge::query()->where('public_id', $value)->first() : null;
     }
 
     /**

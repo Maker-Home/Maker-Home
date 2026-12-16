@@ -128,7 +128,7 @@ final class PresencesScreenTest extends AdminScreenTestCase
         $this->flushSession();
         $this->api->forgetResponses();
         $before = count($this->api->callsTo('GET', '/api/v1/presences'));
-        $this->get('/admin/presences')->assertRedirectContains('/signIn?returnTo=');
+        $this->get('/admin/presences')->assertRedirectContains('/sign-in?returnTo=');
         $this->assertCount($before, $this->api->callsTo('GET', '/api/v1/presences'), 'Nothing is read for nobody.');
     }
 }

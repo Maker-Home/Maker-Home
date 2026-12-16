@@ -45,7 +45,7 @@ final class LedgerRacesTest extends LedgerTestCase
 
     public function test_two_payments_sent_together_for_one_line_pay_it_once_and_keep_the_rest_as_credit(): void
     {
-        $invoice = $this->ledgerRows->invoice(amounts: [1000], type: InvoiceLineType::MembershipTerm, forId: 'SampleMembership0000r1');
+        $invoice = $this->ledgerRows->invoice(amounts: [1000], type: InvoiceLineType::MembershipTerm, forId: 'SampleMe');
         $reader = $this->app->make(LedgerReader::class);
         $payer = $reader->view($invoice)->payer;
         [$line] = $reader->linesOf($invoice);

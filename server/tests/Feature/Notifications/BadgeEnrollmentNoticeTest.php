@@ -25,7 +25,7 @@ use Tests\Support\Badges\PhoneKey;
 final class BadgeEnrollmentNoticeTest extends NotificationsTestCase
 {
     /** A device id as a client names it. */
-    private const string DEVICE = 'q7Lm2Xc9Rt4Vb8Nk3Hs6Wd';
+    private const string DEVICE = 'q7Lm2Xc9';
 
     #[Group('slow')]
     public function test_a_new_phone_is_told_and_a_replacement_of_the_same_device_is_not(): void

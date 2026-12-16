@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/noShows/{registrationBlockId}`: one block from registering for missed classes
+ * `GET /admin/no-shows/{registrationBlockId}`: one block from registering for missed classes
  * (docs/design.md EVT-21, ADM-1, readRegistrationBlock), with the person's history beside it
  * ({@see NoShowHistory}): a page of their no-shows, its cursor in the query, and their blocks. A block that
  * waits offers Approve and Decline, each sending its own idempotency key; one that holds offers End block; a

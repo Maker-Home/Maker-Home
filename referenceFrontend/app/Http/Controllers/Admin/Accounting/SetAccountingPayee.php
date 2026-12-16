@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/accountingPayees`: Save of Set vendor or Set customer
+ * `POST /admin/people/{personId}/accounting-payees`: Save of Set vendor or Set customer
  * ({@see ShowSetAccountingPayee}; docs/design.md QBO-4, W-150), by `createAccountingPayee`, with the form's
  * idempotency key, the type and the pick, its id and name in the books as the picker holds them. The server
  * keeps it at the accounting plugin in place of any kept before, and every later posting refers to it; the

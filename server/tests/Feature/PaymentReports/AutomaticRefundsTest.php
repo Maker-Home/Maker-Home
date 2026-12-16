@@ -116,7 +116,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
         $this->reauthentications->given = true;
         $providerReference = (string) $this->provider->charges[$charge->public_id]->providerReference;
 
-        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $providerReference, 'takenOn' => $this->ledgerRows->day(-1)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $providerReference, 'takenOn' => $this->ledgerRows->day(-1)], [...$as, 'Idempotency-Key' => 'hand-'.self::idempotencyKey()])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');
         $this->work();
 

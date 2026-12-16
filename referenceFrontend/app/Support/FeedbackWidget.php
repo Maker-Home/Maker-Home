@@ -7,14 +7,14 @@ namespace App\Support;
 /**
  * The Feedback widget (docs/design.md ADM-19): its two script files, the stub every page for a signed-in
  * person loads and the panel the stub fetches on the first press, taken by Composer as `carl689/feedback`
- * and served from the frontend's own address, `/feedbackWidget/`, never from the package's folder, which
+ * and served from the frontend's own address, `/feedback-widget/`, never from the package's folder, which
  * holds more than these two. The address of each carries the stub's modification time, so a changed file is
  * fetched again and the panel is fetched with the stub's own query.
  */
 final readonly class FeedbackWidget
 {
     /** The address the two files are served under. */
-    public const string URL = '/feedbackWidget/';
+    public const string URL = '/feedback-widget/';
 
     /** The two files served, and nothing else of the package. */
     public const array FILES = ['feedback.js', 'feedbackPanel.js'];

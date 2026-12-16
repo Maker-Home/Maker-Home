@@ -39,7 +39,7 @@ final class PostMissedAlertsTest extends TestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $this->swap(SettingsReader::class, new StaticSettings([...$values, SystemSettings::ORGANIZATION_NAME => 'Sample Organization', SystemSettings::ALERT_TRANSPORT => 'h4Tq9ZsLw2RxK7nVb5McJp', SystemSettings::ALERT_DESTINATION => 'placeholderAlerts']));
+        $this->swap(SettingsReader::class, new StaticSettings([...$values, SystemSettings::ORGANIZATION_NAME => 'Sample Organization', SystemSettings::ALERT_TRANSPORT => 'h4Tq9ZsL', SystemSettings::ALERT_DESTINATION => 'placeholderAlerts']));
         $alerts = new RecordingAlerts;
         $alerts->refusing = true;
         $this->swap(Alerts::class, $alerts);

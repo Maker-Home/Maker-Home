@@ -29,7 +29,7 @@ use Illuminate\Validation\Validator;
 #[Describes('A count of minor units.', field: 'amount.amount')]
 #[Describes('An ISO 4217 currency code.', field: 'amount.currency')]
 #[Describes('The months each payment is for. Left out where it is not known: the payments reported, or else the plan\'s term, give it.', field: 'intervalMonths')]
-#[Example(['pluginId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'membershipId' => 'Mb7mZx2NvR9tLb4WpY8sHd', 'providerReference' => 'I-EXAMPLE123', 'payerEmail' => 'payer@example.org', 'amount' => ['amount' => 2500, 'currency' => 'USD'], 'intervalMonths' => 1])]
+#[Example(['pluginId' => 'Kq7m8sHd', 'membershipId' => 'Mb7mZx2N', 'providerReference' => 'I-EXAMPLE123', 'payerEmail' => 'payer@example.org', 'amount' => ['amount' => 2500, 'currency' => 'USD'], 'intervalMonths' => 1])]
 final class CreateLegacySubscriptionRequest extends ApiRequest
 {
     /**

@@ -8,6 +8,7 @@ use App\Enums\Accounting\AccountingPostingState;
 use App\Enums\Accounting\AccountingRecordType;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
@@ -39,8 +40,8 @@ final class ListAccountingPostingsRequest extends ApiRequest
         return [
             'state' => ['sometimes', Rule::enum(AccountingPostingState::class)],
             'recordType' => ['sometimes', Rule::enum(AccountingRecordType::class)],
-            'recordId' => ['sometimes', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
-            'personId' => ['sometimes', 'string', 'regex:/^[A-Za-z0-9]{22}$/'],
+            'recordId' => ['sometimes', 'string', 'regex:'.InputIdNames::ID_PATTERN],
+            'personId' => ['sometimes', 'string', 'regex:'.InputIdNames::ID_PATTERN],
             ...$this->pageRules(),
         ];
     }

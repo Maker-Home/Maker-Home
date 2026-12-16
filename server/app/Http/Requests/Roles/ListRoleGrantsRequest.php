@@ -7,6 +7,7 @@ namespace App\Http\Requests\Roles;
 use App\Enums\Permissions\RoleGrantStatus;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
@@ -32,7 +33,7 @@ final class ListRoleGrantsRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'roleId' => ['sometimes', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'roleId' => ['sometimes', 'string', 'regex:'.InputIdNames::ID_PATTERN],
             'status' => ['sometimes', Rule::enum(RoleGrantStatus::class)],
             ...$this->pageRules(),
         ];

@@ -9,6 +9,7 @@ use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Admin\Lists\ListUrl;
 use App\Support\Api\ShownRefusal;
+use App\Support\Ids;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -32,7 +33,7 @@ final readonly class ListViewForms
     private const string NO_LIST = 'This list was not found.';
 
     /** The shape of the open view's field: a saved view's id, or a built-in view's key. */
-    private const string VIEW = '/^([A-Za-z0-9]{22,64}|built-in-[a-z0-9-]{1,80})$/';
+    private const string VIEW = '/^('.Ids::PATTERN.'|built-in-[a-z0-9-]{1,80})$/';
 
     /**
      * @param  ListRegistry  $lists  The registered lists.

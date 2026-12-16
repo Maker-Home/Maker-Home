@@ -20,9 +20,9 @@ use Tests\Support\InPlace;
  */
 final class ToolSessionScreensTest extends AdminScreenTestCase
 {
-    private const string TOOL = '/api/v1/tools/laserxxxxxxxxxxxxxxxxx';
+    private const string TOOL = '/api/v1/tools/laserxxx';
 
-    private const string PAGE = 'http://localhost/admin/tools/laserxxxxxxxxxxxxxxxxx';
+    private const string PAGE = 'http://localhost/admin/tools/laserxxx';
 
     private const string SESSIONS = '/api/v1/toolSessions';
 
@@ -98,7 +98,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
             self::toolSession('upLost', false, 'timeUp', false, 3600),
             self::toolSession('idle', false, 'idle', true, 40),
             self::toolSession('stopped', false, 'stopped', true, 600, null),
-        ], 'NextCursorNextCursor01'));
+        ], 'NextCurs'));
         $this->api->respond('GET', self::SESSIONS, 200, A::list([self::toolSession('older', false, 'done', true, 60)]));
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ToolSessions::PART);
@@ -110,11 +110,11 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
             $this->assertStringContainsString($words, $card);
         }
         $this->assertMatchesRegularExpression('#data-testid="placeSessionPerson"[^>]*>—</td>#', $card, 'A person the server gave as null is not shown.');
-        $older = self::PAGE.'?'.ToolSessions::CURSOR.'=NextCursorNextCursor01';
+        $older = self::PAGE.'?'.ToolSessions::CURSOR.'=NextCurs';
         $this->assertStringContainsString('href="'.url($older).'" rel="next" data-testid="nextPage" data-mh-target="'.ToolSessions::PART.'">Next page</a>', $card);
 
         $next = InPlace::part((string) $this->get($older, InPlace::read(ToolSessions::PART))->assertOk()->getContent(), ToolSessions::PART);
-        $this->assertSame(['toolId' => A::id('laser'), 'cursor' => 'NextCursorNextCursor01', 'limit' => '20', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::SESSIONS)[1]['query']);
+        $this->assertSame(['toolId' => A::id('laser'), 'cursor' => 'NextCurs', 'limit' => '20', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::SESSIONS)[1]['query']);
         $this->assertStringContainsString('data-id="'.A::id('older').'"', $next);
         $this->assertStringNotContainsString('rel="next"', $next);
     }

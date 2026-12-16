@@ -12,6 +12,8 @@ use App\Models\People\Person;
 use App\Services\Documents\AttachedDocumentResources;
 use App\Services\Notifications\NoticeValues;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -36,7 +38,7 @@ final readonly class HolderOfCertificationHook implements NotificationReceivers
     public const string DOCUMENTS = 'documents';
 
     /** The path of a document's page on the frontend, before its id. */
-    private const string DOCUMENT_PAGE_PATH = '/portal/documents/';
+    private const string DOCUMENT_PAGE_PATH = FrontendPaths::PORTAL_DOCUMENT;
 
     /**
      * @param  PersonRepository  $people  Finds the holder.
@@ -91,8 +93,8 @@ final readonly class HolderOfCertificationHook implements NotificationReceivers
      */
     private function documentLines(int $certificationKey, Person $person): string
     {
-        $frontend = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
 
-        return implode("\n", array_map(static fn (DocumentSummary $document): string => $document->title.': '.$frontend.self::DOCUMENT_PAGE_PATH.$document->id->value, $this->documents->ofCertificationFor($certificationKey, $person)));
+        return implode("\n", array_map(static fn (DocumentSummary $document): string => $document->title.': '.$frontend->to(self::DOCUMENT_PAGE_PATH.$document->id->value), $this->documents->ofCertificationFor($certificationKey, $person)));
     }
 }

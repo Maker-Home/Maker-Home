@@ -17,9 +17,10 @@ use App\Http\Controllers\Portal\Documents\ShowDocument;
 use App\Http\Controllers\Portal\Documents\ShowDocumentFile;
 use App\Http\Controllers\Portal\Documents\ShowDocuments;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22}';
+$id = Ids::PATTERN;
 
 Route::prefix('portal/documents')->middleware(RequireSignIn::ALIAS.':'.RequireSignIn::FOR_MEMBERS)->name('portal.documents')->group(function () use ($id): void {
     Route::get('/', ShowDocuments::class);

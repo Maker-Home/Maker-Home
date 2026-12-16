@@ -25,6 +25,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\PortalResponses;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\MembershipWords;
@@ -132,6 +133,7 @@ final readonly class ShowProfile
      * @param  OrganizationTime  $time  The day a signature was given, a certification revoked or an ID check made, in the organization's time, and whether it looks pictures up from Gravatar.
      * @param  RefusalsForPeople  $refusals  A refusal of a read, as its section shows it.
      * @param  UrlGenerator  $urls  The page that signs an agreement, a refresher program's page, the member's home and the page that changes the email.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  AdminFeedback  $feedback  Whether a later call of the last Save was refused after an earlier one saved.
      */
     public function __construct(
@@ -143,6 +145,7 @@ final readonly class ShowProfile
         private OrganizationTime $time,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
+        private Addresses $addresses,
         private AdminFeedback $feedback,
     ) {}
 
@@ -198,7 +201,7 @@ final readonly class ShowProfile
             'moreFields' => $fields instanceof ProfileFieldList ? self::fieldsOfTheirOwn($fields->items) : [],
             'moreRefused' => $fields instanceof Refusal ? $this->refusals->forPerson($fields, 'listProfileFields') : null,
             'moreValues' => self::values($record),
-            'certifications' => $certifications instanceof CertificationHoldingList ? CertificationLines::of($certifications, $this->time->zone(), $this->urls) : [],
+            'certifications' => $certifications instanceof CertificationHoldingList ? CertificationLines::of($certifications, $this->time->zone(), $this->addresses) : [],
             'certificationsRefused' => $certifications instanceof Refusal ? $this->refusals->forPerson($certifications, 'listPersonCertificationHoldings') : null,
             'affiliations' => $affiliations instanceof AffiliationList ? $affiliations->items : [],
             'affiliationsZone' => $this->time->zone(),

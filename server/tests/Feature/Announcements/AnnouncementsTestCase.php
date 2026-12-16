@@ -117,7 +117,7 @@ abstract class AnnouncementsTestCase extends BroadcastsTestCase
             'endsAt' => $this->moment($this->now()->addDays(10)),
             'websiteVisibility' => 'signedIn',
             ...$body,
-        ], [...$as, 'Idempotency-Key' => $key ?? 'announcement-'.$this->unknownId()->value]);
+        ], [...$as, 'Idempotency-Key' => $key ?? 'announcement-'.self::idempotencyKey()]);
     }
 
     /**

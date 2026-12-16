@@ -16,21 +16,21 @@ final class PendingReauthenticationTest extends TestCase
             'name' => 'Helpers',
             'permissions' => ['a.b.c', 'd.e.f'],
         ];
-        $pending = new PendingReauthentication('createRole', 'POST', '/admin/roles', $input, 'ProofProofProofProof01');
+        $pending = new PendingReauthentication('createRole', 'POST', '/admin/roles', $input, 'ZqZqZq01');
 
         $this->assertSame($input, PendingReauthentication::fromStored($pending->toArray())?->input);
     }
 
     public function test_one_kept_is_read_back_as_it_was(): void
     {
-        $pending = new PendingReauthentication('changeRole', 'PATCH', '/admin/roles/abc', ['name' => 'Helpers'], 'ProofProofProofProof01', 1, '/admin/roles/abc?tab=holders', ['roleId' => 'abc'], 'PersonPersonPerson0001', ReauthenticationType::Reauthentication, [ReauthenticationType::SecondFactor]);
+        $pending = new PendingReauthentication('changeRole', 'PATCH', '/admin/roles/abc', ['name' => 'Helpers'], 'ZqZqZq01', 1, '/admin/roles/abc?tab=holders', ['roleId' => 'abc'], 'PersonPe', ReauthenticationType::Reauthentication, [ReauthenticationType::SecondFactor]);
 
         $this->assertEquals($pending, PendingReauthentication::fromStored($pending->toArray()));
     }
 
     public function test_one_that_waits_for_the_second_factor_has_no_reauthentication_and_is_read_back(): void
     {
-        $pending = new PendingReauthentication('readPage', 'GET', '/admin/roles', ['cursor' => 'next'], null, 1, null, [], 'PersonPersonPerson0001', ReauthenticationType::SecondFactor);
+        $pending = new PendingReauthentication('readPage', 'GET', '/admin/roles', ['cursor' => 'next'], null, 1, null, [], 'PersonPe', ReauthenticationType::SecondFactor);
 
         $this->assertEquals($pending, PendingReauthentication::fromStored($pending->toArray()));
         $this->assertTrue($pending->isPage());
@@ -54,10 +54,10 @@ final class PendingReauthenticationTest extends TestCase
 
     public function test_it_is_sent_only_for_the_person_who_sent_it_and_waits_until_its_end(): void
     {
-        $pending = new PendingReauthentication('a', 'POST', '/a', [], 'p', 100, null, [], 'PersonPersonPerson0001');
+        $pending = new PendingReauthentication('a', 'POST', '/a', [], 'p', 100, null, [], 'PersonPe');
 
-        $this->assertTrue($pending->belongsTo('PersonPersonPerson0001'));
-        $this->assertFalse($pending->belongsTo('SomeoneElseEntirely001'));
+        $this->assertTrue($pending->belongsTo('PersonPe'));
+        $this->assertFalse($pending->belongsTo('SomeoneE'));
         $this->assertFalse($pending->belongsTo(null));
         $this->assertFalse((new PendingReauthentication('a', 'POST', '/a', []))->belongsTo(null));
         $this->assertFalse($pending->hasRunOut(99));

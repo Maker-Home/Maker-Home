@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn;
 
 use App\Enums\PageReason;
+use App\Services\Admin\FormOutcome;
 use App\Services\Portal\BadgeSignOut;
 use App\Services\SignIn\SignInFlow;
+use App\Services\SignIn\SignInFormPage;
 use App\Support\Admin\RespondsWith;
 use App\Support\LocalPath;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -14,11 +16,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /signOut`: sign this browser out at the server and forget its session here, then go to the
+ * `POST /sign-out`: sign this browser out at the server and forget its session here, then go to the
  * public home page (docs/design.md SEC-21). The server is asked every time, whether or not anyone is
  * signed in here. It is a form, so the forgery check stands in front of it. Where the server could not
- * be told, the browser goes instead to the page that says so ({@see ShowSignOutNotFinished}); the
- * browser's handle is forgotten then, so it is not signed back in by itself. Each address it sends the
+ * be told, the browser goes instead to the sign-in page, which says so, kept for that one request
+ * ({@see SignInFormPage::SIGN_OUT_NOT_FINISHED}); the browser's handle is forgotten then, so it is not
+ * signed back in by itself. Each address it sends the
  * browser to is a path, so no Host the request named reaches it.
  *
  * A form that names a page to come back to in `returnTo`, a path on the frontend, goes on to the sign-in
@@ -39,11 +42,13 @@ final readonly class SignOut
      * @param  SignInFlow  $signIn  The sign-in.
      * @param  UrlGenerator  $urls  The home page's address.
      * @param  BadgeSignOut  $badge  Revokes this phone's badge.
+     * @param  FormOutcome  $outcome  Where what the sign-out could not do is kept for the next page.
      */
     public function __construct(
         private SignInFlow $signIn,
         private UrlGenerator $urls,
         private BadgeSignOut $badge,
+        private FormOutcome $outcome,
     ) {}
 
     /**
@@ -72,7 +77,9 @@ final readonly class SignOut
     {
         $this->badge->revokeNamedIn($request);
         if (! $this->signIn->signOut()) {
-            return new RedirectResponse($this->urls->route('signOut.notFinished', [], false), 303, self::CLEAR_CACHE);
+            $this->outcome->keep(SignInFormPage::SIGN_OUT_NOT_FINISHED, ['notFinished' => 'yes']);
+
+            return new RedirectResponse($this->urls->route('signIn.start', [], false), 303, self::CLEAR_CACHE);
         }
         $returnTo = $request->request->get(self::RETURN_TO);
         if (is_string($returnTo) && LocalPath::is($returnTo)) {

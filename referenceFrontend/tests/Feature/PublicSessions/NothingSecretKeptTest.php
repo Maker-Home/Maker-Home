@@ -24,7 +24,7 @@ use Tests\TestCase;
 
 /**
  * What a person types into the sign-in form on a session's page passes through and is kept nowhere
- * (docs/design.md LOG-3, SEC-18, SEC-19, D199): the form is an ordinary one to /signIn/password that
+ * (docs/design.md LOG-3, SEC-18, SEC-19, D199): the form is an ordinary one to /sign-in/password that
  * comes back to the session, and neither the address nor the password typed is in the session's entry as
  * it is written to its store, in the log, in a page drawn after, the session's page opened in the modal
  * included, or in the fields the session flashes, whether the server signed the person in, refused, or
@@ -61,15 +61,15 @@ final class NothingSecretKeptTest extends TestCase
         $this->api->respond('POST', self::PASSWORDS, 422, A::refusal('signInRefused', 'That address and password do not go together.'));
 
         $refused = $this->withCookie(BrowserHandle::COOKIE, 'aBrowserHandleOfFortyLettersAndDigits123')
-            ->post('/signIn/password', ['address' => self::ADDRESS, 'password' => self::PASSWORD, 'returnTo' => $this->path()]);
+            ->post('/sign-in/password', ['address' => self::ADDRESS, 'password' => self::PASSWORD, 'returnTo' => $this->path()]);
         $refused->assertStatus(303)->assertRedirect($this->path());
         $this->assertSame(['address' => self::ADDRESS, 'password' => self::PASSWORD], $this->api->callsTo('POST', self::PASSWORDS)[0]['body'], 'What was typed was passed on.');
 
-        $page = $this->get($this->path())->assertOk();
+        $page = $this->get($this->sessionPage($this->path()))->assertOk();
         $this->assertMatchesRegularExpression('#data-testid="signInError" data-code="signInRefused">\s*<h3 class="alert-title h4">That address and password do not go together.</h3>#', (string) $page->getContent());
         $this->assertStringContainsString('id="eventSignInAddress" name="address" value=""', (string) $page->getContent());
         $this->assertStringContainsString('id="eventSignInPassword" name="password" value=""', (string) $page->getContent());
-        $modal = $this->get($this->path(), ['MH-Modal' => '1'])->assertOk();
+        $modal = $this->get($this->sessionPage($this->path()), ['MH-Modal' => '1'])->assertOk();
 
         $this->assertNull(session(SessionSignInStore::GRANT));
         $this->assertKeptNowhere($refused, $page, $modal);
@@ -81,7 +81,7 @@ final class NothingSecretKeptTest extends TestCase
         $this->api->respondWithHeaders('POST', self::PASSWORDS, 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);
         $this->api->respond('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => 'theCode', 'secondFactorSetUpDue' => false]);
 
-        $signedIn = $this->post('/signIn/password', ['address' => self::ADDRESS, 'password' => self::PASSWORD, 'returnTo' => $this->path()]);
+        $signedIn = $this->post('/sign-in/password', ['address' => self::ADDRESS, 'password' => self::PASSWORD, 'returnTo' => $this->path()]);
 
         $signedIn->assertStatus(303)->assertRedirect($this->path());
         $this->assertSame('personToken', $this->app->make(SessionSignInStore::class)->grant()?->accessToken);
@@ -113,7 +113,7 @@ final class NothingSecretKeptTest extends TestCase
             }
         });
 
-        $failed = $this->post('/signIn/password', ['address' => self::ADDRESS, 'password' => self::PASSWORD, 'returnTo' => $this->path()]);
+        $failed = $this->post('/sign-in/password', ['address' => self::ADDRESS, 'password' => self::PASSWORD, 'returnTo' => $this->path()]);
 
         $failed->assertStatus(500)->assertSee('data-testid="errorPage"', false);
         $this->assertNotSame([], $this->log->entries(), 'The failure was reported.');

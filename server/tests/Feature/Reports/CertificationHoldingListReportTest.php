@@ -173,9 +173,9 @@ final class CertificationHoldingListReportTest extends ReportsTestCase
             $this->assertCount($who === 'steward' ? 1 : 0, (array) $this->callOperation('GET', '/api/v1/certificationHoldings', null, $limited)->assertStatus(200)->json('items'), "The list gives the {$who} what their limit reaches: the instructor reaches no holder who is not their student.");
             $this->callOperation('POST', '/api/v1/reports/certificationHoldingList/runs', [], $limited)
                 ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.view');
-            $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'certificationHoldingList', 'name' => 'Holdings'], [...$limited, 'Idempotency-Key' => $this->ids->next()->value])
+            $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'certificationHoldingList', 'name' => 'Holdings'], [...$limited, 'Idempotency-Key' => self::idempotencyKey()])
                 ->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.view');
-            $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'certificationHoldingList', 'frequency' => 'daily', 'roleId' => $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView])->public_id], [...$limited, 'Idempotency-Key' => $this->ids->next()->value])
+            $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'certificationHoldingList', 'frequency' => 'daily', 'roleId' => $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView])->public_id], [...$limited, 'Idempotency-Key' => self::idempotencyKey()])
                 ->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.view');
         }
     }

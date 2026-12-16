@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\MailingLists;
 
 use App\Http\Requests\OneLine;
+use App\Support\Api\InputIdNames;
 
 /**
  * What the mailing lists part's form requests share (docs/design.md MSG-3): the shape of a list's name, of
@@ -19,7 +20,7 @@ final class MailingListFields
     public const int DESCRIPTION_MAX = 2000;
 
     /** What an id of a list, a plan or a role is. */
-    public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    public const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /** One line of text. */
     public const string LINE_PATTERN = OneLine::PATTERN;

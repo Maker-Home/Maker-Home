@@ -63,7 +63,7 @@ final class NarrowedTokenMovesTest extends MembershipsTestCase
     {
         $plan = '/api/v1/plans/'.$this->unknownId()->value;
         $item = '/api/v1/items/'.$this->unknownId()->value;
-        $key = fn (): string => 'moves-'.$this->unknownId()->value;
+        $key = fn (): string => 'moves-'.self::idempotencyKey();
 
         return [
             'createPlan' => fn (array $as): TestResponse => $this->callOperation('POST', '/api/v1/plans', [], [...$as, 'Idempotency-Key' => $key()]),

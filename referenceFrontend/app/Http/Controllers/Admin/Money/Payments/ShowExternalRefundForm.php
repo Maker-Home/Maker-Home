@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/payments/{paymentId}/externalRefund`: the form that records money given back outside the
+ * `GET /admin/payments/{paymentId}/external-refund`: the form that records money given back outside the
  * system (docs/design.md PAY-10, PAY-11, W-15 step 4, W-16, recordExternalRefund): cash handed back, a
  * refund made in the payment company's own pages, or a chargeback the bank took that no report brought.
  * It asks how much, the day it went back, why, and, where the payment has one, the dispute it answers.

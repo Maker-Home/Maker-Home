@@ -29,7 +29,7 @@ use Tests\TestCase;
 abstract class IntegrationScreenTestCase extends TestCase
 {
     /** The signed-in person's id. */
-    protected const string PERSON_ID = 'AdminPersonId000000001';
+    protected const string PERSON_ID = 'AdminPer';
 
     /** The organization's time zone, which is not UTC, so a moment shown in UTC is told apart. */
     protected const string ZONE = 'America/New_York';
@@ -105,12 +105,12 @@ abstract class IntegrationScreenTestCase extends TestCase
             'person' => ['id' => self::PERSON_ID, 'etag' => '"rfc2041dd3c02c034f21b35fba6eb9617"', 'name' => AdminScreenTestCase::ACCOUNT_NAME],
             'signInAddress' => AdminScreenTestCase::ACCOUNT_ADDRESS,
             'grantedPermissions' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
-            'clientId' => 'FrontendClientId000001',
+            'clientId' => 'Frontend',
             'personalTokenId' => null,
             'scopes' => ['everything'],
             'issuedAt' => self::at('-1 minute'),
             'expiresAt' => self::at('+9 minutes'),
-            'signInSessionId' => 'SignInSessionId0000001',
+            'signInSessionId' => 'SignInSe',
             'factors' => [],
             'rolePowersLive' => true,
             'rolePowersUntil' => null,
@@ -186,7 +186,7 @@ abstract class IntegrationScreenTestCase extends TestCase
     }
 
     /** The id of the reauthentication the API begins. */
-    protected const string REAUTHENTICATION_ID = 'FreshProofRequestId001';
+    protected const string REAUTHENTICATION_ID = 'FreshRq1';
 
     /**
      * Script the API's answer to beginning a reauthentication for the dialog, and to giving it.

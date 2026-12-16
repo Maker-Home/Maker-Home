@@ -49,7 +49,7 @@ final class HardwarePagesTest extends TestCase
     {
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(['type' => 'checkInTablet', 'name' => 'Door tablet']));
 
-        $this->post('/hardware/setUp', ['credential' => '  '.self::KEY.' '])->assertRedirect('/hardware');
+        $this->post('/hardware/set-up', ['credential' => '  '.self::KEY.' '])->assertRedirect('/hardware');
 
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/integrationKeys/current'));
         $kept = session(HardwareKeys::SESSION);
@@ -61,7 +61,7 @@ final class HardwarePagesTest extends TestCase
     {
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current());
 
-        $this->post('/hardware/setUp', ['credential' => self::KEY.' https://server.example.org'])->assertRedirect('/hardware');
+        $this->post('/hardware/set-up', ['credential' => self::KEY.' https://server.example.org'])->assertRedirect('/hardware');
 
         $this->assertSame(self::KEY, $this->app->make(HardwareKeys::class)->key());
         $this->assertStringNotContainsString('server.example.org', (string) json_encode(session(HardwareKeys::SESSION)));
@@ -71,8 +71,8 @@ final class HardwarePagesTest extends TestCase
     {
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, ['hardware' => null] + self::current());
 
-        $this->post('/hardware/setUp', ['credential' => self::KEY])->assertRedirect('/hardware/setUp');
-        $page = $this->get('/hardware/setUp')->assertOk();
+        $this->post('/hardware/set-up', ['credential' => self::KEY])->assertRedirect('/hardware/set-up');
+        $page = $this->get('/hardware/set-up')->assertOk();
 
         $page->assertSee(e(PresenceWords::NOT_A_DEVICE), false)->assertSee('id="hardwareSetUpKey-error"', false);
         $this->assertNull(session(HardwareKeys::SESSION), 'Nothing is kept.');
@@ -83,8 +83,8 @@ final class HardwarePagesTest extends TestCase
     {
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 401, A::refusal('noCredential', 'This key is not one the system takes.'));
 
-        $this->post('/hardware/setUp', ['credential' => self::KEY])->assertRedirect('/hardware/setUp');
-        $page = $this->get('/hardware/setUp')->assertOk();
+        $this->post('/hardware/set-up', ['credential' => self::KEY])->assertRedirect('/hardware/set-up');
+        $page = $this->get('/hardware/set-up')->assertOk();
 
         $page->assertSeeInOrder([PresenceWords::SET_UP_TITLE, 'This key is not one the system takes.', PresenceWords::KEY_LABEL, PresenceWords::KEY_HINT, PresenceWords::SET_UP]);
         $page->assertSee('name="credential"', false)->assertSee('value=""', false)->assertDontSee(self::KEY);
@@ -98,7 +98,7 @@ final class HardwarePagesTest extends TestCase
     {
         $this->withSession([HardwareKeys::SESSION => self::kept()]);
 
-        $page = $this->get('/hardware/setUp')->assertOk();
+        $page = $this->get('/hardware/set-up')->assertOk();
 
         $page->assertSee('This browser is already set up as Front screen.');
         $page->assertSee('href="'.route('hardware.show').'"', false)->assertDontSee('name="code"', false);
@@ -108,7 +108,7 @@ final class HardwarePagesTest extends TestCase
 
     public function test_the_hardwares_page_with_no_key_goes_to_the_set_up_page(): void
     {
-        $this->get('/hardware')->assertRedirect('/hardware/setUp');
+        $this->get('/hardware')->assertRedirect('/hardware/set-up');
 
         $this->assertSame([], $this->api->callsBesideTheOrganization());
     }

@@ -129,7 +129,7 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
         [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
 
-        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $this->getTakenAtProvider($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $this->getTakenAtProvider($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.self::idempotencyKey()])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');
 
         $this->assertSame(PurchaseState::Completed, $this->app->make(Purchases::class)->stateOf($this->stand($started)));
@@ -188,7 +188,7 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
         [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
 
-        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $this->getTakenAtProvider($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $this->getTakenAtProvider($charge), 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.self::idempotencyKey()])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');
 
         $purchase = $this->stand($started);
@@ -266,7 +266,7 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
         [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
 
-        return $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $providerReference, 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'taken', 'providerReference' => $providerReference, 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.self::idempotencyKey()]);
     }
 
     /**

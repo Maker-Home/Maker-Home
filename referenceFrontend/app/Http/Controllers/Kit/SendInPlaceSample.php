@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /components/inPlace/{press}`: a press of the kit's parts that act in place (ShowInPlaceParts). It
+ * `POST /components/in-place/{press}`: a press of the kit's parts that act in place (ShowInPlaceParts). It
  * answers as a screen's form answers once the API has (App\Services\Admin\FormOutcome): the change kept
  * in what the samples hold (InPlaceSamples), and the browser sent back to the page the press was made on,
  * where the part drawn again shows it or the notice says it in one short line; or a refusal kept for the form it answers, and the browser sent

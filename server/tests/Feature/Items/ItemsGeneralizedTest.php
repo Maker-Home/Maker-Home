@@ -102,7 +102,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
 
         $this->callOperation('POST', $path.'/recurringItems/previewTake', ['itemPriceId' => $snacks->public_id], $as)->assertStatus(200)
             ->assertJsonPath('startsOn', null)->assertJsonPath('endsOn', null)->assertJsonPath('total.amount', 500)->assertJsonPath('charges', true);
-        $response = $this->callOperation('POST', $path.'/recurringItems/take', $this->shownTake($giver->public_id, ['itemPriceId' => $snacks->public_id], $as), [...$as, 'Idempotency-Key' => 'once-'.$this->unknownId()->value])
+        $response = $this->callOperation('POST', $path.'/recurringItems/take', $this->shownTake($giver->public_id, ['itemPriceId' => $snacks->public_id], $as), [...$as, 'Idempotency-Key' => 'once-'.self::idempotencyKey()])
             ->assertStatus(202)->assertJsonPath('recurringItem', null)->assertJsonPath('charge.state', 'ordered')->assertJsonPath('charge.amount.amount', 500);
 
         $this->work();
@@ -124,7 +124,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $any = $this->items->term($donation, ItemPriceTerm::Once);
         $set = $this->items->term($donation, ItemPriceTerm::Monthly);
         $path = '/api/v1/people/'.$giver->public_id.'/recurringItems/take';
-        $key = fn (): array => [...$as, 'Idempotency-Key' => 'give-'.$this->unknownId()->value];
+        $key = fn (): array => [...$as, 'Idempotency-Key' => 'give-'.self::idempotencyKey()];
 
         $this->callOperation('POST', $path, $this->shownTake($giver->public_id, ['itemPriceId' => $any->public_id], $as), $key())->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['amount']]]);
         $this->callOperation('POST', $path, $this->shownTake($giver->public_id, ['itemPriceId' => $set->public_id, 'amount' => 900], $as), $key())->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['amount']]]);
@@ -146,7 +146,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $today = $this->fixture->day(0);
         $whole = new Term(new BillingDay($today), PlanTerm::Monthly, $today);
 
-        $response = $this->callOperation('POST', '/api/v1/people/'.$giver->public_id.'/recurringItems/take', $this->shownTake($giver->public_id, ['itemPriceId' => $monthly->public_id, 'amount' => 700], [...$as, 'Idempotency-Key' => 'monthly-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'monthly-'.$this->unknownId()->value])
+        $response = $this->callOperation('POST', '/api/v1/people/'.$giver->public_id.'/recurringItems/take', $this->shownTake($giver->public_id, ['itemPriceId' => $monthly->public_id, 'amount' => 700], [...$as, 'Idempotency-Key' => 'monthly-'.self::idempotencyKey()]), [...$as, 'Idempotency-Key' => 'monthly-'.self::idempotencyKey()])
             ->assertStatus(202)->assertJsonPath('charge.amount.amount', 700)->assertJsonPath('recurringItem.amount', ['amount' => 700, 'currency' => self::CURRENCY])
             ->assertJsonPath('recurringItem.item.donation', true)->assertJsonPath('recurringItem.term', 'monthly');
         $this->work();
@@ -249,7 +249,7 @@ final class ItemsGeneralizedTest extends RecurringItemsTestCase
         $held = $this->stored(RecurringItem::class)->count();
 
         foreach ([ItemPriceTerm::Monthly, ItemPriceTerm::Once] as $term) {
-            $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $this->items->term($donation, $term)->public_id], [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value])
+            $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $this->items->term($donation, $term)->public_id], [...$as, 'Idempotency-Key' => 'assign-'.self::idempotencyKey()]), [...$as, 'Idempotency-Key' => 'assign-'.self::idempotencyKey()])
                 ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['itemPriceId']]]);
         }
 

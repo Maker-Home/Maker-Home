@@ -17,7 +17,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/taskLists`: every task list there is, each with how many roles it is given to and where it posts
+ * `GET /admin/task-lists`: every task list there is, each with how many roles it is given to and where it posts
  * (docs/design.md QUE-3, QUE-4, readTaskList), leading to its settings. The task lists are the catalogue's task list
  * keys, so a holder of the manage permission who works no task list still reaches every task list's settings.
  * A key the server answers as not found, or refuses at the records, is a task list no part of it declares yet

@@ -87,7 +87,7 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
     {
         [, $as] = $this->signedIn(self::ADMIN);
 
-        $this->callOperation('POST', '/api/v1/announcements', ['title' => 'Notice '.$this->unknownId()->value, 'body' => 'Open late.', 'endsAt' => $this->moment($this->now()->addDay())], [...$as, 'Idempotency-Key' => 'announcement-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/announcements', ['title' => 'Notice '.$this->unknownId()->value, 'body' => 'Open late.', 'endsAt' => $this->moment($this->now()->addDay())], [...$as, 'Idempotency-Key' => 'announcement-'.self::idempotencyKey()])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['websiteVisibility']]]);
     }
 

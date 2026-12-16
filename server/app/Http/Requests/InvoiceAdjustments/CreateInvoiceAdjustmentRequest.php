@@ -21,7 +21,7 @@ use Illuminate\Validation\Rule;
 #[Describes('How much of what the line charges, tax included, it takes off, or it is refused with nothingOwed: an amount waived is at most what is still owed on the line; a void is at most what is not yet voided of it, and what was paid of the line beyond what it then stands at comes back to the payer as credit.', field: 'amount')]
 #[Describes('A count of minor units above nothing.', field: 'amount.amount')]
 #[Describes('An ISO 4217 currency code: the invoice\'s own, or it is refused with currencyRefused.', field: 'amount.currency')]
-#[Example(['type' => 'waive', 'lineId' => 'Lm3Qx8RtZ2VwN7cKp4YhBd', 'amount' => ['amount' => 1500, 'currency' => 'USD'], 'reason' => 'The blade was already cracked.'])]
+#[Example(['type' => 'waive', 'lineId' => 'Lm3Qx8Rt', 'amount' => ['amount' => 1500, 'currency' => 'USD'], 'reason' => 'The blade was already cracked.'])]
 #[PartOf('lineId', 'invoiceId')]
 final class CreateInvoiceAdjustmentRequest extends ApiRequest
 {

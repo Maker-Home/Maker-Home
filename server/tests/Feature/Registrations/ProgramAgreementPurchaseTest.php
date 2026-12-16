@@ -56,10 +56,10 @@ final class ProgramAgreementPurchaseTest extends SessionPurchasesTestCase
         $secret = (string) $started->json('secret');
         foreach ((array) $started->json('purchase.agreements') as $one) {
             $this->assertIsArray($one);
-            $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $one['documentId'], 'versionNumber' => $one['versionNumber'], 'nameAsSigned' => $body['name'], 'attendee' => $one['attendee']], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])->assertStatus(200);
+            $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $one['documentId'], 'versionNumber' => $one['versionNumber'], 'nameAsSigned' => $body['name'], 'attendee' => $one['attendee']], ['Idempotency-Key' => 'sign-'.self::idempotencyKey()])->assertStatus(200);
         }
 
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => $secret], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200)->assertJsonPath('state', 'completed');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => $secret], ['Idempotency-Key' => 'complete-'.self::idempotencyKey()])->assertStatus(200)->assertJsonPath('state', 'completed');
 
         $purchase = $this->purchase($id);
         $parent = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
@@ -95,7 +95,7 @@ final class ProgramAgreementPurchaseTest extends SessionPurchasesTestCase
         $keptSecret = (string) $kept->json('secret');
         foreach ((array) $kept->json('purchase.agreements') as $one) {
             $this->assertIsArray($one);
-            $this->callOperation('POST', '/api/v1/purchases/'.$keptId.'/agreementSignatures', ['secret' => $keptSecret, 'documentId' => $one['documentId'], 'versionNumber' => $one['versionNumber'], 'nameAsSigned' => $keptBody['name'], 'attendee' => $one['attendee']], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])->assertStatus(200);
+            $this->callOperation('POST', '/api/v1/purchases/'.$keptId.'/agreementSignatures', ['secret' => $keptSecret, 'documentId' => $one['documentId'], 'versionNumber' => $one['versionNumber'], 'nameAsSigned' => $keptBody['name'], 'attendee' => $one['attendee']], ['Idempotency-Key' => 'sign-'.self::idempotencyKey()])->assertStatus(200);
         }
         $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($shopRules, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
         $documentsOf = static fn (TestResponse $started): array => array_column((array) $started->json('purchase.agreements'), 'documentId');
@@ -104,7 +104,7 @@ final class ProgramAgreementPurchaseTest extends SessionPurchasesTestCase
         $member = $this->member(null);
         $this->assertSame([$shopRules->public_id], $documentsOf($this->buy($session, [], $this->signedIn(person: $member)[1])->assertStatus(201)), 'A member buying is asked it.');
 
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$keptId.'/complete', ['secret' => $keptSecret], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200)->assertJsonPath('state', 'completed');
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$keptId.'/complete', ['secret' => $keptSecret], ['Idempotency-Key' => 'complete-'.self::idempotencyKey()])->assertStatus(200)->assertJsonPath('state', 'completed');
         $buyer = $this->stored(Person::class)->whereKey($this->purchase($keptId)->buyer_person_id)->sole();
         $this->assertSame([$this->placeAgreement->id], $this->stored(DocumentVersion::class)->whereKey($this->stored(AgreementSignature::class)->where('person_id', $buyer->id)->pluck('document_version_id')->all())->pluck('document_id')->map(intval(...))->all(), 'The signature kept of the narrowed agreement is not recorded, and the purchase completes.');
         // Made for everyone again, so no later test at these areas meets an agreement for a set.

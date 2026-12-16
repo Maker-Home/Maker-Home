@@ -262,6 +262,6 @@ abstract class BroadcastsTestCase extends MailingListsTestCase
      */
     protected function createBroadcast(array $as, array $body): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/broadcasts', $body, [...$as, 'Idempotency-Key' => 'broadcast-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/broadcasts', $body, [...$as, 'Idempotency-Key' => 'broadcast-'.self::idempotencyKey()]);
     }
 }

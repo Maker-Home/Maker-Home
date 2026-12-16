@@ -49,7 +49,7 @@ final class PermissionFormsTest extends TestCase
         $this->permissions = new ScriptedAuthorizer;
         $this->refusals = new RecordingRefusedPermissions;
         $this->router = FormSamples::router();
-        $this->person = PublicId::fromBits(str_repeat("\1", 16));
+        $this->person = PublicId::fromBytes(str_repeat("\1", 16));
     }
 
     public function test_by_path_on_a_read_a_create_and_a_custom_method_asks_the_key_the_rule_gives_and_passes_its_holder(): void
@@ -196,7 +196,7 @@ final class PermissionFormsTest extends TestCase
     {
         $request = Request::create('/'.$route->uri(), $route->methods()[0]);
         $request->setRouteResolver(static fn (): Route => $route);
-        ($caller ?? new Caller(CredentialType::Token, $this->person, PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]))->keepOn($request);
+        ($caller ?? new Caller(CredentialType::Token, $this->person, PublicId::fromBytes(str_repeat("\2", 16)), [TokenScope::Everything]))->keepOn($request);
         $middleware = new CheckPermission($authorizer ?? $this->permissions, $this->refusals, new RoutePermission(FormSamples::frame(), $this->router));
         $declaration = '';
         foreach ($route->middleware() as $entry) {

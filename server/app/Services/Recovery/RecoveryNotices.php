@@ -12,6 +12,7 @@ use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\TextNotice;
 use App\Enums\Notifications\Timing;
 use App\Enums\Recovery\RecoveryCause;
+use App\Support\FrontendPaths;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationSequence;
 use App\Support\Notifications\SequenceStep;
@@ -73,13 +74,13 @@ final readonly class RecoveryNotices
     public const string COME_BACK_SEQUENCE = 'recovery.comeBackSeries';
 
     /** The path of the frontend's page a case's link opens, its secret in the query. */
-    public const string LINK_PATH = '/pay';
+    public const string LINK_PATH = FrontendPaths::PAY;
 
     /** The name of the link's secret in that page's query. */
     public const string LINK_QUERY = 'link';
 
     /** The path of the frontend's join pages, where a person whose membership ended comes back by a new term. */
-    public const string COME_BACK_PATH = '/join';
+    public const string COME_BACK_PATH = FrontendPaths::JOIN;
 
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = [
@@ -90,7 +91,7 @@ final readonly class RecoveryNotices
         'whatToDo' => 'We will try again in a few days, or you can pay now.',
         'endsOn' => 'the day access ends',
         'address' => 'the portal\'s address',
-        'caseId' => 'Kq7mZx2NvR9tLb4WpY8sHd',
+        'caseId' => 'Kq7m8sHd',
         'payLink' => 'https://frontend.example.org/pay?link=sample',
     ];
 

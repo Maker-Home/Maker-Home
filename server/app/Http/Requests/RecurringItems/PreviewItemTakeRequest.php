@@ -20,7 +20,7 @@ use App\Support\Memberships\Money;
  */
 #[Describes(PreviewItemTakeRequest::PRICE_WORDS, field: 'itemPriceId')]
 #[Describes(PreviewItemTakeRequest::AMOUNT_WORDS, field: 'amount')]
-#[Example(['itemPriceId' => 'Kq7mZx2NvR9tLb4WpY8sHd'])]
+#[Example(['itemPriceId' => 'Kq7m8sHd'])]
 #[PartOf('itemPriceId', 'itemId')]
 final class PreviewItemTakeRequest extends ApiRequest
 {

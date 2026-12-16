@@ -27,6 +27,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Certifications\CertificationStatus;
 use App\Support\Certifications\HoldingRecord;
 use App\Support\People\PersonMerge;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Requirements\JoinedRequirement;
 use App\Support\Requirements\RequirementWords;
@@ -393,7 +394,7 @@ final readonly class CertificationHoldings
      */
     public function record(string $publicId): ?CertificationHolding
     {
-        return preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1 ? CertificationHolding::query()->where('public_id', $publicId)->first() : null;
+        return PublicId::isWellFormed($publicId) ? CertificationHolding::query()->where('public_id', $publicId)->first() : null;
     }
 
     /**

@@ -14,7 +14,7 @@ use App\Support\Contract\Example;
  * membership.
  */
 #[Describes('The membership it pays for from now on, one in force.', field: 'membershipId')]
-#[Example(['membershipId' => 'Mb7mZx2NvR9tLb4WpY8sHd'])]
+#[Example(['membershipId' => 'Mb7mZx2N'])]
 final class SetLegacySubscriptionMembershipRequest extends ApiRequest
 {
     /**

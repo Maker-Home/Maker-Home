@@ -31,13 +31,14 @@ use App\Http\Controllers\Hardware\Tablet\ShowTabletAgreements;
 use App\Http\Controllers\Hardware\Tablet\ShowTabletSession;
 use App\Http\Controllers\Hardware\Tablet\ShowTabletSigning;
 use App\Http\Controllers\Hardware\Tablet\SignAtTablet;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/hardware', ShowHardware::class)->name('hardware.show');
-Route::get('/hardware/setUp', ShowSetUp::class)->name('hardware.setUp');
-Route::post('/hardware/setUp', SetUpHardware::class)->name('hardware.setUp.send');
+Route::get('/hardware/set-up', ShowSetUp::class)->name('hardware.setUp');
+Route::post('/hardware/set-up', SetUpHardware::class)->name('hardware.setUp.send');
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('hardware/tablet')->name('hardware.tablet')->group(function () use ($id): void {
     Route::get('/', ShowTablet::class);
@@ -47,8 +48,8 @@ Route::prefix('hardware/tablet')->name('hardware.tablet')->group(function () use
     Route::post('/{sessionId}/scan', ScanAtTablet::class)->where('sessionId', $id)->name('.scan');
     Route::get('/{sessionId}/agreements', ShowTabletAgreements::class)->where('sessionId', $id)->name('.agreements');
     Route::post('/{sessionId}/agreements/scan', ScanToSignAtTablet::class)->where('sessionId', $id)->name('.agreements.scan');
-    Route::post('/{sessionId}/registrations/{registrationId}/checkIn', CheckInAtTablet::class)->where(['sessionId' => $id, 'registrationId' => $id])->name('.checkIn');
-    Route::post('/{sessionId}/checkIns/{checkInId}/signatureRequests', MakeTabletSignatureRequest::class)->where(['sessionId' => $id, 'checkInId' => $id])->name('.signatureRequests');
+    Route::post('/{sessionId}/registrations/{registrationId}/check-in', CheckInAtTablet::class)->where(['sessionId' => $id, 'registrationId' => $id])->name('.checkIn');
+    Route::post('/{sessionId}/check-ins/{checkInId}/signature-requests', MakeTabletSignatureRequest::class)->where(['sessionId' => $id, 'checkInId' => $id])->name('.signatureRequests');
 });
 Route::prefix('hardware/sign/{signatureRequestId}')->where(['signatureRequestId' => $id])->name('hardware.sign')->group(function (): void {
     Route::get('/', ShowTabletSigning::class);

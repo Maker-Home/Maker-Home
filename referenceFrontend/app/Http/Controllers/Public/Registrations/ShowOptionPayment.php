@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /optionPayment/{purchaseId}`: the page that pays for a dearer option on the person's own phone
+ * `GET /option-payment/{purchaseId}`: the page that pays for a dearer option on the person's own phone
  * (docs/design.md EVT-44, PAY-24, `readPurchase`): what the change is for and what it costs, and Pay, which
  * goes on to the checkout page and comes back here. Once it is paid, it says the option is changed; where it
  * ran out or was let go, it says to ask again. Where this browser keeps no secret for the purchase, it says

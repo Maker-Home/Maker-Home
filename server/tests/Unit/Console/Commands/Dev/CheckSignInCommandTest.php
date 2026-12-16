@@ -93,10 +93,10 @@ final class CheckSignInCommandTest extends TestCase
         }
         $this->assertStringContainsString('Signing in works on the development site.', $printed);
         $this->assertStringNotContainsString('FAILED', $printed);
-        Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST' && $request->url() === self::FRONTEND.'/signIn/password'
+        Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST' && $request->url() === self::FRONTEND.'/sign-in/password'
             && $request->data() === ['_token' => 'formSecret', 'address' => SampleAdmin::ADDRESS, 'password' => SampleAdmin::PASSWORD]
             && $request->header('Cookie') === ['__Host-mhSession=one']);
-        Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST' && $request->url() === self::FRONTEND.'/signOut'
+        Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST' && $request->url() === self::FRONTEND.'/sign-out'
             && $request->data() === ['_token' => 'frontendSecret'] && $request->header('Cookie') === ['__Host-mhSession=two; __Host-mhBrowser=handle']);
         Http::assertNotSent(static fn (Request $request): bool => str_starts_with($request->url(), self::SERVER));
     }
@@ -111,10 +111,10 @@ final class CheckSignInCommandTest extends TestCase
         return [
             'the frontend fails' => ['form', 500, null, self::STEPS[0], 'not the page with the password form'],
             'the password is refused' => ['password', 422, null, self::STEPS[1], 'the frontend did not finish the sign-in: it answered status 422'],
-            'a second factor is asked' => ['password', 303, self::FRONTEND.'/signIn/secondFactor?step=signIn', self::STEPS[1], 'to '.self::FRONTEND.'/signIn/secondFactor, not a redirect to /portal'],
-            'the portal asks for a sign-in' => ['portal', 302, self::FRONTEND.'/signIn?returnTo=%2Fportal', self::STEPS[2], 'not the portal signed in'],
+            'a second factor is asked' => ['password', 303, self::FRONTEND.'/sign-in/second-factor?step=signIn', self::STEPS[1], 'to '.self::FRONTEND.'/sign-in/second-factor, not a redirect to /portal'],
+            'the portal asks for a sign-in' => ['portal', 302, self::FRONTEND.'/sign-in?returnTo=%2Fportal', self::STEPS[2], 'not the portal signed in'],
             'the sign-out is refused' => ['signOut', 419, null, self::STEPS[3], 'not a redirect to its home page'],
-            'the server is not told' => ['signOut', 303, self::FRONTEND.'/signOut/notFinished', self::STEPS[3], 'the server was not told of it'],
+            'the server is not told' => ['signOut', 303, self::FRONTEND.'/sign-out/not-finished', self::STEPS[3], 'the server was not told of it'],
             'the sign-in goes on' => ['signOut', 302, self::FRONTEND, self::STEPS[3], 'so the sample admin is still signed in'],
         ];
     }
@@ -151,8 +151,8 @@ final class CheckSignInCommandTest extends TestCase
         $this->assertSame(1, substr_count($printed, 'The development site is reached from other machines (MH_DEV_ADDRESS is 192.0.2.1), and the sample admin\'s password is known to everyone.'));
         $this->assertStringContainsString('from '.$frontend.' to '.$server, $printed);
         $this->assertStringContainsString('Signing in works on the development site.', $printed);
-        Http::assertSent(static fn (Request $request): bool => $request->url() === $frontend.'/signIn?returnTo=%2Fportal');
-        Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST' && $request->url() === $frontend.'/signIn/password'
+        Http::assertSent(static fn (Request $request): bool => $request->url() === $frontend.'/sign-in?returnTo=%2Fportal');
+        Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST' && $request->url() === $frontend.'/sign-in/password'
             && $request->header('Cookie') === ['__Host-mhSession=one']);
     }
 
@@ -173,7 +173,7 @@ final class CheckSignInCommandTest extends TestCase
         $this->assertSame(2, substr_count($printed, 'works   '.self::STEPS[3].':'));
         $this->assertStringContainsString('Signing in works on the development site, at both addresses.', $printed);
         foreach ([$first, $second] as $frontend) {
-            Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST' && $request->url() === $frontend.'/signIn/password'
+            Http::assertSent(static fn (Request $request): bool => $request->method() === 'POST' && $request->url() === $frontend.'/sign-in/password'
                 && $request->header('Cookie') === ['__Host-mhSession=one']);
         }
         Http::assertNotSent(static fn (Request $request): bool => str_starts_with($request->url(), 'https://192.0.2.1:8192'));
@@ -218,7 +218,7 @@ final class CheckSignInCommandTest extends TestCase
         $this->assertSame(1, $exit);
         $this->assertSame(1, substr_count($printed, 'MH_DEV_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.'));
         $this->assertStringNotContainsString('reached from other machines', $printed);
-        Http::assertSent(static fn (Request $request): bool => $request->url() === self::FRONTEND.'/signIn?returnTo=%2Fportal');
+        Http::assertSent(static fn (Request $request): bool => $request->url() === self::FRONTEND.'/sign-in?returnTo=%2Fportal');
     }
 
     public function test_a_site_with_no_address_says_nothing_of_one(): void
@@ -234,7 +234,7 @@ final class CheckSignInCommandTest extends TestCase
 
     public function test_a_site_that_cannot_be_reached_is_named_at_the_first_step(): void
     {
-        $this->fakeSite(['form' => Create::rejectionFor(new ConnectException('Could not resolve host', new Psr7Request('GET', self::FRONTEND.'/signIn')))]);
+        $this->fakeSite(['form' => Create::rejectionFor(new ConnectException('Could not resolve host', new Psr7Request('GET', self::FRONTEND.'/sign-in')))]);
 
         [$exit, $printed] = $this->runCommand('mh:dev:check-sign-in', ['--certificate' => $this->certificate]);
 
@@ -266,10 +266,10 @@ final class CheckSignInCommandTest extends TestCase
             }
             $post = $request->method() === 'POST';
             $name = match (true) {
-                str_starts_with($url, $frontend.'/signIn?') => 'form',
-                $post && $url === $frontend.'/signIn/password' => 'password',
+                str_starts_with($url, $frontend.'/sign-in?') => 'form',
+                $post && $url === $frontend.'/sign-in/password' => 'password',
                 $url === $frontend.'/portal' => 'portal',
-                $post && $url === $frontend.'/signOut' => 'signOut',
+                $post && $url === $frontend.'/sign-out' => 'signOut',
                 default => 'unknown',
             };
             if (isset($broken[$name])) {
@@ -278,15 +278,15 @@ final class CheckSignInCommandTest extends TestCase
 
             switch ($name) {
                 case 'form':
-                    return Http::response('<form method="post" action="'.$frontend.'/signIn/password" data-testid="signInForm">'."\n".'<input type="hidden" name="_token" value="formSecret" autocomplete="off"></form>', 200, ['Set-Cookie' => '__Host-mhSession=one; path=/; secure; httponly']);
+                    return Http::response('<form method="post" action="'.$frontend.'/sign-in/password" data-testid="signInForm">'."\n".'<input type="hidden" name="_token" value="formSecret" autocomplete="off"></form>', 200, ['Set-Cookie' => '__Host-mhSession=one; path=/; secure; httponly']);
                 case 'password':
                     $signedIn = true;
 
                     return $redirect($frontend.'/portal', '__Host-mhSession=two; path=/; secure; httponly');
                 case 'portal':
                     return $signedIn
-                        ? Http::response('<form method="post" action="'.$frontend.'/signOut"><input type="hidden" name="_token" value="frontendSecret" autocomplete="off"></form>', 200, ['Set-Cookie' => '__Host-mhBrowser=handle; path=/; secure; httponly'])
-                        : $redirect($frontend.'/signIn?returnTo=%2Fportal');
+                        ? Http::response('<form method="post" action="'.$frontend.'/sign-out"><input type="hidden" name="_token" value="frontendSecret" autocomplete="off"></form>', 200, ['Set-Cookie' => '__Host-mhBrowser=handle; path=/; secure; httponly'])
+                        : $redirect($frontend.'/sign-in?returnTo=%2Fportal');
                 case 'signOut':
                     $signedIn = false;
 

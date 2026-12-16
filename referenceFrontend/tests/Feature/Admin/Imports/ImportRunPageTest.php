@@ -17,9 +17,9 @@ use Tests\Support\PluginAnswers;
  */
 final class ImportRunPageTest extends IntegrationScreenTestCase
 {
-    private const string SOURCE_ID = 'ImportSourceId0000000T';
+    private const string SOURCE_ID = 'Im00000T';
 
-    private const string RUN_ID = 'ImportRunId0000000000T';
+    private const string RUN_ID = 'Impo000T';
 
     private const string RUN_PAGE = '/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID;
 
@@ -35,8 +35,8 @@ final class ImportRunPageTest extends IntegrationScreenTestCase
         $this->scriptRun();
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID.'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
-            'previous' => ['id' => 'ImportRunId000000Newer', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => self::at('-10 minutes')],
-            'next' => ['id' => 'ImportRunId000000Older', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Not started yet'],
+            'previous' => ['id' => 'Impoewer', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => self::at('-10 minutes')],
+            'next' => ['id' => 'Impolder', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Not started yet'],
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
         $pluginPage = '/admin/plugins/'.self::SOURCE_ID.'?runState=finished&'.ListUrl::FIELD.'='.rawurlencode('/admin/plugins');
@@ -51,8 +51,8 @@ final class ImportRunPageTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('href="'.url(self::RUN_PAGE).'?'.e($kept).'"', $plugin, 'A run\'s row leads to its page with the address of the runs as filtered, the plugin page\'s own way back kept in it.');
         $this->assertSame(['pluginId' => self::SOURCE_ID, 'state' => 'finished'], $this->onlyCallTo('GET', '/api/v1/importRuns/'.self::RUN_ID.'/neighbors')['query'], 'The neighbors are asked within the plugin, under the status filter.');
         $head = InPlace::part($html, 'runHead');
-        $this->assertStringContainsString('href="'.url('/admin/plugins/'.self::SOURCE_ID.'/runs/ImportRunId000000Newer').'?'.e($kept).'" rel="prev"', $head);
-        $this->assertStringContainsString('href="'.url('/admin/plugins/'.self::SOURCE_ID.'/runs/ImportRunId000000Older').'?'.e($kept).'" rel="next"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/plugins/'.self::SOURCE_ID.'/runs/Impoewer').'?'.e($kept).'" rel="prev"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/plugins/'.self::SOURCE_ID.'/runs/Impolder').'?'.e($kept).'" rel="next"', $head);
         $this->assertStringContainsString('2 of 3', $head);
         $this->assertStringNotContainsString('data-testid="save"', $head, 'A run has no field of its own, so no Save.');
         $this->assertStringNotContainsString('data-testid="more"', $head, 'A run has no other act.');

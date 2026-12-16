@@ -51,7 +51,7 @@ final class SessionPurchaseOperationsTest extends SessionPurchasesTestCase
         [, $as] = $this->signedIn(person: $member);
         $someoneElse = $this->people->person(age: 9);
 
-        $this->callOperation('POST', '/api/v1/sessions/'.$this->unknownId()->value.'/purchases', $this->nonmember(), ['Idempotency-Key' => 'buy-'.$this->unknownId()->value])->assertStatus(404);
+        $this->callOperation('POST', '/api/v1/sessions/'.$this->unknownId()->value.'/purchases', $this->nonmember(), ['Idempotency-Key' => 'buy-'.self::idempotencyKey()])->assertStatus(404);
         $this->buy($session, ['attendeeIds' => [$someoneElse->public_id]], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->assertNotNull($book->find($session->public_id));
     }
@@ -116,7 +116,7 @@ final class SessionPurchaseOperationsTest extends SessionPurchasesTestCase
         $canceled = $this->app->make(SessionRepository::class)->cancel($session, 'The room is closed');
         $this->assertInstanceOf(Session::class, $canceled);
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'sessionCanceled');
     }
 
@@ -132,7 +132,7 @@ final class SessionPurchaseOperationsTest extends SessionPurchasesTestCase
         $id = (string) $started->json('purchase.id');
         $secret = (string) $started->json('secret');
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => (int) $started->json('purchase.agreements.0.versionNumber'), 'nameAsSigned' => $body['name'], 'attendee' => 0], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => (int) $started->json('purchase.agreements.0.versionNumber'), 'nameAsSigned' => $body['name'], 'attendee' => 0], ['Idempotency-Key' => 'sign-'.self::idempotencyKey()])
             ->assertStatus(422)->assertJsonPath('error.code', 'guardianNeeded')
             ->assertJsonPath('error.message', 'A parent or guardian signs this for a person under 18. You are registered all the same.');
         $this->pay($id, $secret);

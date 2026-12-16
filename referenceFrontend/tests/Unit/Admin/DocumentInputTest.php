@@ -31,10 +31,10 @@ use Tests\Support\Admin\ContractAnswers;
 final class DocumentInputTest extends TestCase
 {
     /** A plan's id. */
-    private const string PLAN = 'PlanPlanPlanPlanPlan01';
+    private const string PLAN = 'Planan01';
 
     /** A certification's id. */
-    private const string CERTIFICATION = 'CertCertCertCertCert01';
+    private const string CERTIFICATION = 'CertCert';
 
     /**
      * A document as it stands.
@@ -43,7 +43,7 @@ final class DocumentInputTest extends TestCase
      */
     private static function document(?array $audience): Document
     {
-        return Document::fromArray(['id' => 'DocuDocuDocuDocuDocu01', 'etag' => '"rb8be42a0a4c3dedd6a1a8d41dc0ab582"', 'title' => 'Rules', 'description' => '', 'body' => "Line one.\nLine two.\n", 'audience' => $audience, 'inMenu' => true, 'signing' => null,
+        return Document::fromArray(['id' => 'DocuDocu', 'etag' => '"rb8be42a0a4c3dedd6a1a8d41dc0ab582"', 'title' => 'Rules', 'description' => '', 'body' => "Line one.\nLine two.\n", 'audience' => $audience, 'inMenu' => true, 'signing' => null,
             'version' => 4, 'bodyFormat' => 'markdown', 'changedAt' => ContractAnswers::MOMENT, 'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], 'files' => []]);
     }
 
@@ -101,9 +101,9 @@ final class DocumentInputTest extends TestCase
 
     public function test_a_new_text_is_sent_whole_as_a_version_and_a_new_audience_alone(): void
     {
-        $document = self::document(['set' => 'roleHolders', 'record' => self::record('RoleRoleRoleRoleRole01')->toArray()]);
-        $same = self::sent(['title' => 'Rules', 'body' => "Line one.\r\nLine two.", 'audience' => 'roleHolders', 'roleId' => 'RoleRoleRoleRoleRole01']);
-        $title = self::sent(['title' => 'New rules', 'body' => "Line one.\nLine two.", 'audience' => 'roleHolders', 'roleId' => 'RoleRoleRoleRoleRole01']);
+        $document = self::document(['set' => 'roleHolders', 'record' => self::record('RoleRole')->toArray()]);
+        $same = self::sent(['title' => 'Rules', 'body' => "Line one.\r\nLine two.", 'audience' => 'roleHolders', 'roleId' => 'RoleRole']);
+        $title = self::sent(['title' => 'New rules', 'body' => "Line one.\nLine two.", 'audience' => 'roleHolders', 'roleId' => 'RoleRole']);
         $audience = self::sent(['title' => 'Rules', 'body' => "Line one.\nLine two.", 'audience' => 'everyone']);
 
         $this->assertNull($same->toVersion($document), 'Nothing differs, so no version is sent.');
@@ -153,8 +153,8 @@ final class DocumentInputTest extends TestCase
         $this->assertSame('Members nearby', DocumentWords::audience(new DocumentAudience('membersNearby', null)), 'A set a newer server sends reads as its own words.');
         $this->assertSame(['999 bytes', '1 byte', '1.5 KB', '2.5 MB'], [DocumentWords::size(999), DocumentWords::size(1), DocumentWords::size(1500), DocumentWords::size(2500000)]);
         $this->assertSame('PDF document', DocumentWords::type(StoredFileType::Pdf));
-        $this->assertSame('![map.png](file:FileFileFileFileFile01)', DocumentWords::mark('FileFileFileFileFile01', 'map.png', StoredFileType::Png));
-        $this->assertSame('[rules.pdf](file:FileFileFileFileFile01)', DocumentWords::mark('FileFileFileFileFile01', 'rules.pdf', StoredFileType::Pdf));
+        $this->assertSame('![map.png](file:FileFile)', DocumentWords::mark('FileFile', 'map.png', StoredFileType::Png));
+        $this->assertSame('[rules.pdf](file:FileFile)', DocumentWords::mark('FileFile', 'rules.pdf', StoredFileType::Pdf));
     }
 
     /**

@@ -18,9 +18,9 @@ use Tests\Support\InPlace;
  */
 final class MembershipPeopleTest extends AdminTestCase
 {
-    private const string MEMBERSHIP = 'MemberMemberMember0001';
+    private const string MEMBERSHIP = 'MemberMe';
 
-    private const string CHILD = 'ChildChildChildChild01';
+    private const string CHILD = 'ChildChi';
 
     public function test_the_people_are_drawn_where_the_api_gives_them_with_the_payer_s_presses(): void
     {
@@ -29,14 +29,14 @@ final class MembershipPeopleTest extends AdminTestCase
             'people' => [['person' => ['id' => self::CHILD, 'etag' => '"r6dbd266d69cb9e65a2ada799345b08b0"', 'name' => 'Robin Example'], 'ageBand' => 0, 'state' => 'added']],
             'invitations' => [],
         ]));
-        $this->api->respond('GET', '/api/v1/plans/PlanPlanPlanPlanPlan01', 200, self::plan('PlanPlanPlanPlanPlan01', ['peopleCovered' => 4]));
+        $this->api->respond('GET', '/api/v1/plans/Planan01', 200, self::plan('Planan01', ['peopleCovered' => 4]));
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
 
         $page->assertSeeText('People on this plan (2 of 4)')->assertSeeText('Robin Example')->assertSeeText('Added')
             ->assertSeeText('Comes in with the person who pays until they set up their own sign-in.')
             ->assertSee('href="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/people/new" data-mh-modal data-mh-target="'.PlanPeoplePages::PART.'" data-testid="addPerson">Add a person</a>', false)
-            ->assertSee('href="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/people/'.self::CHILD.'/setUpLink" data-mh-modal data-mh-target="'.PlanPeoplePages::PART.'" data-testid="sendAgain">Send again</a>', false);
+            ->assertSee('href="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/people/'.self::CHILD.'/set-up-link" data-mh-modal data-mh-target="'.PlanPeoplePages::PART.'" data-testid="sendAgain">Send again</a>', false);
         self::assertEveryFormCarriesTheToken($page);
         $this->get('/admin/memberships/'.self::MEMBERSHIP.'/people/new')->assertOk()
             ->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/people"', false)
@@ -53,10 +53,10 @@ final class MembershipPeopleTest extends AdminTestCase
         $page = url('/admin/memberships/'.self::MEMBERSHIP);
         $this->api->respond('POST', '/api/v1/memberships/'.self::MEMBERSHIP.'/people/'.self::CHILD.'/sendSetUpLink', 200, $family);
 
-        $this->call('POST', '/admin/memberships/'.self::MEMBERSHIP.'/people/'.self::CHILD.'/setUpLinks', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(PlanPeoplePages::PART, $page))
+        $this->call('POST', '/admin/memberships/'.self::MEMBERSHIP.'/people/'.self::CHILD.'/set-up-links', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(PlanPeoplePages::PART, $page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->api->respond('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, $family);
-        $this->api->respond('GET', '/api/v1/plans/PlanPlanPlanPlanPlan01', 200, self::plan('PlanPlanPlanPlanPlan01', ['peopleCovered' => 4]));
+        $this->api->respond('GET', '/api/v1/plans/Planan01', 200, self::plan('Planan01', ['peopleCovered' => 4]));
         $html = (string) $this->get('/admin/memberships/'.self::MEMBERSHIP, InPlace::read(PlanPeoplePages::PART))->assertOk()->getContent();
 
         $this->assertStringContainsString('Robin Example', InPlace::part($html, PlanPeoplePages::PART));
@@ -76,8 +76,8 @@ final class MembershipPeopleTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipInvitationDelete, PermissionKey::MembersMembershipPersonCreate, PermissionKey::MembersMembershipPersonDelete, PermissionKey::MembersMembershipPersonCreate);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP.'/people';
         $this->api->respond('POST', $path, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"r628285a68f5a08fb325ef568b864d460"', 'action' => 'Add a person.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
-        $this->api->respond('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ZqZqZq01', 'etag' => '"r628285a68f5a08fb325ef568b864d460"', 'action' => 'Add a person.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/ZqZqZq01/answers', 204);
         $this->api->respond('POST', $path, 200, self::membership(self::MEMBERSHIP, ['people' => [], 'invitations' => []]));
         $key = str_repeat('cd', 16);
         $entered = ['legalName' => 'Robin Example', 'email' => '', 'ageBand' => '0', 'idempotencyKey' => $key];

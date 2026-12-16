@@ -31,9 +31,9 @@ final class PersonAccessSectionTest extends AdminTestCase
     /** Where an act of the section leads back to: the page, at the section. */
     private const string ACCESS = '/admin/people/'.self::OTHER.'#'.PersonSections::ACCESS;
 
-    private const string CARD = 'CardCardCardCardCard01';
+    private const string CARD = 'CardCard';
 
-    private const string PHONE = 'PhonePhonePhonePhone01';
+    private const string PHONE = 'PhonePho';
 
     public function test_the_head_links_every_section_for_an_admin_with_every_permission_and_flags_billing_overdue(): void
     {
@@ -90,9 +90,9 @@ final class PersonAccessSectionTest extends AdminTestCase
             PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessAccessCardDelete, PermissionKey::AccessAccessCardMineDelete, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView, PermissionKey::AccessBadgeEnrollmentDelete, PermissionKey::AccessBadgeEnrollmentMineDelete, PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->scriptCards(
-            [self::certificationHolding('HoldingHoldingHolding1', 'Laser engraver', 'current')],
-            [self::accessCard(self::CARD, 'Blue fob', ['assignedBy' => ['id' => self::THIRD, 'etag' => '"r26c159807ca8e23a63d13e89470fd545"', 'name' => 'Door Admin']]), self::accessCard('CardCardCardCardCard02', 'Old card', ['unassignedAt' => self::at('-2 days')])],
-            [self::phone(self::PHONE, 'Pixel', ['lastUsedAt' => self::at('-1 hour')]), self::phone('PhonePhonePhonePhone02', 'Old phone', ['revokedAt' => self::at('-3 days')])],
+            [self::certificationHolding('Holding1', 'Laser engraver', 'current')],
+            [self::accessCard(self::CARD, 'Blue fob', ['assignedBy' => ['id' => self::THIRD, 'etag' => '"r26c159807ca8e23a63d13e89470fd545"', 'name' => 'Door Admin']]), self::accessCard('Cardrd02', 'Old card', ['unassignedAt' => self::at('-2 days')])],
+            [self::phone(self::PHONE, 'Pixel', ['lastUsedAt' => self::at('-1 hour')]), self::phone('Phonne02', 'Old phone', ['revokedAt' => self::at('-3 days')])],
         );
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -106,10 +106,10 @@ final class PersonAccessSectionTest extends AdminTestCase
             'Pixel', 'Working', 'Revoke', 'Old phone', 'Never', 'Revoked', 'data-testid="scans"', 'Scans at doors and machines'], false);
         $page->assertSee('href="http://localhost/admin/people/'.self::THIRD.'">Door Admin</a>', false);
         $page->assertSee('Unassign Blue fob?')->assertSee('It stops opening doors and machines now.');
-        $page->assertSee('action="http://localhost'.self::PAGE.'/accessCards/'.self::CARD.'/removal"', false);
+        $page->assertSee('action="http://localhost'.self::PAGE.'/access-cards/'.self::CARD.'/removal"', false);
         $page->assertSee('Revoke the badge on Pixel?')->assertSee('The badge stops working on that phone now.');
-        $page->assertSee('action="http://localhost'.self::PAGE.'/badgeEnrollments/'.self::PHONE.'/revocation"', false);
-        $page->assertSee('href="http://localhost/admin/accessRecords?personId='.self::OTHER.'&amp;action=start" data-testid="scansLink"', false);
+        $page->assertSee('action="http://localhost'.self::PAGE.'/badge-enrollments/'.self::PHONE.'/revocation"', false);
+        $page->assertSee('href="http://localhost/admin/access-records?personId='.self::OTHER.'&amp;action=start" data-testid="scansLink"', false);
         $this->assertSame(1, substr_count($html, 'data-testid="unassignAccessCard"'), 'A card unassigned already is offered no Unassign.');
         $this->assertSame(1, substr_count($html, 'data-testid="revokeBadge"'), 'A phone revoked already is offered no Revoke.');
         $this->assertStringNotContainsString('Unassign Old card?', $html);
@@ -141,7 +141,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         }
         $page->assertSee('data-testid="badge"', false);
         self::assertControlDisabled($page, 'scansLink');
-        $page->assertDontSee('/admin/accessRecords', false);
+        $page->assertDontSee('/admin/access-records', false);
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON], array_column($this->api->calls, 'path'));
     }
 
@@ -150,10 +150,10 @@ final class PersonAccessSectionTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationView, PermissionKey::CertificationsCertificationHoldingCreate, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::CertificationsCertificationHoldingRevoke);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->respond('GET', '/api/v1/certifications', 200, self::page([]));
-        $this->api->respond('GET', '/api/v1/certificationHoldings/HoldingHoldingHolding1', 200, self::certificationHolding('HoldingHoldingHolding1', 'Laser engraver', 'current'));
+        $this->api->respond('GET', '/api/v1/certificationHoldings/Holding1', 200, self::certificationHolding('Holding1', 'Laser engraver', 'current'));
 
         $grant = (string) $this->get(self::PAGE.'/certifications/new')->assertOk()->getContent();
-        $revoke = (string) $this->get('/admin/certificationHoldings/HoldingHoldingHolding1/revoke')->assertOk()->getContent();
+        $revoke = (string) $this->get('/admin/certification-holdings/Holding1/revoke')->assertOk()->getContent();
 
         foreach ([$grant, $revoke] as $form) {
             $this->assertMatchesRegularExpression('~<a[^>]*href="http://localhost'.self::ACCESS.'"[^>]*>Cancel</a>~', $form);
@@ -166,11 +166,11 @@ final class PersonAccessSectionTest extends AdminTestCase
         $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::AccessAccessCardView, PermissionKey::AccessBadgeEnrollmentView], function (): void {
             $this->answerOtherSections(self::OTHER);
             $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
-            $this->scriptCards([self::certificationHolding('HoldingHoldingHolding1', 'Laser engraver', 'current')], [self::accessCard(self::CARD, 'Blue fob')], [self::phone(self::PHONE, 'Pixel')]);
+            $this->scriptCards([self::certificationHolding('Holding1', 'Laser engraver', 'current')], [self::accessCard(self::CARD, 'Blue fob')], [self::phone(self::PHONE, 'Pixel')]);
         }, ['giveItem', 'recordPaper', 'payOut', 'raiseInvoice', 'changesToPerson', 'changesByPerson', 'recordViolation', 'discard', 'discardItem']);
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->scriptCards([self::certificationHolding('HoldingHoldingHolding1', 'Laser engraver', 'current')], [self::accessCard(self::CARD, 'Blue fob')], [self::phone(self::PHONE, 'Pixel')]);
+        $this->scriptCards([self::certificationHolding('Holding1', 'Laser engraver', 'current')], [self::accessCard(self::CARD, 'Blue fob')], [self::phone(self::PHONE, 'Pixel')]);
 
         $page = $this->get(self::PAGE)->assertOk();
 
@@ -189,10 +189,10 @@ final class PersonAccessSectionTest extends AdminTestCase
         $this->api->respond('DELETE', self::PERSON.'/accessCards/'.self::CARD, 404, self::refusal('notFound', 'That was not found.'));
         $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob')]));
 
-        $this->call('POST', self::PAGE.'/accessCards/'.self::CARD.'/removal', [], [], [], InPlace::pressed(PersonAccessReader::CARDS, 'http://localhost'.self::PAGE))
+        $this->call('POST', self::PAGE.'/access-cards/'.self::CARD.'/removal', [], [], [], InPlace::pressed(PersonAccessReader::CARDS, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::ACCESS);
         $unassigned = (string) $this->get(self::PAGE, InPlace::read(PersonAccessReader::CARDS))->assertOk()->getContent();
-        $this->call('POST', self::PAGE.'/accessCards/'.self::CARD.'/removal', [], [], [], InPlace::pressed(PersonAccessReader::CARDS, 'http://localhost'.self::PAGE))
+        $this->call('POST', self::PAGE.'/access-cards/'.self::CARD.'/removal', [], [], [], InPlace::pressed(PersonAccessReader::CARDS, 'http://localhost'.self::PAGE))
             ->assertRedirect('http://localhost'.self::ACCESS);
         $refused = InPlace::part((string) $this->get(self::PAGE, InPlace::read(PersonAccessReader::CARDS))->assertOk()->getContent(), 'personAccessCards');
 
@@ -211,7 +211,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         $this->api->respond('DELETE', self::PERSON.'/badgeEnrollments/'.self::PHONE, 200, self::phone(self::PHONE, 'Pixel', ['revokedAt' => self::at('-1 minute')]));
         $this->api->respond('GET', self::PERSON.'/badgeEnrollments', 200, self::page([self::phone(self::PHONE, 'Pixel', ['revokedAt' => self::at('-1 minute')])]));
 
-        $this->call('POST', self::PAGE.'/badgeEnrollments/'.self::PHONE.'/revocation', [], [], [], InPlace::pressed(PersonAccessReader::BADGE, 'http://localhost'.self::PAGE))
+        $this->call('POST', self::PAGE.'/badge-enrollments/'.self::PHONE.'/revocation', [], [], [], InPlace::pressed(PersonAccessReader::BADGE, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::ACCESS);
         $html = (string) $this->get(self::PAGE, InPlace::read(PersonAccessReader::BADGE))->assertOk()->getContent();
 
@@ -276,14 +276,14 @@ final class PersonAccessSectionTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::CertificationsCertificationHoldingCreate, PermissionKey::CertificationsCertificationHoldingRevoke);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
-        $past = self::certificationHolding('HoldingHoldingHolding3', 'Wood lathe', 'expired', refresher: ['program' => ['id' => 'ProgramProgramProgramCou2', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d06"', 'name' => 'Lathe refresher'], 'nextSession' => ['id' => 'EventEventEventEvent01', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d07"', 'title' => 'Lathe refresher', 'startsAt' => self::at('+9 days')]]);
+        $past = self::certificationHolding('Holding3', 'Wood lathe', 'expired', refresher: ['program' => ['id' => 'ProgCou2', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d06"', 'name' => 'Lathe refresher'], 'nextSession' => ['id' => 'EventEve', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d07"', 'title' => 'Lathe refresher', 'startsAt' => self::at('+9 days')]]);
         $past['lastGrant']['unmetRequirements'] = [
-            ['type' => 'agreement', 'document' => ['id' => 'DocumentDocumentDocum1', 'etag' => '"r2c4e6a8b0d1f3e5a7c9b1d3f5e7a9c0b"', 'title' => 'Shop rules'], 'accepts' => null],
+            ['type' => 'agreement', 'document' => ['id' => 'Document', 'etag' => '"r2c4e6a8b0d1f3e5a7c9b1d3f5e7a9c0b"', 'title' => 'Shop rules'], 'accepts' => null],
         ];
         $past['lastGrant']['note'] = 'Checked <the> fence and the push stick.';
         $this->api->respond('GET', self::PERSON.'/certificationHoldings', 200, self::page([
-            self::certificationHolding('HoldingHoldingHolding1', 'Laser engraver', 'dueForRenewal', refresher: ['program' => ['id' => 'ProgramProgramProgramCou1', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d06"', 'name' => 'Laser refresher'], 'nextSession' => null]),
-            self::certificationHolding('HoldingHoldingHolding2', 'Track saw', 'revoked', revocation: ['revokedAt' => self::at('-1 day'), 'revokedBy' => null, 'reason' => 'Ran it <i>without</i> the guard.']),
+            self::certificationHolding('Holding1', 'Laser engraver', 'dueForRenewal', refresher: ['program' => ['id' => 'ProgCou1', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d06"', 'name' => 'Laser refresher'], 'nextSession' => null]),
+            self::certificationHolding('Holding2', 'Track saw', 'revoked', revocation: ['revokedAt' => self::at('-1 day'), 'revokedBy' => null, 'reason' => 'Ran it <i>without</i> the guard.']),
             $past,
         ]));
 
@@ -296,10 +296,10 @@ final class PersonAccessSectionTest extends AdminTestCase
             'Wood lathe', 'Expired', 'Refresher due: Lathe refresher, next class <time', 'title="Checked <the> fence and the push stick. Granted without: Shop rules signed">Checked &lt;the&gt; fence and the push stick. Granted without: Sh…</span>'], false);
         $this->assertSame(3, substr_count($html, 'data-testid="personCertification"'), 'One row a holding.');
         foreach (['1', '2', '3'] as $n) {
-            $page->assertSee('href="http://localhost/admin/certifications/CertingHoldingHolding'.$n.'" data-testid="personCertificationName"', false);
+            $page->assertSee('href="http://localhost/admin/certifications/Certing'.$n.'" data-testid="personCertificationName"', false);
         }
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/certifications/new" data-mh-modal data-mh-target="personCertifications personGettingStarted" data-testid="grantCertification"', false);
-        $page->assertSee('href="http://localhost/admin/certificationHoldings/HoldingHoldingHolding1/revoke" data-mh-modal', false);
+        $page->assertSee('href="http://localhost/admin/certification-holdings/Holding1/revoke" data-mh-modal', false);
         $this->assertSame(2, substr_count($html, 'data-testid="revokeCertification"'), 'A holding revoked already is offered no Revoke.');
     }
 

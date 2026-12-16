@@ -328,7 +328,7 @@ final class NewSessionPageTest extends SessionsScreenTestCase
 
         $html = (string) $this->get('/admin/sessions/new?program='.self::PROGRAM)->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-mh-combobox-source="http://localhost/admin/picks/programInstructors?within='.self::PROGRAM.'"', $html, 'A class\'s instructors are searched among its program\'s.');
+        $this->assertStringContainsString('data-mh-combobox-source="http://localhost/admin/picks/program-instructors?within='.self::PROGRAM.'"', $html, 'A class\'s instructors are searched among its program\'s.');
         $this->assertStringContainsString('value="add instructorIds instructors '.self::PROGRAM.'"', $html, 'With script off, Add opens the same search.');
     }
 

@@ -291,7 +291,7 @@ final readonly class RecoverySamples implements SampleChapter
         if (! $this->locks->acquireForTransaction(PaymentMethods::personLock($person->id), self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another write of a sample payer\'s money took too long.');
         }
-        $forId = PublicId::fromBits(substr(hash('sha256', $originKey, true), 0, 16))->value;
+        $forId = PublicId::derived($originKey, '')->value;
         $invoice = $this->money->raise(new NewInvoice(
             $person,
             LedgerInvoiceType::ByHand,

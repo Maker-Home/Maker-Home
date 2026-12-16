@@ -16,9 +16,9 @@ use App\Http\Middleware\RequireSignIn;
 use App\Support\Admin\Sessions\SessionSettingCards;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('admin/sessionSettings')->middleware(RequireSignIn::ALIAS)->name('admin.sessionSettings.')->group(function (): void {
+Route::prefix('admin/session-settings')->middleware(RequireSignIn::ALIAS)->name('admin.sessionSettings.')->group(function (): void {
     Route::get('/', ShowSessionSettings::class)->defaults('tab', SessionSettingCards::DEFAULTS)->name('index');
-    Route::get('/everySession', ShowSessionSettings::class)->defaults('tab', SessionSettingCards::EVERY_SESSION)->name('everySession');
+    Route::get('/every-session', ShowSessionSettings::class)->defaults('tab', SessionSettingCards::EVERY_SESSION)->name('everySession');
     Route::post('/', SaveSessionSettings::class)->defaults('tab', SessionSettingCards::DEFAULTS)->name('save');
-    Route::post('/everySession', SaveSessionSettings::class)->defaults('tab', SessionSettingCards::EVERY_SESSION)->name('everySession.save');
+    Route::post('/every-session', SaveSessionSettings::class)->defaults('tab', SessionSettingCards::EVERY_SESSION)->name('everySession.save');
 });

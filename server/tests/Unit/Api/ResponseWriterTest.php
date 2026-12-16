@@ -53,14 +53,14 @@ final class ResponseWriterTest extends TestCase
     protected function setUp(): void
     {
         $this->permissions = new ScriptedAuthorizer;
-        $this->caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
-        $this->link = new Caller(CredentialType::Link, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::PayLink]);
-        $this->subject = PublicId::fromBits(str_repeat("\3", 16));
+        $this->caller = new Caller(CredentialType::Token, PublicId::fromBytes(str_repeat("\1", 16)), PublicId::fromBytes(str_repeat("\2", 16)), [TokenScope::Everything]);
+        $this->link = new Caller(CredentialType::Link, PublicId::fromBytes(str_repeat("\1", 16)), PublicId::fromBytes(str_repeat("\2", 16)), [TokenScope::PayLink]);
+        $this->subject = PublicId::fromBytes(str_repeat("\3", 16));
     }
 
     public function test_a_field_outside_the_callers_visibility_classes_is_absent_and_a_nested_record_is_judged_for_its_own_person(): void
     {
-        $this->permissions->see(PublicId::fromBits(str_repeat("\1", 16)), $this->subject, VisibilityClass::Admin);
+        $this->permissions->see(PublicId::fromBytes(str_repeat("\1", 16)), $this->subject, VisibilityClass::Admin);
         $change = new SampleChange(new SampleResource($this->subject, 'Sample Person', 'a day', 'A note'), 2, 1);
 
         $fields = (new ResponseWriter($this->permissions))->fields($change, $this->caller);
@@ -79,7 +79,7 @@ final class ResponseWriterTest extends TestCase
     public function test_values_take_their_api_form(): void
     {
         $moment = (new \DateTimeImmutable('now', new \DateTimeZone('-04:00')))->setTime(7, 8, 9);
-        $answer = new readonly class($moment, [TokenScope::Everything, TokenScope::PayLink], PublicId::fromBits(str_repeat("\4", 16)))
+        $answer = new readonly class($moment, [TokenScope::Everything, TokenScope::PayLink], PublicId::fromBytes(str_repeat("\4", 16)))
         {
             /**
              * @param  \DateTimeImmutable  $at  A moment.
@@ -91,7 +91,7 @@ final class ResponseWriterTest extends TestCase
 
         $fields = (new ResponseWriter($this->permissions))->fields($answer, $this->caller);
 
-        $this->assertSame(['at' => $moment->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d').'T11:08:09Z', 'scopes' => ['everything', 'payLink'], 'id' => PublicId::fromBits(str_repeat("\4", 16))->value], ApiTestCase::withoutTags($fields));
+        $this->assertSame(['at' => $moment->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d').'T11:08:09Z', 'scopes' => ['everything', 'payLink'], 'id' => PublicId::fromBytes(str_repeat("\4", 16))->value], ApiTestCase::withoutTags($fields));
     }
 
     public function test_a_field_with_a_visibility_class_on_a_record_that_is_no_persons_is_refused(): void
@@ -199,8 +199,8 @@ final class ResponseWriterTest extends TestCase
 
     public function test_a_list_leaves_out_for_a_caller_not_signed_in_an_item_whose_required_person_it_sees_nothing_of_and_names_both_to_a_person(): void
     {
-        $other = PublicId::fromBits(str_repeat("\5", 16));
-        $this->permissions->see(PublicId::fromBits(str_repeat("\1", 16)), $this->subject, VisibilityClass::Profile);
+        $other = PublicId::fromBytes(str_repeat("\5", 16));
+        $this->permissions->see(PublicId::fromBytes(str_repeat("\1", 16)), $this->subject, VisibilityClass::Profile);
         $list = $this->holdings([$this->holding($this->subject, 'Sample Person'), $this->holding($other, 'Hidden Person')]);
         $writer = new ResponseWriter($this->permissions);
 
@@ -264,8 +264,8 @@ final class ResponseWriterTest extends TestCase
 
     public function test_only_the_people_whose_records_are_written_are_counted(): void
     {
-        $other = PublicId::fromBits(str_repeat("\5", 16));
-        $this->permissions->see(PublicId::fromBits(str_repeat("\1", 16)), $this->subject, VisibilityClass::Profile);
+        $other = PublicId::fromBytes(str_repeat("\5", 16));
+        $this->permissions->see(PublicId::fromBytes(str_repeat("\1", 16)), $this->subject, VisibilityClass::Profile);
         $request = Request::create('/');
         $this->link->keepOn($request);
 
@@ -296,7 +296,7 @@ final class ResponseWriterTest extends TestCase
 
     public function test_the_classes_of_another_person_s_fields_that_left_are_told_once_and_one_s_own_are_not(): void
     {
-        $caller = PublicId::fromBits(str_repeat("\1", 16));
+        $caller = PublicId::fromBytes(str_repeat("\1", 16));
         $this->permissions->see($caller, $this->subject, VisibilityClass::Admin);
         $this->permissions->see($caller, $caller);
         $shown = new RecordingFieldsShown;
@@ -312,8 +312,8 @@ final class ResponseWriterTest extends TestCase
 
     public function test_one_writer_gives_a_second_caller_nothing_of_what_the_first_saw_of_a_person(): void
     {
-        $this->permissions->see(PublicId::fromBits(str_repeat("\1", 16)), $this->subject, VisibilityClass::Admin);
-        $other = new Caller(CredentialType::Link, PublicId::fromBits(str_repeat("\5", 16)), PublicId::fromBits(str_repeat("\6", 16)), [TokenScope::PayLink]);
+        $this->permissions->see(PublicId::fromBytes(str_repeat("\1", 16)), $this->subject, VisibilityClass::Admin);
+        $other = new Caller(CredentialType::Link, PublicId::fromBytes(str_repeat("\5", 16)), PublicId::fromBytes(str_repeat("\6", 16)), [TokenScope::PayLink]);
         $answer = new SampleResource($this->subject, 'Sample Person', 'a day', 'A note');
         $writer = new ResponseWriter($this->permissions);
         $request = Request::create('/');

@@ -37,7 +37,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The pricing level of a seat at a session, or of its materials, by its id (EVT-43): needed where the session offers several, and left out where it offers one. A level that is not one the session offers, or none named where it offers several, prices nothing, and is refused with unknownReference.', field: 'items.*.pricingLevelId')]
 #[Describes('The pricing level of the one thing, a seat at a session or its materials, as for an item.', field: 'pricingLevelId')]
 #[Describes('A discount code the payer typed, in any case. A code that cannot be used is refused, whatever the reason, and counted as a wrong guess against the caller\'s address.', field: 'code')]
-#[Example(['type' => 'membershipTerm', 'thingId' => 'h4Tq9ZsLw2RxK7nVb5McJp', 'code' => 'SPRING-25'])]
+#[Example(['type' => 'membershipTerm', 'thingId' => 'h4Tq9ZsL', 'code' => 'SPRING-25'])]
 #[IdTypedBy('thingId', 'type')]
 #[IdTypedBy('items.*.thingId', 'items.*.type')]
 #[PartOf('pricingLevelId', 'thingId')]

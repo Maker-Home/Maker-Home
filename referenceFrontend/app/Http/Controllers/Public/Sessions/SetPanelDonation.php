@@ -8,9 +8,9 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Purchases\DonationLine;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -33,7 +33,7 @@ final readonly class SetPanelDonation
      * @param  DonationLine  $donations  What the press chose.
      * @param  WalkInCodes  $walkIns  The session walk-in code kept for the session.
      * @param  FormOutcome  $outcome  Back to the session's page.
-     * @param  UrlGenerator  $urls  The session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private ApiClient $api,
@@ -42,7 +42,7 @@ final readonly class SetPanelDonation
         private DonationLine $donations,
         private WalkInCodes $walkIns,
         private FormOutcome $outcome,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -53,7 +53,7 @@ final readonly class SetPanelDonation
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
     {
-        $backTo = $this->urls->route('sessions.show', ['sessionId' => $sessionId]);
+        $backTo = $this->addresses->sessionById($sessionId);
         if ($this->walkIns->find($sessionId) !== null) {
             return $this->outcome->shown($request, $backTo, ShowSession::YOURS);
         }

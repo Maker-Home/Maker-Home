@@ -170,7 +170,7 @@ final class NonmemberPurchaseTest extends SessionPurchasesTestCase
         $secret = (string) $started->json('secret');
         $version = (int) $started->json('purchase.agreements.0.versionNumber');
         foreach ([0, 1] as $attendee) {
-            $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version, 'nameAsSigned' => $body['name'], 'attendee' => $attendee], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])
+            $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version, 'nameAsSigned' => $body['name'], 'attendee' => $attendee], ['Idempotency-Key' => 'sign-'.self::idempotencyKey()])
                 ->assertStatus(200)->assertJsonPath('agreements.'.$attendee.'.signed', true);
         }
 
@@ -199,7 +199,7 @@ final class NonmemberPurchaseTest extends SessionPurchasesTestCase
         $started = $this->buy($session, $this->nonmember())->assertStatus(201)->assertJsonPath('purchase.price.total.amount', 0);
         $id = (string) $started->json('purchase.id');
 
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.self::idempotencyKey()])
             ->assertStatus(200)->assertJsonPath('state', 'completed');
 
         $registration = $this->stored(Registration::class)->where('session_id', $session->id)->sole();
@@ -218,7 +218,7 @@ final class NonmemberPurchaseTest extends SessionPurchasesTestCase
         $session = $this->openClass(seats: 2, nonmember: 3500);
         $started = $this->buy($session, $this->nonmember())->assertStatus(201);
         $id = (string) $started->json('purchase.id');
-        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$id.'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $id)], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$id.'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $id)], ['Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(201);
         $this->completeCheckout((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(202);
 
         $canceled = DB::transaction(fn (): object => $this->app->make(SessionRepository::class)->cancel($session, 'The instructor is ill'));

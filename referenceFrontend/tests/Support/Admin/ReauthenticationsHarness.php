@@ -46,10 +46,10 @@ use Tests\Support\MemorySignInStore;
 final class ReauthenticationsHarness
 {
     /** The person signed in. */
-    public const string PERSON_ID = 'PersonPersonPerson0001';
+    public const string PERSON_ID = 'PersonPe';
 
     /** The id of the reauthentication the API begins. */
-    public const string REAUTHENTICATION_ID = 'Proof0000000000000000001';
+    public const string REAUTHENTICATION_ID = 'Proo0001';
 
     /**
      * The kept fields of a session, in the folder of its own the harness gave it.
@@ -101,7 +101,7 @@ final class ReauthenticationsHarness
     public static function reauthentications(Store $session, FakeApiTransport $transport, bool $signedIn = false, string $cameFrom = 'https://frontend.mh.test/page?tab=a', ?FixedClock $clock = null, bool $askReauthentication = true): Reauthentications
     {
         $routes = new RouteCollection;
-        foreach (['public.home' => '/', 'admin.home' => '/admin', 'portal.home' => '/portal', 'confirm.again' => '/confirm/again', 'signIn.start' => '/signIn', 'page' => '/page', 'formPage' => '/form'] as $name => $path) {
+        foreach (['public.home' => '/', 'admin.home' => '/admin', 'portal.home' => '/portal', 'confirm.resume' => '/confirm', 'signIn.start' => '/sign-in', 'page' => '/page', 'formPage' => '/form'] as $name => $path) {
             $routes->add((new Route(['GET'], $path, []))->name($name));
         }
         $routes->add(new Route(['POST'], '/form/review', []));
@@ -150,6 +150,6 @@ final class ReauthenticationsHarness
      */
     public static function token(): string
     {
-        return (string) json_encode(['etag' => '"r51a426dca66dfeaebeb0b1781f972539"', 'person' => ['id' => self::PERSON_ID, 'etag' => '"r4c7c38f8261f60124f34d33d7648c336"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [], 'clientId' => 'Client0000000000000000001', 'personalTokenId' => null, 'scopes' => ['everything'], 'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'Session000000000000000001', 'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesSessions' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null]);
+        return (string) json_encode(['etag' => '"r51a426dca66dfeaebeb0b1781f972539"', 'person' => ['id' => self::PERSON_ID, 'etag' => '"r4c7c38f8261f60124f34d33d7648c336"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [], 'clientId' => 'Client00', 'personalTokenId' => null, 'scopes' => ['everything'], 'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'Sess0001', 'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesSessions' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null]);
     }
 }

@@ -54,7 +54,7 @@ final class WaitlistTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['This class is full.', 'action="http://localhost/sessions/'.$this->sessionId.'/waitlistEntries"', 'name="idempotencyKey"', '>'.WaitlistWords::JOIN.'</button>']);
+        $this->assertInOrder($side, ['This class is full.', 'action="http://localhost/sessions/'.$this->sessionId.'/waitlist-entries"', 'name="idempotencyKey"', '>'.WaitlistWords::JOIN.'</button>']);
         $this->assertStringNotContainsString('This session is full.', $side, 'The panel says it once, as the class it is.');
         $this->assertStringNotContainsString(WaitlistWords::LEAVE, $side);
     }
@@ -64,12 +64,12 @@ final class WaitlistTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(self::full(), [...self::yours(false, 'sessionFull', 'This session is full.'), 'waitlistEntry' => $this->entry('waiting', 2)]);
 
-        $page = (string) $this->get($this->path())->assertOk()->getContent();
+        $page = (string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent();
         $side = self::part($page, 'eventRegisterMember');
 
         $this->assertStringContainsString(SessionPanel::WAITLIST_IN_TURN, self::part($page, 'eventWaitlist'));
         $this->assertInOrder($side, ['You are 2nd on the waiting list.', 'btn-outline-secondary', WaitlistWords::LEAVE, 'name="_method" value="DELETE"']);
-        $this->assertStringContainsString('action="http://localhost/sessions/'.$this->sessionId.'/waitlistEntries/'.$this->entryId.'"', $side);
+        $this->assertStringContainsString('action="http://localhost/sessions/'.$this->sessionId.'/waitlist-entries/'.$this->entryId.'"', $side);
         $this->assertStringNotContainsString(WaitlistWords::JOIN, $side);
         $this->assertStringNotContainsString(WaitlistWords::TAKE, $side);
     }
@@ -79,10 +79,10 @@ final class WaitlistTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(self::full(), [...self::yours(false, 'sessionFull', 'This session is full.'), 'waitlistEntry' => $this->entry('offered', 1, CarbonImmutable::now('UTC')->addMinutes(30))]);
 
-        $page = (string) $this->get($this->path())->assertOk()->getContent();
+        $page = (string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent();
         $side = self::part($page, 'eventRegisterMember');
 
-        $this->assertInOrder($side, ['A seat is offered to you until ', 'action="http://localhost/sessions/'.$this->sessionId.'/waitlistEntries/'.$this->entryId.'/purchases"', '>'.WaitlistWords::TAKE.'</button>', WaitlistWords::LEAVE]);
+        $this->assertInOrder($side, ['A seat is offered to you until ', 'action="http://localhost/sessions/'.$this->sessionId.'/waitlist-entries/'.$this->entryId.'/purchases"', '>'.WaitlistWords::TAKE.'</button>', WaitlistWords::LEAVE]);
         $this->assertStringNotContainsString('data-testid="eventWaitlist"', $page, 'The side says it; the line of how a seat is given out is not drawn.');
     }
 
@@ -105,7 +105,7 @@ final class WaitlistTest extends PortalTestCase
         $this->scriptEvent(['waitlistMode' => 'everyone', 'seats' => ['limit' => 8, 'left' => 1, 'status' => 'few', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => $until]],
             self::yours(false, 'sessionFull', 'A seat is open for the waiting list until 3:30 pm.'));
 
-        $page = (string) $this->get($this->path())->assertOk()->getContent();
+        $page = (string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent();
         $side = self::part($page, 'eventRegisterMember');
 
         $this->assertStringContainsString('A seat is open for the waiting list until ', self::part($page, 'eventWaitlist'));
@@ -129,18 +129,18 @@ final class WaitlistTest extends PortalTestCase
     public function test_a_visitor_types_the_email_address_twice_and_joins_and_the_side_says_so(): void
     {
         $this->scriptEvent(self::full(), null);
-        $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterNonmember');
-        $this->assertInOrder($side, ['This class is full.', 'action="http://localhost/sessions/'.$this->sessionId.'/waitlistEntries"', 'name="email"', 'name="emailConfirmation"', '>'.WaitlistWords::JOIN.'</button>']);
+        $side = self::part((string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent(), 'eventRegisterNonmember');
+        $this->assertInOrder($side, ['This class is full.', 'action="http://localhost/sessions/'.$this->sessionId.'/waitlist-entries"', 'name="email"', 'name="emailConfirmation"', '>'.WaitlistWords::JOIN.'</button>']);
         $this->assertStringNotContainsString('name="name"', $side, 'Nothing is asked but the address.');
         $this->api->respond('POST', '/api/v1/sessions/'.$this->sessionId.'/waitlistEntries', 201, ['id' => $this->entryId, 'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'session' => ['id' => $this->sessionId, 'etag' => '"r122b5548cd79eff0f9b33b088563d13f"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'waiting']);
 
-        $this->post($this->path().'/waitlistEntries', ['idempotencyKey' => str_repeat('a', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])->assertRedirect('http://localhost'.$this->path());
+        $this->post($this->path().'/waitlist-entries', ['idempotencyKey' => str_repeat('a', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'])->assertRedirect('http://localhost'.$this->path());
 
         $call = $this->api->callsTo('POST', '/api/v1/sessions/'.$this->sessionId.'/waitlistEntries')[0];
         $this->assertSame(['email' => 'visitor@example.org'], $call['body']);
         $this->assertSame(str_repeat('a', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->scriptEvent(self::full(), null);
-        $this->assertStringContainsString('data-testid="done">'.WaitlistWords::JOINED, (string) $this->get($this->path())->getContent(), 'What the press did is the page\'s notice.');
+        $this->assertStringContainsString('data-testid="done">'.WaitlistWords::JOINED, (string) $this->get($this->sessionPage($this->path()))->getContent(), 'What the press did is the page\'s notice.');
     }
 
     public function test_a_member_joins_sending_nothing_and_comes_back_to_the_event(): void
@@ -148,7 +148,7 @@ final class WaitlistTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->respond('POST', '/api/v1/sessions/'.$this->sessionId.'/waitlistEntries', 201, $this->entry('waiting', 1));
 
-        $this->post($this->path().'/waitlistEntries', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect('http://localhost'.$this->path());
+        $this->post($this->path().'/waitlist-entries', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect('http://localhost'.$this->path());
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/sessions/'.$this->sessionId.'/waitlistEntries')[0]['body']);
     }
@@ -158,7 +158,7 @@ final class WaitlistTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->respond('POST', '/api/v1/sessions/'.$this->sessionId.'/waitlistEntries', 409, A::refusal('sessionNotFull', 'Seats are still left at this session. Register in place of waiting.'));
 
-        $this->post($this->path().'/waitlistEntries', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect('http://localhost'.$this->path());
+        $this->post($this->path().'/waitlist-entries', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect('http://localhost'.$this->path());
 
         $this->scriptEvent(self::full(), self::yours(false, 'sessionFull', 'This session is full.'));
         $this->assertStringContainsString('Seats are still left at this session. Register in place of waiting.', $this->side());
@@ -169,7 +169,7 @@ final class WaitlistTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->respond('DELETE', '/api/v1/sessionWaitlistEntries/'.$this->entryId, 200, $this->entry('left', null));
 
-        $this->delete($this->path().'/waitlistEntries/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertRedirect('http://localhost'.$this->path());
+        $this->delete($this->path().'/waitlist-entries/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertRedirect('http://localhost'.$this->path());
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/sessionWaitlistEntries/'.$this->entryId));
     }
@@ -179,10 +179,10 @@ final class WaitlistTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->respond('POST', '/api/v1/sessions/'.$this->sessionId.'/waitlistEntries', 201, $this->entry('waiting', 3));
 
-        $this->call('POST', $this->path().'/waitlistEntries', ['idempotencyKey' => str_repeat('e', 32)], [], [], InPlace::pressed(ShowSession::WAITLIST, url($this->path())))
+        $this->call('POST', $this->path().'/waitlist-entries', ['idempotencyKey' => str_repeat('e', 32)], [], [], InPlace::pressed(ShowSession::WAITLIST, url($this->path())))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($this->path()));
         $this->scriptEvent(self::full(), [...self::yours(false, 'sessionFull', 'This session is full.'), 'waitlistEntry' => $this->entry('waiting', 3)]);
-        $html = (string) $this->get($this->path(), InPlace::read(ShowSession::WAITLIST))->assertOk()->getContent();
+        $html = (string) $this->get($this->sessionPage($this->path()), InPlace::read(ShowSession::WAITLIST))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowSession::WAITLIST);
         $this->assertStringContainsString('You are 3rd on the waiting list.', $parts['eventYours']);
@@ -196,10 +196,10 @@ final class WaitlistTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->respond('DELETE', '/api/v1/sessionWaitlistEntries/'.$this->entryId, 200, $this->entry('left', null));
 
-        $this->call('DELETE', $this->path().'/waitlistEntries/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowSession::WAITLIST, url($this->path())))
+        $this->call('DELETE', $this->path().'/waitlist-entries/'.$this->entryId, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowSession::WAITLIST, url($this->path())))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($this->path()));
         $this->scriptEvent(self::full(), self::yours(false, 'sessionFull', 'This session is full.'));
-        $html = (string) $this->get($this->path(), InPlace::read(ShowSession::WAITLIST))->assertOk()->getContent();
+        $html = (string) $this->get($this->sessionPage($this->path()), InPlace::read(ShowSession::WAITLIST))->assertOk()->getContent();
 
         $side = InPlace::parts($html, ShowSession::WAITLIST)['eventYours'];
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.WaitlistWords::LEFT.'</div>', $html);
@@ -209,14 +209,14 @@ final class WaitlistTest extends PortalTestCase
     public function test_a_visitor_joins_in_place_and_the_side_says_so_without_the_address_typed(): void
     {
         $this->scriptEvent(self::full(), null);
-        $this->assertStringContainsString('data-mh-target="'.ShowSession::NONMEMBER_WAITLIST.'" data-testid="eventJoinWaitlist"', (string) $this->get($this->path())->getContent());
+        $this->assertStringContainsString('data-mh-target="'.ShowSession::NONMEMBER_WAITLIST.'" data-testid="eventJoinWaitlist"', (string) $this->get($this->sessionPage($this->path()))->getContent());
         $this->api->forgetResponses();
         $this->api->respond('POST', '/api/v1/sessions/'.$this->sessionId.'/waitlistEntries', 201, ['id' => $this->entryId, 'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'session' => ['id' => $this->sessionId, 'etag' => '"r122b5548cd79eff0f9b33b088563d13f"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'waiting']);
 
-        $this->call('POST', $this->path().'/waitlistEntries', ['idempotencyKey' => str_repeat('f', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'], [], [], InPlace::pressed(ShowSession::NONMEMBER_WAITLIST, url($this->path())))
+        $this->call('POST', $this->path().'/waitlist-entries', ['idempotencyKey' => str_repeat('f', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org'], [], [], InPlace::pressed(ShowSession::NONMEMBER_WAITLIST, url($this->path())))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url($this->path()));
         $this->scriptEvent(self::full(), null);
-        $html = (string) $this->get($this->path(), InPlace::read(ShowSession::NONMEMBER_WAITLIST))->assertOk()->getContent();
+        $html = (string) $this->get($this->sessionPage($this->path()), InPlace::read(ShowSession::NONMEMBER_WAITLIST))->assertOk()->getContent();
 
         $side = InPlace::part($html, ShowSession::NONMEMBER_WAITLIST);
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.WaitlistWords::JOINED.'</div>', $html, 'What the press did is the page\'s notice.');
@@ -239,7 +239,7 @@ final class WaitlistTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/sessionWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->sessionId), 'secret' => self::SECRET]);
         $this->api->respond('POST', '/api/v1/purchases/'.$purchaseId.'/complete', 200, self::purchase($purchaseId, $this->sessionId, ['state' => 'completed', 'completedAt' => A::MOMENT]));
 
-        $this->post($this->path().'/waitlistEntries/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('d', 32)])->assertRedirect('http://localhost'.$this->path());
+        $this->post($this->path().'/waitlist-entries/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('d', 32)])->assertRedirect('http://localhost'.$this->path());
 
         $accept = $this->api->callsTo('POST', '/api/v1/sessionWaitlistEntries/'.$this->entryId.'/purchases')[0];
         $this->assertSame([], $accept['body'], 'The person is on record: nothing typed is sent.');
@@ -261,7 +261,7 @@ final class WaitlistTest extends PortalTestCase
         $purchaseId = A::id('purchase');
         $this->api->respond('POST', '/api/v1/sessionWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, $this->sessionId), 'secret' => self::SECRET]);
         $this->api->respond('POST', '/api/v1/purchases/'.$purchaseId.'/complete', 200, self::purchase($purchaseId, $this->sessionId, ['state' => 'completed', 'completedAt' => A::MOMENT]));
-        $this->post($this->path().'/waitlistEntries/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('e', 32), 'whoAsked' => '1', 'who' => [$adult['id'], $child['id']]])->assertRedirect('http://localhost'.$this->path());
+        $this->post($this->path().'/waitlist-entries/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('e', 32), 'whoAsked' => '1', 'who' => [$adult['id'], $child['id']]])->assertRedirect('http://localhost'.$this->path());
 
         $this->assertSame(['attends' => false, 'attendeeIds' => [$adult['id'], $child['id']]], $this->api->callsTo('POST', '/api/v1/sessionWaitlistEntries/'.$this->entryId.'/purchases')[0]['body'], 'The person does not attend; the others ticked go as attendees.');
     }
@@ -271,7 +271,7 @@ final class WaitlistTest extends PortalTestCase
      */
     private function side(): string
     {
-        return self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
+        return self::part((string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent(), 'eventRegisterMember');
     }
 
     /**

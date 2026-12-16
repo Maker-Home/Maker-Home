@@ -443,7 +443,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('name="shellAccess[]" value="'.A::id('alex').'"', $html, 'A system admin not listed is added through the search, not drawn.');
         $page->assertSeeInOrder(['Sample Holder', 'No longer a system admin', A::id('gone')]);
         $page->assertSee('+ Add a system admin');
-        $page->assertSee('Save')->assertSee('action="http://localhost/admin/roles/shellAccess"', false);
+        $page->assertSee('Save')->assertSee('action="http://localhost/admin/roles/shell-access"', false);
         $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/permissions/system.globalAdmin/holders')[0]['query']['limit']);
     }
 
@@ -575,7 +575,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.delete', 'system.setting.edit']);
         $input = ['shellAccess' => [A::id('sam'), A::id('alex'), A::id('sam')], 'shellAccessListed' => [A::id('sam'), A::id('gone')], 'etag' => self::SHELL_TAG];
 
-        $response = $this->sendThroughReauthentication('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam'), A::id('alex')]), '/admin/roles/holdings', 'PUT', '/admin/roles/shellAccess', $input, 'changeSetting', ['settingKey' => 'shellAccessPersonIds']);
+        $response = $this->sendThroughReauthentication('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam'), A::id('alex')]), '/admin/roles/holdings', 'PUT', '/admin/roles/shell-access', $input, 'changeSetting', ['settingKey' => 'shellAccessPersonIds']);
 
         $response->assertRedirect('/admin/roles/holdings')->assertSessionHas(AdminFeedback::DONE, 'Server access saved');
         $this->assertEquals(['patch' => (object) [A::id('alex') => true, A::id('gone') => null]], $this->api->callsTo('PATCH', '/api/v1/settings/shellAccessPersonIds')[1]['body']);
@@ -640,8 +640,8 @@ final class RolesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', 'system.setting.view', 'system.setting.edit']);
 
-        $this->put('/admin/roles/shellAccess', ['mhPills' => 'add shellAccess admins', 'shellAccess' => [A::id('sam')], 'shellAccessListed' => [A::id('sam')], 'etag' => self::SHELL_TAG])
-            ->assertRedirect('/admin/picks/globalAdmins?for=shellAccess');
+        $this->put('/admin/roles/shell-access', ['mhPills' => 'add shellAccess admins', 'shellAccess' => [A::id('sam')], 'shellAccessListed' => [A::id('sam')], 'etag' => self::SHELL_TAG])
+            ->assertRedirect('/admin/picks/global-admins?for=shellAccess');
 
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/settings/shellAccessPersonIds'));
     }
@@ -657,7 +657,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         ]));
         $page = 'http://localhost/admin/roles/holdings';
 
-        $this->call('PUT', '/admin/roles/shellAccess', ['shellAccess' => [A::id('sam')], 'shellAccessListed' => [], 'etag' => self::SHELL_TAG], [], [], InPlace::pressed(ListRoleGrants::SHELL, $page))
+        $this->call('PUT', '/admin/roles/shell-access', ['shellAccess' => [A::id('sam')], 'shellAccessListed' => [], 'etag' => self::SHELL_TAG], [], [], InPlace::pressed(ListRoleGrants::SHELL, $page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ListRoleGrants::SHELL))->assertOk()->getContent();
         $card = InPlace::part($html, ListRoleGrants::SHELL);
@@ -674,8 +674,8 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->api->respond('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam')]));
         $this->api->respond('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([A::id('sam'), A::id('alex')]));
 
-        $this->put('/admin/roles/shellAccess', ['shellAccess' => [A::id('sam')], 'shellAccessListed' => $drawn, 'etag' => self::SHELL_TAG])->assertRedirect('/admin/roles/holdings');
-        $this->put('/admin/roles/shellAccess', ['shellAccess' => [A::id('sam'), A::id('gone'), A::id('alex')], 'shellAccessListed' => $drawn, 'etag' => self::SHELL_TAG])->assertRedirect('/admin/roles/holdings');
+        $this->put('/admin/roles/shell-access', ['shellAccess' => [A::id('sam')], 'shellAccessListed' => $drawn, 'etag' => self::SHELL_TAG])->assertRedirect('/admin/roles/holdings');
+        $this->put('/admin/roles/shell-access', ['shellAccess' => [A::id('sam'), A::id('gone'), A::id('alex')], 'shellAccessListed' => $drawn, 'etag' => self::SHELL_TAG])->assertRedirect('/admin/roles/holdings');
 
         [$first, $second] = $this->api->callsTo('PATCH', '/api/v1/settings/shellAccessPersonIds');
         $this->assertEquals(['patch' => (object) [A::id('gone') => null]], $first['body']);
@@ -688,7 +688,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'system.setting.delete', 'system.setting.edit']);
         $this->api->respond('PATCH', '/api/v1/settings/shellAccessPersonIds', 200, self::shellSetting([]));
 
-        $this->put('/admin/roles/shellAccess', ['shellAccessListed' => [A::id('sam')], 'etag' => self::SHELL_TAG])->assertRedirect('/admin/roles/holdings');
+        $this->put('/admin/roles/shell-access', ['shellAccessListed' => [A::id('sam')], 'etag' => self::SHELL_TAG])->assertRedirect('/admin/roles/holdings');
 
         $this->assertEquals(['patch' => (object) [A::id('sam') => null]], $this->api->callsTo('PATCH', '/api/v1/settings/shellAccessPersonIds')[0]['body']);
     }
@@ -727,7 +727,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'etag' => '"rdc4b743c65abadc80205e495bb7bcca7"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => [0, 13, 16, 17, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
         $this->api->respond('GET', '/api/v1/settings/ageBandDefaultLines', 200, self::defaultLines([(object) ['fromAge' => 0, 'line' => 'notAtAll'], (object) ['fromAge' => 16, 'line' => 'withGuardian']]));
 
-        $page = $this->get('/admin/roles/ageBands');
+        $page = $this->get('/admin/roles/age-bands');
 
         self::assertAdminPage($page);
         $start = 'New devices, areas and programs start at: ';
@@ -748,7 +748,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/settings/ageBands', 403, A::refusal('permissionMissing', 'You may not read the settings.'));
         $this->api->respond('GET', '/api/v1/settings/ageBandDefaultLines', 403, A::refusal('permissionMissing', 'You may not read the settings.'));
 
-        $page = $this->get('/admin/roles/ageBands')->assertOk();
+        $page = $this->get('/admin/roles/age-bands')->assertOk();
 
         $page->assertSeeInOrder([(string) $guardian[0]['key'], Relationship::Guardian->title()]);
     }
@@ -760,14 +760,14 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/settings/ageBands', 403, A::refusal('permissionMissing', 'You may not read the settings.'));
         $this->api->respond('GET', '/api/v1/settings/ageBandDefaultLines', 403, A::refusal('permissionMissing', 'You may not read the settings.'));
 
-        $page = $this->get('/admin/roles/ageBands');
+        $page = $this->get('/admin/roles/age-bands');
 
         self::assertAdminPage($page);
         $page->assertSee('You may not read the settings.')->assertSee('members.person.mine.view')->assertDontSee('href="http://localhost/admin/settings/ageBands"', false)->assertDontSee('href="http://localhost/admin/settings/ageBandDefaultLines"', false);
         self::assertControlDisabled($page, 'editAgeGroups');
         self::assertControlDisabled($page, 'editDefaultLines');
         self::assertMenuOffers($page, 'Roles');
-        $this->assertControlsDisabledNotLeftOut('/admin/roles/ageBands', [PermissionKey::SystemRoleView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/roles/age-bands', [PermissionKey::SystemRoleView], function (): void {
             $this->scriptCatalogue();
             $this->api->respond('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'etag' => '"rdc4b743c65abadc80205e495bb7bcca7"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => [0, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
             $this->api->respond('GET', '/api/v1/settings/ageBandDefaultLines', 200, self::defaultLines([]));
@@ -781,7 +781,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/settings/ageBands', 200, ['key' => 'ageBands', 'etag' => '"rdc4b743c65abadc80205e495bb7bcca7"', 'secret' => false, 'isSet' => true, 'type' => 'structured', 'keyed' => false, 'value' => [0, 18], 'updatedAt' => A::MOMENT, 'default' => [0, 18]]);
         $this->api->respond('GET', '/api/v1/settings/ageBandDefaultLines', 403, A::refusal('permissionMissing', 'You may not read this setting.'));
 
-        $page = $this->get('/admin/roles/ageBands');
+        $page = $this->get('/admin/roles/age-bands');
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['You may not read this setting.', 'Under 18', '18 and over'])->assertDontSee('New devices, areas and programs start at:');
@@ -792,7 +792,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->signInHolding([]);
         $this->api->respond('GET', '/api/v1/permissions', 403, A::refusal('permissionMissing', 'You may not see the roles.'));
 
-        self::assertAdminPage($this->get('/admin/roles/ageBands')->assertSee('You may not see the roles.'), 403);
+        self::assertAdminPage($this->get('/admin/roles/age-bands')->assertSee('You may not see the roles.'), 403);
     }
 
     /**

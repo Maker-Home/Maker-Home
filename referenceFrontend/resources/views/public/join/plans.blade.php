@@ -13,7 +13,7 @@
 @use('App\Http\Controllers\Public\Join\JoinSteps')
 @use('App\Http\Controllers\Public\Join\ShowPlans')
 @use('App\Support\Admin\MembershipWords')
-<x-layouts.public :title="ShowPlans::TITLE" :site-name="$organizationName">
+<x-layouts.public :title="ShowPlans::TITLE" :site-name="$organizationName" :canonical="route('join')" :description="'The membership plans of '.$organizationName.' and how to join online.'">
     <x-page-header :title="ShowPlans::TITLE">{{ $asksAgreements ? ShowPlans::LEAD_SIGNING : ShowPlans::LEAD }}</x-page-header>
     @if ($refusal !== null)
         <x-refusal :refusal="$refusal" />

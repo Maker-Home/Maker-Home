@@ -44,7 +44,7 @@ final class StewardReadsTest extends AttachedDocumentsTestCase
         $stale = $this->withTagOf($path, $steward);
 
         $this->publish($path, ['title' => 'Procedure', 'body' => "Check the guard twice.\n"], $this->withTagOf($path, $steward))->assertStatus(201);
-        $without = $this->callOperation('POST', $path.'/versions', ['title' => 'Procedure', 'body' => "Without a tag.\n"], [...$steward, 'Idempotency-Key' => 'version-'.$this->ids->next()->value]);
+        $without = $this->callOperation('POST', $path.'/versions', ['title' => 'Procedure', 'body' => "Without a tag.\n"], [...$steward, 'Idempotency-Key' => 'version-'.self::idempotencyKey()]);
         $old = $this->callOperation('PATCH', $path, ['audience' => ['set' => 'goodStanding']], $stale);
 
         $without->assertStatus(428);

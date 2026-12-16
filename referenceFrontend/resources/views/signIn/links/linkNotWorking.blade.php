@@ -1,5 +1,5 @@
 {{--
-    The one page for an emailed link that does not work (App\Http\Controllers\SignIn\Links\ShowLinkNotWorking),
+    The one page for an emailed link that does not work (App\Services\SignIn\LinkPages::notWorking()), drawn at the address it was asked at,
     or, where the server refused to open it for another reason, that refusal in its words.
 --}}
 <x-layouts.public title="This link does not work" width="reading">

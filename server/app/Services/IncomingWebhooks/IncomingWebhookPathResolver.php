@@ -6,6 +6,7 @@ namespace App\Services\IncomingWebhooks;
 
 use App\Contracts\PathRecordResolver;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
+use App\Support\PublicId;
 
 /**
  * Resolves `incomingWebhookId` in a path (docs/design.md SEC-10): a stored incoming call, by its id.
@@ -26,7 +27,7 @@ final readonly class IncomingWebhookPathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?IncomingWebhookRow
     {
-        if (preg_match('/^[0-9A-Za-z]{22}$/', $value) !== 1) {
+        if (! PublicId::isWellFormed($value)) {
             return null;
         }
 

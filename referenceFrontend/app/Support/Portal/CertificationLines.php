@@ -10,8 +10,8 @@ use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\CertificationNeededBy;
 use App\ApiClient\CertificationState;
 use App\ApiClient\DocumentSummary;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\MembershipWords;
-use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
  * A person's certifications as the profile's card draws them (docs/design.md POR-9, CERT-6, CERT-7), one
@@ -36,10 +36,10 @@ final readonly class CertificationLines
      *
      * @param  CertificationHoldingList  $holdings  The person's holdings, as the server lists them.
      * @param  \DateTimeZone  $zone  The organization's time zone, for the day a holding was revoked.
-     * @param  UrlGenerator  $urls  The program's page in the portal.
+     * @param  Addresses  $addresses  The program's page.
      * @return list<array{name: string, counts: bool, when: string, renew: ?array{href: string, program: string}, loses: ?list<string>, roles: list<string>, documents: list<DocumentSummary>}>
      */
-    public static function of(CertificationHoldingList $holdings, \DateTimeZone $zone, UrlGenerator $urls): array
+    public static function of(CertificationHoldingList $holdings, \DateTimeZone $zone, Addresses $addresses): array
     {
         $counting = [];
         $stopped = [];
@@ -53,7 +53,7 @@ final readonly class CertificationLines
                 'counts' => $counts,
                 'when' => self::when($holding, $state, $zone),
                 'renew' => $renewable && $refresher !== null ? [
-                    'href' => $urls->route('portal.classes.program', ['programId' => $refresher->program->id], false),
+                    'href' => $addresses->programNamed($refresher->program->id, $refresher->program->name, false),
                     'program' => $refresher->program->name,
                 ] : null,
                 'loses' => $counts && ($holding->carriedPermissions ?? []) !== [] ? self::loses($holding->carriedPermissions ?? []) : null,

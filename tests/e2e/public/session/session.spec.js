@@ -1,4 +1,4 @@
-// One session's own page, /sessions/{sessionId} (docs/design.md EVT-2, EVT-12, EVT-28, SEC-16, SEC-19), on the
+// One session's own page, /sessions/{sessionId}/{words}, opened by its id alone, which redirects to it (docs/design.md EVT-2, EVT-12, EVT-28, SEC-16, SEC-19), on the
 // sessions the publicSessionScreens fixture makes: each state passes the accessibility check and fits 360
 // pixels; for a visitor the registration panel stands beside the facts on a wide screen and above them at
 // 360 pixels, its two sides one above the other, each with its price, the nonmember's form on one and the sign-in on the other; a sign-in from the member's side comes back to the session, which then shows the member's side
@@ -109,7 +109,7 @@ test('a member who signs in from the panel comes back to the session and sees th
 
     await signInOnPanel(page.getByTestId('eventPanel'), member.address);
 
-    await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}$`));
+    await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}/[a-z0-9-]+$`));
     const panel = page.getByTestId('eventPanel');
     await expect(page.getByTestId('portalNavigation')).toHaveCount(1);
     await expect(panel.getByTestId('eventRegisterNonmember')).toHaveCount(0);
@@ -128,7 +128,7 @@ test('a refused sign-in comes back to the session with the server\'s words and a
 
     await signInOnPanel(page.getByTestId('eventPanel'), 'nobody.on.file@example.org');
 
-    await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}$`));
+    await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}/[a-z0-9-]+$`));
     const side = page.getByTestId('eventRegisterMember');
     await expect(side.getByTestId('signInError')).toBeVisible();
     await expect(side.getByLabel('Password')).toHaveValue('');
@@ -189,7 +189,7 @@ test('a line of the calendar opens the session as a page of its own, and Back go
 
     await page.locator(`a[data-mh-page][href$="${pathOf(events.twoPriceClass)}"]`).first().click();
 
-    await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}$`));
+    await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}/[a-z0-9-]+$`));
     await expect(page.getByTestId('eventRegisterNonmember')).toBeVisible();
     await expect(page.getByTestId('modalDialog')).toBeHidden();
     await checkAccessibility(page);

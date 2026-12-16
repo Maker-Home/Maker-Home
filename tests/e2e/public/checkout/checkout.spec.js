@@ -7,6 +7,7 @@
 // server. The checkout page allows the plugin's hosts and no other page does.
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
+import { ID, idPattern } from '../../helpers/ids.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { checkPolicyHeader, openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
@@ -36,7 +37,7 @@ async function memberWithAnInvoice(page, request, given = {}) {
  * @returns {Promise<import('@playwright/test').Response>} The checkout page's answer.
  */
 async function payWithNewCard(page, outcome) {
-    const answer = page.waitForResponse((response) => /\/checkout\/[A-Za-z0-9]{22}$/.test(new URL(response.url()).pathname));
+    const answer = page.waitForResponse((response) => idPattern('\\/checkout\\/', ID, '$').test(new URL(response.url()).pathname));
     await page.getByTestId('invoiceToPay').getByRole('button', { name: /Pay with a new card/ }).click();
     const response = await answer;
     await expect(page.getByLabel('Test outcome')).toBeVisible();

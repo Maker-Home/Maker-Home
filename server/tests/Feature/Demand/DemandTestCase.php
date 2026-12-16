@@ -107,7 +107,7 @@ abstract class DemandTestCase extends WaitlistTestCase
     protected function asked(Program $program, array $more = []): Person
     {
         [$person, $as] = $this->signedIn();
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/sessionRequests', ['programId' => $program->public_id, ...$more], [...$as, 'Idempotency-Key' => 'ask-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/sessionRequests', ['programId' => $program->public_id, ...$more], [...$as, 'Idempotency-Key' => 'ask-'.self::idempotencyKey()])->assertStatus(201);
 
         return $person;
     }

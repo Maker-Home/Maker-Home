@@ -15,6 +15,7 @@ use App\Models\Programs\Program;
 use App\Services\Access\PlaceRequirements;
 use App\Services\Certifications\Certifications;
 use App\Support\Certifications\CertificationChange;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Requirements\RequirementToSet;
 use Database\Fixtures\AreaFixture;
@@ -129,7 +130,7 @@ final class InstructorPersonRequirementsTest extends StudentsTestCase
 
         $this->tool($as, $waiting, $program)->assertStatus(200);
         $refused = $this->tool($as, $waiting, $otherProgram)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $unknown = $this->callOperation('GET', '/api/v1/people/'.$waiting->public_id.'/requirements?programId='.bin2hex(random_bytes(11)), headers: $as)->assertStatus(422);
+        $unknown = $this->callOperation('GET', '/api/v1/people/'.$waiting->public_id.'/requirements?programId='.bin2hex(random_bytes(PublicId::LENGTH / 2)), headers: $as)->assertStatus(422);
         $this->assertSame($unknown->json('error'), $refused->json('error'), 'Answered as a program that is not there.');
     }
 

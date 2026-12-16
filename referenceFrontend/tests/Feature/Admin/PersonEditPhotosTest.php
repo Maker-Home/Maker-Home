@@ -42,7 +42,7 @@ final class PersonEditPhotosTest extends AdminTestCase
     private const string PRIVATE_PICTURE = "\x89PNG\r\n\x1a\nsample";
 
     /** When the private photo was taken, as the person's record says. */
-    private const array TAKEN = ['url' => 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/privatePhoto?v=0123456789abcdef', 'takenAt' => '2030-01-15T09:30:00Z', 'takenBy' => null];
+    private const array TAKEN = ['url' => 'https://server.example.org/api/v1/people/Ph0to001/privatePhoto?v=0123456789abcdef', 'takenAt' => '2030-01-15T09:30:00Z', 'takenBy' => null];
 
     /** The display name as the form draws it, sent unchanged, so the form's other fields send nothing. */
     private const array UNCHANGED = ['displayName' => 'Sample Person', 'drawn' => ['displayName' => 'Sample Person']];
@@ -307,9 +307,9 @@ final class PersonEditPhotosTest extends AdminTestCase
             $this->assertFalse(Route::has($name), $name.' is gone.');
         }
         $this->get(self::PAGE.'/photo/edit')->assertNotFound();
-        $this->get(self::PAGE.'/privatePhoto/edit')->assertNotFound();
+        $this->get(self::PAGE.'/private-photo/edit')->assertNotFound();
         $this->call('PUT', self::PAGE.'/photo', ['etag' => self::PERSON_TAG], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)]);
-        $this->call('PUT', self::PAGE.'/privatePhoto', ['etag' => self::PERSON_TAG], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)]);
+        $this->call('PUT', self::PAGE.'/private-photo', ['etag' => self::PERSON_TAG], [], ['photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE)]);
         $this->delete(self::PAGE.'/photo', ['etag' => self::PERSON_TAG]);
 
         $this->assertSame([], $this->api->callsBesideTheOrganization());

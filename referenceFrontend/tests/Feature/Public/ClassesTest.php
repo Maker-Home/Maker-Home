@@ -19,7 +19,7 @@ use Tests\Support\ProgramAnswers;
  * the fold at the end with Interested in teaching, each card a link to the program's own page. A program's
  * page is a page of its own: its head, its coming classes each with Register beside the prices, Request a
  * date with Sign in to ask, its picture, its facts and its description, and a program for members draws so too,
- * offering Sign in on its classes and no visitor's price. A person signed in is sent on to their own pages; the
+ * offering Sign in on its classes and no visitor's price. A person signed in is sent on to their own Classes page; the
  * public menu offers Classes after Home.
  */
 final class ClassesTest extends PortalTestCase
@@ -87,9 +87,9 @@ final class ClassesTest extends PortalTestCase
         $html = (string) $page->getContent();
         $this->assertSame(5, substr_count($html, 'data-testid="programTile"'), 'A program stands under every category it names, and the fold\'s in none.');
         $this->assertStringContainsString('src="/programs/'.A::id('lathe').'/pictures/'.A::id('lathePic').'"', $html);
-        $this->assertStringContainsString('href="'.url('/classes/'.A::id('lathe')).'" data-testid="programTile" data-mh-page>', $html);
-        $this->assertStringContainsString('href="'.url('/classes/'.A::id('cnc')).'" data-testid="programTile" data-mh-page>', $html, 'A program for members opens its own page too.');
-        $this->assertStringContainsString('href="http://localhost/signIn?returnTo=%2Fportal%2Fteaching%2Fapplications%2Fnew"', $html);
+        $this->assertStringContainsString('href="'.url('/programs/'.A::id('lathe').'/wood-lathe').'" data-testid="programTile" data-mh-page>', $html);
+        $this->assertStringContainsString('href="'.url('/programs/'.A::id('cnc').'/router-sign-off').'" data-testid="programTile" data-mh-page>', $html, 'A program for members opens its own page too.');
+        $this->assertStringContainsString('href="http://localhost/sign-in?returnTo=%2Fportal%2Fteaching%2Fapplications%2Fnew"', $html);
         $this->assertStringContainsString('<details class="card mh-classes__fold" data-testid="classesFold">', $html, 'The fold opens with script off.');
         $this->assertStringContainsString('href="http://localhost/classes?group='.A::id('laser').'" data-mh-target="publicClasses"', $html);
 
@@ -119,11 +119,10 @@ final class ClassesTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/programs/'.A::id('lathe'), 200, self::program('lathe', 'Wood lathe', [
             'categories' => [C::category('wood', 'Woodshop')], 'picture' => ProgramAnswers::picture('lathePic', 'lathe'), 'description' => "Turning between centers.\nBring glasses.",
         ]));
-        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([
-            C::session('latheClass', 'Wood lathe class', self::at(4), ['seats' => ['limit' => 6, 'left' => 0, 'status' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]),
-        ]));
+        $class = C::session('latheClass', 'Wood lathe class', self::at(4), ['seats' => ['limit' => 6, 'left' => 0, 'status' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$class]));
 
-        $page = $this->get('/classes/'.A::id('lathe'));
+        $page = $this->get($this->programAddress(A::id('lathe')));
 
         $page->assertOk();
         $page->assertSeeInOrder(['All classes', 'Wood lathe', 'Woodshop', 'Price', '$40', 'Member price', '$25', 'Turning between centers.', 'Bring glasses.',
@@ -132,8 +131,8 @@ final class ClassesTest extends PortalTestCase
         $this->assertStringNotContainsString('data-mh-modal-body', $html, 'The program\'s page is a page of its own.');
         $this->assertStringContainsString('class="btn btn-outline-primary w-100" data-testid="publicProgramSignIn"', $html, 'While a class is coming, Register is the page\'s act.');
         $this->assertStringContainsString('src="/programs/'.A::id('lathe').'/pictures/'.A::id('lathePic').'"', $html);
-        $this->assertStringContainsString('href="http://localhost/sessions/'.A::id('latheClass').'"', $html);
-        $this->assertStringContainsString('<input type="hidden" name="returnTo" value="/portal/classes/'.A::id('lathe').'">', $html);
+        $this->assertStringContainsString('href="'.$this->sessionAddress($class).'"', $html);
+        $this->assertStringContainsString('<input type="hidden" name="returnTo" value="/programs/'.A::id('lathe').'/wood-lathe">', $html, 'Signing in comes back to this page, which then draws the member\'s view.');
         $this->assertSame(['state' => 'published', 'programId' => A::id('lathe'), 'coming' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/sessions')[0]['query'], 'No filter by type, which would leave a class for members out.');
     }
 
@@ -149,12 +148,12 @@ final class ClassesTest extends PortalTestCase
         ];
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$short('cncClass', 5), $short('cncLater', 12)]));
 
-        $page = $this->get('/classes/'.A::id('cnc'));
+        $page = $this->get($this->programAddress(A::id('cnc')));
 
         $page->assertOk();
         $page->assertSeeInOrder(['Router sign-off', 'Members', 'Member price', '$25', 'Cutting sheet goods.', 'Coming classes', '$25', 'For members', 'Sign in', 'Request a date']);
         $html = (string) $page->getContent();
-        $this->assertStringContainsString('href="http://localhost/signIn?returnTo=%2Fsessions%2F'.A::id('cncClass').'" data-mh-page data-testid="publicProgramClassSignIn"', $html, 'Sign in comes back to the class\'s page.');
+        $this->assertStringContainsString('href="http://localhost/sign-in?returnTo='.rawurlencode($this->sessionAddress($short('cncClass', 5), false)).'" data-mh-page data-testid="publicProgramClassSignIn"', $html, 'Sign in comes back to the class\'s page.');
         $this->assertSame(2, substr_count($html, 'data-testid="publicProgramClassSignIn"'), 'Every coming class of it is listed.');
         $this->assertStringNotContainsString('data-testid="publicProgramRegister"', $html);
         $this->assertStringNotContainsString('$40', $html, 'No visitor pays the visitor\'s price of a program for members.');
@@ -167,7 +166,7 @@ final class ClassesTest extends PortalTestCase
         ]));
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
 
-        $page = $this->get('/classes/'.A::id('lathe'));
+        $page = $this->get($this->programAddress(A::id('lathe')));
 
         $page->assertOk();
         $html = (string) $page->getContent();
@@ -194,7 +193,6 @@ final class ClassesTest extends PortalTestCase
         $this->signInAsMember();
 
         $this->get('/classes')->assertStatus(303)->assertRedirect('http://localhost/portal/classes');
-        $this->get('/classes/'.A::id('lathe'))->assertStatus(303)->assertRedirect('/portal/classes/'.A::id('lathe'));
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/programs'));
     }

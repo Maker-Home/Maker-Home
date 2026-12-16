@@ -6,6 +6,7 @@ namespace App\Services\JobQueue;
 
 use App\Contracts\PathRecordResolver;
 use App\Support\JobQueue\QueueItem;
+use App\Support\PublicId;
 
 /**
  * Resolves `jobQueueItemId` in a path (docs/design.md SEC-10): an item of the job queue, waiting, running
@@ -27,7 +28,7 @@ final readonly class JobQueueItemPathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?QueueItem
     {
-        if (preg_match('/^[0-9A-Za-z]{22}$/', $value) !== 1) {
+        if (! PublicId::isWellFormed($value)) {
             return null;
         }
 

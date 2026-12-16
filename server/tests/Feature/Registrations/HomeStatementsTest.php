@@ -52,7 +52,7 @@ final class HomeStatementsTest extends WaitlistTestCase
         $programs = $this->programs();
         $areas = [$this->ground->area(), $this->ground->area('Area two')];
         $given = FrontendCredentials::fresh();
-        $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
+        $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/sign-in/return');
         $key = ['MH-Integration-Key' => $given->frontendKey];
         [$admin, $adminHeaders] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $callers = [

@@ -276,7 +276,7 @@ final class TeachingOnboardingTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkIns', 201, $this->checkIn('nia', 'Nia Notyet'));
         $this->scriptRoster($this->tour(), [self::registrant('nia', 'Nia Notyet', false, ['attendance' => 'attended'])], [$this->checkIn('nia', 'Nia Notyet')]);
 
-        $this->call('POST', self::card().'/registrations/'.A::id('nia').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
+        $this->call('POST', self::card().'/registrations/'.A::id('nia').'/check-in', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
 

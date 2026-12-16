@@ -67,7 +67,7 @@ final class KitPillsFieldTest extends TestCase
 
     public function test_a_fixed_pill_is_sent_with_no_remove_mark_and_a_line_may_name_its_empty_words(): void
     {
-        $html = (string) $this->blade('<x-pills-field field="lists" name="lists" label="Lists" :chosen="$chosen" search="http://localhost/admin/picks/mailingLists" add-label="+ Add a mailing list" />', [
+        $html = (string) $this->blade('<x-pills-field field="lists" name="lists" label="Lists" :chosen="$chosen" search="http://localhost/admin/picks/mailing-lists" add-label="+ Add a mailing list" />', [
             'chosen' => [['id' => 'kept', 'etag' => '"r67383716a0781448b9a7cf280e46559d"', 'name' => 'Imported', 'fixed' => true], ['id' => 'own', 'etag' => '"r60f4bdeeb38df688960f3910f4934cb3"', 'name' => 'Makers']],
         ]);
         $this->assertMatchesRegularExpression('#data-mh-pill="kept" data-testid="pill">\s*<input type="hidden" name="lists\[\]" value="kept"\s*>#', $html, 'A fixed pill is sent.');

@@ -63,7 +63,7 @@ abstract class ProgramsTestCase extends MembershipsTestCase
      */
     protected function making(array $as): array
     {
-        return [...$as, 'Idempotency-Key' => 'program-'.$this->unknownId()->value];
+        return [...$as, 'Idempotency-Key' => 'program-'.self::idempotencyKey()];
     }
 
     /**

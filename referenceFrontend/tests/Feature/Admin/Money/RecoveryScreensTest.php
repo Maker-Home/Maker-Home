@@ -39,7 +39,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['data-testid="recoveryCases"', 'Opened', 'For', 'Owed', 'Reason', 'Status', 'Sample Plan dues', '$50.00', 'Declined for now; it may work later', 'With admins'], false);
         $card = InPlace::part((string) $page->getContent(), 'casesList');
-        $this->assertStringContainsString('href="http://localhost/admin/recoveryCases/'.A::id('case').'"', $card);
+        $this->assertStringContainsString('href="http://localhost/admin/recovery-cases/'.A::id('case').'"', $card);
         $this->assertMatchesRegularExpression('#<span class="badge bg-danger-lt"[^>]*>With admins</span>#', $card, 'An open case carries its status in its tone.');
         $this->assertStringContainsString(PayerBillingReader::CASES_CURSOR.'=nextCases', $card, 'The card pages.');
     }
@@ -62,7 +62,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::FOLLOWS);
         $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['held' => true]));
 
-        $page = $this->get('/admin/recoveryCases/'.A::id('case'));
+        $page = $this->get('/admin/recovery-cases/'.A::id('case'));
 
         self::assertAdminPage($page);
         $page->assertSee('Recovery case: Sample Payer')->assertSee('Retrying');
@@ -77,15 +77,15 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::FOLLOWS);
         $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['status' => 'recovered', 'nextRetryOn' => null]));
-        $this->get('/admin/recoveryCases/'.A::id('case'))->assertSee('Recovered')->assertSee('None to come')->assertDontSee('data-testid="closeCase"', false);
+        $this->get('/admin/recovery-cases/'.A::id('case'))->assertSee('Recovered')->assertSee('None to come')->assertDontSee('data-testid="closeCase"', false);
     }
 
     public function test_an_open_case_draws_close_disabled_for_a_person_who_may_not_work_cases(): void
     {
         $this->signInHolding(['money.recoveryCase.view']);
         $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
-        self::assertControlDisabled($this->get('/admin/recoveryCases/'.A::id('case')), 'closeCase');
-        $this->assertControlsDisabledNotLeftOut('/admin/recoveryCases/'.A::id('case'), [PermissionKey::MoneyRecoveryCaseView], function (): void {
+        self::assertControlDisabled($this->get('/admin/recovery-cases/'.A::id('case')), 'closeCase');
+        $this->assertControlsDisabledNotLeftOut('/admin/recovery-cases/'.A::id('case'), [PermissionKey::MoneyRecoveryCaseView], function (): void {
             $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['held' => true, 'hold' => ['reason' => 'Pays Friday.', 'expectedPaymentOn' => null, 'heldAt' => A::MOMENT, 'heldBy' => null]]));
         });
     }
@@ -95,7 +95,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::FOLLOWS);
         $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 404, A::refusal('notFound', 'There is no such case.'));
 
-        $this->get('/admin/recoveryCases/'.A::id('case'))->assertStatus(404)->assertSee('There is no such case.');
+        $this->get('/admin/recovery-cases/'.A::id('case'))->assertStatus(404)->assertSee('There is no such case.');
     }
 
     public function test_a_case_is_closed_with_its_reason_and_an_empty_reason_sends_nothing(): void
@@ -105,16 +105,16 @@ final class RecoveryScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', $path, 200, B::recoveryCase('case', ['status' => 'ended', 'closedAt' => A::MOMENT]));
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
 
-        $form = $this->get('/admin/recoveryCases/'.A::id('case').'/close');
+        $form = $this->get('/admin/recovery-cases/'.A::id('case').'/close');
         self::assertAdminPage($form);
         $form->assertSee('Close the case of Sample Payer')->assertSee('The $50.00 it owes stays owed, and no money moves.');
 
-        $this->assertBackWithRefusal($this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['etag' => self::TAG, 'reason' => '  ']),
-            '/admin/recoveryCases/'.A::id('case').'/close', 'Nothing was sent. Correct the fields marked.', 'closeRecoveryCase-reason');
+        $this->assertBackWithRefusal($this->post('/admin/recovery-cases/'.A::id('case').'/closure', ['etag' => self::TAG, 'reason' => '  ']),
+            '/admin/recovery-cases/'.A::id('case').'/close', 'Nothing was sent. Correct the fields marked.', 'closeRecoveryCase-reason');
         $this->assertCount(0, $this->api->callsTo('POST', $path));
 
-        $this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['etag' => self::TAG, 'reason' => 'Moved away; agreed with the treasurer.'])
-            ->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
+        $this->post('/admin/recovery-cases/'.A::id('case').'/closure', ['etag' => self::TAG, 'reason' => 'Moved away; agreed with the treasurer.'])
+            ->assertRedirect('http://localhost/admin/recovery-cases/'.A::id('case'));
         $this->assertSame(['reason' => 'Moved away; agreed with the treasurer.'], $this->api->callsTo('POST', $path)[0]['body']);
         $this->assertNull(session('admin.done'));
     }
@@ -125,8 +125,8 @@ final class RecoveryScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/recoveryCases/'.A::id('case').'/close', 409, A::refusal('caseNotOpen', 'This case is recovered, so it is not closed.'));
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
 
-        $this->assertBackWithRefusal($this->post('/admin/recoveryCases/'.A::id('case').'/closure', ['etag' => self::TAG, 'reason' => 'Paid in cash.']),
-            '/admin/recoveryCases/'.A::id('case').'/close', 'This case is recovered, so it is not closed.');
+        $this->assertBackWithRefusal($this->post('/admin/recovery-cases/'.A::id('case').'/closure', ['etag' => self::TAG, 'reason' => 'Paid in cash.']),
+            '/admin/recovery-cases/'.A::id('case').'/close', 'This case is recovered, so it is not closed.');
     }
 
     public function test_the_task_list_of_payments_to_recover_leads_each_case_to_its_page(): void
@@ -139,6 +139,6 @@ final class RecoveryScreensTest extends AdminScreenTestCase
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'sessionListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ]]));
 
-        $this->get('/admin/taskLists/paymentsToRecover')->assertSee('href="http://localhost/admin/recoveryCases/'.A::id('case').'" data-testid="itemLeadsTo">The recovery case</a>', false);
+        $this->get('/admin/task-lists/paymentsToRecover')->assertSee('href="http://localhost/admin/recovery-cases/'.A::id('case').'" data-testid="itemLeadsTo">The recovery case</a>', false);
     }
 }

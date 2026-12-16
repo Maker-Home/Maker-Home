@@ -37,6 +37,6 @@ test.describe('on a phone', () => {
         await expect(numbers.getByTestId('numberDefinitions').getByText('Members in good standing', { exact: true })).toBeVisible();
 
         await needs.getByTestId('need-guardianMissing').getByRole('link').click();
-        await expect(page).toHaveURL(/\/admin\/taskLists\/guardianMissing$/);
+        await expect(page).toHaveURL(/\/admin\/task-lists\/guardianMissing$/);
     });
 });

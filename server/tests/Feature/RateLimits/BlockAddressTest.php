@@ -6,6 +6,7 @@ namespace Tests\Feature\RateLimits;
 
 use App\Enums\Catalogue\Permission;
 use App\Support\Api\Caller;
+use App\Support\PublicId;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -39,7 +40,7 @@ final class BlockAddressTest extends RateLimitsTestCase
             ->assertJsonPath('blockedByPersonId', $adminId->value)
             ->assertJsonPath('endsAt', $endsAt->utc()->format('Y-m-d\TH:i:s\Z'));
         $id = (string) $response->json('id');
-        $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', $id);
+        $this->assertMatchesRegularExpression(PublicId::PATTERN, $id);
 
         $entry = DB::table('audit_entries')->where('record_type', 'blockedAddress')->where('record_public_id', $id)->first();
         $this->assertNotNull($entry);

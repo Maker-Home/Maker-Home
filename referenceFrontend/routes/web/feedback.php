@@ -12,6 +12,6 @@ use App\Http\Controllers\Feedback\SendFeedback;
 use App\Http\Controllers\Feedback\ServeFeedbackWidget;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/feedbackWidget/{file}', ServeFeedbackWidget::class)->where('file', 'feedback\.js|feedbackPanel\.js')
+Route::get('/feedback-widget/{file}', ServeFeedbackWidget::class)->where('file', 'feedback\.js|feedbackPanel\.js')
     ->withoutMiddleware('web')->name('feedback.widget');
 Route::post('/feedback', SendFeedback::class)->name('feedback.send');

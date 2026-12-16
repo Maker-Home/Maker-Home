@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Kit;
 use Illuminate\Http\Response;
 
 /**
- * `GET /components/inPlace/mark.js`: the script the kit's part with what would run a script names
+ * `GET /components/in-place/mark.js`: the script the kit's part with what would run a script names
  * (ShowInPlaceParts). Were it ever run, it would say so on the page, in the line that says nothing in the
  * part ran; public/assets/parts.js removes it from the part, so that line never changes. It is a plain
  * file of the frontend's own origin, which the content policy allows, so only the script that takes

@@ -25,9 +25,10 @@ use App\Http\Controllers\Admin\Sessions\PublishSession;
 use App\Http\Controllers\Admin\Sessions\ShowNewSession;
 use App\Http\Controllers\Admin\Sessions\ShowSession;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/sessions')->middleware(RequireSignIn::ALIAS)->name('admin.sessions.')->group(function () use ($id): void {
     Route::get('/', ListSessions::class)->name('index');
@@ -38,8 +39,8 @@ Route::prefix('admin/sessions')->middleware(RequireSignIn::ALIAS)->name('admin.s
     Route::patch('/{sessionId}', ChangeSession::class)->where('sessionId', $id)->name('change');
     Route::post('/{sessionId}/publication', PublishSession::class)->where('sessionId', $id)->name('publish');
     Route::post('/{sessionId}/cancellation', CancelSession::class)->where('sessionId', $id)->name('cancel');
-    Route::get('/postingDefaults', ShowListingDefaults::class)->name('postingDefaults');
-    Route::put('/postingDefaults', SetListingDefaults::class)->name('setPostingDefaults');
+    Route::get('/posting-defaults', ShowListingDefaults::class)->name('postingDefaults');
+    Route::put('/posting-defaults', SetListingDefaults::class)->name('setPostingDefaults');
     Route::get('/{sessionId}/listings/{publisherId}/posting', ShowMarkListing::class)->where(['sessionId' => $id, 'publisherId' => $id])->name('listings.mark');
     Route::put('/{sessionId}/listings/{publisherId}/posting', MarkListing::class)->where(['sessionId' => $id, 'publisherId' => $id])->name('listings.markPosted');
 });

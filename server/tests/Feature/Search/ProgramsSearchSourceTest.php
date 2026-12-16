@@ -61,8 +61,8 @@ final class ProgramsSearchSourceTest extends RealSourcesTestCase
     {
         [, $admin] = $this->signedIn([Permission::EventsProgramView, Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete]);
         $word = $this->word();
-        $offered = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => "Lathe {$word} one"], [...$admin, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(201)->json('id');
-        $retired = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => "Lathe {$word} {$word} two"], [...$admin, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+        $offered = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => "Lathe {$word} one"], [...$admin, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(201)->json('id');
+        $retired = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => "Lathe {$word} {$word} two"], [...$admin, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(201)->json('id');
         $about = $this->word();
         $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$offered, ['description' => "Turning {$about}.\n"], $admin)->assertStatus(200);
         $this->callOperationFromRead('DELETE', '/api/v1/programs/'.$retired, null, $admin)->assertSuccessful();
@@ -88,7 +88,7 @@ final class ProgramsSearchSourceTest extends RealSourcesTestCase
         $many = $this->word();
         foreach (['Few '.$few => 2, 'Many '.$many => 6] as $stem => $count) {
             foreach (range(1, $count) as $n) {
-                $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => "{$stem} {$n}"], [...$admin, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(201);
+                $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => "{$stem} {$n}"], [...$admin, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(201);
             }
         }
         $this->drain();
@@ -112,7 +112,7 @@ final class ProgramsSearchSourceTest extends RealSourcesTestCase
      */
     private function program(array $admin, string $type, string $name, string $description): string
     {
-        $id = (string) $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => $type, 'name' => $name], [...$admin, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+        $id = (string) $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => $type, 'name' => $name], [...$admin, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(201)->json('id');
         $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$id, ['description' => $description], $admin)->assertStatus(200);
 
         return $id;

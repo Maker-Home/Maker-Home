@@ -27,7 +27,7 @@ final class TwoClientAddsAtOnceTest extends IntegrationKeysTestCase
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
         $this->app->make(SystemAdmins::class)->grant($admin);
         $name = 'Frontend '.$this->ids->next()->value;
-        $options = ['--for' => $admin->public_id, '--name' => $name, '--return-address' => ['https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return'], '--frontend-key' => true];
+        $options = ['--for' => $admin->public_id, '--name' => $name, '--return-address' => ['https://frontend-'.bin2hex(random_bytes(4)).'.example.org/sign-in/return'], '--frontend-key' => true];
         $gate = 'test.gate:clientAdd-'.bin2hex(random_bytes(4));
         $gatekeeper = new \PDO(
             'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),

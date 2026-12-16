@@ -8,6 +8,7 @@ use App\Contracts\People\PersonMerger;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Support\Api\PathRecords;
+use App\Support\PublicId;
 
 /**
  * The people part resolves `personId`, `guardianPersonId` and `householdId` in a path, answering
@@ -25,7 +26,7 @@ final class PeoplePathsTest extends PeopleTestCase
             $this->assertInstanceOf(Person::class, $found);
             $this->assertSame($person->id, $found->id);
             $this->assertNull($paths->resolverFor($parameter)->resolve('not-an-id', []));
-            $this->assertNull($paths->resolverFor($parameter)->resolve(str_repeat('z', 22), []));
+            $this->assertNull($paths->resolverFor($parameter)->resolve(str_repeat('z', PublicId::LENGTH), []));
         }
     }
 
@@ -46,6 +47,6 @@ final class PeoplePathsTest extends PeopleTestCase
         $found = $resolver->resolve($household->public_id, []);
         $this->assertInstanceOf(Household::class, $found);
         $this->assertSame($household->id, $found->id);
-        $this->assertNull($resolver->resolve(str_repeat('z', 22), []));
+        $this->assertNull($resolver->resolve(str_repeat('z', PublicId::LENGTH), []));
     }
 }

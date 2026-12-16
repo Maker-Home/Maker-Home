@@ -8,7 +8,7 @@ import { signInAsAdmin } from '../adminSession.js';
 
 test('the page lists the capabilities and a signature leads to its object', async ({ page, request }) => {
     await signInAsAdmin(page, request);
-    await openPage(page, '/admin/pluginInterfaces');
+    await openPage(page, '/admin/plugin-interfaces');
 
     await expect(page.getByRole('heading', { level: 1, name: 'Plugin interfaces' })).toBeVisible();
     await expect(page.getByTestId('capabilities')).toContainText('paymentInterface');
@@ -18,6 +18,6 @@ test('the page lists the capabilities and a signature leads to its object', asyn
 });
 
 test('a browser nobody is signed in through is sent to sign in', async ({ page }) => {
-    await page.goto('/admin/pluginInterfaces');
-    await expect(page).toHaveURL(/\/signIn\?returnTo=/);
+    await page.goto('/admin/plugin-interfaces');
+    await expect(page).toHaveURL(/\/sign-in\?returnTo=/);
 });

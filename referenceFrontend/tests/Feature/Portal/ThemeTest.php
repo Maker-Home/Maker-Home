@@ -53,7 +53,7 @@ final class ThemeTest extends PortalTestCase
     {
         $refused = $this->from('http://localhost'.self::PUBLIC_PAGE)->post('/theme', ['theme' => 'light']);
 
-        $refused->assertRedirect('/signIn?returnTo=%2Fcomponents%2Fsketches%2FvisitorHome')->assertCookieMissing(ThemeChoice::COOKIE);
+        $refused->assertRedirect('/sign-in?returnTo=%2Fcomponents%2Fsketches%2FvisitorHome')->assertCookieMissing(ThemeChoice::COOKIE);
     }
 
     public function test_a_word_that_is_not_a_theme_is_refused_and_keeps_nothing(): void

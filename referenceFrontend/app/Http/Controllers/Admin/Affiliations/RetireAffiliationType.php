@@ -14,7 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/affiliationTypes/{affiliationTypeId}`: retire an affiliation type for a lower price (docs/design.md MEM-23,
+ * `DELETE /admin/affiliation-types/{affiliationTypeId}`: retire an affiliation type for a lower price (docs/design.md MEM-23,
  * retireAffiliationType), sent from the "are you sure" box of its row, and go back to the list, which shows it
  * greyed. The affiliations and discounts that name it keep it, and it is offered to no new affiliation or discount. A
  * refusal is shown at the top of the list, inside it, in the API's words. It goes with the version tag of

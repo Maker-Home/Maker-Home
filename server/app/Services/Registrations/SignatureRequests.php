@@ -147,7 +147,7 @@ final readonly class SignatureRequests
      */
     public function find(string $publicId): ?SignatureRequest
     {
-        return preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1 ? SignatureRequest::query()->where('public_id', $publicId)->first() : null;
+        return PublicId::isWellFormed($publicId) ? SignatureRequest::query()->where('public_id', $publicId)->first() : null;
     }
 
     /**

@@ -117,7 +117,7 @@ final class GuestsTest extends SessionPurchasesTestCase
         $body = $this->nonmember(['guestCount' => 2]);
         $started = $this->buy($session, $body)->assertStatus(201)->assertJsonPath('purchase.quantity', 3);
         $this->assertSame([$session->id => 3], $this->app->make(SeatsTaken::class)->of([$session->id]), 'The hold takes three seats.');
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/complete', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'done-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/complete', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'done-'.self::idempotencyKey()])->assertStatus(200);
 
         $purchase = $this->purchase((string) $started->json('purchase.id'));
         $registration = $this->stored(Registration::class)->where('purchase_id', $purchase->id)->sole();
@@ -252,6 +252,6 @@ final class GuestsTest extends SessionPurchasesTestCase
      */
     private function register(Person $person, Session $session, array $more, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, ...$more], [...$headers, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, ...$more], [...$headers, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
     }
 }

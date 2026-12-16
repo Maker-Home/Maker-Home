@@ -39,7 +39,7 @@ final class StoredValueSearchTest extends TestCase
         foreach ([
             '{"created_at":"'.$now->format('Y-m-d H:i:s').'.418914+00"}',
             '{"at":"'.$now->format('Y-m-d\\TH:i:s').'.418914Z"}',
-            '{"public_id":"7hrnPa418914HQFgmBoIyz"}',
+            '{"public_id":"7hrnPa41"}',
             '{"fingerprint":"9f04a8418914cd7e"}',
             '{"id":14189140}',
         ] as $text) {

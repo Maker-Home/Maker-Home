@@ -20,7 +20,7 @@ final class DeveloperMenuTest extends AdminScreenTestCase
     {
         $this->signInHolding([]);
 
-        $page = $this->get('/admin/apiDocumentation');
+        $page = $this->get('/admin/api-documentation');
 
         self::assertAdminPage($page);
         $groups = self::document($page)->querySelectorAll('[data-testid="adminNavigation"] details.mh-menu__group');

@@ -29,9 +29,9 @@ use Tests\Support\ScriptedApiTransport;
  */
 final class SecurityFormsTest extends TestCase
 {
-    private const string PERSON_ID = 'PersonId00000000000001';
+    private const string PERSON_ID = 'PersonId';
 
-    private const string REAUTHENTICATION_ID = 'ProofId000000000000001';
+    private const string REAUTHENTICATION_ID = 'ZqId0001';
 
     private ScriptedApiTransport $api;
 

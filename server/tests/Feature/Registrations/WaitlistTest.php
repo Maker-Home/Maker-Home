@@ -170,7 +170,7 @@ final class WaitlistTest extends WaitlistTestCase
         $token = $this->exchanged($this->secretIn(implode(' ', $this->notifier->to(WaitlistNotices::OFFERED, (string) $entry->address)[0]->values()), WaitlistLinks::PATH));
         $this->assertSame([$session->id => 1], $this->app->make(SeatsTaken::class)->of([$session->id]));
 
-        $started = $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
+        $started = $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])
             ->assertStatus(201);
 
         $purchase = $this->purchase((string) $started->json('purchase.id'));
@@ -192,7 +192,7 @@ final class WaitlistTest extends WaitlistTestCase
         $this->cancelOne($second);
         $this->offerSeats();
         $take = function (string $id, array $as): array {
-            $started = $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', [], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(201);
+            $started = $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', [], [...$as, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])->assertStatus(201);
             $this->callOperation('GET', '/api/v1/sessionWaitlistEntries/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'accepted')->assertJsonPath('purchaseState', 'open');
 
             return [(string) $started->json('purchase.id'), (string) $started->json('secret')];
@@ -214,13 +214,13 @@ final class WaitlistTest extends WaitlistTestCase
         [, $as] = $this->signedIn(person: $member);
         $id = (string) $this->join($session, [], $as)->assertStatus(201)->json('id');
 
-        $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', [], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', [], [...$as, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'offerRanOut')->assertJsonPath('error.message', 'This seat is no longer held for you. You keep your place on the waitlist.');
-        $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', ['email' => 'someone@example.org'], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', ['email' => 'someone@example.org'], [...$as, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])->assertStatus(400);
         $this->assertNull($this->entry($id)->ended_at);
         $this->cancelOne($registration);
         $this->offerSeats();
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()])->assertStatus(201);
         $this->assertSame('accepted', $this->entry($id)->ended_as?->value, 'Registering with the saved card takes the seat.');
     }
 
@@ -238,9 +238,9 @@ final class WaitlistTest extends WaitlistTestCase
         $token = $this->exchanged($this->secretIn($words, WaitlistLinks::PATH));
         $firstToken = $this->exchanged($this->secretIn(implode(' ', $this->notifier->to(WaitlistNotices::OFFERED, (string) $this->entry($first)->address)[0]->values()), WaitlistLinks::PATH));
 
-        $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$second.'/purchases', ['name' => 'Sample Second'], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$second.'/purchases', ['name' => 'Sample Second'], [...$token, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])->assertStatus(201);
 
-        $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$first.'/purchases', ['name' => 'Sample First'], [...$firstToken, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$first.'/purchases', ['name' => 'Sample First'], [...$firstToken, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'offerRanOut');
         $this->assertNull($this->entry($first)->ended_at, 'The first keeps their place.');
     }

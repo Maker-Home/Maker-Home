@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Places;
 
+use App\Support\Api\InputIdNames;
 use App\Support\People\PostalAddress;
 
 /**
@@ -19,7 +20,7 @@ final class PlaceFields
     public const array NAME_RULES = ['string', 'min:1', 'max:'.self::NAME_LENGTH];
 
     /** The shape of a record's id. */
-    public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22}$/';
+    public const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /** The longest reason of an out-of-service mark, in characters. */
     public const int REASON_LENGTH = 200;

@@ -17,7 +17,7 @@ final class CalendarAnswers
     public const string MOMENT = 'Y-m-d\TH:i:s\Z';
 
     /** The practice class's id, as the server gives it. */
-    public const string PRACTICE = 'practiceClass000000000';
+    public const string PRACTICE = 'p0Cls000';
 
     /**
      * One session as listSessions answers it: by default a class for everyone of two hours, in an area, that
@@ -119,7 +119,7 @@ final class CalendarAnswers
     {
         return self::session($word, $title, $starts, [
             'type' => 'event',
-            'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'],
+            'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'],
             'registration' => 'none',
             'seats' => ['limit' => null, 'left' => null, 'status' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => PricingLevelAnswers::one(self::money(0), self::money(0), null),

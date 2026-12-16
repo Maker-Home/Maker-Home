@@ -1428,12 +1428,12 @@ final class ProgramsScreensTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/programs/'.A::id('members'));
 
-        $page->assertSee('data-testid="classes"', false)->assertSee('href="http://localhost/admin/sessions/'.'EventEventEventEvent01'.'"', false);
+        $page->assertSee('data-testid="classes"', false)->assertSee('href="http://localhost/admin/sessions/'.'EventEve'.'"', false);
         $this->assertSame([
             'GET /api/v1/tokens/current include',
             'GET /api/v1/organization',
-            'GET /api/v1/programs/membersxxxxxxxxxxxxxxx include',
-            'GET /api/v1/programs/membersxxxxxxxxxxxxxxx/instructors limit,returnTotalSize',
+            'GET /api/v1/programs/membersx include',
+            'GET /api/v1/programs/membersx/instructors limit,returnTotalSize',
             'GET /api/v1/rosterTypes',
             'GET /api/v1/profileFields limit',
             'GET /api/v1/documents limit',
@@ -1493,7 +1493,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $limited = [
             PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Regular', ['amount' => 2000, 'currency' => 'USD'], null, null, ['limit' => 8]),
-            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', ['amount' => 4000, 'currency' => 'USD']),
+            PricingLevelAnswers::level('Leveel02', 'VIP', ['amount' => 4000, 'currency' => 'USD']),
         ];
         $this->api->fallback('GET', $this->programPath('whole'), 200, self::program('whole'));
         $noSeats = static fn (array $program): array => array_diff_key($program, ['seats' => true]);
@@ -1541,7 +1541,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW, ...self::MANAGE]);
         $levels = [
             PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Regular', ['amount' => 2000, 'currency' => 'USD']),
-            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', ['amount' => 4000, 'currency' => 'USD']),
+            PricingLevelAnswers::level('Leveel02', 'VIP', ['amount' => 4000, 'currency' => 'USD']),
         ];
         $this->api->fallback('GET', $this->programPath('two'), 200, ['etag' => '"r3db048a626795ff6b24aecf2e593449a"', ...self::twoPrices('two'), 'pricingLevels' => $levels]);
         $this->api->respond('GET', '/api/v1/programs', 200, A::list([['etag' => '"r3db048a626795ff6b24aecf2e593449a"', ...self::twoPrices('two'), 'pricingLevels' => $levels]]));
@@ -1754,7 +1754,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $fields = self::line($html, 'programEditableFields');
         $this->assertStringContainsString('<legend class="form-label">Fields instructors can edit</legend>', $fields);
         $this->assertMatchesRegularExpression('#data-mh-pills-none\s*>None</p>#', $fields);
-        $this->assertStringContainsString('data-mh-combobox-source="http://localhost/admin/picks/programFields"', $fields);
+        $this->assertStringContainsString('data-mh-combobox-source="http://localhost/admin/picks/program-fields"', $fields);
         $this->assertStringContainsString('>+ Add a field</button>', $fields);
         $this->assertStringNotContainsString('disabled', $fields);
 
@@ -1811,7 +1811,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW, ...self::MANAGE, 'members.privatePhoto.edit']);
         $this->api->fallback('GET', '/api/v1/profileFields', 200, A::list([self::profileField('skills', 'Skills')]));
 
-        $found = (string) $this->get('/admin/picks/programFields')->assertOk()->getContent();
+        $found = (string) $this->get('/admin/picks/program-fields')->assertOk()->getContent();
         $this->assertStringContainsString('data-id="privatePhoto" data-name="Private photo"', $found);
         foreach (['Date of birth', 'Emergency contact', 'Skills'] as $name) {
             $this->assertStringNotContainsString('data-name="'.$name.'"', $found, $name.' asks a permission the admin lacks.');

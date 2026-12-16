@@ -13,6 +13,7 @@ use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInFlows;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\FirstParty\FirstPartyCall;
+use App\Support\PublicId;
 use App\Support\SignInPages\SignInPagesNotices;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Str;
@@ -40,7 +41,7 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $openingId = $response->json('openingId');
         $this->assertIsString($openingId);
-        $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', $openingId, 'An opening is named by a public id.');
+        $this->assertMatchesRegularExpression(PublicId::PATTERN, $openingId, 'An opening is named by a public id.');
         $this->assertSame([
             'type' => 'signIn',
             'name' => $person->display_name,

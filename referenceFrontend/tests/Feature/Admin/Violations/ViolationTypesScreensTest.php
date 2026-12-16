@@ -37,7 +37,7 @@ final class ViolationTypesScreensTest extends AdminTestCase
         $this->api->respond('GET', self::SUSPEND, 200, V::setting('violationSuspendAtPoints', 2));
         $this->api->respond('GET', self::END, 200, V::setting('violationEndAtPoints', 3));
 
-        $page = $this->get('/admin/violationTypes')->assertOk();
+        $page = $this->get('/admin/violation-types')->assertOk();
         $html = (string) $page->getContent();
 
         $page->assertSee('<span class="nav-link-title">Violation types</span>', false);
@@ -45,9 +45,9 @@ final class ViolationTypesScreensTest extends AdminTestCase
         $this->assertStringContainsString('Suspension at', $thresholds);
         $this->assertStringContainsString('2 points', $thresholds);
         $this->assertStringContainsString('3 points', $thresholds);
-        $this->assertStringContainsString('href="http://localhost/admin/violationTypes/thresholds" data-mh-modal="" data-mh-target="violationThresholds"', $thresholds);
+        $this->assertStringContainsString('href="http://localhost/admin/violation-types/thresholds" data-mh-modal="" data-mh-target="violationThresholds"', $thresholds);
         $rows = InPlace::part($html, ListViolationTypes::ROWS);
-        $this->assertStringContainsString('href="http://localhost/admin/violationTypes/'.A::id('safety').'" data-testid="violationTypeLink">Safety violation</a>', $rows);
+        $this->assertStringContainsString('href="http://localhost/admin/violation-types/'.A::id('safety').'" data-testid="violationTypeLink">Safety violation</a>', $rows);
         $this->assertStringContainsString('A written warning', $rows);
         $this->assertStringContainsString('365 days', $rows);
         $this->assertStringContainsString('Delete Safety violation?', $rows);
@@ -60,7 +60,7 @@ final class ViolationTypesScreensTest extends AdminTestCase
         $this->holding(PermissionKey::MembersViolationTypeView);
         $this->api->respond('GET', self::TYPES, 200, A::list([V::type('safety', 'Safety violation')]));
 
-        $page = $this->get('/admin/violationTypes')->assertOk();
+        $page = $this->get('/admin/violation-types')->assertOk();
 
         foreach (['newViolationType', 'editThresholds', 'retireViolationType'] as $testid) {
             self::assertControlDisabled($page, $testid);
@@ -73,7 +73,7 @@ final class ViolationTypesScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersViolationTypeView);
 
-        $page = $this->get('/admin/violationTypes/new')->assertOk();
+        $page = $this->get('/admin/violation-types/new')->assertOk();
 
         $page->assertSee('<h1', false)->assertSee('New violation type');
         $this->assertMatchesRegularExpression('#<input[^>]*name="name"[^>]*disabled#', (string) $page->getContent());
@@ -84,9 +84,9 @@ final class ViolationTypesScreensTest extends AdminTestCase
         $this->holding(...self::EVERY);
         $this->api->respond('POST', self::TYPES, 201, V::type('safety', 'Safety violation'));
 
-        $this->post('/admin/violationTypes', [
+        $this->post('/admin/violation-types', [
             'name' => ' Safety violation ', 'description' => '', 'points' => '2', 'countsForDays' => '180', 'usualConsequence' => 'A written warning', 'idempotencyKey' => str_repeat('k', 32),
-        ])->assertRedirect('http://localhost/admin/violationTypes/'.A::id('safety'));
+        ])->assertRedirect('http://localhost/admin/violation-types/'.A::id('safety'));
 
         $sent = $this->api->callsTo('POST', self::TYPES);
         $this->assertSame([['name' => 'Safety violation', 'points' => 2, 'countsForDays' => 180, 'description' => null, 'personIsTold' => false, 'usualConsequence' => 'A written warning']], array_column($sent, 'body'));
@@ -99,15 +99,15 @@ final class ViolationTypesScreensTest extends AdminTestCase
         $type = V::type('safety', 'Safety violation', ['usualConsequence' => 'A written warning']);
         $this->api->respond('GET', self::TYPES.'/'.A::id('safety'), 200, $type);
 
-        $page = (string) $this->get('/admin/violationTypes/'.A::id('safety'))->assertOk()->getContent();
+        $page = (string) $this->get('/admin/violation-types/'.A::id('safety'))->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="violationTypeForm"', InPlace::part($page, 'violationTypeDetails'));
         $this->assertMatchesRegularExpression('#name="name"[^>]*value="Safety violation"#', $page);
 
         $this->api->respond('GET', self::TYPES.'/'.A::id('safety'), 200, $type);
         $this->api->respond('PATCH', self::TYPES.'/'.A::id('safety'), 200, ['etag' => '"r1bac33410073fdc8d77b03ba254ea721"', ...$type, 'points' => 2]);
-        $this->patch('/admin/violationTypes/'.A::id('safety'), [
+        $this->patch('/admin/violation-types/'.A::id('safety'), [
             'name' => 'Safety violation', 'description' => '', 'points' => '2', 'countsForDays' => '365', 'personIsTold' => '1', 'usualConsequence' => 'A written warning', 'etag' => V::TYPE_TAG,
-        ])->assertRedirect('http://localhost/admin/violationTypes/'.A::id('safety'))->assertSessionHas('admin.done', 'Violation type saved');
+        ])->assertRedirect('http://localhost/admin/violation-types/'.A::id('safety'))->assertSessionHas('admin.done', 'Violation type saved');
 
         $sent = $this->api->callsTo('PATCH', self::TYPES.'/'.A::id('safety'));
         $this->assertSame([['points' => 2]], array_column($sent, 'body'));
@@ -120,10 +120,10 @@ final class ViolationTypesScreensTest extends AdminTestCase
         $this->api->respond('PUT', self::END, 200, V::setting('violationEndAtPoints', 9));
         $this->api->respond('PUT', self::SUSPEND, 200, V::setting('violationSuspendAtPoints', 7));
 
-        $this->post('/admin/violationTypes/thresholds', [
+        $this->post('/admin/violation-types/thresholds', [
             'suspendAtPoints' => '7', 'endAtPoints' => '9', 'drawnSuspendAtPoints' => '2', 'drawnEndAtPoints' => '3',
             'etag' => ['violationSuspendAtPoints' => '"r11111111111111111111111111111111"', 'violationEndAtPoints' => '"r22222222222222222222222222222222"'],
-        ])->assertRedirect('http://localhost/admin/violationTypes')->assertSessionMissing('admin.done');
+        ])->assertRedirect('http://localhost/admin/violation-types')->assertSessionMissing('admin.done');
 
         $puts = array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['method'] === 'PUT'));
         $this->assertSame([self::END, self::SUSPEND], array_column($puts, 'path'), 'The ending threshold rises first, so the suspension one is never above it.');

@@ -14,9 +14,10 @@ use App\Http\Controllers\Admin\Sessions\FindSessionInstructor;
 use App\Http\Controllers\Admin\Sessions\RemoveSessionInstructor;
 use App\Http\Controllers\Admin\Sessions\ShowChooseSessionInstructor;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/sessions/{sessionId}/instructors')->middleware(RequireSignIn::ALIAS)->name('admin.sessions.instructors.')->group(function () use ($id): void {
     Route::match(['GET', 'POST'], '/new', FindSessionInstructor::class)->where('sessionId', $id)->name('find');

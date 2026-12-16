@@ -7,6 +7,7 @@ namespace App\Http\Requests\Jobs;
 use App\Enums\Scheduling\ScheduledJobRunState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
@@ -35,7 +36,7 @@ final class ListScheduledJobRunsRequest extends ApiRequest
     {
         return [
             'job' => ['sometimes', 'string', 'max:200'],
-            'scheduledJobId' => ['sometimes', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'scheduledJobId' => ['sometimes', 'string', 'regex:'.InputIdNames::ID_PATTERN],
             'state' => ['sometimes', Rule::enum(ScheduledJobRunState::class)],
             ...$this->pageRules(),
         ];

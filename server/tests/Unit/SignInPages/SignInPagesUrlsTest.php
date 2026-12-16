@@ -30,8 +30,8 @@ final class SignInPagesUrlsTest extends TestCase
         $link = (new SignInPagesUrls('https://server.example.org'))->link(self::SECRET);
         $landing = SignInPagesUrls::frontendLanding('https://frontend.example.org:8443', SignInPagesUrls::FRONTEND_LINK);
 
-        $this->assertSame('https://frontend.example.org:8443/signIn/link', $landing);
-        $this->assertSame('https://frontend.example.org:8443/signIn/link?secret='.self::SECRET, SignInPagesUrls::landedAt($link, $landing));
+        $this->assertSame('https://frontend.example.org:8443/sign-in/link', $landing);
+        $this->assertSame('https://frontend.example.org:8443/sign-in/link?secret='.self::SECRET, SignInPagesUrls::landedAt($link, $landing));
         $this->assertSame('https://frontend.example.org/confirm/link', SignInPagesUrls::frontendLanding('https://frontend.example.org', SignInPagesUrls::FRONTEND_REAUTHENTICATION_LINK));
     }
 
@@ -61,7 +61,7 @@ final class SignInPagesUrlsTest extends TestCase
     public function test_a_link_with_no_secret_or_a_landing_with_a_query_of_its_own_is_refused(): void
     {
         $refused = 0;
-        foreach ([['https://server.example.org/signIn/links', 'https://frontend.example.org/signIn/link'], ['https://server.example.org/signIn/links?secret='.self::SECRET, 'https://frontend.example.org/signIn/link?more=1']] as [$link, $landsAt]) {
+        foreach ([['https://server.example.org/signIn/links', 'https://frontend.example.org/sign-in/link'], ['https://server.example.org/signIn/links?secret='.self::SECRET, 'https://frontend.example.org/sign-in/link?more=1']] as [$link, $landsAt]) {
             try {
                 SignInPagesUrls::landedAt($link, $landsAt);
             } catch (\InvalidArgumentException) {

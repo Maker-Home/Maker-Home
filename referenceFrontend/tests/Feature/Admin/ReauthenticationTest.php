@@ -30,7 +30,7 @@ final class ReauthenticationTest extends AdminTestCase
 
     private const string ACTION = '/admin/people/'.self::OTHER.'/suspension';
 
-    private const string REAUTHENTICATION = 'ProofProofProofProof01';
+    private const string REAUTHENTICATION = 'ZqZqZq01';
 
     private const string ANSWERS = '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION.'/answers';
 
@@ -373,7 +373,7 @@ final class ReauthenticationTest extends AdminTestCase
         $state = $this->drawnState();
 
         $page = $this->get(self::PAGE)->assertOk();
-        $page->assertSee('Email me a link')->assertSee('action="/confirm/linkRequest"', false)->assertDontSee('name="answer"', false);
+        $page->assertSee('Email me a link')->assertSee('action="/confirm/link-request"', false)->assertDontSee('name="answer"', false);
         $this->assertSame($state, app(Reauthentications::class)->waitingForReauthentication(self::REAUTHENTICATION)[0] ?? null, 'The opened link finds the form that waits for its reauthentication.');
         $this->linkLanded();
 
@@ -392,7 +392,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
         $state = $this->drawnState();
         $page = (string) $this->get(self::PAGE)->getContent();
-        $this->assertSame(1, preg_match('#<form method="post" action="/confirm/linkRequest" data-mh-page(?:="")?>(.*?)</form>#s', $page, $form), 'The dialog draws the link form.');
+        $this->assertSame(1, preg_match('#<form method="post" action="/confirm/link-request" data-mh-page(?:="")?>(.*?)</form>#s', $page, $form), 'The dialog draws the link form.');
         preg_match_all('#<input type="hidden" name="([^"]+)" value="([^"]*)">#', $form[1] ?? '', $fields, PREG_SET_ORDER);
         $press = [];
         foreach ($fields as $field) {
@@ -401,7 +401,7 @@ final class ReauthenticationTest extends AdminTestCase
         $this->assertSame([RequestReauthenticationLink::REAUTHENTICATION_FIELD => self::REAUTHENTICATION], array_diff_key($press, ['_token' => true]), 'The press names the reauthentication alone: what it is for is derived from the kept form.');
         $this->assertArrayNotHasKey(Reauthentications::STATE_FIELD, $press, 'The dialog\'s middleware never takes the request for an answer.');
 
-        $this->post('/confirm/linkRequest', $press)->assertOk()->assertSee('data-testid="confirmLinkSent"', false);
+        $this->post('/confirm/link-request', $press)->assertOk()->assertSee('data-testid="confirmLinkSent"', false);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION.'/links'));
         $this->assertCount(1, $this->api->callsTo('POST', self::SUSPENSION), 'Nothing was sent yet.');
         $this->linkLanded();
@@ -413,7 +413,7 @@ final class ReauthenticationTest extends AdminTestCase
     public function test_a_pressed_link_for_another_reauthentication_sends_nothing(): void
     {
         $this->asksAReauthentication(ways: ['emailedLink']);
-        $this->api->respond('POST', '/api/v1/frontendReauthentications/linkPresses', 200, ['reauthenticationId' => 'AnotherProofEntirely01']);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/linkPresses', 200, ['reauthenticationId' => 'AnotherZ']);
         $this->from(self::PAGE)->post(self::ACTION, ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG]);
 
         $this->from(self::PAGE)->post(self::ACTION, [Reauthentications::STATE_FIELD => $this->drawnState(), Reauthentications::WAY_FIELD => 'emailedLink'])->assertRedirect(self::PAGE);

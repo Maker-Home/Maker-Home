@@ -7,6 +7,7 @@ namespace App\Http\Requests\Documents;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\ApiRequest;
 use App\Services\Documents\DocumentInMenuColumn;
+use App\Support\Api\InputIdNames;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\DocumentWriting;
 use App\Support\Documents\PlainDocumentText;
@@ -45,7 +46,7 @@ final class DocumentFields
     private const array SETS_NOT_FOR_DOCUMENTS = [PeopleSetKey::SessionMembers, PeopleSetKey::SessionRegistrants, PeopleSetKey::Instructors, PeopleSetKey::CompletedProgram];
 
     /** What the id of the record a set names is. */
-    private const string RECORD_ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    private const string RECORD_ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /** What a pending migration's refusal of a property says. */
     public const string PENDING = 'You can\'t change who can read it or where it is listed until the update finishes.';

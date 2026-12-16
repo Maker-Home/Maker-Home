@@ -15,7 +15,7 @@ final class QueuedJobDetailsTest extends TestCase
 {
     public function test_the_facts_are_read_back_as_written_with_the_failure_added(): void
     {
-        $details = new QueuedJobDetails('Kq7mZx2NvR9tLb4WpY8sHd', 'sendMessage', 'R3questId0000000000001', 'P3rsonActing000000000a', null);
+        $details = new QueuedJobDetails('Kq7m8sHd', 'sendMessage', 'R3questI', 'P3rsonAc', null);
         $failed = $details->withFailure(5, 'RuntimeException: It broke.');
         $payload = [QueuedJobDetails::PAYLOAD_KEY => $failed->toArray()];
 
@@ -27,10 +27,10 @@ final class QueuedJobDetailsTest extends TestCase
 
     public function test_the_block_opens_with_fixed_text_up_to_the_id(): void
     {
-        $details = new QueuedJobDetails('Kq7mZx2NvR9tLb4WpY8sHd', 'sendMessage', null, null, null);
+        $details = new QueuedJobDetails('Kq7m8sHd', 'sendMessage', null, null, null);
         $text = (string) json_encode(['job' => 'x', QueuedJobDetails::PAYLOAD_KEY => $details->toArray()]);
 
-        $this->assertStringContainsString(QueuedJobDetails::opening('Kq7mZx2NvR9tLb4WpY8sHd').',"type":"sendMessage"', $text);
+        $this->assertStringContainsString(QueuedJobDetails::opening('Kq7m8sHd').',"type":"sendMessage"', $text);
         $this->assertStringContainsString(QueuedJobDetails::opening(), $text);
     }
 
@@ -38,7 +38,7 @@ final class QueuedJobDetailsTest extends TestCase
     {
         $this->assertNull(QueuedJobDetails::fromPayload([]));
         $this->assertNull(QueuedJobDetails::fromPayload([QueuedJobDetails::PAYLOAD_KEY => ['id' => 'short', 'type' => 'x']]));
-        $details = QueuedJobDetails::fromPayload([QueuedJobDetails::PAYLOAD_KEY => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'type' => 'x', 'requestId' => 'not an id', 'forPersonId' => 7]]);
+        $details = QueuedJobDetails::fromPayload([QueuedJobDetails::PAYLOAD_KEY => ['id' => 'Kq7m8sHd', 'type' => 'x', 'requestId' => 'not an id', 'forPersonId' => 7]]);
         $this->assertNotNull($details);
         $this->assertSame([null, null], [$details->requestId, $details->forPersonId]);
     }

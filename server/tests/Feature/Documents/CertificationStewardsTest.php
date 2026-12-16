@@ -76,7 +76,7 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::Admin), 1000);
         [$ours, $theirs] = $this->scene();
         foreach ($this->callers($ours, $theirs) as $name => $caller) {
-            $made = $this->callOperation('POST', '/api/v1/certifications/'.$ours->public_id.'/documents', ['title' => 'Made by '.$name, 'body' => ''], [...$caller['headers'], 'Idempotency-Key' => 'document-'.$this->ids->next()->value]);
+            $made = $this->callOperation('POST', '/api/v1/certifications/'.$ours->public_id.'/documents', ['title' => 'Made by '.$name, 'body' => ''], [...$caller['headers'], 'Idempotency-Key' => 'document-'.self::idempotencyKey()]);
             $expected = match (true) {
                 $caller['lapsed'] => [403, 'secondFactorNeeded', null],
                 $caller['managesOurs'] => [201, null, null],

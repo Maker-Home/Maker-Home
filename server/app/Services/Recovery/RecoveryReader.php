@@ -32,6 +32,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Ledger\PresentPayer;
 use App\Support\Memberships\MembershipDetails;
+use App\Support\PublicId;
 use App\Support\Recovery\RecoveryCaseDetails;
 use App\Support\Recovery\RecoveryCaseLineView;
 use App\Support\Recovery\RecoveryCaseView;
@@ -95,7 +96,7 @@ final readonly class RecoveryReader
      */
     public function find(string $publicId): ?RecoveryCase
     {
-        return preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1 ? RecoveryCase::query()->where('public_id', $publicId)->first() : null;
+        return PublicId::isWellFormed($publicId) ? RecoveryCase::query()->where('public_id', $publicId)->first() : null;
     }
 
     /**
@@ -105,7 +106,7 @@ final readonly class RecoveryReader
      */
     public function hold(string $publicId): ?RecoveryHold
     {
-        return preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1 ? RecoveryHold::query()->where('public_id', $publicId)->first() : null;
+        return PublicId::isWellFormed($publicId) ? RecoveryHold::query()->where('public_id', $publicId)->first() : null;
     }
 
     /**

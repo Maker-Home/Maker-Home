@@ -26,12 +26,16 @@ use Illuminate\Http\Response;
  * again before using it): a picture keeps its type, so the version's text can draw it, and any other file is
  * given as bytes alone, which a browser only saves, never sniffed, and under a policy that loads nothing and runs
  * nothing ({@see ContentSecurityHeaders::FILE_POLICY}). A refusal is drawn as a page in the API's words, with its
- * status, in the page shell as a kiosk, with no link but Back to the page the person came from.
+ * status, in the page shell as a kiosk, with no link but Back to the page the person came from, its own address
+ * as its canonical and a sentence of description (POR-24).
  */
 final readonly class ShowVersionFile
 {
     /** The page's title where the API refuses. */
     public const string TITLE = 'File';
+
+    /** The page's sentence for search engines where the API refuses. */
+    public const string DESCRIPTION = 'A file a version of a document holds.';
 
     /** The type a file that is not a picture is given as. */
     public const string BYTES = 'application/octet-stream';
@@ -61,7 +65,7 @@ final readonly class ShowVersionFile
         if ($file instanceof Refusal) {
             $shown = $this->refusals->forPerson($file, 'readDocumentVersionFile');
 
-            return new Response($this->views->make('public.documents.refused', ['title' => self::TITLE, 'refusal' => $shown, 'back' => RefererPage::path($request)])->render(), AdminResponses::statusOf($shown));
+            return new Response($this->views->make('public.documents.refused', ['title' => self::TITLE, 'canonical' => $request->url(), 'description' => self::DESCRIPTION, 'refusal' => $shown, 'back' => RefererPage::path($request)])->render(), AdminResponses::statusOf($shown));
         }
         $type = strtolower(trim(explode(';', $file->mediaType)[0]));
 

@@ -68,7 +68,7 @@ final class SessionRequirementsTest extends AttendanceTestCase
         [, $admin] = $this->signedIn([Permission::MembersIdentityCheckCreate, Permission::MembersPrivatePhotoEdit, Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
 
         foreach (['an instructor of the class' => $this->live($teacher), 'an admin who holds both' => $admin, 'nobody signed in' => []] as $who => $as) {
-            $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/identityCheck', ['documentType' => 'passport'], [...$as, 'Idempotency-Key' => 'id-'.$this->unknownId()->value])->assertStatus(404);
+            $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/identityCheck', ['documentType' => 'passport'], [...$as, 'Idempotency-Key' => 'id-'.self::idempotencyKey()])->assertStatus(404);
             $this->callOperationWithBody('PUT', '/api/v1/registrations/'.$registration->public_id.'/privatePhoto', self::png(), 'image/png', $as)->assertStatus(404);
             $this->assertSame(0, $this->stored(IdentityCheck::class)->where('person_id', $registration->person_id)->count(), "{$who} records nothing.");
         }
@@ -403,7 +403,7 @@ final class SessionRequirementsTest extends AttendanceTestCase
      */
     private function recordCheck(Person $person, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/identityChecks', ['documentType' => IdentityDocumentType::Passport->value], [...$as, 'Idempotency-Key' => 'id-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/identityChecks', ['documentType' => IdentityDocumentType::Passport->value], [...$as, 'Idempotency-Key' => 'id-'.self::idempotencyKey()]);
     }
 
     /**
@@ -427,7 +427,7 @@ final class SessionRequirementsTest extends AttendanceTestCase
      */
     private function submit(Session $session, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: [...$as, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: [...$as, 'Idempotency-Key' => 'submit-'.self::idempotencyKey()]);
     }
 
     /**

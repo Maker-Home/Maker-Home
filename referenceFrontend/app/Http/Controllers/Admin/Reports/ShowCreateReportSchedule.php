@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/reportSchedules/new`: a new schedule's page (docs/design.md REP-5, D317), a page that is its
+ * `GET /admin/report-schedules/new`: a new schedule's page (docs/design.md REP-5, D317), a page that is its
  * form under the record head, which the list's New schedule leads to, with Back alone to the list and
  * Create: the report, one of the caller's saved views of it or none, how often, and a role or a chat
  * channel to send it to, from what {@see ScheduleChoices} offers. Its fields and Create are drawn disabled

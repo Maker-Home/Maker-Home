@@ -31,6 +31,8 @@ use App\Services\SignInPages\FrontendHome;
 use App\Support\Access\AccessSettings;
 use App\Support\Agreements\AgreementReaders;
 use App\Support\Areas\AreaChain;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Imports\ImportSettings;
 use App\Support\Memberships\MembershipDetails;
 use App\Support\Notifications\MessageNotYetSent;
@@ -83,7 +85,7 @@ final readonly class ImportedMembersAsked
     private const string DAY_WORDS = 'l, F j, Y';
 
     /** The path of a child's page of the portal, before the child's id. */
-    private const string CHILD_PATH = '/portal/profile/children/';
+    private const string CHILD_PATH = FrontendPaths::PORTAL_CHILD;
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each notice sent is written in. Its default connection is asked at each call.
@@ -407,6 +409,6 @@ final readonly class ImportedMembersAsked
      */
     private function link(string $path): string
     {
-        return ($this->frontendHome->origin() ?? '').$path;
+        return FrontendLinks::of($this->frontendHome)->to($path);
     }
 }

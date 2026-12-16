@@ -27,7 +27,7 @@ use Tests\Support\ItemAnswers as S;
 final class ListBarRouteParametersTest extends AdminScreenTestCase
 {
     /** The record's id the route takes. */
-    private const string CODE = 'Kq7mZx2Nv8Rt4Lp6Wd3Hs9Jb';
+    private const string CODE = 'Kq7ms9Jb';
 
     /** Who opens an item's recurring items, with their fields, and runs reports. */
     private const array LISTS = ['members.itemWaitlistEntry.view', 'members.recurringItem.view', 'members.membership.view', 'members.freeMonthGrant.view', 'reports.report.view', 'reports.reportRun.create', 'reports.reportRun.view'];
@@ -40,7 +40,7 @@ final class ListBarRouteParametersTest extends AdminScreenTestCase
             ListFilter::choice('state', 'Status', ['counts' => 'Counts', 'released' => 'Released'])->shownFromStart(),
             ListFilter::text('orderReference', 'Order'),
         ], views: [new BuiltInView('Released', ['state' => 'released'])], routeParameters: ['discountCodeId']);
-        $at = 'http://localhost/admin/discountCodes/'.self::CODE;
+        $at = 'http://localhost/admin/discount-codes/'.self::CODE;
         $bars = app(ListBars::class);
         $query = ListReader::read($list, ['state' => 'counts', 'orderReference' => 'ORDER-1'], ['discountCodeId' => self::CODE]);
 

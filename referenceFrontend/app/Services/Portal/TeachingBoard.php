@@ -17,6 +17,7 @@ use App\ApiClient\TeachingOffer;
 use App\ApiClient\TeachingOfferStatus;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Addresses\Addresses;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\OpenInstructorApplication;
 use App\Support\Portal\OpenTeachingOffer;
@@ -57,6 +58,7 @@ final class TeachingBoard
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      * @param  UrlGenerator  $urls  The rows' forms and presses.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private readonly ApiPool $pool,
@@ -64,6 +66,7 @@ final class TeachingBoard
         private readonly OrganizationTime $organization,
         private readonly RefusalsForPeople $refusals,
         private readonly UrlGenerator $urls,
+        private readonly Addresses $addresses,
     ) {}
 
     /**
@@ -163,7 +166,7 @@ final class TeachingBoard
             $this->urls->route('portal.teaching.programs.instructor', ['programId' => $program->id]),
             $this->urls->route('portal.teaching.programs.text', ['programId' => $program->id]),
             $program->yours?->instructor !== null,
-            $this->urls->route('portal.classes.program', ['programId' => $program->id]),
+            $this->addresses->program($program),
             array_values(array_map(fn (TeachingOffer $offer): OpenTeachingOffer => OpenTeachingOffer::of(
                 $offer,
                 $this->urls->route('portal.teaching.offers.withdraw', ['teachingOfferId' => $offer->id]),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Portal;
 
+use App\Support\Ids;
 use Illuminate\Http\Request;
 
 /**
@@ -22,7 +23,7 @@ final readonly class OnboardingFrom
     public const string CLASS_ = 'class';
 
     /** What an id in the address looks like. */
-    private const string ID = '/^[A-Za-z0-9]{22}$/';
+    private const string ID = Ids::REGEX;
 
     /**
      * The fields of the request's address that say where it was opened from, each an id, to add to the

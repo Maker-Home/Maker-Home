@@ -87,10 +87,11 @@ final class SessionPagePressesTest extends PortalTestCase
         $this->assertBackToThePanel($this->press('/sessions/'.$this->sessionId.'/registrations'));
 
         $this->scriptEvent('awaitingPayment');
+        $here = $this->sessionPage('/sessions/'.$this->sessionId);
         $panel = $this->panel();
         $this->assertStringContainsString(e(ChargeOutcome::WAITING), $panel);
         $this->assertStringContainsString('data-mh-read-again-for="'.$this->chargeId.'"', $panel);
-        $this->assertStringContainsString('href="/sessions/'.$this->sessionId.'" data-testid="eventCheckAgain">Check again</a>', $panel, 'The link reads the session\'s own page again.');
+        $this->assertStringContainsString('href="'.$here.'" data-testid="eventCheckAgain">Check again</a>', $panel, 'The link reads the session\'s own page again.');
     }
 
     public function test_canceling_is_answered_in_the_panel(): void
@@ -112,16 +113,16 @@ final class SessionPagePressesTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(null, toSign: true);
 
-        $this->assertStringContainsString('href="/portal/agreements/liabilityWaiverxxxxxxx/versions/3?session='.$this->sessionId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>', $this->panel());
+        $this->assertStringContainsString('href="/portal/agreements/liabc48a/versions/3?session='.$this->sessionId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>', $this->panel());
     }
 
     public function test_the_agreement_page_opens_in_the_modal_and_signing_it_comes_back_to_the_panel(): void
     {
         $this->signInAsMember();
         $this->api->respond('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 3));
-        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, 'You take part at your own risk.'));
+        $this->api->respond('GET', '/api/v1/documents/liabc48a/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, 'You take part at your own risk.'));
 
-        $page = HTMLDocument::createFromString((string) $this->get('/portal/agreements/liabilityWaiverxxxxxxx/versions/3?session='.$this->sessionId, [])->assertOk()->getContent(), LIBXML_NOERROR);
+        $page = HTMLDocument::createFromString((string) $this->get('/portal/agreements/liabc48a/versions/3?session='.$this->sessionId, [])->assertOk()->getContent(), LIBXML_NOERROR);
         $body = $page->querySelector('[data-mh-modal-body]');
         $this->assertNotNull($body, 'The signing page is one part the modal takes.');
         $this->assertSame('agreementTitle', $body->getAttribute('data-mh-modal-title-id'));
@@ -131,9 +132,9 @@ final class SessionPagePressesTest extends PortalTestCase
 
         $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, [
             'id' => A::id('signature'),
-            'etag' => '"rbcaee50794805fb0b6df2fc6eb605aea"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
+            'etag' => '"rbcaee50794805fb0b6df2fc6eb605aea"', 'personId' => $this->personId, 'documentId' => 'liabc48a', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
         ]);
-        $this->assertBackToThePanel($this->press('/portal/agreements/liabilityWaiverxxxxxxx/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'session' => $this->sessionId]));
+        $this->assertBackToThePanel($this->press('/portal/agreements/liabc48a/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'session' => $this->sessionId]));
 
         $this->scriptEvent(null);
         $panel = $this->panel();
@@ -147,13 +148,13 @@ final class SessionPagePressesTest extends PortalTestCase
         $page = url('/sessions/'.$this->sessionId);
         $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 201, [
             'id' => A::id('signature'),
-            'etag' => '"rbcaee50794805fb0b6df2fc6eb605aea"', 'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
+            'etag' => '"rbcaee50794805fb0b6df2fc6eb605aea"', 'personId' => $this->personId, 'documentId' => 'liabc48a', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true,
         ]);
 
-        $this->call('POST', '/portal/agreements/liabilityWaiverxxxxxxx/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'session' => $this->sessionId, 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::fromModal($page))
+        $this->call('POST', '/portal/agreements/liabc48a/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'session' => $this->sessionId, 'idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->scriptEvent(null);
-        $html = (string) $this->get('/sessions/'.$this->sessionId, InPlace::read(ShowSession::YOURS))->assertOk()->getContent();
+        $html = (string) $this->get($this->sessionPage('/sessions/'.$this->sessionId), InPlace::read(ShowSession::YOURS))->assertOk()->getContent();
 
         $side = InPlace::part($html, ShowSession::YOURS);
         $this->assertStringContainsString('data-testid="done">'.SignAgreement::DONE.'</div>', $html);
@@ -188,7 +189,7 @@ final class SessionPagePressesTest extends PortalTestCase
      */
     private function panel(): string
     {
-        $html = (string) $this->get('/sessions/'.$this->sessionId)->assertOk()->getContent();
+        $html = (string) $this->get($this->sessionPage('/sessions/'.$this->sessionId))->assertOk()->getContent();
         $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
         $page = $document->getElementById('eventPanel');
         $this->assertNotNull($page);
@@ -212,7 +213,7 @@ final class SessionPagePressesTest extends PortalTestCase
             'pricingLevels' => PricingLevelAnswers::one(C::money(2000), C::money(3500), null),
             'yours' => [
                 'registration' => $state === null ? null : C::yoursRegistration(A::id('registration'), state: $state), 'mayRegister' => $state === null,
-                'missing' => null, 'toSign' => $toSign ? [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Liability waiver']] : [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false,
+                'missing' => null, 'toSign' => $toSign ? [['documentId' => 'liabc48a', 'versionNumber' => 3, 'title' => 'Liability waiver']] : [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false,
             ],
         ]));
         if ($state === null) {

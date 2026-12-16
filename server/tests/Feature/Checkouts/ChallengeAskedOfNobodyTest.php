@@ -65,7 +65,7 @@ final class ChallengeAskedOfNobodyTest extends CheckoutsTestCase
         $plugin = $this->challengeOn();
         $made = KeysAlone::make($this->app, $this->people, self::PAYS);
         $given = FrontendCredentials::fresh();
-        $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
+        $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/sign-in/return');
         $started = $this->start($this->ledgerRows->invoice($this->people->person(), [800]), $plugin, KeysAlone::headers($made))->assertStatus(201);
         $id = (string) $started->json('checkout.id');
         $secret = (string) $started->json('secret');

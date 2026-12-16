@@ -96,14 +96,14 @@ final class PublicHomeTest extends TestCase
         $response->assertSee('Nothing is on the calendar yet.');
         $response->assertSee('data-testid="membersCard"', false);
         $response->assertSee('Members take classes at the member price.');
-        $response->assertSee('<a class="btn mh-btn--soft btn-sm" href="http://localhost/signIn" data-testid="membersSignIn">Sign in</a>', false);
+        $response->assertSee('<a class="btn mh-btn--soft btn-sm" href="http://localhost/sign-in" data-testid="membersSignIn">Sign in</a>', false);
         $response->assertSee('<a class="btn mh-btn--soft btn-sm" href="http://localhost/join" data-testid="membersJoin">See membership</a>', false);
         $response->assertDontSee('Hear about new classes');
-        $response->assertSee('<a class="btn btn-primary" href="http://localhost/signIn" data-testid="signInLink">Sign in</a>', false);
+        $response->assertSee('<a class="btn btn-primary" href="http://localhost/sign-in" data-testid="signInLink">Sign in</a>', false);
         $response->assertDontSee('returnTo', false);
         $response->assertDontSee('data-testid="signedIn"', false);
         $response->assertDontSee('Sign out');
-        $response->assertDontSee('action="http://localhost/signOut"', false);
+        $response->assertDontSee('action="http://localhost/sign-out"', false);
         $response->assertDontSee('data-testid="areaSwitch"', false);
         $this->assertStringNotContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('max-age=60', (string) $response->headers->get('Cache-Control'), 'Fresh for a minute at most, now that it shows seats.');

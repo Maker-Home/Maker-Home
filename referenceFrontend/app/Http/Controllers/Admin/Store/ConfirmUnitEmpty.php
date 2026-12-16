@@ -13,6 +13,7 @@ use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
+use App\Support\Ids;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +60,7 @@ final readonly class ConfirmUnitEmpty
     public function __invoke(Request $request, string $itemUnitId): RedirectResponse
     {
         $holdingId = FormInput::filled($request, self::FROM_HOLDING);
-        $fromHolding = $holdingId !== null && preg_match('/^[A-Za-z0-9]{22}$/', $holdingId) === 1;
+        $fromHolding = $holdingId !== null && preg_match(Ids::REGEX, $holdingId) === 1;
         $page = $fromHolding
             ? $this->urls->route('admin.store.recurring', ['recurringItemId' => $holdingId, ...OpenedFrom::kept($request)])
             : $this->urls->route('admin.store.unit', ['itemUnitId' => $itemUnitId, ...OpenedFrom::kept($request)]);

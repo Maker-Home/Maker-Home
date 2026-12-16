@@ -45,8 +45,8 @@ final class PreferencesTest extends PortalTestCase
         $this->api->respond('PATCH', $this->appData(), 200, $this->appDataResponse(['devBar' => 'off']));
         $this->api->respond('PATCH', $this->appData(), 200, $this->appDataResponse(['devBar' => 'on']));
 
-        $this->from('http://localhost/portal/lists?page=2')->post('/devBar', ['devBar' => 'off'])->assertRedirect('/portal/lists?page=2')->assertCookie(DevBarChoice::COOKIE, 'off');
-        $this->from('http://localhost/preferences')->post('/devBar', ['devBar' => 'on'])->assertRedirect('/preferences')->assertCookie(DevBarChoice::COOKIE, 'on');
+        $this->from('http://localhost/portal/lists?page=2')->post('/dev-bar', ['devBar' => 'off'])->assertRedirect('/portal/lists?page=2')->assertCookie(DevBarChoice::COOKIE, 'off');
+        $this->from('http://localhost/preferences')->post('/dev-bar', ['devBar' => 'on'])->assertRedirect('/preferences')->assertCookie(DevBarChoice::COOKIE, 'on');
 
         $this->assertSame(
             ['{"data":{"devBar":"off"}}', '{"data":{"devBar":"on"}}'],
@@ -58,13 +58,13 @@ final class PreferencesTest extends PortalTestCase
     {
         $this->signInAsMember();
 
-        $this->from('http://localhost/portal/lists')->post('/devBar', ['devBar' => 'maybe'])->assertStatus(422)->assertCookieMissing(DevBarChoice::COOKIE);
+        $this->from('http://localhost/portal/lists')->post('/dev-bar', ['devBar' => 'maybe'])->assertStatus(422)->assertCookieMissing(DevBarChoice::COOKIE);
     }
 
     public function test_nobody_signed_in_is_sent_to_sign_in(): void
     {
-        $this->get('/preferences')->assertRedirect('/signIn?returnTo=%2Fpreferences');
-        $this->post('/devBar', ['devBar' => 'on'])->assertRedirect()->assertCookieMissing(DevBarChoice::COOKIE);
+        $this->get('/preferences')->assertRedirect('/sign-in?returnTo=%2Fpreferences');
+        $this->post('/dev-bar', ['devBar' => 'on'])->assertRedirect()->assertCookieMissing(DevBarChoice::COOKIE);
     }
 
     /**

@@ -14,11 +14,12 @@ use App\Http\Controllers\Admin\Sessions\DeclineChangeRequest;
 use App\Http\Controllers\Admin\Sessions\ShowChangeRequest;
 use App\Http\Controllers\Admin\Sessions\ShowDeclineChangeRequest;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$ids = ['sessionId' => '[A-Za-z0-9]{22,64}', 'sessionChangeRequestId' => '[A-Za-z0-9]{22,64}'];
+$ids = ['sessionId' => Ids::PATTERN, 'sessionChangeRequestId' => Ids::PATTERN];
 
-Route::prefix('admin/sessions/{sessionId}/changeRequests/{sessionChangeRequestId}')->middleware(RequireSignIn::ALIAS)->name('admin.sessions.changeRequests.')->group(function () use ($ids): void {
+Route::prefix('admin/sessions/{sessionId}/change-requests/{sessionChangeRequestId}')->middleware(RequireSignIn::ALIAS)->name('admin.sessions.changeRequests.')->group(function () use ($ids): void {
     Route::get('/', ShowChangeRequest::class)->where($ids)->name('show');
     Route::post('/approval', ApproveChangeRequest::class)->where($ids)->name('approve');
     Route::get('/decline', ShowDeclineChangeRequest::class)->where($ids)->name('decline');

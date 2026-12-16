@@ -30,7 +30,7 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
     private const string ETAG = '"r0a0b0c0d0e0f00112233445566778899"';
 
     /** The list's address, as a row's link carries it. */
-    private const string FROM = 'from=%2Fadmin%2FprofileFields';
+    private const string FROM = 'from=%2Fadmin%2Fprofile-fields';
 
     /**
      * A field as the API answers it.
@@ -72,21 +72,21 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
 
-        $list = (string) $this->get('/admin/profileFields')->assertOk()->getContent();
-        $page = $this->get('/admin/profileFields/skills?'.self::FROM)->assertOk();
+        $list = (string) $this->get('/admin/profile-fields')->assertOk()->getContent();
+        $page = $this->get('/admin/profile-fields/skills?'.self::FROM)->assertOk();
 
-        $this->assertStringContainsString('<a href="http://localhost/admin/profileFields/skills?'.self::FROM.'">Skills</a>', $list, 'A row\'s name leads to the field\'s page with the list\'s address.');
+        $this->assertStringContainsString('<a href="http://localhost/admin/profile-fields/skills?'.self::FROM.'">Skills</a>', $list, 'A row\'s name leads to the field\'s page with the list\'s address.');
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
         $head = InPlace::part($html, ShowProfileField::HEAD);
-        $this->assertStringContainsString('href="http://localhost/admin/profileFields/height?'.self::FROM.'" rel="prev"', $head);
-        $this->assertStringContainsString('href="http://localhost/admin/profileFields/tShirtSize?'.self::FROM.'" rel="next"', $head);
+        $this->assertStringContainsString('href="http://localhost/admin/profile-fields/height?'.self::FROM.'" rel="prev"', $head);
+        $this->assertStringContainsString('href="http://localhost/admin/profile-fields/tShirtSize?'.self::FROM.'" rel="next"', $head);
         $this->assertStringContainsString('2 of 3', $head);
         $this->assertStringContainsString('data-mh-record-form="'.ShowProfileField::FORM_ID.'"', $head);
-        $this->assertStringContainsString('action="http://localhost/admin/profileFields/skills?'.self::FROM.'"', $head, 'Delete keeps where the page was opened from.');
-        $this->assertStringContainsString('href="http://localhost/admin/profileFields/skills?'.self::FROM.'" data-mh-target="'.ShowProfileField::DETAILS.'"', $head, 'Discard keeps the list.');
+        $this->assertStringContainsString('action="http://localhost/admin/profile-fields/skills?'.self::FROM.'"', $head, 'Delete keeps where the page was opened from.');
+        $this->assertStringContainsString('href="http://localhost/admin/profile-fields/skills?'.self::FROM.'" data-mh-target="'.ShowProfileField::DETAILS.'"', $head, 'Discard keeps the list.');
         $form = InPlace::part($html, ShowProfileField::FORM_PART);
-        $this->assertStringContainsString('action="http://localhost/admin/profileFields/skills?'.self::FROM.'" data-mh-target="'.ShowProfileField::DETAILS.'"', $form, 'Save keeps where the page was opened from.');
+        $this->assertStringContainsString('action="http://localhost/admin/profile-fields/skills?'.self::FROM.'" data-mh-target="'.ShowProfileField::DETAILS.'"', $form, 'Save keeps where the page was opened from.');
         $page->assertDontSee('/edit"', false)->assertDontSee('data-testid="editProfileField"', false)->assertDontSee('href="#profileFieldSection"', false);
         $this->assertStringNotContainsString('mh-record-section__title', $html, 'One section, drawn as its card, with no second heading over it.');
         $this->assertCount(1, $this->api->callsTo('GET', self::FIELDS.'/skills/neighbors'));
@@ -98,16 +98,16 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
         $this->api->respond('GET', self::FIELDS.'/skills/neighbors', 200, [
             'etag' => '"r5e3a163a961535d1bce369dbf44b351d"',
-            'previous' => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'Not a key'],
+            'previous' => ['id' => 'Kq7m8sHd', 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'Not a key'],
             'next' => ['id' => 'tShirtSize', 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'T-shirt size'],
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
 
-        $head = InPlace::part((string) $this->get('/admin/profileFields/skills?'.self::FROM)->assertOk()->getContent(), ShowProfileField::HEAD);
+        $head = InPlace::part((string) $this->get('/admin/profile-fields/skills?'.self::FROM)->assertOk()->getContent(), ShowProfileField::HEAD);
 
-        $this->assertStringNotContainsString('Kq7mZx2NvR9tLb4WpY8sHd', $head);
+        $this->assertStringNotContainsString('Kq7m8sHd', $head);
         $this->assertStringNotContainsString('rel="prev"', $head, 'No Previous for an id that is not a key.');
-        $this->assertStringContainsString('href="http://localhost/admin/profileFields/tShirtSize?'.self::FROM.'" rel="next"', $head);
+        $this->assertStringContainsString('href="http://localhost/admin/profile-fields/tShirtSize?'.self::FROM.'" rel="next"', $head);
     }
 
     public function test_the_page_draws_the_old_forms_fields_and_words_with_the_key_and_the_type_as_text(): void
@@ -119,10 +119,10 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('size', 'Size', 'admin', false, 'choice', ['S', 'M'], 0)]));
         $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('height', 'Height', 'profile', true, 'number')]));
 
-        $two = (string) $this->get('/admin/profileFields/size')->assertOk()->getContent();
-        $one = (string) $this->get('/admin/profileFields/size')->assertOk()->getContent();
-        $none = (string) $this->get('/admin/profileFields/size')->assertOk()->getContent();
-        $number = (string) $this->get('/admin/profileFields/height')->assertOk()->getContent();
+        $two = (string) $this->get('/admin/profile-fields/size')->assertOk()->getContent();
+        $one = (string) $this->get('/admin/profile-fields/size')->assertOk()->getContent();
+        $none = (string) $this->get('/admin/profile-fields/size')->assertOk()->getContent();
+        $number = (string) $this->get('/admin/profile-fields/height')->assertOk()->getContent();
 
         $this->assertSame(['cursor' => 'later', 'limit' => '100'], $this->api->callsTo('GET', self::FIELDS)[1]['query'], 'The field is found on a later page of the list.');
         $this->assertStringContainsString('<code data-testid="profileFieldKey">size</code><div class="form-hint">Can&#039;t be changed.</div>', $two);
@@ -158,17 +158,17 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->api->fallback('GET', self::FIELDS.'/skills/neighbors', 200, ['etag' => '"r5e3a163a961535d1bce369dbf44b351d"', 'previous' => null, 'next' => null, 'place' => 1, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true]);
         $this->api->respond('PATCH', self::FIELDS.'/skills', 200, self::field('skills', 'Skills and trades', 'profile'));
         $this->api->respond('PATCH', self::FIELDS.'/size', 200, self::field('size', 'Size', 'profile', false, 'multipleChoice', ['M', 'L']));
-        $skills = self::sentAsDrawn((string) $this->get('/admin/profileFields/skills?'.self::FROM)->assertOk()->getContent());
-        $size = self::sentAsDrawn((string) $this->get('/admin/profileFields/size')->assertOk()->getContent());
+        $skills = self::sentAsDrawn((string) $this->get('/admin/profile-fields/skills?'.self::FROM)->assertOk()->getContent());
+        $size = self::sentAsDrawn((string) $this->get('/admin/profile-fields/size')->assertOk()->getContent());
 
-        $this->patch('/admin/profileFields/skills', $skills)->assertRedirect(url('/admin/profileFields/skills?'.self::FROM))->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
-        $this->patch('/admin/profileFields/size', ['choices' => "S\r\nM\r\n"] + $size)->assertRedirect(url('/admin/profileFields/size'))->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
+        $this->patch('/admin/profile-fields/skills', $skills)->assertRedirect(url('/admin/profile-fields/skills?'.self::FROM))->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
+        $this->patch('/admin/profile-fields/size', ['choices' => "S\r\nM\r\n"] + $size)->assertRedirect(url('/admin/profile-fields/size'))->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
         $this->assertSame([], $this->api->callsTo('PATCH', self::FIELDS.'/skills'), 'A form sent as drawn calls nothing.');
         $this->assertSame([], $this->api->callsTo('PATCH', self::FIELDS.'/size'));
 
-        $this->patch('/admin/profileFields/skills', ['name' => 'Skills and trades', 'visibility' => 'profile', 'key' => 'other', 'type' => 'number'] + $skills)
-            ->assertRedirect(url('/admin/profileFields/skills?'.self::FROM))->assertSessionHas(AdminFeedback::DONE, 'Profile field saved');
-        $this->patch('/admin/profileFields/size', ['choices' => " M \r\n\r\nL"] + $size)->assertRedirect(url('/admin/profileFields/size'));
+        $this->patch('/admin/profile-fields/skills', ['name' => 'Skills and trades', 'visibility' => 'profile', 'key' => 'other', 'type' => 'number'] + $skills)
+            ->assertRedirect(url('/admin/profile-fields/skills?'.self::FROM))->assertSessionHas(AdminFeedback::DONE, 'Profile field saved');
+        $this->patch('/admin/profile-fields/size', ['choices' => " M \r\n\r\nL"] + $size)->assertRedirect(url('/admin/profile-fields/size'));
 
         $call = $this->api->callsTo('PATCH', self::FIELDS.'/skills');
         $this->assertCount(1, $call);
@@ -184,9 +184,9 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->api->respond('PATCH', self::FIELDS.'/skills', 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['visibility' => $words]));
         $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills', 'admin')]));
 
-        $this->from('/admin/profileFields/skills')->patch('/admin/profileFields/skills', ['etag' => self::ETAG, 'name' => 'Skills typed', 'visibility' => 'profile', 'drawnName' => 'Skills', 'drawnVisibility' => 'admin', 'drawnInWebsiteDirectory' => '0'])
-            ->assertRedirect(url('/admin/profileFields/skills'));
-        $again = (string) $this->get('/admin/profileFields/skills')->assertOk()->getContent();
+        $this->from('/admin/profile-fields/skills')->patch('/admin/profile-fields/skills', ['etag' => self::ETAG, 'name' => 'Skills typed', 'visibility' => 'profile', 'drawnName' => 'Skills', 'drawnVisibility' => 'admin', 'drawnInWebsiteDirectory' => '0'])
+            ->assertRedirect(url('/admin/profile-fields/skills'));
+        $again = (string) $this->get('/admin/profile-fields/skills')->assertOk()->getContent();
 
         $this->assertStringContainsString('<div class="invalid-feedback d-block" id="profileFieldChange-visibility-error">'.$words.'</div>', InPlace::part($again, ShowProfileField::FORM_PART));
         $this->assertMatchesRegularExpression('#value="profile" required checked#', $again);
@@ -200,9 +200,9 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->api->respond('PATCH', self::FIELDS.'/skills', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
         $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
 
-        $this->from('/admin/profileFields/skills')->patch('/admin/profileFields/skills', ['etag' => self::ETAG, 'name' => 'Skills typed', 'visibility' => 'profile', 'drawnName' => 'Skills', 'drawnVisibility' => 'profile', 'drawnInWebsiteDirectory' => '0'])
-            ->assertRedirect(url('/admin/profileFields/skills'));
-        $again = (string) $this->get('/admin/profileFields/skills')->assertOk()->getContent();
+        $this->from('/admin/profile-fields/skills')->patch('/admin/profile-fields/skills', ['etag' => self::ETAG, 'name' => 'Skills typed', 'visibility' => 'profile', 'drawnName' => 'Skills', 'drawnVisibility' => 'profile', 'drawnInWebsiteDirectory' => '0'])
+            ->assertRedirect(url('/admin/profile-fields/skills'));
+        $again = (string) $this->get('/admin/profile-fields/skills')->assertOk()->getContent();
 
         $this->assertSame(self::ETAG, $this->api->callsTo('PATCH', self::FIELDS.'/skills')[0]['headers']['If-Match']);
         $this->assertStringContainsString(self::CHANGED_SINCE, $again);
@@ -217,15 +217,15 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->api->respond('DELETE', self::FIELDS.'/skills', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
         $this->api->respond('DELETE', self::FIELDS.'/skills', 200, ['key' => 'skills', 'etag' => self::ETAG, 'valuesRemoved' => 3]);
         $this->api->respond('DELETE', self::FIELDS.'/skills', 200, ['key' => 'skills', 'etag' => self::ETAG, 'valuesRemoved' => 1]);
-        $page = '/admin/profileFields/skills?from=%2Fadmin%2FprofileFields%3Fcursor%3Dtwo';
+        $page = '/admin/profile-fields/skills?from=%2Fadmin%2Fprofile-fields%3Fcursor%3Dtwo';
 
         $head = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowProfileField::HEAD);
         $this->assertStringContainsString('<input type="hidden" name="name" value="Skills">', $head);
         $this->delete($page, ['etag' => self::ETAG, 'name' => 'Skills'])->assertRedirect(url($page));
         $this->get($page)->assertOk()->assertSee(self::CHANGED_SINCE);
-        $this->delete($page, ['etag' => self::ETAG, 'name' => 'Skills'])->assertRedirect(url('/admin/profileFields?cursor=two'))->assertSessionMissing(AdminFeedback::DONE);
-        $this->delete('/admin/profileFields/skills?from='.urlencode('https://elsewhere.example/admin/profileFields'), ['etag' => self::ETAG, 'name' => 'Skills'])
-            ->assertRedirect(url('/admin/profileFields'))->assertSessionMissing(AdminFeedback::DONE);
+        $this->delete($page, ['etag' => self::ETAG, 'name' => 'Skills'])->assertRedirect(url('/admin/profile-fields?cursor=two'))->assertSessionMissing(AdminFeedback::DONE);
+        $this->delete('/admin/profile-fields/skills?from='.urlencode('https://elsewhere.example/admin/profileFields'), ['etag' => self::ETAG, 'name' => 'Skills'])
+            ->assertRedirect(url('/admin/profile-fields'))->assertSessionMissing(AdminFeedback::DONE);
 
         $sent = $this->api->callsTo('DELETE', self::FIELDS.'/skills');
         $this->assertCount(3, $sent, 'Each press sends one call.');
@@ -238,14 +238,14 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->signInHolding(array_map(static fn (PermissionKey $permission): string => $permission->value, $view));
         $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
 
-        $page = $this->get('/admin/profileFields/skills')->assertOk();
+        $page = $this->get('/admin/profile-fields/skills')->assertOk();
 
         $html = (string) $page->getContent();
         self::assertControlDisabled($page, 'retireProfileField');
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="You do not have permission for this\." data-testid="save">Save/', $html);
         $this->assertMatchesRegularExpression('#<fieldset\s+disabled data-testid="profileFieldFields">#', $html);
         $this->assertStringContainsString('data-testid="profileFieldNoPermission">You do not have permission for this.</div>', $html);
-        $this->assertControlsDisabledNotLeftOut('/admin/profileFields/skills', $view, function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/profile-fields/skills', $view, function (): void {
             $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
         }, ['discard', 'discardItem']);
     }
@@ -255,7 +255,7 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->signInManagingFields();
         $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
 
-        $this->get('/admin/profileFields/gone?'.self::FROM)->assertNotFound();
+        $this->get('/admin/profile-fields/gone?'.self::FROM)->assertNotFound();
         $this->assertSame([], $this->api->callsTo('GET', self::FIELDS.'/gone/neighbors'));
     }
 

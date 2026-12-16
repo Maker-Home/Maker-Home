@@ -209,7 +209,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $this->callOperation('POST', '/api/v1/reports/accessRecordList/runs', [], $steward)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessRecord.view');
         $this->saveView($steward, [])->assertStatus(403)->assertJsonPath('error.permission', 'access.accessRecord.view');
-        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'accessRecordList', 'frequency' => 'daily', 'roleId' => $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView])->public_id], [...$steward, 'Idempotency-Key' => $this->ids->next()->value])
+        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'accessRecordList', 'frequency' => 'daily', 'roleId' => $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView])->public_id], [...$steward, 'Idempotency-Key' => self::idempotencyKey()])
             ->assertStatus(403)->assertJsonPath('error.permission', 'access.accessRecord.view');
         $this->assertNotContains($viewId, array_column((array) $this->callOperation('GET', '/api/v1/savedViews?reportKey=accessRecordList', null, $steward)->json('items'), 'id'), 'A view another shares is not given to them.');
     }
@@ -323,7 +323,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $this->grantPermissionsTo($holder, [Permission::ReportsReportRunExportPersonalData]);
         $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system())));
         $viewId = (string) $this->saveView($maker, ['personId' => $person->public_id])->assertStatus(201)->json('id');
-        $schedule = (string) $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'accessRecordList', 'savedViewId' => $viewId, 'frequency' => 'daily', 'roleId' => $role->public_id], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+        $schedule = (string) $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'accessRecordList', 'savedViewId' => $viewId, 'frequency' => 'daily', 'roleId' => $role->public_id], [...$maker, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201)->json('id');
         $this->useRealActors();
         $this->travel(1)->days();
 
@@ -536,7 +536,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
      */
     private function saveView(array $as, array $parameters, bool $shared = false): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'accessRecordList', 'name' => 'Checks '.$this->ids->next()->value, 'shared' => $shared, ...($parameters === [] ? [] : ['parameters' => $parameters])], [...$as, 'Idempotency-Key' => $this->ids->next()->value]);
+        return $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'accessRecordList', 'name' => 'Checks '.$this->ids->next()->value, 'shared' => $shared, ...($parameters === [] ? [] : ['parameters' => $parameters])], [...$as, 'Idempotency-Key' => self::idempotencyKey()]);
     }
 
     /**
@@ -548,7 +548,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
      */
     private function schedule(array $as, string $viewId): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'accessRecordList', 'savedViewId' => $viewId, 'frequency' => 'daily', 'roleId' => $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView])->public_id], [...$as, 'Idempotency-Key' => $this->ids->next()->value]);
+        return $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'accessRecordList', 'savedViewId' => $viewId, 'frequency' => 'daily', 'roleId' => $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView])->public_id], [...$as, 'Idempotency-Key' => self::idempotencyKey()]);
     }
 
     /**

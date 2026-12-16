@@ -56,9 +56,9 @@ final class CertificationReportsVisibilityTest extends CertificationReportsTestC
             foreach (array_keys(self::REPORTS) as $report) {
                 $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $this->bodyOf($report), $limited)
                     ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.view');
-                $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $report, 'name' => 'Certifications'], [...$limited, 'Idempotency-Key' => $this->ids->next()->value])
+                $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $report, 'name' => 'Certifications'], [...$limited, 'Idempotency-Key' => self::idempotencyKey()])
                     ->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.view');
-                $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $report, 'frequency' => 'daily', 'roleId' => $schedulesRole], [...$limited, 'Idempotency-Key' => $this->ids->next()->value])
+                $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $report, 'frequency' => 'daily', 'roleId' => $schedulesRole], [...$limited, 'Idempotency-Key' => self::idempotencyKey()])
                     ->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.view');
             }
         }

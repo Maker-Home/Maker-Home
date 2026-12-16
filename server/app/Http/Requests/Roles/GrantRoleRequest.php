@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Roles;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\IdTypedBy;
 use App\Support\Contract\NamedInput;
@@ -33,7 +34,7 @@ final class GrantRoleRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'roleId' => ['required', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'roleId' => ['required', 'string', 'regex:'.InputIdNames::ID_PATTERN],
             'endsAt' => ['sometimes', 'nullable', 'string', 'date_format:'.self::momentFormats()],
             ...self::limitRules(),
         ];

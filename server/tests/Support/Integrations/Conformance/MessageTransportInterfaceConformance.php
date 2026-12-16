@@ -154,7 +154,7 @@ abstract class MessageTransportInterfaceConformance extends TestCase
             if (! in_array(MessageTransportAbility::ReceivesReplies, $this->abilities(), true) || ! in_array($channel->ability(), $this->abilities(), true)) {
                 continue;
             }
-            $sent = $transport->send(new OutgoingMessage('conformance-reply-'.$channel->value, $channel, MessageRecipient::person($this->addressOn($channel)), 'A conformance message', 'This message may be answered.', replyToken: 'Qm9yZWFsUmVwbHlUb2tlbg'));
+            $sent = $transport->send(new OutgoingMessage('conformance-reply-'.$channel->value, $channel, MessageRecipient::person($this->addressOn($channel)), 'A conformance message', 'This message may be answered.', replyToken: 'Qm9yZWFs'));
 
             $this->assertInstanceOf(SentMessage::class, $sent, "It carries {$channel->value} with a reply token.");
             $carried++;

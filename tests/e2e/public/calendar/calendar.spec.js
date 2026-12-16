@@ -27,7 +27,7 @@ async function makeCalendar(request) {
  * @returns {import('@playwright/test').Locator} Its card.
  */
 function card(page, session) {
-    return page.getByTestId('calendar').locator(`a[href$="/sessions/${session.publicId}"]`);
+    return page.getByTestId('calendar').locator(`a[href*="/sessions/${session.publicId}/"]`);
 }
 
 test('the chip for what a person can just come to lists the open nights and leaves the classes out', async ({ page, request }) => {
@@ -55,6 +55,6 @@ test.describe('with script off', () => {
         await expect(page).toHaveURL(/show=free/);
         await expect(card(page, made.openNights[0])).toBeVisible();
         await expect(card(page, made.twoPriceClass)).toHaveCount(0);
-        await expect(card(page, made.openNights[0])).toHaveAttribute('href', new RegExp(`/sessions/${made.openNights[0].publicId}$`));
+        await expect(card(page, made.openNights[0])).toHaveAttribute('href', new RegExp(`/sessions/${made.openNights[0].publicId}/[a-z0-9-]+$`));
     });
 });

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\SignIn;
 
+use App\Support\FrontendPaths;
+
 /**
  * The addresses a frontend registers as a client (docs/design.md API-14, SEC-59, R62; decision 23 of the
  * plan): the one its sign-in comes back to, and, on the same host, the one its reauthentication comes back to
@@ -19,10 +21,10 @@ final class FrontendRedirectUris
     public const string REAUTHENTICATION_PATH = '/reauthentication/return';
 
     /** The path on a frontend a payer comes back to from a payment company's page after going through with it. */
-    public const string CHECKOUT_RETURN_PATH = '/checkout/return';
+    public const string CHECKOUT_RETURN_PATH = FrontendPaths::CHECKOUT_RETURN;
 
     /** The path on a frontend a payer comes back to from a payment company's page after turning back. */
-    public const string CHECKOUT_CANCEL_PATH = '/checkout/cancel';
+    public const string CHECKOUT_CANCEL_PATH = FrontendPaths::CHECKOUT_CANCEL;
 
     /**
      * The address a frontend's reauthentication comes back to: the reauthentication's path on the host of its

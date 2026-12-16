@@ -48,8 +48,8 @@ final class MiddlewareTest extends TestCase
 
     public function test_every_answer_to_a_secure_request_tells_the_browser_to_use_https_for_a_year_and_a_plain_one_does_not(): void
     {
-        $secure = (new ContentSecurityHeaders)->handle(Request::create('https://members.example.org/signIn'), static fn (): Response => new Response('page'));
-        $plain = (new ContentSecurityHeaders)->handle(Request::create('http://localhost/signIn'), static fn (): Response => new Response('page'));
+        $secure = (new ContentSecurityHeaders)->handle(Request::create('https://members.example.org/sign-in'), static fn (): Response => new Response('page'));
+        $plain = (new ContentSecurityHeaders)->handle(Request::create('http://localhost/sign-in'), static fn (): Response => new Response('page'));
 
         $this->assertSame('max-age=31536000', $secure->headers->get('Strict-Transport-Security'));
         $this->assertFalse($plain->headers->has('Strict-Transport-Security'), 'A browser ignores it over plain HTTP, and a developer\'s plain address is left alone.');
@@ -114,7 +114,7 @@ final class MiddlewareTest extends TestCase
     {
         $signedIn = new MarkCacheControl(new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600)), new Repository(new Dispatcher));
 
-        $photo = $signedIn->handle(self::routed('/photos/people/Ph0to0000000000000000001/photo', 'photos.show'), static fn (): Response => new Response('bytes', 200, ['Cache-Control' => 'private, max-age=31536000, immutable']));
+        $photo = $signedIn->handle(self::routed('/photos/people/Ph0to001/photo', 'photos.show'), static fn (): Response => new Response('bytes', 200, ['Cache-Control' => 'private, max-age=31536000, immutable']));
         $secret = $signedIn->handle(self::routed('/portal/badge/time', 'portal.badge.time'), static fn (): Response => new Response('{}', 200, ['Cache-Control' => 'no-store']));
         $public = $signedIn->handle(self::routed('/portal/x', 'portal.x'), static fn (): Response => new Response('bytes', 200, ['Cache-Control' => 'public, max-age=31536000, immutable']));
 
@@ -145,7 +145,7 @@ final class MiddlewareTest extends TestCase
     {
         $store = new MemorySignInStore;
 
-        $response = (new MarkCacheControl($store, new Repository(new Dispatcher)))->handle(self::routed('/signIn/finish', 'signIn.finish'), static function () use ($store): Response {
+        $response = (new MarkCacheControl($store, new Repository(new Dispatcher)))->handle(self::routed('/sign-in/finish', 'signIn.finish'), static function () use ($store): Response {
             $store->signIn(new TokenGrant('access', 'refresh', time() + 600));
 
             return new Response('signed in', 200, ['Cache-Control' => 'public, max-age=60']);
@@ -189,7 +189,7 @@ final class MiddlewareTest extends TestCase
     {
         $secure = new SecureOnConnector(FrontendWiring::fromConfiguration([]));
         $served = false;
-        $request = Request::create('http://members.example.org/signIn/return?code=c&state=s', 'GET', [], [], [], ['MH_LISTENER' => 'connector', 'REMOTE_ADDR' => 'unix:', 'HTTP_X_FORWARDED_PROTO' => 'http']);
+        $request = Request::create('http://members.example.org/sign-in/return?code=c&state=s', 'GET', [], [], [], ['MH_LISTENER' => 'connector', 'REMOTE_ADDR' => 'unix:', 'HTTP_X_FORWARDED_PROTO' => 'http']);
 
         $answer = $secure->handle($request, static function () use (&$served): Response {
             $served = true;
@@ -199,7 +199,7 @@ final class MiddlewareTest extends TestCase
 
         $this->assertFalse($served);
         $this->assertSame(308, $answer->getStatusCode());
-        $this->assertSame('https://members.example.org/signIn/return?code=c&state=s', $answer->headers->get('Location'));
+        $this->assertSame('https://members.example.org/sign-in/return?code=c&state=s', $answer->headers->get('Location'));
         $unstated = $secure->handle(Request::create('http://members.example.org/', 'GET', [], [], [], ['MH_LISTENER' => 'connector']), static fn (): Response => new Response('page'));
         $this->assertSame(308, $unstated->getStatusCode(), 'A scheme the front does not state is not taken for HTTPS.');
     }

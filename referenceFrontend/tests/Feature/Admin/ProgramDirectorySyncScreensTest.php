@@ -56,7 +56,7 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         $card = InPlace::part((string) $page->getContent(), ProgramDirectorySyncCard::PART);
         $this->assertStringContainsString('Synced program directory', $card);
         $this->assertStringContainsString('Everyone who completes a class of this program is added to the channel. Nobody is removed.', $card);
-        $this->assertMatchesRegularExpression('#Chat: <a href="http://localhost/admin/directorySyncs/[A-Za-z0-9]+" data-testid="programDirectorySyncLink">laser-cutting</a>.*Private.*<time datetime="2030-01-15T09:30:00Z">.*OK.*Stop syncing#s', $card);
+        $this->assertMatchesRegularExpression('#Chat: <a href="http://localhost/admin/directory-syncs/[A-Za-z0-9]+" data-testid="programDirectorySyncLink">laser-cutting</a>.*Private.*<time datetime="2030-01-15T09:30:00Z">.*OK.*Stop syncing#s', $card);
         $this->assertMatchesRegularExpression('#Chat: <a [^>]+>laser-old</a>.*Not yet.*Chat could not be reached\. Nothing was changed, and the next sync tries again\.#s', $card);
         $this->assertStringNotContainsString('data-testid="addProgramDirectorySync"', $card);
         $this->assertSame([], $this->api->callsTo('GET', self::SERVICES));
@@ -85,7 +85,7 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('Not synced.', $card);
         $this->assertStringContainsString('Everyone who completes a class of this program is added to the channel. Nobody is removed.', $card);
-        $this->assertStringContainsString('href="http://localhost/admin/directorySyncs/new?set=completedProgram&amp;programId='.A::id('program').'" data-testid="addProgramDirectorySync">Sync to Chat</a>', $card);
+        $this->assertStringContainsString('href="http://localhost/admin/directory-syncs/new?set=completedProgram&amp;programId='.A::id('program').'" data-testid="addProgramDirectorySync">Sync to Chat</a>', $card);
     }
 
     public function test_the_button_says_sync_to_a_channel_for_several_services_and_is_disabled_for_none(): void
@@ -109,13 +109,13 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         $query = 'set=completedProgram&programId='.A::id('program');
         $from = ListUrl::FIELD.'='.rawurlencode($this->page());
 
-        $this->from(url($this->page()))->get('/admin/directorySyncs/new?'.$query)->assertRedirect(url('/admin/directorySyncs/new').'?'.$query.'&'.$from);
-        $form = $this->get('/admin/directorySyncs/new?'.$query.'&'.$from);
+        $this->from(url($this->page()))->get('/admin/directory-syncs/new?'.$query)->assertRedirect(url('/admin/directory-syncs/new').'?'.$query.'&'.$from);
+        $form = $this->get('/admin/directory-syncs/new?'.$query.'&'.$from);
 
         self::assertAdminPage($form);
         $html = (string) $form->getContent();
         $this->assertStringContainsString('href="'.e($this->page()).'" title="Back to the page you came from" data-testid="back"', InPlace::part($html, 'directorySyncNewHead'));
-        $this->assertStringContainsString('action="http://localhost/admin/directorySyncs/new?'.e($query).'&amp;'.$from.'"', $html, 'It is sent to its own address as it was opened.');
+        $this->assertStringContainsString('action="http://localhost/admin/directory-syncs/new?'.e($query).'&amp;'.$from.'"', $html, 'It is sent to its own address as it was opened.');
         $form->assertSee('<input type="hidden" name="'.ListUrl::FIELD.'" value="'.e($this->page()).'">', false);
         $form->assertSee('data-testid="directorySyncFixedPart">Program directory: Laser cutting</p>', false)->assertSee('name="fixed" value="1"', false);
         $form->assertSee('<input type="hidden" name="set" value="completedProgram">', false);
@@ -129,8 +129,8 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $this->scriptForm();
 
-        $unknown = (string) $this->get('/admin/directorySyncs/new?set=everyoneEver&programId='.A::id('program'))->assertOk()->getContent();
-        $otherProgram = (string) $this->get('/admin/directorySyncs/new?set=completedProgram&programId='.A::id('elsewhere'))->assertOk()->getContent();
+        $unknown = (string) $this->get('/admin/directory-syncs/new?set=everyoneEver&programId='.A::id('program'))->assertOk()->getContent();
+        $otherProgram = (string) $this->get('/admin/directory-syncs/new?set=completedProgram&programId='.A::id('elsewhere'))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="directorySyncFixedRefused".*Choose who is in the channel\.#s', $unknown);
         $this->assertMatchesRegularExpression('#data-testid="directorySyncFixedRefused".*Choose the program\.#s', $otherProgram);
@@ -141,21 +141,21 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $page = url($this->page());
-        $new = url('/admin/directorySyncs/new').'?set=completedProgram&programId='.A::id('program').'&'.ListUrl::FIELD.'='.rawurlencode($this->page());
+        $new = url('/admin/directory-syncs/new').'?set=completedProgram&programId='.A::id('program').'&'.ListUrl::FIELD.'='.rawurlencode($this->page());
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->respond('POST', self::CHANNELS, 201, self::channel('laser', 'laser-cutting'));
         $this->api->respond('POST', self::CHANNELS, 201, self::channel('laser', 'laser-cutting'));
         $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'channelId' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'set' => 'completedProgram', 'programId' => A::id('program'), IdempotencyKeys::FIELD => self::KEY];
 
-        $this->from($new)->post('/admin/directorySyncs/new', $fields)->assertRedirect($page);
+        $this->from($new)->post('/admin/directory-syncs/new', $fields)->assertRedirect($page);
         $done = session(AdminFeedback::DONE);
-        $unfixed = $this->from($new)->post('/admin/directorySyncs/new', ['fixed' => ''] + $fields);
+        $unfixed = $this->from($new)->post('/admin/directory-syncs/new', ['fixed' => ''] + $fields);
 
         $sent = $this->api->callsTo('POST', self::CHANNELS);
         $this->assertSame(['pluginId' => A::id('chatPlugin'), 'peopleSet' => ['set' => 'completedProgram', 'recordId' => A::id('program')], 'channelId' => 'C0LASER'], $sent[0]['body']);
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
         $this->assertNull($done);
-        $unfixed->assertRedirect(url('/admin/directorySyncs'));
+        $unfixed->assertRedirect(url('/admin/directory-syncs'));
     }
 
     public function test_a_refused_fixed_add_opens_the_form_fixed_again_keeping_where_it_was_opened_from(): void
@@ -167,8 +167,8 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         $from = ListUrl::FIELD.'='.rawurlencode($this->page());
         $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'channelId' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'set' => 'completedProgram', 'programId' => A::id('program'), IdempotencyKeys::FIELD => self::KEY];
 
-        $this->post('/admin/directorySyncs/new?'.$from, $fields)->assertRedirect('/admin/directorySyncs/new?set=completedProgram&programId='.A::id('program').'&'.$from);
-        $this->post('/admin/directorySyncs/new', [ListUrl::FIELD => $this->page()] + $fields)->assertRedirect('/admin/directorySyncs/new?set=completedProgram&programId='.A::id('program').'&'.$from);
+        $this->post('/admin/directory-syncs/new?'.$from, $fields)->assertRedirect('/admin/directory-syncs/new?set=completedProgram&programId='.A::id('program').'&'.$from);
+        $this->post('/admin/directory-syncs/new', [ListUrl::FIELD => $this->page()] + $fields)->assertRedirect('/admin/directory-syncs/new?set=completedProgram&programId='.A::id('program').'&'.$from);
     }
 
     public function test_stop_syncing_redraws_the_card_in_place(): void
@@ -180,7 +180,7 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         $this->scriptProgram([]);
 
         $card = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ProgramDirectorySyncCard::PART);
-        $this->call('DELETE', '/admin/directorySyncs/'.A::id('laser'), ['etag' => self::TAG, RemoveDirectorySync::CHANNEL_NAME => 'laser-cutting', 'programId' => A::id('program')], [], [], InPlace::pressed(ProgramDirectorySyncCard::PART, $page))
+        $this->call('DELETE', '/admin/directory-syncs/'.A::id('laser'), ['etag' => self::TAG, RemoveDirectorySync::CHANNEL_NAME => 'laser-cutting', 'programId' => A::id('program')], [], [], InPlace::pressed(ProgramDirectorySyncCard::PART, $page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ProgramDirectorySyncCard::PART))->assertOk()->getContent();
 
@@ -201,10 +201,10 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         $this->scriptProgram([['etag' => $drawn] + self::channel('laser', 'laser-cutting'), ['etag' => $other] + self::channel('wood', 'woodshop')]);
         $this->api->respond('DELETE', self::CHANNELS.'/'.A::id('laser'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->scriptProgram([['etag' => '"r0000000000000000000000000000beef"'] + self::channel('laser', 'laser-cutting'), ['etag' => $other] + self::channel('wood', 'woodshop')]);
-        $rowTag = static fn (string $html, string $word): string => preg_match('#action="[^"]*/admin/directorySyncs/'.A::id($word).'".*?name="etag" value="([^"]*)"#s', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
+        $rowTag = static fn (string $html, string $word): string => preg_match('#action="[^"]*/admin/directory-syncs/'.A::id($word).'".*?name="etag" value="([^"]*)"#s', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
 
         $first = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ProgramDirectorySyncCard::PART);
-        $this->call('DELETE', '/admin/directorySyncs/'.A::id('laser'), ['etag' => $rowTag($first, 'laser'), RemoveDirectorySync::DIRECTORY_SYNC => A::id('laser'), 'programId' => A::id('program')], [], [], InPlace::pressed(ProgramDirectorySyncCard::PART, $page))
+        $this->call('DELETE', '/admin/directory-syncs/'.A::id('laser'), ['etag' => $rowTag($first, 'laser'), RemoveDirectorySync::DIRECTORY_SYNC => A::id('laser'), 'programId' => A::id('program')], [], [], InPlace::pressed(ProgramDirectorySyncCard::PART, $page))
             ->assertRedirect($page);
         $card = InPlace::part((string) $this->get($page, InPlace::read(ProgramDirectorySyncCard::PART))->assertOk()->getContent(), ProgramDirectorySyncCard::PART);
 

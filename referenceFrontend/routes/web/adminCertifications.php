@@ -30,9 +30,10 @@ use App\Http\Controllers\Admin\Certifications\ShowGrantCertification;
 use App\Http\Controllers\Admin\Certifications\ShowNewCertification;
 use App\Http\Controllers\Admin\Certifications\ShowRevokeCertification;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/certifications')->middleware(RequireSignIn::ALIAS)->name('admin.certifications.')->group(function () use ($id): void {
     Route::get('/', ListCertifications::class)->name('index');
@@ -51,7 +52,7 @@ Route::prefix('admin/people/{personId}/certifications')->middleware(RequireSignI
     Route::post('/', GrantCertification::class)->name('store');
 });
 
-Route::prefix('admin/certificationHoldings/{certificationHoldingId}')->middleware(RequireSignIn::ALIAS)->where(['certificationHoldingId' => $id])->name('admin.certificationHoldings.')->group(function (): void {
+Route::prefix('admin/certification-holdings/{certificationHoldingId}')->middleware(RequireSignIn::ALIAS)->where(['certificationHoldingId' => $id])->name('admin.certificationHoldings.')->group(function (): void {
     Route::get('/revoke', ShowRevokeCertification::class)->name('revoke');
     Route::put('/revocation', RevokeCertification::class)->name('revocation');
 });

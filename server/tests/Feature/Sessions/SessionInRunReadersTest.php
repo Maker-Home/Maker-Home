@@ -104,7 +104,7 @@ final class SessionInRunReadersTest extends InstructorSessionActsTestCase
      */
     private function repeated(Session $session, array $admin): array
     {
-        $made = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $made = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$admin, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201)->json('items');
 
         return array_values(array_map(fn (mixed $one): Session => $this->stored(Session::class)->where('public_id', is_array($one) ? $one['id'] : '')->sole(), $made));
     }

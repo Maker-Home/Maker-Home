@@ -6,6 +6,7 @@ namespace App\Http\Requests\PayArrangements;
 
 use App\Http\Requests\ApiRequest;
 use App\Services\Sessions\SessionInstructors;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\InstructorPay\PayTerms;
@@ -26,11 +27,11 @@ use Illuminate\Validation\Validator;
 #[Describes('The percent of each instructor, dividing what belongs to the session as a whole: a set amount, pay by the head and a share of the fees; pay by the hour is not divided. For a session whose attendance is submitted, where this is the one set it is given, they name exactly the instructors the session kept when its attendance was submitted, each once, and a share of anyone else is refused with invalidArgument naming shares. For any other session they name exactly the people who teach it now, each once, and a share of a person who does not teach it is refused with unknownReference. Either way they total 100, or the call is refused with invalidArgument naming shares. Left out, each instructor has an equal part, or for the one set the parts the session kept. Once the people who teach a session not yet submitted change, equal parts are in force again.', field: 'shares', checkedBeyondRules: true)]
 #[Describes('The instructor, by their id.', field: 'shares.*.personId')]
 #[Describes('Their whole percent.', field: 'shares.*.percent')]
-#[Example(['type' => 'feePercent', 'percent' => 40, 'materialsFeeCounts' => false, 'shares' => [['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'percent' => 60], ['personId' => 'Pw3nYc8KtR2mLx6VbQ9sJe', 'percent' => 40]]])]
+#[Example(['type' => 'feePercent', 'percent' => 40, 'materialsFeeCounts' => false, 'shares' => [['personId' => 'Kq7m8sHd', 'percent' => 60], ['personId' => 'Pw3nYc8K', 'percent' => 40]]])]
 final class SetSessionPayArrangementRequest extends ApiRequest
 {
     /** What a public id is. */
-    private const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    private const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /**
      * The fields.

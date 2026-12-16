@@ -173,7 +173,7 @@ final class MoneySearchTest extends SearchedRecordsTestCase
 
         $response = $this->callOperation('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', [
             'method' => 'check', 'amount' => ['amount' => 1200, 'currency' => $this->app->make(LedgerReader::class)->currency()], 'receivedOn' => $this->rows()->day(0), 'note' => 'Check number 1042.',
-        ], [...$admin, 'Idempotency-Key' => 'check-'.$this->ids->next()->value])->assertStatus(201);
+        ], [...$admin, 'Idempotency-Key' => 'check-'.self::idempotencyKey()])->assertStatus(201);
 
         $this->assertGreaterThan($before, $this->waiting(), 'The write pushed its job.');
         $paymentId = (string) $response->json('id');

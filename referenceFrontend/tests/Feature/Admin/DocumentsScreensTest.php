@@ -179,12 +179,12 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['messages.mailingList.view']);
         $this->api->respond('GET', '/api/v1/mailingLists', 200, A::list([]));
 
-        self::assertMenuDisables($this->get('/admin/mailingLists')->assertOk(), 'Documents');
+        self::assertMenuDisables($this->get('/admin/mailing-lists')->assertOk(), 'Documents');
 
         $this->signInHolding(['messages.documentSigning.edit', 'messages.mailingList.view']);
         $this->api->respond('GET', '/api/v1/mailingLists', 200, A::list([]));
 
-        self::assertMenuOffers($this->get('/admin/mailingLists')->assertOk(), 'Documents');
+        self::assertMenuOffers($this->get('/admin/mailing-lists')->assertOk(), 'Documents');
     }
 
     public function test_the_list_names_each_documents_audience_whether_it_is_in_the_menu_its_version_and_status(): void

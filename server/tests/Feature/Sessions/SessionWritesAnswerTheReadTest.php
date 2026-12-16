@@ -51,7 +51,7 @@ final class SessionWritesAnswerTheReadTest extends InstructorSessionActsTestCase
         $this->assertArrayNotHasKey('payArrangement', (array) $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, ['access' => self::ACCESS], $admin)->assertStatus(200)->json());
         $this->assertArrayHasKey('payArrangement', (array) $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, ['access' => self::ACCESS], $paid)->assertStatus(200)->json());
 
-        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$paid, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$paid, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201)->json('items');
         $this->assertCount(2, $repeats);
         foreach ($repeats as $made) {
             $this->assertSame($this->callOperation('GET', '/api/v1/sessions/'.$made['id'], headers: $paid)->assertStatus(200)->json(), $made);
@@ -67,8 +67,8 @@ final class SessionWritesAnswerTheReadTest extends InstructorSessionActsTestCase
         [, $admin] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::EventsRosterView, Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView]);
         [, $asTeacher] = $this->signedIn(person: $teacher);
 
-        $submitted = $this->callOperationFromRead('POST', '/api/v1/sessions/'.$byAdmin->public_id.'/submitAttendance', headers: [...$admin, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value])->assertStatus(200);
-        $taught = $this->callOperationFromRead('POST', '/api/v1/sessions/'.$byTeacher->public_id.'/submitAttendance', headers: [...$asTeacher, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value])->assertStatus(200);
+        $submitted = $this->callOperationFromRead('POST', '/api/v1/sessions/'.$byAdmin->public_id.'/submitAttendance', headers: [...$admin, 'Idempotency-Key' => 'submit-'.self::idempotencyKey()])->assertStatus(200);
+        $taught = $this->callOperationFromRead('POST', '/api/v1/sessions/'.$byTeacher->public_id.'/submitAttendance', headers: [...$asTeacher, 'Idempotency-Key' => 'submit-'.self::idempotencyKey()])->assertStatus(200);
 
         $this->assertSame($this->callOperation('GET', '/api/v1/sessions/'.$byAdmin->public_id, headers: $admin)->assertStatus(200)->json(), $submitted->json(), 'The admin is answered what the read answers them.');
         $submitted->assertJsonPath('state', 'published')->assertJsonPath('mayTakeAttendance', true);

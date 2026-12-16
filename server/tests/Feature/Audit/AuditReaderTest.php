@@ -76,13 +76,13 @@ final class AuditReaderTest extends TestCase
         $this->assertNull($third->nextCursor);
         $this->assertSame(AuditAction::Created, $third->entries[0]->action);
         $this->assertSame($thing->public_id, $third->entries[0]->recordId);
-        $this->assertSame('P3rsonActing000000000a', $third->entries[0]->actor->personId);
+        $this->assertSame('P3rsonAc', $third->entries[0]->actor->personId);
     }
 
     public function test_a_persons_history_holds_what_was_done_to_their_record_by_them_and_for_them(): void
     {
-        $personId = 'P3rs0n'.bin2hex(random_bytes(8));
-        $other = 'Oth3r'.bin2hex(random_bytes(8)).'x';
+        $personId = 'P3'.bin2hex(random_bytes(3));
+        $other = 'O3'.bin2hex(random_bytes(3));
         $this->actors->actAs(FakeActorContext::person($personId));
         $byThem = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'by them']));
         $this->actors->actAs(FakeActorContext::commandLine($personId));

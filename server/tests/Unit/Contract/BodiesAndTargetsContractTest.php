@@ -115,9 +115,9 @@ final class BodiesAndTargetsContractTest extends TestCase
         $this->assertStringContainsString('public function paySketch(string $sketchId, string $idempotencyKey): true|Refusal', $client['ApiClient.php']);
 
         $this->assertSame([
-            'put' => ['PUT', '/api/v1/sketches/Kq7mZx2NvR9tLb4WpY8sHd/picture', [], 'picture bytes', ['Content-Type' => 'application/octet-stream']],
+            'put' => ['PUT', '/api/v1/sketches/Kq7m8sHd/picture', [], 'picture bytes', ['Content-Type' => 'application/octet-stream']],
             'form' => ['POST', '/api/v1/sketchUnsubscribes', ['secret' => 'a secret'], 'List-Unsubscribe=One-Click', ['Content-Type' => 'application/x-www-form-urlencoded']],
-            'pay' => ['POST', '/api/v1/sketches/Kq7mZx2NvR9tLb4WpY8sHd/payments', [], null, ['Idempotency-Key' => 'pay-once-for-this-sketch']],
+            'pay' => ['POST', '/api/v1/sketches/Kq7m8sHd/payments', [], null, ['Idempotency-Key' => 'pay-once-for-this-sketch']],
             'read' => ['bytes' => 'picture bytes', 'type' => 'image/png', 'disposition' => 'attachment; filename=picture.png'],
             'notAFile' => 'App\\ApiClient\\UnexpectedAnswer',
         ], $this->runScript($this->callsScript($this->written($contract))));
@@ -280,14 +280,14 @@ $recording = new class implements ApiTransport
     }
 };
 $client = new ApiClient($recording);
-$client->putSketchPicture('Kq7mZx2NvR9tLb4WpY8sHd', "picture bytes");
+$client->putSketchPicture('Kq7m8sHd', "picture bytes");
 $client->unsubscribeSketch(new UnsubscribeSketchRequest(UnsubscribeSketchRequestListUnsubscribe::OneClick), 'a secret');
-$client->paySketch('Kq7mZx2NvR9tLb4WpY8sHd', 'pay-once-for-this-sketch');
-$file = $client->readSketchPicture('Kq7mZx2NvR9tLb4WpY8sHd');
+$client->paySketch('Kq7m8sHd', 'pay-once-for-this-sketch');
+$file = $client->readSketchPicture('Kq7m8sHd');
 $recording->plain = true;
 $notAFile = '';
 try {
-    $client->readSketchPicture('Kq7mZx2NvR9tLb4WpY8sHd');
+    $client->readSketchPicture('Kq7m8sHd');
 } catch (UnexpectedAnswer $failure) {
     $notAFile = get_class($failure);
 }

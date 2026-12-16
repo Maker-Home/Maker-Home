@@ -99,9 +99,9 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->api->respond('GET', self::SESSIONS, 200, A::list([]));
         $this->api->respond('GET', self::TOKENS, 200, A::list([]));
         $presses = [
-            ['/admin/signInSessions/people/'.self::OTHER.'/signInSessions/'.A::id('phone'), 'Session ended'],
-            ['/admin/signInSessions/people/'.self::OTHER.'/personalTokens/'.A::id('script'), 'Token revoked'],
-            ['/admin/signInSessions/people/'.self::OTHER, 'They are signed out everywhere.'],
+            ['/admin/sign-in-sessions/people/'.self::OTHER.'/sign-in-sessions/'.A::id('phone'), 'Session ended'],
+            ['/admin/sign-in-sessions/people/'.self::OTHER.'/personal-tokens/'.A::id('script'), 'Token revoked'],
+            ['/admin/sign-in-sessions/people/'.self::OTHER, 'They are signed out everywhere.'],
         ];
 
         $cards = [];
@@ -129,7 +129,7 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->api->respond('GET', self::SESSIONS, 200, A::list([]));
         $this->api->respond('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script')]));
 
-        $this->call('DELETE', '/admin/signInSessions/people/'.self::OTHER.'/personalTokens/'.A::id('script'), [], [], [], InPlace::pressed(ShowPerson::SIGN_INS, 'http://localhost'.self::PAGE));
+        $this->call('DELETE', '/admin/sign-in-sessions/people/'.self::OTHER.'/personal-tokens/'.A::id('script'), [], [], [], InPlace::pressed(ShowPerson::SIGN_INS, 'http://localhost'.self::PAGE));
         $card = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowPerson::SIGN_INS))->assertOk()->getContent(), ShowPerson::SIGN_INS);
 
         $this->assertStringContainsString('Too many requests. Try again in a minute.', $card);
@@ -144,7 +144,7 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->api->respond('GET', self::SESSIONS, 200, A::list([A::signInSession('laptop', 'A browser on a laptop')]));
         $this->api->respond('GET', self::TOKENS, 200, A::list([]));
 
-        $this->call('DELETE', '/admin/signInSessions/people/'.self::OTHER.'/signInSessions/'.A::id('phone'), [], [], [], InPlace::pressed(ShowPerson::SIGN_INS, 'http://localhost'.self::PAGE));
+        $this->call('DELETE', '/admin/sign-in-sessions/people/'.self::OTHER.'/sign-in-sessions/'.A::id('phone'), [], [], [], InPlace::pressed(ShowPerson::SIGN_INS, 'http://localhost'.self::PAGE));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::SIGN_INS))->assertOk()->getContent();
         $card = InPlace::part($html, ShowPerson::SIGN_INS);
 
@@ -258,7 +258,7 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org']));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $form = $this->get(self::PAGE.'/signInAddress/new')->assertOk();
+        $form = $this->get(self::PAGE.'/sign-in-address/new')->assertOk();
 
         $this->assertStringContainsString('data-testid="tokensKeepWorking">Their personal access tokens keep working.</p>', InPlace::part($html, 'personHead'), 'An admin who may not revoke is not pointed to the card.');
         $form->assertSee('data-testid="tokensKeepWorking">Their personal access tokens keep working.</p>', false);
@@ -274,7 +274,7 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->api->always('GET', self::TOKENS, 200, A::list([]));
         $sentence = 'data-testid="tokensKeepWorking">Their personal access tokens keep working. Revoke them on the Sign-ins and tokens card if this account may be in the wrong hands.</p>';
 
-        foreach ([self::PAGE, self::PAGE.'/signInAddress/new'] as $url) {
+        foreach ([self::PAGE, self::PAGE.'/sign-in-address/new'] as $url) {
             $this->get($url)->assertOk()->assertSee($sentence, false);
         }
     }

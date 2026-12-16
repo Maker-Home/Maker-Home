@@ -133,7 +133,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
 
         $this->assertCount(1, $onFrontend);
         $this->assertIsString($onFrontend[0]->secrets['link'] ?? null);
-        $this->assertStringStartsWith($origin.'/signIn/link?secret=', $onFrontend[0]->secrets['link']);
+        $this->assertStringStartsWith($origin.'/sign-in/link?secret=', $onFrontend[0]->secrets['link']);
         $this->assertCount(1, $onServer);
         $this->assertIsString($onServer[0]->secrets['link'] ?? null);
         $this->assertStringStartsWith(rtrim((string) config('app.url'), '/').SignInPagesUrls::LINK.'?secret=', $onServer[0]->secrets['link']);

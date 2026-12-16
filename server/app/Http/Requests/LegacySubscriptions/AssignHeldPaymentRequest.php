@@ -13,7 +13,7 @@ use App\Support\Contract\Example;
  * The input of assigning a held payment (docs/design.md PAY-55): the membership it was for.
  */
 #[Describes('The membership the payment was for, one in force and billed here. Its subscription pays for it from now on.', field: 'membershipId')]
-#[Example(['membershipId' => 'Mb7mZx2NvR9tLb4WpY8sHd'])]
+#[Example(['membershipId' => 'Mb7mZx2N'])]
 final class AssignHeldPaymentRequest extends ApiRequest
 {
     /**

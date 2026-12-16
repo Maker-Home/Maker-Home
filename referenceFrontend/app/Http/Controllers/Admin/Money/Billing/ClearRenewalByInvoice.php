@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/billing/memberships/{membershipId}/bySavedMethod`: take back billing a
+ * `POST /admin/people/{personId}/billing/memberships/{membershipId}/by-saved-method`: take back billing a
  * membership by invoice (docs/design.md PAY-6, MIG-27, clearRenewalByInvoice): from its next billing day
  * on, what falls due for it is charged to its payer's saved method. Back on the payer's billing page,
  * where a refusal is drawn beside the membership's row.

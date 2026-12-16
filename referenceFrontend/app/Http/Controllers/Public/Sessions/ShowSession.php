@@ -15,18 +15,22 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Services\SignIn\SignedInSession;
+use App\Support\Addresses\Addresses;
+use App\Support\Addresses\Description;
+use App\Support\Addresses\EventMarkup;
 use App\Support\Admin\FormFaults;
 use App\Support\Api\ShownRefusal;
 use App\Support\Sessions\PricingLevelChoices;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /sessions/{sessionId}`: one session's own page (docs/design.md EVT-2, EVT-12, EVT-28), from readSession,
+ * `GET /sessions/{sessionId}/{words?}`: one session's own page (docs/design.md EVT-2, EVT-12, EVT-28, POR-24), from readSession,
  * a page of its own, which a line of the calendar, on the home and on the member's home, and a coming
  * class of a program's page lead to. A visitor sees it in the public layout, a person signed in in the
  * member's.
@@ -39,6 +43,12 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * form, which comes back to this page (SEC-16, SEC-19); under both, the closing line. For a person signed in, one side with the price the server says
  * they pay, and what registering takes, or that they are registered with the way to cancel, as the server
  * answers it ({@see MemberSides}); the refusal of the last press, or what it did, is drawn on that side.
+ *
+ * The words after the id are its program's name and its day ({@see Addresses}); an address whose words
+ * differ, or that has none, as the server's link in a message has none, is answered with a permanent
+ * redirect to the address with the right words, the query kept. The head carries the page's canonical
+ * address and a sentence of its description, its Open Graph tags and, for a session anyone may register
+ * for, its Event markup ({@see EventMarkup}, POR-24).
  *
  * An id that names nothing is the not-found page. A draft or a private session, which the server refuses a
  * caller without the permission to view every session, is the refused page in the server's words: in the
@@ -122,6 +132,7 @@ final readonly class ShowSession
      * @param  Session  $flashed  What the last press left.
      * @param  WalkInCodes  $walkIns  The session walk-in code this browser keeps for the session.
      * @param  HeldPurchases  $held  The seats this browser holds, a visitor's made with the code among them.
+     * @param  Addresses  $addresses  The session's own address.
      */
     public function __construct(
         private ApiPool $pool,
@@ -136,6 +147,7 @@ final readonly class ShowSession
         private Session $flashed,
         private WalkInCodes $walkIns,
         private HeldPurchases $held,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -146,13 +158,13 @@ final readonly class ShowSession
      *
      * @throws NotFoundHttpException When the API answers that there is no such session.
      */
-    public function __invoke(Request $request, string $sessionId): Response
+    public function __invoke(Request $request, string $sessionId): Response|RedirectResponse
     {
         $signedIn = $this->sessionStore->isSignedIn();
         $page = [
             'signedIn' => $signedIn,
             'organizationName' => $signedIn ? null : $this->organization->name(),
-            'here' => $this->urls->route('sessions.show', ['sessionId' => $sessionId], false),
+            'here' => $request->getPathInfo(),
             'home' => $signedIn ? $this->urls->route('portal.home') : $this->urls->to('/').'/',
         ];
         $code = $this->walkInCode($request, $sessionId, $signedIn);
@@ -168,6 +180,17 @@ final readonly class ShowSession
                 default => new Response($this->views->make('public.sessions.refused', [...$page, 'refusal' => $shown])->render(), AdminResponses::statusOf($shown)),
             };
         }
+        $canonical = $this->addresses->session($result);
+        $redirect = $this->addresses->redirect($request, $canonical);
+        if ($redirect !== null) {
+            return $redirect;
+        }
+        $page = [
+            ...$page,
+            'here' => $this->addresses->session($result, false),
+            'canonical' => $canonical,
+            'description' => Description::of($result->descriptionText, $result->title.'.'),
+        ];
         $faults = FormFaults::fromSession($this->flashed);
         if (! $result->whole && $code === null) {
             if ($signedIn) {
@@ -200,6 +223,7 @@ final readonly class ShowSession
             'personName' => $record instanceof Person ? $record->displayName : null,
             'side' => $side,
             'nonmember' => $nonmember,
+            'eventMarkup' => $signedIn || $code !== null ? null : EventMarkup::of($result, $this->organization->organization(), $canonical, $this->urls->to('/').'/'),
             'walkIn' => $code !== null,
             'walkInLine' => match (true) {
                 $onRoster => self::ON_ROSTER,

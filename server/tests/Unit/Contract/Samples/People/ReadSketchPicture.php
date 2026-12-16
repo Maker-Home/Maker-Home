@@ -26,6 +26,6 @@ final readonly class ReadSketchPicture
      */
     public function __invoke(Person $sketchId): StoredFileDownload|Refusal
     {
-        return $this->files->download('sketchPictures', $sketchId, 'Kq7mZx2NvR9tLb4WpY8sHd', 'picture');
+        return $this->files->download('sketchPictures', $sketchId, 'Kq7m8sHd', 'picture');
     }
 }

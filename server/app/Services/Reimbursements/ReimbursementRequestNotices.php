@@ -71,7 +71,7 @@ final readonly class ReimbursementRequestNotices
                     Wording::long('{person} asked for a reimbursement', 'Hello {name}. {person} asked to be paid back for something bought for {organization}. Find it under Reimbursements: {record}'),
                     Wording::short('{person} asked for a reimbursement. Find it under Reimbursements: {record}'),
                 ],
-                samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Plywood and wood glue (h4Tq9ZsLw2RxK7nVb5McJp)'],
+                samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Plywood and wood glue (h4Tq9ZsL)'],
                 startingRoleKeys: [StartingRoles::keyOf(TaskListKey::Reimbursements->startingRole()) ?? throw new \LogicException('The role that works the list Reimbursements is a starting role with a key.')],
                 namesRecord: 'reimbursementRequestId',
             ),

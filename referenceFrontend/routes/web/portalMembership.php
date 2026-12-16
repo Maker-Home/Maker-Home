@@ -25,25 +25,26 @@ use App\Http\Controllers\Portal\Membership\ShowPlanChangeCharge;
 use App\Http\Controllers\Portal\Membership\ShowReviewPlanChange;
 use App\Http\Controllers\Portal\Membership\ShowSendSetUpLink;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = ['membershipId' => '[A-Za-z0-9]{22}'];
-$person = [...$id, 'personId' => '[A-Za-z0-9]{22}'];
-$invitation = [...$id, 'membershipInvitationId' => '[A-Za-z0-9]{22}'];
+$id = ['membershipId' => Ids::PATTERN];
+$person = [...$id, 'personId' => Ids::PATTERN];
+$invitation = [...$id, 'membershipInvitationId' => Ids::PATTERN];
 
 Route::prefix('portal')->middleware(RequireSignIn::ALIAS)->name('portal.')->group(function () use ($id, $person, $invitation): void {
     Route::get('/membership/cancel', ShowCancelMembership::class)->name('membership.cancelPage');
     Route::put('/memberships/{membershipId}/cancellation', CancelMembership::class)->where($id)->name('membership.cancel');
     Route::delete('/memberships/{membershipId}/cancellation', ReactivateMembership::class)->where($id)->name('membership.keep');
     Route::get('/membership/plan', ShowChangePlan::class)->name('membership.changePlan');
-    Route::get('/membership/plan/{planId}', ShowReviewPlanChange::class)->where('planId', '[A-Za-z0-9]{22,64}')->name('membership.review');
-    Route::post('/memberships/{membershipId}/planChanges', ChangeMembershipPlan::class)->where($id)->name('membership.confirmPlan');
-    Route::post('/memberships/{membershipId}/planChanges/{planChangeId}/remove', CancelPlanChange::class)->where([...$id, 'planChangeId' => '[A-Za-z0-9]{22}'])->name('membership.cancelPlanChange');
-    Route::get('/membership/charges/{chargeId}', ShowPlanChangeCharge::class)->where('chargeId', '[A-Za-z0-9]{22}')->name('membership.planCharge');
+    Route::get('/membership/plan/{planId}', ShowReviewPlanChange::class)->where('planId', Ids::PATTERN)->name('membership.review');
+    Route::post('/memberships/{membershipId}/plan-changes', ChangeMembershipPlan::class)->where($id)->name('membership.confirmPlan');
+    Route::post('/memberships/{membershipId}/plan-changes/{planChangeId}/remove', CancelPlanChange::class)->where([...$id, 'planChangeId' => Ids::PATTERN])->name('membership.cancelPlanChange');
+    Route::get('/membership/charges/{chargeId}', ShowPlanChangeCharge::class)->where('chargeId', Ids::PATTERN)->name('membership.planCharge');
     Route::get('/memberships/{membershipId}/people/new', ShowAddMembershipPerson::class)->where($id)->name('membership.people.new');
     Route::post('/memberships/{membershipId}/people', AddMembershipPerson::class)->where($id)->name('membership.people.add');
-    Route::get('/memberships/{membershipId}/people/{personId}/setUpLink', ShowSendSetUpLink::class)->where($person)->name('membership.people.sendAgainForm');
-    Route::post('/memberships/{membershipId}/people/{personId}/setUpLinks', SendMembershipPersonSetUpLink::class)->where($person)->name('membership.people.sendAgain');
+    Route::get('/memberships/{membershipId}/people/{personId}/set-up-link', ShowSendSetUpLink::class)->where($person)->name('membership.people.sendAgainForm');
+    Route::post('/memberships/{membershipId}/people/{personId}/set-up-links', SendMembershipPersonSetUpLink::class)->where($person)->name('membership.people.sendAgain');
     Route::post('/memberships/{membershipId}/people/{personId}/remove', RemoveMembershipPerson::class)->where($person)->name('membership.people.remove');
     Route::post('/memberships/{membershipId}/invitations/{membershipInvitationId}/remove', CancelMembershipInvitation::class)->where($invitation)->name('membership.invitations.cancel');
 });

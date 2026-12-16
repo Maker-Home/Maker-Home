@@ -139,9 +139,9 @@ final class ToolListReportTest extends ReportsTestCase
         $this->callOperation('GET', '/api/v1/tools', null, $steward)->assertStatus(200);
         $this->callOperation('POST', '/api/v1/reports/toolList/runs', [], $steward)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.tool.view');
-        $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'toolList', 'name' => 'Tools'], [...$steward, 'Idempotency-Key' => $this->ids->next()->value])
+        $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'toolList', 'name' => 'Tools'], [...$steward, 'Idempotency-Key' => self::idempotencyKey()])
             ->assertStatus(403)->assertJsonPath('error.permission', 'access.tool.view');
-        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'toolList', 'frequency' => 'daily', 'roleId' => $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView])->public_id], [...$steward, 'Idempotency-Key' => $this->ids->next()->value])
+        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'toolList', 'frequency' => 'daily', 'roleId' => $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView])->public_id], [...$steward, 'Idempotency-Key' => self::idempotencyKey()])
             ->assertStatus(403)->assertJsonPath('error.permission', 'access.tool.view');
     }
 

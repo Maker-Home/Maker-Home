@@ -30,7 +30,7 @@ final readonly class SessionReviewNotices
     public const string ASKED = 'registration.reviewAsked';
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['name' => 'Sample Person', 'class' => 'Sample class', 'day' => 'Saturday 4 May', 'closesOn' => 'Saturday 18 May', 'link' => 'https://members.example.org/sessionReviews/open?secret=sample', 'sessionReviewId' => 'h4Tq9ZsLw2RxK7nVb5McJp'];
+    private const array SAMPLES = ['name' => 'Sample Person', 'class' => 'Sample class', 'day' => 'Saturday 4 May', 'closesOn' => 'Saturday 18 May', 'link' => 'https://members.example.org/session-reviews/open?secret=sample', 'sessionReviewId' => 'h4Tq9ZsL'];
 
     /**
      * The notice, as the catalogue of notifications holds it.

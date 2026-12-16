@@ -68,9 +68,9 @@ final class LevelWaitlistTest extends WalkInsTestCase
         $id = (string) $place->json('id');
         $this->assertNotNull($this->entry($id)->offer_expires_at, 'The first of the level\'s list is offered its seat.');
         $this->buyWith($session, null, more: ['pricingLevelIds' => [$ids['VIP']]])->assertStatus(409)->assertJsonPath('error.code', 'pricingLevelSoldOut');
-        $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', ['pricingLevelIds' => [$ids['Regular']]], [...$first, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', ['pricingLevelIds' => [$ids['Regular']]], [...$first, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['pricingLevelIds.0']]]);
-        $taken = $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', [], [...$first, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(201);
+        $taken = $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', [], [...$first, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])->assertStatus(201);
 
         $purchase = $this->purchase((string) $taken->json('purchase.id'));
         $seats = $this->stored(SessionPurchaseSeat::class)->whereIn('session_purchase_id', $this->stored(SessionPurchase::class)->where('purchase_id', $purchase->id)->pluck('id'))->sole();
@@ -130,7 +130,7 @@ final class LevelWaitlistTest extends WalkInsTestCase
         $this->cancelOne($this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $holder->id)->sole());
         $this->offerSeats();
 
-        $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', ['pricingLevelIds' => [$ids['VIP']]], [...$waiting, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', ['pricingLevelIds' => [$ids['VIP']]], [...$waiting, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])->assertStatus(201);
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Support\Contract\CatalogueId;
 use App\Support\Contract\IdTypedBy;
 use App\Support\Contract\NotARecord;
 use App\Support\Contract\PartOf;
+use App\Support\PublicId;
 use Tests\Unit\Api\RecordIdsTest;
 
 /**
@@ -22,8 +23,8 @@ use Tests\Unit\Api\RecordIdsTest;
  */
 final class InputIdNames
 {
-    /** The pattern every id of a record matches: the form of a public id, the longer ids of some records included. */
-    public const string ID_PATTERN = '/\A[A-Za-z0-9]{22,64}\z/';
+    /** The pattern every id of a record matches: the form of a public id, {@see PublicId::LENGTH} characters. */
+    public const string ID_PATTERN = '/\A[A-Za-z0-9]{'.PublicId::LENGTH.'}\z/';
 
     /** @var array<string, string> Each key name to the path parameter whose resolver finds its record. */
     private const array NAMES = [

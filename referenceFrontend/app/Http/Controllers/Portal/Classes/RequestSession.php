@@ -10,10 +10,10 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RequestSessionRequest;
 use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\PortalRefusals;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -33,13 +33,13 @@ final readonly class RequestSession
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is asking.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  UrlGenerator  $urls  The program's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private ApiClient $api,
         private PortalPerson $person,
         private FormOutcome $outcome,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -50,7 +50,7 @@ final readonly class RequestSession
      */
     public function __invoke(Request $request, string $programId): RedirectResponse
     {
-        $page = $this->urls->route('portal.classes.program', ['programId' => $programId]);
+        $page = $this->addresses->programById($programId);
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $page);

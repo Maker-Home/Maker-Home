@@ -11,6 +11,7 @@ use App\Services\JobQueue\JobQueueItems;
 use App\Services\Scheduling\SchedulerRuns;
 use App\Services\System\Health;
 use App\Support\JobQueue\LongQueue;
+use App\Support\PublicId;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -165,8 +166,8 @@ final class ReadHealthTest extends SystemTestCase
         $queue = 'health-'.$this->ids->next()->value;
         $limit = 1800;
         DB::transaction(function () use ($queue, $limit): void {
-            $this->app->make(Dispatcher::class)->dispatch((new RunImport('h4Tq9ZsLw2RxK7nVb5McJp', $limit))->onQueue($queue));
-            $this->app->make(Dispatcher::class)->dispatch((new RunImport('h4Tq9ZsLw2RxK7nVb5McJq', $limit))->onQueue($queue));
+            $this->app->make(Dispatcher::class)->dispatch((new RunImport('h4Tq9ZsL', $limit))->onQueue($queue));
+            $this->app->make(Dispatcher::class)->dispatch((new RunImport('h4TqMcJq', $limit))->onQueue($queue));
         });
         $this->travel(SystemSettings::DEFAULT_HEALTH_WORKER_WAIT_SECONDS + 60)->seconds();
         $this->assertNotNull($this->app->make(QueueFactory::class)->connection(LongQueue::CONNECTION)->pop($queue), 'A worker takes the first run and is still at it.');
@@ -188,7 +189,7 @@ final class ReadHealthTest extends SystemTestCase
         // The other sessiones' runs left waiting on the long queue are not due before a day from now.
         $this->beforeEverything();
         $limit = 1800;
-        DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch(new RunImport('h4Tq9ZsLw2RxK7nVb5McJr', $limit)));
+        DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch(new RunImport('h4TqMcJr', $limit)));
         $this->assertNotNull($this->app->make(QueueFactory::class)->connection(LongQueue::CONNECTION)->pop(LongQueue::CONNECTION), 'A worker takes the run and is killed holding it.');
         $handOn = (int) config('queue.connections.'.LongQueue::CONNECTION.'.retry_after');
 
@@ -256,7 +257,7 @@ final class ReadHealthTest extends SystemTestCase
 
         $this->assertEquals(['status' => 'failing'], self::withoutTags($response->assertStatus(200)->json()));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', (string) $response->headers->get('MH-Request-Id'));
+        $this->assertMatchesRegularExpression(PublicId::PATTERN, (string) $response->headers->get('MH-Request-Id'));
     }
 
     /**

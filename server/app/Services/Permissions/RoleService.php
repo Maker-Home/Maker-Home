@@ -22,6 +22,7 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Permissions\PermissionSetRules;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -291,7 +292,7 @@ final readonly class RoleService
      */
     public function find(string $publicId): ?Role
     {
-        if (preg_match('/^[0-9A-Za-z]{22}$/', $publicId) !== 1) {
+        if (! PublicId::isWellFormed($publicId)) {
             return null;
         }
 

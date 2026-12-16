@@ -22,6 +22,8 @@ use App\Support\Api\Caller;
 use App\Support\Api\PageRequest;
 use App\Support\CalendarFeeds\CalendarFeedEntry;
 use App\Support\CalendarFeeds\CalendarFileWriter;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Refusal;
 use App\Support\Sessions\CalendarFilter;
 use App\Support\System\SystemSettings;
@@ -54,7 +56,7 @@ final readonly class CalendarFeedFiles
     public const int MOST_EVENTS = 1000;
 
     /** The path of the frontend's page of a session, before its id. */
-    public const string EVENT_PAGE_PATH = '/sessions/';
+    public const string EVENT_PAGE_PATH = FrontendPaths::SESSION;
 
     /** What a place online is called in a feed. */
     private const string ONLINE = 'Online';
@@ -93,10 +95,10 @@ final readonly class CalendarFeedFiles
         $organization = $this->settings->text(SystemSettings::ORGANIZATION_NAME);
         $category = $categoryId === null ? null : $this->categories->find($categoryId);
         $name = $category === null ? $organization : $organization.': '.$category->name;
-        $frontend = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
         $entries = [];
         foreach ($this->events($categoryId, false, []) as [$session, $answer]) {
-            $page = $frontend === '' || ! $answer->whole ? null : $frontend.self::EVENT_PAGE_PATH.$answer->id->value;
+            $page = ! $frontend->isSet() || ! $answer->whole ? null : $frontend->to(self::EVENT_PAGE_PATH.$answer->id->value);
             foreach ($this->entries($session, $answer, $answer->whole ? self::placeOf($answer) : null, $page) as $entry) {
                 $entries[] = $entry;
             }

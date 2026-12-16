@@ -200,7 +200,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
      */
     private function certification(array $as, array $fields): string
     {
-        return (string) $this->callOperation('POST', '/api/v1/certifications', $fields, [...$as, 'Idempotency-Key' => 'certification-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+        return (string) $this->callOperation('POST', '/api/v1/certifications', $fields, [...$as, 'Idempotency-Key' => 'certification-'.self::idempotencyKey()])->assertStatus(201)->json('id');
     }
 
     /**

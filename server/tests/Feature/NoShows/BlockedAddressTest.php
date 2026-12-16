@@ -111,7 +111,7 @@ final class BlockedAddressTest extends BlockedRegisteringTestCase
         $this->sendNotices();
         $token = $this->exchanged($this->secretIn(implode(' ', $this->notifier->to(WaitlistNotices::OFFERED, $address)[0]->values()), WaitlistLinks::PATH));
 
-        $taken = $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]);
+        $taken = $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.self::idempotencyKey()]);
 
         $this->assertRefused($taken);
         $this->assertNull($this->entry($id)->ended_at, 'The place stays as it was.');

@@ -81,7 +81,7 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
     {
         $session = $this->aClass(3);
         $as = $this->boardAdmin();
-        $headers = [...$as, 'Idempotency-Key' => 'closure-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'closure-'.self::idempotencyKey()];
         $before = $this->stored(Closure::class)->count();
 
         // One body, sent twice: a body built again a second later would be another body under the same key.
@@ -215,7 +215,7 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $before = $this->stored(Closure::class)->count();
 
         $this->answered($this->declareClosure($this->closureBody([[$first, 'cancel']]), $as), 400, 'no key')->assertJsonPath('error.code', 'idempotencyKeyNeeded');
-        $keyed = [...$as, 'Idempotency-Key' => 'closure-'.$this->unknownId()->value];
+        $keyed = [...$as, 'Idempotency-Key' => 'closure-'.self::idempotencyKey()];
         $this->declareClosure($this->closureBody([[$first, 'cancel']]), $keyed)->assertStatus(201);
         $this->answered($this->declareClosure($this->closureBody([[$second, 'cancel']]), $keyed), 409, 'another body')->assertJsonPath('error.code', 'idempotencyKeyReused');
 

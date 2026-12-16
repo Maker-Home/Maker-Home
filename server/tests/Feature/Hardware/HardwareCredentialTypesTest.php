@@ -98,7 +98,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
         $this->reauthentications->given = false;
         $this->set($pieceId, ['accessCard'], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;
-        $this->set('Kq7mZx2NvR9tLb4WpY8sHd', ['accessCard'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->set('Kq7m8sHd', ['accessCard'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$pieceId, headers: $as)->assertStatus(200);
         $this->set($pieceId, ['accessCard'], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 

@@ -17,7 +17,7 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 final class MoneyPressesWithoutPermissionTest extends AdminScreenTestCase
 {
     /** An id the routes take. */
-    private const string ID = '0190f0000000700080000000000001';
+    private const string ID = '0190f001';
 
     /**
      * Each press: its method, its address and what the form sends.
@@ -30,27 +30,27 @@ final class MoneyPressesWithoutPermissionTest extends AdminScreenTestCase
         $tag = ['etag' => '"rDrawn"'];
 
         return [
-            'order a refund' => ['POST', "/admin/payments/{$id}/refundOrders", ['amount' => '10.00', 'reason' => 'Asked']],
-            'record a refund made outside' => ['POST', "/admin/payments/{$id}/externalRefunds", ['amount' => '10.00']],
-            'keep a payment as credit' => ['POST', "/admin/payments/{$id}/creditRelease", [...$tag, 'reason' => 'Asked']],
-            'match the charge' => ['POST', "/admin/payments/{$id}/providerReference", [...$tag, 'providerReference' => 'ch_1']],
-            'confirm a refund' => ['POST', "/admin/refundOrders/{$id}/confirmation", $tag],
-            'settle a refund by hand' => ['POST', "/admin/refundOrders/{$id}/handSettlement", [...$tag, 'outcome' => 'notGivenBack']],
-            'settle a charge by hand' => ['POST', "/admin/charges/{$id}/handSettlement", [...$tag, 'outcome' => 'notTaken']],
-            'bill by invoice' => ['POST', "/admin/people/{$id}/billing/memberships/{$id}/byInvoice", $tag],
-            'bill to the saved method' => ['POST', "/admin/people/{$id}/billing/memberships/{$id}/bySavedMethod", $tag],
+            'order a refund' => ['POST', "/admin/payments/{$id}/refund-orders", ['amount' => '10.00', 'reason' => 'Asked']],
+            'record a refund made outside' => ['POST', "/admin/payments/{$id}/external-refunds", ['amount' => '10.00']],
+            'keep a payment as credit' => ['POST', "/admin/payments/{$id}/credit-release", [...$tag, 'reason' => 'Asked']],
+            'match the charge' => ['POST', "/admin/payments/{$id}/provider-reference", [...$tag, 'providerReference' => 'ch_1']],
+            'confirm a refund' => ['POST', "/admin/refund-orders/{$id}/confirmation", $tag],
+            'settle a refund by hand' => ['POST', "/admin/refund-orders/{$id}/hand-settlement", [...$tag, 'outcome' => 'notGivenBack']],
+            'settle a charge by hand' => ['POST', "/admin/charges/{$id}/hand-settlement", [...$tag, 'outcome' => 'notTaken']],
+            'bill by invoice' => ['POST', "/admin/people/{$id}/billing/memberships/{$id}/by-invoice", $tag],
+            'bill to the saved method' => ['POST', "/admin/people/{$id}/billing/memberships/{$id}/by-saved-method", $tag],
             'resume a held renewal' => ['POST', "/admin/people/{$id}/billing/memberships/{$id}/resume", $tag],
-            'turn a plugin on for a use' => ['POST', '/admin/paymentSettings/uses', [...$tag, 'matrix' => '{}', 'use' => 'cardPayments', 'pluginId' => 'sample', 'change' => 'add']],
-            'order the plugins' => ['POST', '/admin/paymentSettings/priorities', [...$tag, 'matrix' => '{}']],
-            'choose where imported payments are refunded' => ['POST', '/admin/paymentSettings/importedPayments', [...$tag, 'source' => 'Sample', 'pluginId' => 'sample']],
-            'create a discount code' => ['POST', '/admin/discountCodes', ['words' => 'SPRING']],
-            'change a discount code' => ['PATCH', "/admin/discountCodes/{$id}", [...$tag, 'words' => 'SPRING']],
-            'end a discount code' => ['POST', "/admin/discountCodes/{$id}/end", $tag],
-            'release a use of a code' => ['POST', "/admin/discountCodes/{$id}/claims/{$id}/release", []],
+            'turn a plugin on for a use' => ['POST', '/admin/payment-settings/uses', [...$tag, 'matrix' => '{}', 'use' => 'cardPayments', 'pluginId' => 'sample', 'change' => 'add']],
+            'order the plugins' => ['POST', '/admin/payment-settings/priorities', [...$tag, 'matrix' => '{}']],
+            'choose where imported payments are refunded' => ['POST', '/admin/payment-settings/imported-payments', [...$tag, 'source' => 'Sample', 'pluginId' => 'sample']],
+            'create a discount code' => ['POST', '/admin/discount-codes', ['words' => 'SPRING']],
+            'change a discount code' => ['PATCH', "/admin/discount-codes/{$id}", [...$tag, 'words' => 'SPRING']],
+            'end a discount code' => ['POST', "/admin/discount-codes/{$id}/end", $tag],
+            'release a use of a code' => ['POST', "/admin/discount-codes/{$id}/claims/{$id}/release", []],
             'add a tax class' => ['POST', '/admin/taxes/classes', [...$tag, 'name' => 'Goods']],
             'edit a tax class' => ['POST', '/admin/taxes/classes/goods', [...$tag, 'name' => 'Goods']],
             'add a tax rate' => ['POST', '/admin/taxes/classes/goods/rates', ['name' => 'Sales tax', 'rate' => '6']],
-            'put a type of line in a class' => ['POST', '/admin/taxes/lineTypes/materialsFee', [...$tag, 'taxClassKey' => 'goods']],
+            'put a type of line in a class' => ['POST', '/admin/taxes/line-types/materialsFee', [...$tag, 'taxClassKey' => 'goods']],
             'put an item in a class' => ['POST', "/admin/taxes/items/{$id}", [...$tag, 'taxClassKey' => 'goods']],
         ];
     }

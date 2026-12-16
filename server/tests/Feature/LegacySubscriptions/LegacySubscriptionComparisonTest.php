@@ -116,7 +116,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         [, $manager] = $this->signedIn([Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
 
         $item = $this->itemOf($this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200), $this->plugin);
-        $made = $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', ['pluginId' => $this->plugin->id->value, 'membershipId' => $other->public_id, 'intervalMonths' => 1], [...$manager, 'Idempotency-Key' => 'make-'.$this->unknownId()->value]);
+        $made = $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', ['pluginId' => $this->plugin->id->value, 'membershipId' => $other->public_id, 'intervalMonths' => 1], [...$manager, 'Idempotency-Key' => 'make-'.self::idempotencyKey()]);
 
         $this->assertNull($item['readRefused']);
         $this->assertSame([

@@ -18,7 +18,7 @@ use App\Support\PublicId;
  * only to a caller who may see the profile of the person it was raised for, and is otherwise left out
  * whole.
  */
-#[Example(['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'legalName' => 'Example Legal Name'])]
+#[Example(['id' => 'Kq7m8sHd', 'legalName' => 'Example Legal Name'])]
 final readonly class LedgerInvoiceRaisedFor implements PersonRecordResource
 {
     /**

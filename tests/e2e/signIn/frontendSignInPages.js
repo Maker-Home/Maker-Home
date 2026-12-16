@@ -39,7 +39,7 @@ export function startsWith(address) {
  * @param {string} password The password typed.
  */
 export async function givePassword(page, address, password) {
-    const form = page.locator('form[action$="/signIn/password"]');
+    const form = page.locator('form[action$="/sign-in/password"]');
     await form.getByLabel('Email address').fill(address);
     await form.getByLabel('Password').fill(password);
     await form.getByRole('button', { name: 'Sign in' }).click();
@@ -56,7 +56,7 @@ export async function givePassword(page, address, password) {
  */
 export async function signInWithPassword(page, address, password, path = '/portal') {
     await page.goto(path);
-    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/sign-in')));
     await givePassword(page, address, password);
 }
 

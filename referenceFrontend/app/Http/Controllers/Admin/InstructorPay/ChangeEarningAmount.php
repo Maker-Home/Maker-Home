@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/instructorPay/classes/{sessionId}/earnings/{personEarningId}/corrections`: Change
+ * `POST /admin/instructor-pay/classes/{sessionId}/earnings/{personEarningId}/corrections`: Change
  * amount's Save (docs/design.md INS-5, correctPersonEarning): the figure the instructor is to have for
  * the class in all, nothing allowed, and the reason, with the key the form carries, and back to the
  * Waiting tab at the page it was opened from (`cursor`, which the form carries), from which the server

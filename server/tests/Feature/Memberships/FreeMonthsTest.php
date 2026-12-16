@@ -65,7 +65,7 @@ final class FreeMonthsTest extends LedgerTestCase
         $holder = $this->holderOf($membership);
         [$admin, $as] = $this->signedIn(self::ADMIN);
         $money = $this->moneyRows();
-        $key = ['Idempotency-Key' => 'give-'.$this->unknownId()->value];
+        $key = ['Idempotency-Key' => 'give-'.self::idempotencyKey()];
 
         $given = $this->giveMonths($membership, 2, [...$as, ...$key]);
 

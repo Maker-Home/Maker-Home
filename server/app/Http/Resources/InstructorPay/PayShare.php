@@ -12,7 +12,7 @@ use App\Support\PublicId;
  * and nothing else of them, as a session's page names its instructors to everyone who may read the session,
  * with their whole percent.
  */
-#[Example(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person', 'percent' => 50])]
+#[Example(['personId' => 'Kq7m8sHd', 'name' => 'Example Person', 'percent' => 50])]
 final readonly class PayShare
 {
     /**

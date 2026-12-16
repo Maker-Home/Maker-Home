@@ -39,5 +39,5 @@ test('a link that does not work says so plainly', async ({ page }) => {
     await page.goto('/pay?link=aSecretThatNamesNoLinkAtAllOfAnyKnownLength0123456');
 
     await expect(page.getByTestId('payLinkNotWorking')).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe('/pay/notWorking');
+    expect(new URL(page.url()).pathname).toBe('/pay');
 });

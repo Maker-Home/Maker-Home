@@ -118,7 +118,7 @@ final class AttendanceTest extends AttendanceTestCase
 
         $this->signAgreement($person);
         $listener = $this->app->make(CheckInOnceSigned::class);
-        $hook = new HookAnnouncement(PublicId::fromBits(random_bytes(16)), HookName::AgreementSigned, 1, new \DateTimeImmutable, ['personId' => $person->public_id], [], [], null, null, null);
+        $hook = new HookAnnouncement(PublicId::fromStream(random_bytes(...)), HookName::AgreementSigned, 1, new \DateTimeImmutable, ['personId' => $person->public_id], [], [], null, null, null);
         $listener->handle($hook);
         $listener->handle($hook);
 
@@ -140,7 +140,7 @@ final class AttendanceTest extends AttendanceTestCase
         $this->assertSame(0, $this->hooksOf('registration.checkedIn', $registration->public_id), 'A signature of the earlier version no longer counts on the day.');
 
         $this->signAgreement($person);
-        $this->app->make(CheckInOnceSigned::class)->handle(new HookAnnouncement(PublicId::fromBits(random_bytes(16)), HookName::AgreementSigned, 1, new \DateTimeImmutable, ['personId' => $person->public_id], [], [], null, null, null));
+        $this->app->make(CheckInOnceSigned::class)->handle(new HookAnnouncement(PublicId::fromStream(random_bytes(...)), HookName::AgreementSigned, 1, new \DateTimeImmutable, ['personId' => $person->public_id], [], [], null, null, null));
 
         $this->assertNotNull($this->stored(CheckIn::class)->where('public_id', $arrived->json('id'))->sole()->checked_in_at, 'Signing the new version checks them in.');
         $this->assertSame(1, $this->hooksOf('registration.checkedIn', $registration->public_id));

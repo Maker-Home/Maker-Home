@@ -95,7 +95,7 @@ final class RecurrenceJobAtOnceTest extends SessionsTestCase
         $this->settings->set(SessionSettings::RECURRENCE_DAYS_AHEAD, SessionSettings::FEWEST_RECURRENCE_DAYS_AHEAD);
         [, $as] = $this->admin();
         $first = $this->sessions->event($title, [$this->ground->category()], self::elsewhere(), $this->at(2), ['registration' => SessionRegistration::None]);
-        $made = (array) $this->callOperation('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly']], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $made = (array) $this->callOperation('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly']], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201)->json('items');
         $this->travelTo(CarbonImmutable::now()->addDays(7));
         [, $as] = $this->admin();
         $path = '/api/v1/sessions/'.$made[0]['id'].'/cancel';

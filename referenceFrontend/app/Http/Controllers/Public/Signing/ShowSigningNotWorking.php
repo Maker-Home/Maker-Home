@@ -8,8 +8,8 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /sign/notWorking`: the page a code or a link to sign leads to when it no longer works
- * (docs/design.md AGR-6): it ran out, it was signed through already, it was never one. It calls nothing.
+ * The page a code or a link to sign answers with, at its own address or the request's page, when it no longer
+ * works (docs/design.md AGR-6): it ran out, it was signed through already, it was never one. It calls nothing.
  */
 final readonly class ShowSigningNotWorking
 {

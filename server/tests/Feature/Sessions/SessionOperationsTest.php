@@ -41,7 +41,7 @@ final class SessionOperationsTest extends SessionsTestCase
         $response = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', [
             'place' => ['type' => 'area'],
             'startsAt' => self::iso($this->at(3)), 'endsAt' => self::iso($this->at(3, 20)), 'areas' => [['areaId' => $area->id]],
-        ], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value]);
+        ], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()]);
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
@@ -64,7 +64,7 @@ final class SessionOperationsTest extends SessionsTestCase
         $program = $this->eventProgram('Once '.$this->unknownId()->value, [$category->id]);
         $path = '/api/v1/programs/'.$program->id.'/sessions';
         $body = ['startsAt' => self::iso($this->at(3)), 'endsAt' => self::iso($this->at(3, 20))];
-        $headers = [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()];
 
         $this->callOperationFromRead('POST', $path, $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $first = $this->callOperationFromRead('POST', $path, $body, $headers)->assertStatus(201);
@@ -78,14 +78,14 @@ final class SessionOperationsTest extends SessionsTestCase
     {
         [, $as] = $this->admin();
         $category = $this->ground->category();
-        $headers = [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()];
         $program = $this->eventProgram('Refused '.$this->unknownId()->value, [$category->id]);
         $path = '/api/v1/programs/'.$program->id.'/sessions';
         $body = $this->timesBody();
         $session = $this->sessions->event('Kept', [$category], null, $this->at(5), publish: false);
         $programs = '/api/v1/programs';
         $programBody = ['type' => 'event', 'name' => 'Refused program '.$this->unknownId()->value, 'categoryIds' => [$category->id]];
-        $programHeaders = [...$as, 'Idempotency-Key' => 'program-'.$this->unknownId()->value];
+        $programHeaders = [...$as, 'Idempotency-Key' => 'program-'.self::idempotencyKey()];
 
         $this->callOperationFromRead('POST', $path, [...$body, 'status' => 'published'], $headers)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['status']]]);
         $this->callOperationFromRead('POST', $path, [...$body, 'place' => ['type' => 'area', 'words' => 'A hall']], $headers)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['place']]]);
@@ -131,7 +131,7 @@ final class SessionOperationsTest extends SessionsTestCase
         [, $as] = $this->admin();
         $program = $this->ground->membersProgram($this->money(2500), seats: 4);
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['note' => 'Bring gloves.', 'startsAt' => self::iso($this->at(4))], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $made = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['note' => 'Bring gloves.', 'startsAt' => self::iso($this->at(4))], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])->assertStatus(201);
         $made->assertJsonPath('type', 'class')->assertJsonPath('program', ['id' => $program->id, 'name' => $program->name])->assertJsonPath('title', $program->name)
             ->assertJsonPath('description', $program->description)->assertJsonPath('note', 'Bring gloves.')->assertJsonPath('whoCanCome.audience', 'members')
             ->assertJsonPath('pricingLevels.0.memberPrice.amount', 2500)->assertJsonPath('pricingLevels.0.nonmemberPrice', null)->assertJsonPath('seats.limit', 4)
@@ -156,7 +156,7 @@ final class SessionOperationsTest extends SessionsTestCase
         $program = $this->ground->membersProgram($this->money(0), seats: 4);
         $other = $this->ground->twoPriceProgram($this->money(1000), $this->money(2000), $this->money(0));
         $category = $this->ground->category();
-        $key = fn (): array => [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value];
+        $key = fn (): array => [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()];
         $before = DB::table('sessions')->count();
 
         $refused = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', [...$this->timesBody(), 'title' => 'Mine', 'description' => 'Text', 'categoryIds' => [$category->id], 'agreementsAsked' => false, 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => []]], $key())
@@ -178,7 +178,7 @@ final class SessionOperationsTest extends SessionsTestCase
     {
         [, $as] = $this->admin();
         $category = $this->ground->category();
-        $key = fn (string $what): array => [...$as, 'Idempotency-Key' => $what.'-'.$this->unknownId()->value];
+        $key = fn (string $what): array => [...$as, 'Idempotency-Key' => $what.'-'.self::idempotencyKey()];
 
         $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'event', 'categoryIds' => [$category->id]], $key('program'))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
         $program = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'event', 'name' => 'A social', 'categoryIds' => [$category->id], 'agreementsAsked' => false, 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 16, 'line' => 'withGuardian']]]], $key('program'))->assertStatus(201);
@@ -198,15 +198,15 @@ final class SessionOperationsTest extends SessionsTestCase
 
         $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$previous->public_id, ['note' => 'Only this one.'], $as)->assertStatus(200);
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['fromSessionId' => $previous->public_id, 'startsAt' => self::iso($this->at(9))], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $made = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['fromSessionId' => $previous->public_id, 'startsAt' => self::iso($this->at(9))], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])->assertStatus(201);
 
         $made->assertJsonPath('state', 'draft')->assertJsonPath('program.id', $program->id)->assertJsonPath('categories.0.id', $category->id)
             ->assertJsonPath('place.type', 'area')->assertJsonPath('place.area.id', $area->id)->assertJsonPath('pricingLevels.0.nonmemberPrice.amount', 2000)->assertJsonPath('pricingLevels.0.materialsFee.amount', 300)
             ->assertJsonPath('seats.limit', 12)->assertJsonPath('areas.0.area.id', $area->id)->assertJsonPath('startsAt', self::iso($this->at(9)))->assertJsonPath('title', $program->name)->assertJsonMissingPath('note');
         $general = $this->sessions->event('An evening', [$category], self::elsewhere(), $this->at(3), ['audience' => ProgramAudience::Members, 'registration' => SessionRegistration::None]);
-        $this->callOperationFromRead('POST', '/api/v1/programs/'.$this->programIdOf($general).'/sessions', ['fromSessionId' => $general->public_id, 'startsAt' => self::iso($this->at(9))], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)
+        $this->callOperationFromRead('POST', '/api/v1/programs/'.$this->programIdOf($general).'/sessions', ['fromSessionId' => $general->public_id, 'startsAt' => self::iso($this->at(9))], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])->assertStatus(201)
             ->assertJsonPath('title', 'An evening')->assertJsonPath('endsAt', self::iso($this->at(9)->modify('+120 minutes')))->assertJsonPath('whoCanCome.audience', 'members')->assertJsonPath('categories.0.id', $category->id);
-        $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['fromSessionId' => $this->unknownId()->value, 'startsAt' => self::iso($this->at(9))], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['fromSessionId' => $this->unknownId()->value, 'startsAt' => self::iso($this->at(9))], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['fromSessionId']]]);
     }
 
@@ -214,7 +214,7 @@ final class SessionOperationsTest extends SessionsTestCase
     {
         [, $as] = $this->admin();
         $category = $this->ground->category();
-        $key = fn (): array => [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value];
+        $key = fn (): array => [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()];
         $currency = $this->money(0)->currency;
 
         $none = $this->callOperationFromRead('POST', $this->sessionsOf('Just come', [$category->id], ['seats' => 20, 'registration' => SessionRegistration::None, 'pricingLevels' => [new PricingLevelInput(null, null, null, $this->money(500), null, null, null)]]), $this->timesBody(), $key())->assertStatus(201);
@@ -230,7 +230,7 @@ final class SessionOperationsTest extends SessionsTestCase
         [, $as] = $this->admin();
         $category = $this->ground->category();
 
-        $this->callOperationFromRead('POST', $this->sessionsOf('A fair', [$category->id]), [...$this->timesBody(), 'registration' => 'here'], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', $this->sessionsOf('A fair', [$category->id]), [...$this->timesBody(), 'registration' => 'here'], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['registration']]]);
         $this->callOperation('GET', '/api/v1/sessions?'.$this->span($category->id).'&registration=elsewhere', headers: $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['registration']]]);
@@ -242,7 +242,7 @@ final class SessionOperationsTest extends SessionsTestCase
         $area = $this->ground->area();
         $category = $this->ground->category();
         $program = $this->eventProgram('Not whole', [$category->id]);
-        $id = (string) $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['startsAt' => self::iso($this->at(3)), 'endsAt' => self::iso($this->at(3, 21))], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+        $id = (string) $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['startsAt' => self::iso($this->at(3)), 'endsAt' => self::iso($this->at(3, 21))], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])->assertStatus(201)->json('id');
         $path = '/api/v1/sessions/'.$id;
 
         $refused = $this->callOperationFromRead('POST', $path.'/publish', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'sessionIncomplete');
@@ -364,7 +364,7 @@ final class SessionOperationsTest extends SessionsTestCase
         $this->callOperationFromRead('PATCH', "/api/v1/sessions/{$unknown}", $times, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperationFromRead('POST', $path.'/cancel', ['reason' => 'No.', 'refund' => true], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refund']]]);
         $this->callOperationFromRead('POST', $path.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 368]], [...$as, 'Idempotency-Key' => 'repeat-'.$unknown])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['recurrence.count']]]);
-        $this->callOperationFromRead('POST', "/api/v1/sessions/{$unknown}/repeat", ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(404);
+        $this->callOperationFromRead('POST', "/api/v1/sessions/{$unknown}/repeat", ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(404);
         $this->callOperation('GET', '/api/v1/sessions?status=draft', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['status']]]);
 
         $this->assertNull($this->fresh($session)->canceled_at);

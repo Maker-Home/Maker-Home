@@ -10,6 +10,7 @@ use App\Http\Requests\PagedRequest;
 use App\Services\Tasks\Tasks;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
+use App\Support\PublicId;
 use Illuminate\Validation\Rule;
 
 /**
@@ -32,7 +33,7 @@ final class ListTasksRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'assigneeId' => ['sometimes', 'string', 'regex:/^(?:'.Tasks::UNASSIGNED.'|[A-Za-z0-9]{22,64})$/'],
+            'assigneeId' => ['sometimes', 'string', 'regex:/^(?:'.Tasks::UNASSIGNED.'|[A-Za-z0-9]{'.PublicId::LENGTH.'})$/'],
             'sort' => ['sometimes', Rule::enum(TaskSort::class)],
             ...$this->pageRules(),
         ];

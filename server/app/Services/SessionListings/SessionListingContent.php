@@ -18,6 +18,7 @@ use App\Services\Sessions\SessionRules;
 use App\Services\SignInPages\FrontendHome;
 use App\Support\Api\Caller;
 use App\Support\Files\PictureUrls;
+use App\Support\FrontendLinks;
 use App\Support\SessionListings\ListingRun;
 use App\Support\SessionListings\PreparedListing;
 use App\Support\SessionListings\SessionListingDestination;
@@ -63,8 +64,8 @@ final readonly class SessionListingContent
      */
     public function of(ListingRun $run): ?PreparedListing
     {
-        $frontend = $this->frontendHome->origin() ?? '';
-        if ($frontend === '') {
+        $frontend = FrontendLinks::of($this->frontendHome);
+        if (! $frontend->isSet()) {
             return null;
         }
         $visitor = $this->audiences->viewerOf(Caller::nobody());
@@ -90,11 +91,11 @@ final readonly class SessionListingContent
         usort($dates, static fn (SessionListingDate $one, SessionListingDate $other): int => $one->startsAt <=> $other->startsAt);
         $title = $answer->title;
         $text = $answer->whole ? (string) $answer->descriptionText : (string) $answer->forWhom;
-        $link = $frontend.CalendarFeedFiles::EVENT_PAGE_PATH.$answer->id->value;
+        $link = $frontend->to(CalendarFeedFiles::EVENT_PAGE_PATH.$answer->id->value);
         $place = $answer->whole ? self::placeOf($answer) : '';
         $registration = $answer->registration ?? $this->rules->one($session)->program->registration;
         $shown = $answer->picture === null ? null : ($this->pictures->of([$session->program_id])[$session->program_id] ?? null);
-        $picture = $shown === null ? null : new SessionListingPicture($frontend.PictureUrls::programPicturePath($answer->program->id, $shown[0]->publicId()), $shown[1]->file_type->mediaType(), $shown[0]->width, $shown[0]->height);
+        $picture = $shown === null ? null : new SessionListingPicture($frontend->to(PictureUrls::programPicturePath($answer->program->id, $shown[0]->publicId())), $shown[1]->file_type->mediaType(), $shown[0]->width, $shown[0]->height);
         $digest = hash('sha256', (string) json_encode([
             $title,
             $text,

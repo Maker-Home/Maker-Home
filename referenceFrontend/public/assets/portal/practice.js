@@ -18,7 +18,7 @@
     const KEPT = 'mhPracticeClass';
 
     /** The frontend's address that keeps the practice class as done with the person. */
-    const DONE_ADDRESS = '/tours/practiceDone';
+    const DONE_ADDRESS = '/tours/practice-done';
 
 
     /**

@@ -154,7 +154,7 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
         foreach ([
             'none' => $headers,
             'another client\'s' => $this->frontend->headers(more: [FirstPartyCall::ORIGIN_HEADER => $other->origin]),
-            'with a path' => $this->frontend->headers(more: [FirstPartyCall::ORIGIN_HEADER => $this->frontend->origin.'/signIn/return']),
+            'with a path' => $this->frontend->headers(more: [FirstPartyCall::ORIGIN_HEADER => $this->frontend->origin.'/sign-in/return']),
             'another port' => $this->frontend->headers(more: [FirstPartyCall::ORIGIN_HEADER => $this->frontend->origin.':8443']),
             'plain HTTP' => $this->frontend->headers(more: [FirstPartyCall::ORIGIN_HEADER => str_replace('https://', 'http://', $this->frontend->origin)]),
         ] as $what => $sent) {

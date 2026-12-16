@@ -32,7 +32,7 @@ use Tests\Support\InPlace;
  */
 final class BroadcastsScreensTest extends AdminScreenTestCase
 {
-    private const string BROADCAST = 'BroadcastBroadcastBroadcastBroadcast01';
+    private const string BROADCAST = 'BcastB01';
 
     private const string API = '/api/v1/broadcasts/'.self::BROADCAST;
 

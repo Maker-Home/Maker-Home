@@ -29,8 +29,8 @@ final class SignedAgreementPageTest extends PortalTestCase
         $page->assertSeeInOrder(['href="http://localhost/portal/profile"', 'Liability waiver', 'Version', '>1<', 'Signed', '15 Jan 2030 at ', 'Signed as', 'Sample Member',
             'You take part at your own &lt;b&gt;risk&lt;/b&gt;.</p>', 'The first version.</p>'], false);
         $this->assertStringNotContainsString('<form', $this->main($html), 'The page signs nothing.');
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/1'));
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3'), 'Only the version signed is read.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/documents/liabc48a/versions/1'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/liabc48a/versions/3'), 'Only the version signed is read.');
     }
 
     public function test_a_version_signed_is_drawn_as_it_was_drawn_as_typed_or_with_the_marks(): void
@@ -58,7 +58,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->standing([self::signature('older', 1)]);
-        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/1', 200, A::agreementVersion('liabilityWaiver', 1, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
+        $this->api->respond('GET', '/api/v1/documents/liabc48a/versions/1', 200, A::agreementVersion('liabilityWaiver', 1, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
 
         $main = $this->main((string) $this->get('/portal/profile/agreements/'.A::id('older'))->assertOk()->getContent());
 
@@ -70,7 +70,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->standing([self::signature('older', 1)]);
-        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/1', 200, A::agreementVersion('liabilityWaiver', 1, '![the bench](file:'.A::id('benchFile').")\n", 'markdown', [
+        $this->api->respond('GET', '/api/v1/documents/liabc48a/versions/1', 200, A::agreementVersion('liabilityWaiver', 1, '![the bench](file:'.A::id('benchFile').")\n", 'markdown', [
             'files' => [['id' => A::id('benchFile'), 'name' => 'bench.png', 'type' => 'png', 'sizeBytes' => 900]],
         ]));
 
@@ -93,10 +93,10 @@ final class SignedAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->standing([self::signature('mine', 2)]);
-        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/2', 404, A::refusal('notFound', 'There is no such version.'));
+        $this->api->respond('GET', '/api/v1/documents/liabc48a/versions/2', 404, A::refusal('notFound', 'There is no such version.'));
 
         $this->get('/portal/profile/agreements/'.A::id('someoneElses'))->assertNotFound();
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/2'), 'Nothing is read for a signature that is not theirs.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/liabc48a/versions/2'), 'Nothing is read for a signature that is not theirs.');
         $this->get('/portal/profile/agreements/'.A::id('mine'))->assertNotFound();
     }
 
@@ -114,7 +114,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     public function test_a_visitor_is_sent_to_sign_in(): void
     {
         $this->get('/portal/profile/agreements/'.A::id('mine'))->assertRedirect();
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/2'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/documents/liabc48a/versions/2'));
     }
 
     /**
@@ -126,7 +126,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     {
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/agreements', 200, A::list([[
             'etag' => '"rd7af7905474e96e08df24a5a8b5a31dc"',
-            'personId' => $this->personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'asked' => true, 'current' => true, 'stillToSign' => [], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures,
+            'personId' => $this->personId, 'documentId' => 'liabc48a', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'asked' => true, 'current' => true, 'stillToSign' => [], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures,
         ]]));
     }
 
@@ -139,7 +139,7 @@ final class SignedAgreementPageTest extends PortalTestCase
      */
     private function version(int $number, string $text, string $format = 'plain'): void
     {
-        $this->api->respond('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/'.$number, 200, A::agreementVersion('liabilityWaiver', $number, $text, $format));
+        $this->api->respond('GET', '/api/v1/documents/liabc48a/versions/'.$number, 200, A::agreementVersion('liabilityWaiver', $number, $text, $format));
     }
 
     /**
@@ -151,7 +151,7 @@ final class SignedAgreementPageTest extends PortalTestCase
      */
     private static function signature(string $word, int $versionNumber): array
     {
-        return ['id' => A::id($word), 'etag' => '"r7961e9c11cf96e32ec826c9bbab70206"', 'personId' => A::id('signedIn'), 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => $versionNumber, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true];
+        return ['id' => A::id($word), 'etag' => '"r7961e9c11cf96e32ec826c9bbab70206"', 'personId' => A::id('signedIn'), 'documentId' => 'liabc48a', 'versionNumber' => $versionNumber, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true];
     }
 
     /**

@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/profileFields/{profileFieldKey}`: one profile field's page, which is its form (docs/design.md
+ * `GET /admin/profile-fields/{profileFieldKey}`: one profile field's page, which is its form (docs/design.md
  * MEM-13, ADM-1, D317), under its head, drawn from the field as the API's list answers it, since the API
  * reads no single field ({@see ProfileFieldOnList}). Opened from the list of fields, whose address its link
  * carries ({@see ProfileFieldList}), it steps through that list (readProfileFieldNeighbors); opened from

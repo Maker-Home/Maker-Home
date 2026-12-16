@@ -31,7 +31,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         [, $as] = $this->signedIn(self::ADMIN);
         $list = $this->lists->subscribed();
         $body = ['name' => 'Open house '.$this->unknownId()->value, 'channels' => ['email', 'chatChannel'], 'longVersion' => ['subject' => 'Come by', 'body' => "Line one\n<b>as written</b>"], 'lists' => [$list->public_id], 'destinations' => [['pluginId' => $this->transport->id->value, 'destination' => 'sample-news']]];
-        $headers = [...$as, 'Idempotency-Key' => 'broadcast-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'broadcast-'.self::idempotencyKey()];
 
         $this->callOperation('POST', '/api/v1/broadcasts', $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $first = $this->callOperation('POST', '/api/v1/broadcasts', $body, $headers)->assertStatus(201);
@@ -205,7 +205,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $list = $this->lists->subscribed();
         $this->lists->subscribedTo($list);
         $broadcast = $this->broadcasts->draft([$list]);
-        $headers = [...$as, 'Idempotency-Key' => 'test-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'test-'.self::idempotencyKey()];
 
         $this->callOperation('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/sendTest', ['version' => 'long'], $headers)->assertStatus(202);
         $this->callOperation('POST', '/api/v1/broadcasts/'.$broadcast->public_id.'/sendTest', ['version' => 'long'], $headers)->assertStatus(202);

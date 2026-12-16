@@ -29,7 +29,7 @@ final readonly class PortalShell
     /** The QR code encoder the badge page draws the code with, committed as its package publishes it. */
     public const string ENCODER = 'assets/vendor/qrcode-generator/qrcode.js';
 
-    /** The service worker's source, which `/portal/serviceWorker.js` answers. */
+    /** The service worker's source, which `/portal/service-worker.js` answers. */
     public const string WORKER = 'assets/portal/serviceWorker.js';
 
     /** The icons, by the sizes a manifest names, each a file of the project's own that names no organization. */

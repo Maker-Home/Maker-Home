@@ -45,6 +45,7 @@ use App\Services\Integrations\PluginFolders;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Monolog\Formatter\JsonFormatter;
 use Monolog\Formatter\LineFormatter;
@@ -328,7 +329,7 @@ final class PaymentContractValuesTest extends TestCase
             'settings that are too many' => [static fn (): object => PaymentPresentation::fields([], new PaymentCheckoutHosts, array_fill_keys(array_map(static fn (int $index): string => 'setting'.$index, range(1, PaymentPresentation::MAX_SETTINGS + 1)), true))],
             'a setting too long' => [static fn (): object => PaymentPresentation::fields([], new PaymentCheckoutHosts, ['long' => str_repeat('a', PaymentPresentation::SETTING_MAX_LENGTH + 1)])],
             'an integrity value for a script it does not load' => [static fn (): object => PaymentPresentation::fields(['https://fields.example/fields.js'], new PaymentCheckoutHosts(['fields.example']), [], ['https://fields.example/other.js' => 'sha384-'.str_repeat('A', 64)])],
-            'an integrity value that is not a digest' => [static fn (): object => PaymentPresentation::fields(['https://fields.example/fields.js'], new PaymentCheckoutHosts(['fields.example']), [], ['https://fields.example/fields.js' => 'md5-'.str_repeat('A', 22)])],
+            'an integrity value that is not a digest' => [static fn (): object => PaymentPresentation::fields(['https://fields.example/fields.js'], new PaymentCheckoutHosts(['fields.example']), [], ['https://fields.example/fields.js' => 'md5-'.str_repeat('A', PublicId::LENGTH)])],
             'an integrity value with a line feed after it' => [static fn (): object => PaymentPresentation::fields(['https://fields.example/fields.js'], new PaymentCheckoutHosts(['fields.example']), [], ['https://fields.example/fields.js' => 'sha384-'.str_repeat('A', 64)."\n"])],
             'a refund report that names no charge' => [static fn (): object => new PaymentReport(PaymentReportType::Refund, 're-1', $at, null, null, PaymentStatus::Succeeded)],
             'a charge report that does not say where it stands' => [static fn (): object => new PaymentReport(PaymentReportType::Charge, 'ch-1', $at)],

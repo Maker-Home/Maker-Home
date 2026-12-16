@@ -87,7 +87,7 @@ final class ClassTimeScreensTest extends SessionsScreenTestCase
      */
     private static function form(string $word): string
     {
-        return self::roster().'/timeEntries/'.A::id($word);
+        return self::roster().'/time-entries/'.A::id($word);
     }
 
     /**
@@ -123,7 +123,7 @@ final class ClassTimeScreensTest extends SessionsScreenTestCase
         $page->assertSee('data-testid="classTimeCorrected"', false);
         $page->assertDontSeeText('the button was pressed late');
         self::assertControlDisabled($page, 'editClassTime');
-        $page->assertDontSee('/timeEntries/', false);
+        $page->assertDontSee('/time-entries/', false);
         $page->assertSeeTextInOrder(['Submit attendance and end class', 'Submit attendance and end class?', 'Submit attendance and end class']);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/sessions/'.self::EVENT.'/timeEntries'));
     }

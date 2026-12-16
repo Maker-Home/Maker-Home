@@ -20,14 +20,14 @@ final class FeedbackWidgetTest extends AdminScreenTestCase
 {
     public function test_a_signed_in_persons_page_loads_the_widget_and_a_visitors_does_not(): void
     {
-        $visitor = (string) $this->get('/signIn')->getContent();
+        $visitor = (string) $this->get('/sign-in')->getContent();
         $this->signInHolding([]);
         $this->api->respond('GET', '/api/v1/feedbackReports', 403, A::refusal('permissionMissing', 'You do not have permission to do that.', [], 'system.feedbackReport.view'));
 
         $page = $this->get('/admin/feedback/reports');
 
         $html = (string) $page->getContent();
-        $this->assertMatchesRegularExpression('#<script src="/feedbackWidget/feedback\.js\?v=\d+" defer data-endpoint="/feedback" data-project="referenceFrontend" data-release="[0-9a-f]*" data-fields="\{&quot;_token&quot;:&quot;[^&]+&quot;\}"#', $html);
+        $this->assertMatchesRegularExpression('#<script src="/feedback-widget/feedback\.js\?v=\d+" defer data-endpoint="/feedback" data-project="referenceFrontend" data-release="[0-9a-f]*" data-fields="\{&quot;_token&quot;:&quot;[^&]+&quot;\}"#', $html);
         $this->assertStringContainsString('class="btn btn-primary mh-feedback-button" data-feedback', $html);
         $this->assertStringNotContainsString('feedbackWidget', $visitor);
         $this->assertStringNotContainsString('mh-feedback-button', $visitor);
@@ -48,10 +48,10 @@ final class FeedbackWidgetTest extends AdminScreenTestCase
     public function test_the_two_files_are_served_and_nothing_else_of_the_package(): void
     {
         foreach (FeedbackWidget::FILES as $file) {
-            $this->get('/feedbackWidget/'.$file)->assertOk()->assertHeader('Content-Type', 'text/javascript; charset=utf-8');
+            $this->get('/feedback-widget/'.$file)->assertOk()->assertHeader('Content-Type', 'text/javascript; charset=utf-8');
         }
-        $this->get('/feedbackWidget/README.md')->assertNotFound();
-        $this->get('/feedbackWidget/examples/receiver.php')->assertNotFound();
+        $this->get('/feedback-widget/README.md')->assertNotFound();
+        $this->get('/feedback-widget/examples/receiver.php')->assertNotFound();
     }
 
     public function test_the_endpoint_passes_the_report_on_as_the_person_and_answers_as_the_protocol_says(): void

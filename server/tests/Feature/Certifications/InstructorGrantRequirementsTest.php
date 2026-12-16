@@ -42,7 +42,7 @@ final class InstructorGrantRequirementsTest extends StudentsTestCase
         $this->carries($program, [Permission::CertificationsCertificationView, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingView]);
         $waiting = $this->member(null);
 
-        $refused = $this->callOperation('POST', '/api/v1/people/'.$waiting->public_id.'/certificationHoldings', ['certificationId' => $orientation->public_id, 'note' => 'Shown round.'], [...$this->live($guide), 'Idempotency-Key' => 'grant-'.$this->unknownId()->value]);
+        $refused = $this->callOperation('POST', '/api/v1/people/'.$waiting->public_id.'/certificationHoldings', ['certificationId' => $orientation->public_id, 'note' => 'Shown round.'], [...$this->live($guide), 'Idempotency-Key' => 'grant-'.self::idempotencyKey()]);
 
         $refused->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
         $this->assertSame([['type' => 'identityCheck', 'document' => null, 'accepts' => null]], self::withoutTags($refused->json('error.certifications.0.unmetRequirements')));

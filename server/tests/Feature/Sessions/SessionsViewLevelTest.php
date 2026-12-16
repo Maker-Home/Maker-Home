@@ -35,7 +35,7 @@ final class SessionsViewLevelTest extends SessionsTestCase
             $this->callOperation('GET', $read, headers: $as)->assertStatus(200);
         }
 
-        $key = fn (): array => [...$as, 'Idempotency-Key' => 'view-'.$this->unknownId()->value];
+        $key = fn (): array => [...$as, 'Idempotency-Key' => 'view-'.self::idempotencyKey()];
         foreach ([
             ['POST', '/api/v1/areas', ['name' => 'Area two']],
             ['PATCH', "/api/v1/areas/{$area->id}", ['name' => 'Area three']],

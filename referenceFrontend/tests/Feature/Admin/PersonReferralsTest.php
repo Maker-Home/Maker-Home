@@ -21,7 +21,7 @@ final class PersonReferralsTest extends AdminTestCase
     private const string PAGE = '/admin/people/'.self::OTHER;
 
     /** The member who referred them. */
-    private const string REFERRER = 'ReferrerReferrerRefer1';
+    private const string REFERRER = 'Referrer';
 
     /**
      * The person, with their memberships drawn and their referrals as given.
@@ -39,7 +39,7 @@ final class PersonReferralsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView);
         $this->api->respond('GET', self::PERSON, 200, self::personWith([
             'referrals' => ['pending' => 1, 'rewarded' => 2, 'noReward' => 0],
-            'referredBy' => ['referralId' => 'ReferralReferralRefer1', 'referrer' => ['id' => self::REFERRER, 'etag' => '"r00000000000000000000000000000000"', 'name' => 'Sample Referrer'], 'status' => 'rewarded'],
+            'referredBy' => ['referralId' => 'Referral', 'referrer' => ['id' => self::REFERRER, 'etag' => '"r00000000000000000000000000000000"', 'name' => 'Sample Referrer'], 'status' => 'rewarded'],
         ]));
 
         $page = $this->get(self::PAGE)->assertOk();

@@ -18,5 +18,5 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(RequireSignIn::ALIAS)->group(function (): void {
     Route::get('/preferences', ShowPreferences::class)->name('portal.preferences');
-    Route::post('/devBar', ChooseDevBar::class)->name('devBar.choose');
+    Route::post('/dev-bar', ChooseDevBar::class)->name('devBar.choose');
 });

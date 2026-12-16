@@ -59,7 +59,7 @@ final class SessionPriceChangeTest extends RegistrationsTestCase
             'prices.nonmember' => $this->money(3500),
         ]);
         [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
-        $this->callOperation('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201);
         $run = [$first, $this->stored(Session::class)->where('first_of_run_session_id', $first->id)->sole()];
         $member = $this->member();
         $nonmember = $this->people->withSignIn();

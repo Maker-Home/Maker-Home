@@ -96,7 +96,7 @@ final class AgreementRacesTest extends AgreementsTestCase
         [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $agreement = $this->agreement();
         $title = $this->currentOf($agreement)->title;
-        $call = ['path' => "/api/v1/documents/{$agreement->public_id}/versions", 'body' => ['title' => $title, 'body' => 'The second text.'], 'headers' => [...$this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as), 'Idempotency-Key' => 'publish-'.$this->unknownId()->value]];
+        $call = ['path' => "/api/v1/documents/{$agreement->public_id}/versions", 'body' => ['title' => $title, 'body' => 'The second text.'], 'headers' => [...$this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as), 'Idempotency-Key' => 'publish-'.self::idempotencyKey()]];
 
         $answers = $this->sendTogether([$call, $call]);
 
@@ -113,7 +113,7 @@ final class AgreementRacesTest extends AgreementsTestCase
         $read = $this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as);
         $calls = [];
         foreach (['One admin\'s text.', 'Another admin\'s text.'] as $text) {
-            $calls[] = ['path' => "/api/v1/documents/{$agreement->public_id}/versions", 'body' => ['title' => $title, 'body' => $text], 'headers' => [...$read, 'Idempotency-Key' => 'publish-'.$this->unknownId()->value]];
+            $calls[] = ['path' => "/api/v1/documents/{$agreement->public_id}/versions", 'body' => ['title' => $title, 'body' => $text], 'headers' => [...$read, 'Idempotency-Key' => 'publish-'.self::idempotencyKey()]];
         }
 
         $answers = $this->sendTogether($calls);

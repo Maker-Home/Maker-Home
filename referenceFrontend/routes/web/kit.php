@@ -13,7 +13,7 @@
  * and a sample guided tour over the sample form
  * (/components/tour), and a strip of tabs that switch in place (/components/tabs, /components/tabs/reading), and a record's page in
  * sections that is no form (/components/record), and one that is its form and is saved in several ways (/components/record/saves), and the parts that act in place with the addresses their presses send to, the
- * note's form and the guests' sheet (/components/inPlace), and the permissions with the address their sample form sends to (/components/permissions), and the combobox in each of its states, which answers its live sample's rows by POST (/components/combobox), served on every site
+ * note's form and the guests' sheet (/components/in-place), and the permissions with the address their sample form sends to (/components/permissions), and the combobox in each of its states, which answers its live sample's rows by POST (/components/combobox), served on every site
  * (App\Http\Controllers\Kit\ShowComponents, ShowComponentGroup, ShowThemeGroup, ShowComponentShell,
  * ShowSampleForm, SaveSampleForm, ShowSketch, ShowRosterParts, SendRosterSample, SendScanSample,
  * ShowOnboardingParts, ShowRegisterParts, ShowTourParts, ShowTabParts, ShowRecordParts, ShowRecordSavesParts, ShowInPlaceParts, ShowInPlaceNote, ShowInPlaceGuests, ShowInPlaceMark, SendInPlaceSample, ShowPermissionParts, SendPermissionsSample, ShowComboboxParts).
@@ -70,11 +70,11 @@ Route::get('/components/tabs', ShowTabParts::class)->name(ShowTabParts::OVERVIEW
 Route::get('/components/tabs/reading', ShowTabParts::class)->name(ShowTabParts::READING);
 Route::get('/components/record', ShowRecordParts::class)->name('kit.record');
 Route::get('/components/record/saves', ShowRecordSavesParts::class)->name('kit.record.saves');
-Route::get('/components/inPlace', ShowInPlaceParts::class)->name('kit.inPlace');
-Route::get('/components/inPlace/note', ShowInPlaceNote::class)->name('kit.inPlace.note');
-Route::get('/components/inPlace/guests', ShowInPlaceGuests::class)->name('kit.inPlace.guests');
-Route::get('/components/inPlace/mark.js', ShowInPlaceMark::class)->name('kit.inPlace.mark');
-Route::post('/components/inPlace/{press}', SendInPlaceSample::class)
+Route::get('/components/in-place', ShowInPlaceParts::class)->name('kit.inPlace');
+Route::get('/components/in-place/note', ShowInPlaceNote::class)->name('kit.inPlace.note');
+Route::get('/components/in-place/guests', ShowInPlaceGuests::class)->name('kit.inPlace.guests');
+Route::get('/components/in-place/mark.js', ShowInPlaceMark::class)->name('kit.inPlace.mark');
+Route::post('/components/in-place/{press}', SendInPlaceSample::class)
     ->whereIn('press', array_map(static fn (KitInPlacePress $press): string => $press->value, KitInPlacePress::cases()))
     ->name('kit.inPlace.send');
 Route::get('/components/permissions', ShowPermissionParts::class)->name('kit.permissions');

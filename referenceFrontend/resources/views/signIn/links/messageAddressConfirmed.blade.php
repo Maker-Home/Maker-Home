@@ -1,5 +1,5 @@
 {{--
-    The page that says an address for messages is confirmed (App\Http\Controllers\SignIn\Links\ShowLinkDone).
+    What the link's page says once an address for messages is confirmed (App\Http\Controllers\SignIn\Links\ShowConfirmMessageAddress).
 --}}
 <x-layouts.public title="Address confirmed" width="reading">
     <x-page-header title="Address confirmed" />

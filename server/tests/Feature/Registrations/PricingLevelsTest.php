@@ -81,7 +81,7 @@ final class PricingLevelsTest extends WalkInsTestCase
         $this->assertSame(['pricingLevelIds.0'], array_keys((array) $refused->json('error.fields')));
         $this->buyWith($session, null, more: ['pricingLevelIds' => [$ids['Regular']]])->assertStatus(201);
         [, $admin] = $this->signedIn([Permission::EventsRegistrationCreate, Permission::MembersPersonView]);
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $this->member()->public_id, 'reason' => 'At the desk.', 'withoutCharge' => true, 'pricingLevelId' => $ids['VIP']], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $this->member()->public_id, 'reason' => 'At the desk.', 'withoutCharge' => true, 'pricingLevelId' => $ids['VIP']], [...$admin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'pricingLevelSoldOut');
     }
 

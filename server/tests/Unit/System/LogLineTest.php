@@ -19,16 +19,16 @@ final class LogLineTest extends TestCase
 {
     public function test_the_request_and_the_person_come_from_the_contexts_facts(): void
     {
-        $line = LogLine::fromRecord($this->record(Level::Notice, ['membershipId' => 'Kq7mZx2NvR9tLb4WpY8sHd'], [
-            LogContextKey::RequestId->value => 'R3questId0000000000001',
-            LogContextKey::Actor->value => 'person:P3rsonActing000000000a',
+        $line = LogLine::fromRecord($this->record(Level::Notice, ['membershipId' => 'Kq7m8sHd'], [
+            LogContextKey::RequestId->value => 'R3questI',
+            LogContextKey::Actor->value => 'person:P3rsonAc',
             LogContextKey::ConnectionAddress->value => '203.0.113.9',
         ]));
 
         $this->assertSame(LogLevel::Info, $line->level);
-        $this->assertSame('R3questId0000000000001', $line->requestId);
-        $this->assertSame('P3rsonActing000000000a', $line->personId);
-        $this->assertSame(['actor' => 'person:P3rsonActing000000000a', 'connectionAddress' => '203.0.113.9', 'membershipId' => 'Kq7mZx2NvR9tLb4WpY8sHd'], $line->context);
+        $this->assertSame('R3questI', $line->requestId);
+        $this->assertSame('P3rsonAc', $line->personId);
+        $this->assertSame(['actor' => 'person:P3rsonAc', 'connectionAddress' => '203.0.113.9', 'membershipId' => 'Kq7m8sHd'], $line->context);
     }
 
     public function test_a_key_acting_names_no_person_and_a_request_id_that_is_not_one_is_dropped(): void

@@ -64,7 +64,7 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
         $started = $this->purchases->made([2000]);
         $drawn = $this->read($started)->assertStatus(200)->json('price.total');
         $this->setDonation($started, 500)->assertStatus(200)->assertJsonPath('price.total.amount', 2500);
-        $key = ['Idempotency-Key' => 'pay-'.$this->unknownId()->value];
+        $key = ['Idempotency-Key' => 'pay-'.self::idempotencyKey()];
         $before = $this->written($started);
 
         $this->startCheckout($started, ['expectedTotal' => $drawn], $key)->assertStatus(409)->assertJsonPath('error.code', 'priceChanged')

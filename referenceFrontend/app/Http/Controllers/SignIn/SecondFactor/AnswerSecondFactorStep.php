@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /signIn/secondFactor`: pass the person's second factor on to the step (docs/design.md SEC-2,
+ * `POST /sign-in/second-factor`: pass the person's second factor on to the step (docs/design.md SEC-2,
  * SEC-59, D199, `answerSecondFactorStep`): the form's `step`, the `way` exactly as the step offered it
  * and the `answer` as typed, or as the browser's passkey call gave it.
  *

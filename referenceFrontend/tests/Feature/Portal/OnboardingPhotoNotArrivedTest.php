@@ -16,7 +16,7 @@ use Illuminate\Http\UploadedFile;
 final class OnboardingPhotoNotArrivedTest extends PortalTestCase
 {
     /** The person onboarded. */
-    private const string NEW_MEMBER = 'newMemberxxxxxxxxxxxxx';
+    private const string NEW_MEMBER = 'new3928c';
 
     /** Their page. */
     private const string PAGE = '/portal/onboarding/'.self::NEW_MEMBER;
@@ -28,12 +28,12 @@ final class OnboardingPhotoNotArrivedTest extends PortalTestCase
         $tooLarge = new UploadedFile($chosen->getPathname(), 'photo.jpg', 'image/jpeg', UPLOAD_ERR_INI_SIZE, true);
         $words = $this->app->make(FileUploads::class)->notArrived();
 
-        $this->call('POST', self::PAGE.'/privatePhoto', ['_method' => 'PUT'], [], ['photo' => $tooLarge])
-            ->assertRedirect(self::PAGE.'/privatePhoto/edit');
+        $this->call('POST', self::PAGE.'/private-photo', ['_method' => 'PUT'], [], ['photo' => $tooLarge])
+            ->assertRedirect(self::PAGE.'/private-photo/edit');
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/people/'.self::NEW_MEMBER.'/privatePhoto'));
         $this->api->respond('GET', '/api/v1/people/'.self::NEW_MEMBER, 200, self::personResponse(self::NEW_MEMBER));
-        $html = (string) $this->get(self::PAGE.'/privatePhoto/edit')->assertOk()->getContent();
+        $html = (string) $this->get(self::PAGE.'/private-photo/edit')->assertOk()->getContent();
         $this->assertStringContainsString('<div class="invalid-feedback" id="privatePhoto-file-error">'.e($words).'</div>', $html);
         $this->assertStringNotContainsString('Take a photo, or choose one.', $html);
         $this->assertStringContainsString('enctype="multipart/form-data" data-mh-file-not-arrived="'.e($words).'"', $html);

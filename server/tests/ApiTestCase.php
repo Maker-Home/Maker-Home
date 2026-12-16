@@ -18,6 +18,7 @@ use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\ResponseWriter;
 use App\Support\Contract\RespondsWithFileRange;
+use App\Support\PublicId;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -444,7 +445,7 @@ abstract class ApiTestCase extends TestCase
      */
     protected function assertRespondsAsDeclared(TestResponse $response): void
     {
-        $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', (string) $response->headers->get(TraceRequest::HEADER), 'Every answer carries its request id.');
+        $this->assertMatchesRegularExpression(PublicId::PATTERN, (string) $response->headers->get(TraceRequest::HEADER), 'Every answer carries its request id.');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'), 'Every answer to the API carries no-store.');
 
         $route = $response->baseRequest instanceof Request ? $response->baseRequest->route() : null;

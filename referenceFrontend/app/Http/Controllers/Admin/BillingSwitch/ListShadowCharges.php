@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/billingSwitch/shadowBilling`: the Shadow billing page (docs/design.md MIG-15, MIG-40, ADM-1,
+ * `GET /admin/billing-switch/shadow-billing`: the Shadow billing page (docs/design.md MIG-15, MIG-40, ADM-1,
  * listShadowCharges): each term of a membership the source still bills, what this system would have
  * charged for it beside what the source charged, and how the two differ, the newest first, a page of the
  * API's list at a time. It is drawn from what the list declares ({@see ShadowChargeList}): its address is

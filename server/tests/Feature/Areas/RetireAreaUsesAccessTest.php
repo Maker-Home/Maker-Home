@@ -163,7 +163,7 @@ final class RetireAreaUsesAccessTest extends AreasTestCase
         if (! SessionPasses::isFor($registration)) {
             return '';
         }
-        $text = SessionPassText::parse('mhp_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43)) ?? throw new \LogicException('The text has the shape of a pass.');
+        $text = SessionPassText::parse('mhp_'.substr(str_repeat($this->ids->next()->value, 6), 0, 43)) ?? throw new \LogicException('The text has the shape of a pass.');
         $this->app->make(SessionPasses::class)->issueKnown($registration, $text);
 
         return $text->text();

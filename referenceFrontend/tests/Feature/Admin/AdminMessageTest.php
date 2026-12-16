@@ -33,16 +33,16 @@ final class AdminMessageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MessagesMessageView, PermissionKey::MembersAdminMessageCreate);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, self::given()));
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->respond('POST', self::PERSON.'/adminMessages', 201, ['id' => 'AdminMessageAdminMes01', 'etag' => '"r1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f"', 'personId' => self::OTHER, 'writtenBy' => ['id' => self::ME, 'etag' => '"r31bf57d709879d129fd52a9d829b0685"', 'name' => 'Sample Admin'], 'writtenByIntegrationKey' => null, 'text' => 'See you Saturday.', 'sentAs' => 'admin', 'senderShown' => 'Sample Admin', 'createdAt' => self::at('-1 minute')]);
+        $this->api->respond('POST', self::PERSON.'/adminMessages', 201, ['id' => 'AdminMes', 'etag' => '"r1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f"', 'personId' => self::OTHER, 'writtenBy' => ['id' => self::ME, 'etag' => '"r31bf57d709879d129fd52a9d829b0685"', 'name' => 'Sample Admin'], 'writtenByIntegrationKey' => null, 'text' => 'See you Saturday.', 'sentAs' => 'admin', 'senderShown' => 'Sample Admin', 'createdAt' => self::at('-1 minute')]);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, self::given()));
 
         $page = $this->get(self::PAGE)->assertOk();
-        $form = $this->get(self::PAGE.'/adminMessages/new')->assertOk();
-        $this->call('POST', self::PAGE.'/adminMessages', ['text' => 'See you Saturday.', 'sentAs' => 'admin', IdempotencyKeys::FIELD => 'key-one'], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+        $form = $this->get(self::PAGE.'/admin-messages/new')->assertOk();
+        $this->call('POST', self::PAGE.'/admin-messages', ['text' => 'See you Saturday.', 'sentAs' => 'admin', IdempotencyKeys::FIELD => 'key-one'], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::MESSAGES);
         $redrawn = (string) $this->get(self::PAGE, InPlace::read(PersonMessagesReader::MESSAGES))->assertOk()->getContent();
 
-        $page->assertSee('href="http://localhost'.self::PAGE.'/adminMessages/new" data-mh-modal data-mh-target="'.PersonMessagesReader::MESSAGES.'" data-testid="messagePerson"', false);
+        $page->assertSee('href="http://localhost'.self::PAGE.'/admin-messages/new" data-mh-modal data-mh-target="'.PersonMessagesReader::MESSAGES.'" data-testid="messagePerson"', false);
         $form->assertSee('data-mh-modal-body', false)->assertSee('maxlength="4000"', false)->assertSee('>Send</button>', false)->assertSee('name="'.IdempotencyKeys::FIELD.'"', false);
         $form->assertSeeInOrder(['Send as', 'Account Holder', 'The admins'], false);
         $form->assertDontSee('Your name');
@@ -57,9 +57,9 @@ final class AdminMessageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAdminMessageCreate);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->respond('POST', self::PERSON.'/adminMessages', 422, self::refusal('channelUnsupported', "You can't message this person. They have no email or chat account that works."));
-        $form = self::PAGE.'/adminMessages/new';
+        $form = self::PAGE.'/admin-messages/new';
 
-        $this->post(self::PAGE.'/adminMessages', ['text' => 'Are you there?', 'sentAs' => 'admin', IdempotencyKeys::FIELD => 'key-two'])->assertRedirect('http://localhost'.$form);
+        $this->post(self::PAGE.'/admin-messages', ['text' => 'Are you there?', 'sentAs' => 'admin', IdempotencyKeys::FIELD => 'key-two'])->assertRedirect('http://localhost'.$form);
         $again = $this->get($form)->assertOk();
 
         $again->assertSee("You can't message this person. They have no email or chat account that works.")->assertSee('Are you there?');
@@ -72,11 +72,11 @@ final class AdminMessageTest extends AdminTestCase
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, self::given()));
 
         $page = $this->get(self::PAGE)->assertOk();
-        $this->post(self::PAGE.'/adminMessages', ['text' => 'Hello.', 'sentAs' => 'organization', IdempotencyKeys::FIELD => 'key-three'])->assertRedirect('http://localhost'.self::PAGE.'/adminMessages/new');
+        $this->post(self::PAGE.'/admin-messages', ['text' => 'Hello.', 'sentAs' => 'organization', IdempotencyKeys::FIELD => 'key-three'])->assertRedirect('http://localhost'.self::PAGE.'/admin-messages/new');
 
         self::assertControlDisabled($page, 'messagePerson');
         $this->assertSame([], $this->api->callsTo('POST', self::PERSON.'/adminMessages'), 'Nothing is sent.');
-        $this->get(self::PAGE.'/adminMessages/new')->assertOk()->assertSee(NoPermission::WORDS);
+        $this->get(self::PAGE.'/admin-messages/new')->assertOk()->assertSee(NoPermission::WORDS);
     }
 
     /**

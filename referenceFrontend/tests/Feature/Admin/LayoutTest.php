@@ -74,14 +74,14 @@ final class LayoutTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view']);
         $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
-        $this->get('/admin/roles?cursor=next')->assertSee('href="http://localhost/signInAndSecurity"', false)->assertDontSee('returnTo=%2Fadmin', false);
+        $this->get('/admin/roles?cursor=next')->assertSee('href="http://localhost/sign-in-and-security"', false)->assertDontSee('returnTo=%2Fadmin', false);
 
-        $toSecurity = $this->get('/signInAndSecurity?returnTo=%2Fadmin%2Froles%3Fcursor%3Dnext');
+        $toSecurity = $this->get('/sign-in-and-security?returnTo=%2Fadmin%2Froles%3Fcursor%3Dnext');
 
         $toSecurity->assertStatus(303);
-        $this->assertSame('/portal/security/signIn', $toSecurity->headers->get('Location'));
+        $this->assertSame('/portal/security/sign-in', $toSecurity->headers->get('Location'));
         foreach (['//elsewhere.example/admin', 'https://elsewhere.example/'] as $returnTo) {
-            $this->assertSame('/portal/security/signIn', $this->get('/signInAndSecurity?returnTo='.rawurlencode($returnTo))->headers->get('Location'), 'Whatever it is given, it leads to the frontend\'s own page.');
+            $this->assertSame('/portal/security/sign-in', $this->get('/sign-in-and-security?returnTo='.rawurlencode($returnTo))->headers->get('Location'), 'Whatever it is given, it leads to the frontend\'s own page.');
         }
         $this->get('/reauthentication/return')->assertNotFound();
         $this->get('/reauthentication/prove')->assertNotFound();
@@ -96,7 +96,7 @@ final class LayoutTest extends AdminScreenTestCase
         foreach (['/nowhere/at/all?secret=aSecretInTheQuery' => 404, '/admin/roles?code=aSecretInTheQuery' => 200] as $url => $status) {
             $page = $this->get($url);
 
-            $page->assertStatus($status)->assertSee('href="http://localhost/signInAndSecurity"', false);
+            $page->assertStatus($status)->assertSee('href="http://localhost/sign-in-and-security"', false);
             $this->assertStringNotContainsString('aSecretInTheQuery', (string) $page->getContent(), $url);
         }
     }
@@ -202,7 +202,7 @@ final class LayoutTest extends AdminScreenTestCase
         $this->assertStringContainsString(self::ACCOUNT_ADDRESS, $account);
         $this->assertMatchesRegularExpression('/<a class="nav-link" href="http:\/\/localhost\/portal\/profile"\s*><span class="nav-link-title">Profile<\/span><\/a>/', $account);
         $this->assertStringContainsString('data-testid="signInAndSecurity"', $account);
-        $this->assertMatchesRegularExpression('/<form method="post" action="http:\/\/localhost\/signOut" class="mh-account__out" data-mh-sign-out>\s*<input type="hidden" name="_token"/', $account);
+        $this->assertMatchesRegularExpression('/<form method="post" action="http:\/\/localhost\/sign-out" class="mh-account__out" data-mh-sign-out>\s*<input type="hidden" name="_token"/', $account);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/tokens/current'), 'Who is calling is read once for the page.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId), 'The frame never reads the person\'s record.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/permissions'), 'Nor their permissions.');
@@ -237,7 +237,7 @@ final class LayoutTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, ['etag' => '"r4de50c9fec1ae30d0e2b8c162346dd68"', 'signInAddress' => 'member@example.org', 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 200, ['etag' => '"r3b6c3af503a0aa87100350cd00e492cf"', 'authenticators' => [], 'passkeys' => [], 'unusedRecoveryCodes' => 0, 'setUpDue' => false]);
 
-        $this->get('/portal/security/signIn')->assertOk();
+        $this->get('/portal/security/sign-in')->assertOk();
 
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/people/'.$this->personId.'/signInSecurity', '/api/v1/people/'.$this->personId.'/secondFactors', '/api/v1/organization', '/api/v1/people/'.$this->personId.'/recoveryCases'], array_column($this->api->calls, 'path'));
     }
@@ -259,7 +259,7 @@ final class LayoutTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, ['etag' => '"r4de50c9fec1ae30d0e2b8c162346dd68"', 'signInAddress' => 'member@example.org', 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 200, ['etag' => '"r3b6c3af503a0aa87100350cd00e492cf"', 'authenticators' => [], 'passkeys' => [], 'unusedRecoveryCodes' => 0, 'setUpDue' => false]);
 
-        $portal = $this->get('/portal/security/signIn?code=aSecretInTheQuery')->assertOk();
+        $portal = $this->get('/portal/security/sign-in?code=aSecretInTheQuery')->assertOk();
 
         $this->assertStringNotContainsString('aSecretInTheQuery', (string) $portal->getContent(), 'The portal layout.');
 
@@ -279,7 +279,7 @@ final class LayoutTest extends AdminScreenTestCase
 
     public function test_a_browser_nobody_is_signed_in_through_is_sent_to_sign_in_first(): void
     {
-        $this->get('/signInAndSecurity?returnTo=%2Fadmin')->assertRedirectContains('/signIn?returnTo=');
+        $this->get('/sign-in-and-security?returnTo=%2Fadmin')->assertRedirectContains('/sign-in?returnTo=');
     }
 
     /**

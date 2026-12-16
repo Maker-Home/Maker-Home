@@ -62,7 +62,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
 
         $this->assertStringContainsString('Revoke Card Person\'s token Calendar script?', $section);
         $this->assertStringContainsString('Scripts that use it stop working at once. Card Person is told.', $section);
-        $this->assertStringContainsString('action="http://localhost/admin/keys/people/'.A::id('card').'/personalTokens/'.A::id('script').'" data-mh-target="'.ListIntegrationKeys::TOKENS_PARTS.'"', $section);
+        $this->assertStringContainsString('action="http://localhost/admin/keys/people/'.A::id('card').'/personal-tokens/'.A::id('script').'" data-mh-target="'.ListIntegrationKeys::TOKENS_PARTS.'"', $section);
         $this->assertStringContainsString('<button type="submit" class="btn btn-danger">Revoke</button>', $section);
     }
 
@@ -73,7 +73,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
         $this->api->respond('GET', self::TOKENS, 200, A::list([]));
         $from = 'http://localhost'.self::PAGE.'?tokensCursor=thisPage';
 
-        $this->call('DELETE', '/admin/keys/people/'.A::id('card').'/personalTokens/'.A::id('script'), [], [], [], InPlace::pressed(ListIntegrationKeys::TOKENS_PARTS, $from))
+        $this->call('DELETE', '/admin/keys/people/'.A::id('card').'/personal-tokens/'.A::id('script'), [], [], [], InPlace::pressed(ListIntegrationKeys::TOKENS_PARTS, $from))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $from);
         $html = (string) $this->get(self::PAGE.'?tokensCursor=thisPage', InPlace::read(ListIntegrationKeys::TOKENS_PARTS))->assertOk()->getContent();
 
@@ -87,7 +87,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
         $this->holding(PermissionKey::SystemIntegrationKeyView, PermissionKey::MembersPersonalTokenDelete, PermissionKey::MembersPersonalTokenView, PermissionKey::MembersSignInSessionDelete, PermissionKey::MembersSignInSessionView);
         $this->api->respond('DELETE', '/api/v1/people/'.A::id('card').'/personalTokens/'.A::id('script'), 204);
 
-        $this->delete('/admin/keys/people/'.A::id('card').'/personalTokens/'.A::id('script'))->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE);
+        $this->delete('/admin/keys/people/'.A::id('card').'/personal-tokens/'.A::id('script'))->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE);
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/'.A::id('card').'/personalTokens/'.A::id('script')));
     }
@@ -98,7 +98,7 @@ final class KeysPersonalTokensTest extends AdminTestCase
         $this->api->respond('DELETE', '/api/v1/people/'.A::id('card').'/personalTokens/'.A::id('script'), 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
         $this->api->respond('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script', A::personSummary('card', 'Card Person'))]));
 
-        $this->call('DELETE', '/admin/keys/people/'.A::id('card').'/personalTokens/'.A::id('script'), [], [], [], InPlace::pressed(ListIntegrationKeys::TOKENS_PARTS, 'http://localhost'.self::PAGE));
+        $this->call('DELETE', '/admin/keys/people/'.A::id('card').'/personal-tokens/'.A::id('script'), [], [], [], InPlace::pressed(ListIntegrationKeys::TOKENS_PARTS, 'http://localhost'.self::PAGE));
         $html = (string) $this->get(self::PAGE, InPlace::read(ListIntegrationKeys::TOKENS_PARTS))->assertOk()->getContent();
 
         $this->assertStringContainsString('Too many requests. Try again in a minute.', $html);

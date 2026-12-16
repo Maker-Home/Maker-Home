@@ -12,9 +12,9 @@ test('another admin page keeps the strict policy', async ({ page, request }) => 
 });
 
 test('a browser nobody is signed in through is sent to sign in from both addresses', async ({ page }) => {
-    for (const path of ['/admin/apiDocumentation', '/admin/apiDocumentation/openapi.json']) {
+    for (const path of ['/admin/api-documentation', '/admin/api-documentation/openapi.json']) {
         await page.goto(path);
-        await expect(page).toHaveURL(/\/signIn\?returnTo=/);
+        await expect(page).toHaveURL(/\/sign-in\?returnTo=/);
     }
 });
 
@@ -23,9 +23,9 @@ test.describe('with script off', () => {
 
     test('the page says it needs JavaScript and links to the OpenAPI file', async ({ page, request }) => {
         await signInAsAdmin(page, request);
-        await page.goto('/admin/apiDocumentation');
+        await page.goto('/admin/api-documentation');
 
         await expect(page.getByTestId('needsScript')).toContainText('This page needs JavaScript.');
-        await expect(page.getByRole('link', { name: 'Download the OpenAPI file' })).toHaveAttribute('href', '/admin/apiDocumentation/openapi.json');
+        await expect(page.getByRole('link', { name: 'Download the OpenAPI file' })).toHaveAttribute('href', '/admin/api-documentation/openapi.json');
     });
 });

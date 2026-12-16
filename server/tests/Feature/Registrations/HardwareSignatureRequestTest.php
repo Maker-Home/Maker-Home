@@ -600,7 +600,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         $version = $this->app->make(TestAgreements::class)->currentVersions([$agreement])[$agreement->id];
         $body = ['secret' => (string) $made->json('secret'), 'documentId' => $agreement->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer', ...$more];
 
-        return $this->callOperation('POST', '/api/v1/signatureRequests/'.$made->json('id').'/agreementSignatures', $body, ['Idempotency-Key' => 'sign-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/signatureRequests/'.$made->json('id').'/agreementSignatures', $body, ['Idempotency-Key' => 'sign-'.self::idempotencyKey()]);
     }
 
     /**
@@ -612,7 +612,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
      */
     private function pressForPerson(Person $person, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/signatureRequests', ['documentId' => $this->placeAgreement->public_id, 'delivery' => 'code'], [...$as, 'Idempotency-Key' => 'person-sign-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/signatureRequests', ['documentId' => $this->placeAgreement->public_id, 'delivery' => 'code'], [...$as, 'Idempotency-Key' => 'person-sign-'.self::idempotencyKey()]);
     }
 
     /**

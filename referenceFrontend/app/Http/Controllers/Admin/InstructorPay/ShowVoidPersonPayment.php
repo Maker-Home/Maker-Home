@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/instructorPay/payments/{personPaymentId}/void`: Void, from a row of the Paid tab
+ * `GET /admin/instructor-pay/payments/{personPaymentId}/void`: Void, from a row of the Paid tab
  * (docs/design.md INS-6, voidPersonPayment), offered to a person who may manage instructor pay: the
  * payment's instructor, amount and lines as the server answers them, and the reason, which is needed. The
  * payment is kept, marked void, and its lines are owed again. It keeps the filter and the page of the tab

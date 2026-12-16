@@ -66,7 +66,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
         }
         $this->assertStringContainsString('href="http://localhost/admin/jobs/runs" data-testid="jobsLink"', $html);
         $this->assertStringContainsString('href="http://localhost/admin/jobs/queue" data-testid="jobQueueLink"', $html);
-        $this->assertStringContainsString('href="http://localhost/admin/searchEngine" data-testid="searchLink"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/search-engine" data-testid="searchLink"', $html);
         $this->assertStringContainsString('href="http://localhost/admin/backups" data-testid="backupsLink"', $html);
         $this->assertStringContainsString('href="http://localhost/admin/plugins" data-testid="pluginsLink"', $html);
     }
@@ -449,7 +449,7 @@ final class SystemStatusScreenTest extends SystemScreenTestCase
     private static function scheduled(): array
     {
         return [
-            'id' => 'Scheduled000000000000001',
+            'id' => 'Schedule',
             'etag' => '"rc1505b505ee2cf99ed230469fd160ccc"',
             'job' => 'database.deferredSteps',
             'builtIn' => false,

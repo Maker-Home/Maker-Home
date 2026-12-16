@@ -2,11 +2,12 @@
 // API and Browser tests). These calls go to the server as any client's would, with no browser page.
 
 import { runFixture } from '../helpers/fixtures.js';
+import { ID, idPattern } from '../helpers/ids.js';
 import { readTestData, stage } from '../helpers/stage.js';
 import { expect, test } from '../helpers/watch.js';
 
-/** A public id: 22 letters and digits (docs/design.md SEC-10). */
-const PUBLIC_ID = /^[0-9A-Za-z]{22}$/;
+/** A public id: `ID_LENGTH` letters and digits (docs/design.md SEC-10). */
+const PUBLIC_ID = idPattern('^', ID, '$');
 
 /**
  * Assert that an answer is the refusal envelope with a code, and that it is not to be stored.

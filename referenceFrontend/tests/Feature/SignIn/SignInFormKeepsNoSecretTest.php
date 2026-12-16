@@ -119,7 +119,7 @@ final class SignInFormKeepsNoSecretTest extends TestCase
      */
     private function sendThePassword(): TestResponse
     {
-        return $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('/signIn/password', ['address' => 'someone@example.org', 'password' => self::PASSWORD]);
+        return $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('/sign-in/password', ['address' => 'someone@example.org', 'password' => self::PASSWORD]);
     }
 
     /**

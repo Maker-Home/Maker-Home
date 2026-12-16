@@ -28,7 +28,7 @@ final class SavedViewsTest extends ReportsTestCase
         [, $other] = $this->signedIn(self::LISTS_PEOPLE);
         $body = ['reportKey' => 'peopleList', 'name' => 'Good standing', 'parameters' => ['status' => 'good']];
 
-        $made = $this->callOperation('POST', '/api/v1/savedViews', $body, [...$owner, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $made = $this->callOperation('POST', '/api/v1/savedViews', $body, [...$owner, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201);
         $this->assertRespondsAsDeclared($made);
         $viewId = (string) $made->json('id');
         $this->assertSame([['status' => 'good'], null, true], ApiTestCase::withoutTags([$made->json('parameters'), $made->json('sort'), $made->json('shared')]), 'A view is shared to start with.');
@@ -52,7 +52,7 @@ final class SavedViewsTest extends ReportsTestCase
     public function test_a_view_is_refused_without_a_key_for_a_report_it_cannot_run_and_for_what_its_report_does_not_take(): void
     {
         [$person, $owner] = $this->signedIn(self::LISTS_PEOPLE);
-        $key = fn (): array => [...$owner, 'Idempotency-Key' => $this->ids->next()->value];
+        $key = fn (): array => [...$owner, 'Idempotency-Key' => self::idempotencyKey()];
 
         $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'No key'], $owner)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Odd', 'parameters' => ['colour' => 'red']], $key())->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['parameters']]]);
@@ -66,7 +66,7 @@ final class SavedViewsTest extends ReportsTestCase
     public function test_a_saved_view_is_for_a_person_only_so_no_key_holds_it_and_one_who_holds_everything_changes_only_their_own(): void
     {
         [, $owner] = $this->signedIn(self::LISTS_PEOPLE);
-        $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Not for a key', 'shared' => false], [...$owner, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+        $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Not for a key', 'shared' => false], [...$owner, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201)->json('id');
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace]);
         [, $everything] = $this->signedIn(self::everyPermissionARoleCanBeGranted());
 
@@ -79,7 +79,7 @@ final class SavedViewsTest extends ReportsTestCase
     public function test_a_view_keeps_an_order_of_its_list_and_refuses_any_other(): void
     {
         [, $owner] = $this->signedIn([...self::LISTS_PEOPLE, Permission::MoneyInvoiceView]);
-        $key = fn (): array => [...$owner, 'Idempotency-Key' => $this->ids->next()->value];
+        $key = fn (): array => [...$owner, 'Idempotency-Key' => self::idempotencyKey()];
 
         $made = $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Newest first', 'sort' => '-createdAt'], $key())->assertStatus(201);
         $this->assertSame('-createdAt', $made->json('sort'));
@@ -107,7 +107,7 @@ final class SavedViewsTest extends ReportsTestCase
             });
             $this->swap(ReportOrderColumns::class, new ReportOrderColumns($this->app->make(ConnectionResolverInterface::class)));
 
-            $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Pending', 'sort' => '-displayName'], [...$owner, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->assertJsonPath('shared', false)->json('id');
+            $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Pending', 'sort' => '-displayName'], [...$owner, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201)->assertJsonPath('shared', false)->json('id');
             $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Still pending', 'shared' => true], $owner)->assertStatus(200);
             $this->assertSame([$viewId], array_column((array) $this->callOperation('GET', '/api/v1/savedViews', null, $owner)->assertStatus(200)->json('items'), 'id'));
             $this->assertSame([], $this->callOperation('GET', '/api/v1/savedViews', null, $other)->assertStatus(200)->json('items'), 'A view is its maker\'s alone until it can be shared.');

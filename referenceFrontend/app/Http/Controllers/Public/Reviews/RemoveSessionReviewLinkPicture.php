@@ -18,7 +18,7 @@ use Psr\Clock\ClockInterface;
 /**
  * Remove on a picture of the page a review's link opens (docs/design.md EVT-47, SEC-32), behind the kit's
  * "are you sure" box, with the link's token, while the review is open and unsent. The card is drawn again in
- * place; a refusal is drawn in it. A link that no longer works leads to the page that says so.
+ * place; a refusal is drawn in it. A link that no longer works goes back to the review's page, which says so.
  */
 final readonly class RemoveSessionReviewLinkPicture
 {
@@ -57,7 +57,7 @@ final readonly class RemoveSessionReviewLinkPicture
             if (SendSessionReviewLink::spent($removed)) {
                 $this->tokens->forget($sessionReviewId, $type);
 
-                return $this->outcome->showKept($this->urls->route('sessionReviewLinks.notWorking', [], false));
+                return $this->outcome->showKept($page);
             }
 
             return $this->outcome->refused($request, $removed, 'removeSessionReviewPicture', SessionReviewPictureWords::FORM, $page);

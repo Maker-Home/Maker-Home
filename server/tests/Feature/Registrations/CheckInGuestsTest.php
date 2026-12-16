@@ -42,7 +42,7 @@ final class CheckInGuestsTest extends AttendanceTestCase
         $as = $this->taker();
 
         $this->checkIn($session, $tapped, $as)->assertStatus(201)->assertJsonPath('guestCount', 2)->assertJsonPath('guestsPresent', 2);
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/checkIns', ['credential' => $pass], [...$as, 'Idempotency-Key' => 'scan-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/checkIns', ['credential' => $pass], [...$as, 'Idempotency-Key' => 'scan-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('credentialType', 'sessionPass')->assertJsonPath('guestCount', 3)->assertJsonPath('guestsPresent', 3);
     }
 

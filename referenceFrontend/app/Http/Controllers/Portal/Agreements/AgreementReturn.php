@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Agreements;
 
+use App\Support\Addresses\Addresses;
+use App\Support\Ids;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
@@ -25,7 +27,7 @@ final readonly class AgreementReturn
     public const string FROM_HOME = 'home';
 
     /** What a session's id looks like, as the session's page takes it. */
-    private const string EVENT_ID = '/^[A-Za-z0-9]{22,64}$/';
+    private const string EVENT_ID = Ids::REGEX;
 
     /**
      * @param  ?string  $sessionId  The session whose panel the page comes back to; null for the home or the profile.
@@ -52,11 +54,12 @@ final readonly class AgreementReturn
      * The address it comes back to.
      *
      * @param  UrlGenerator  $urls  The routes.
+     * @param  Addresses  $addresses  The session's page, by its id.
      */
-    public function url(UrlGenerator $urls): string
+    public function url(UrlGenerator $urls, Addresses $addresses): string
     {
         if ($this->sessionId !== null) {
-            return $urls->route('sessions.show', ['sessionId' => $this->sessionId]);
+            return $addresses->sessionById($this->sessionId);
         }
 
         return $urls->route($this->home ? 'portal.home' : 'portal.profile');

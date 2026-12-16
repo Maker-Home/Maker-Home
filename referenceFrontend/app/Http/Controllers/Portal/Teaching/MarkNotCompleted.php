@@ -10,7 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/teaching/{sessionId}/registrations/{registrationId}/didNotComplete`:
+ * `PUT /portal/teaching/{sessionId}/registrations/{registrationId}/did-not-complete`:
  * Did not complete, with its note, on a class's roster (docs/design.md POR-12, EVT-10), sent from its form
  * ({@see ShowMarkNotCompleted}), a refusal going back to that form. Back to the roster.
  */

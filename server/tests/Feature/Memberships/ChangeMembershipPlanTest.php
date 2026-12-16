@@ -160,7 +160,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
     {
         ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'today' => $today] = $this->upgrade();
         [, $token, $tokenId] = $this->signedInWithPersonalToken(person: $payer);
-        $headers = [...$token, 'Idempotency-Key' => 'change-'.$this->unknownId()->value];
+        $headers = [...$token, 'Idempotency-Key' => 'change-'.self::idempotencyKey()];
 
         $body = $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]);
         $made = $this->callOperationFromRead('POST', $this->changes($membership), $body, $headers)->assertStatus(202);
@@ -180,10 +180,10 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $paying = $this->callers->withPersonalToken($payer, [TokenScope::MembersChange, TokenScope::MoneyChange])['headers'];
         $body = ['planId' => $family->public_id, 'effectiveOn' => $today];
 
-        $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, $body), [...$members, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(403)
+        $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, $body), [...$members, 'Idempotency-Key' => 'change-'.self::idempotencyKey()])->assertStatus(403)
             ->assertJsonPath('error.code', 'scopeExcludes')->assertJsonPath('error.message', 'This token was not given Money: read and change. Make a new token that includes it.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->where('origin', PaymentsChargeOrigin::MembershipChange->value)->count());
-        $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, $body), [...$paying, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(202);
+        $this->callOperationFromRead('POST', $this->changes($membership), $this->shown($membership, $body), [...$paying, 'Idempotency-Key' => 'change-'.self::idempotencyKey()])->assertStatus(202);
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->where('origin', PaymentsChargeOrigin::MembershipChange->value)->count());
     }
 
@@ -467,7 +467,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->assertInstanceOf(Plan::class, $this->app->make(PlanService::class)->change($family, new PlanChange(price: new Money(5000, self::CURRENCY))));
         [, , $due] = $this->expected($start, $last, $today, 2500, 5000);
         $this->assertNotSame($due, $shown['amount']);
-        $key = [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value];
+        $key = [...$as, 'Idempotency-Key' => 'change-'.self::idempotencyKey()];
         $before = $this->ledgerCounts();
 
         $this->callOperationFromRead('POST', $this->changes($membership), ['planId' => $family->public_id, 'effectiveOn' => $today, 'expectedTotal' => $shown], $key)
@@ -511,7 +511,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->app->forgetInstance(MembershipPlanChanges::class);
         [, $as] = $this->signedIn(person: $payer);
         $shown = $this->callOperationFromRead('POST', $this->previews($membership), ['planId' => $family->public_id], $as)->assertStatus(200)->json('price.total');
-        $key = [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value];
+        $key = [...$as, 'Idempotency-Key' => 'change-'.self::idempotencyKey()];
         $before = $this->ledgerCounts();
 
         $this->callOperationFromRead('POST', $this->changes($membership), ['planId' => $family->public_id, 'effectiveOn' => $today, 'expectedTotal' => $shown], $key)
@@ -772,7 +772,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
     {
         ['payer' => $payer, 'membership' => $membership, 'to' => $family, 'today' => $today] = $this->upgrade();
         [, $as] = $this->signedIn(person: $payer);
-        $headers = [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'change-'.self::idempotencyKey()];
 
         $body = $this->shown($membership, ['planId' => $family->public_id, 'effectiveOn' => $today]);
         $first = $this->callOperationFromRead('POST', $this->changes($membership), $body, $headers)->assertStatus(202);

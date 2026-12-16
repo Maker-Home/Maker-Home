@@ -8,7 +8,9 @@ use App\ApiClient\Money;
 use App\ApiClient\Session;
 use App\Enums\CalendarTone;
 use App\Http\Controllers\Public\Sessions\SessionPanel;
+use App\Support\Ids;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
 
@@ -88,7 +90,7 @@ final class SessionPanelTest extends TestCase
     {
         $this->assertSame('Area one', self::panel()->details[1]['value']);
         $address = ['lines' => ['1 Sample Street', 'Unit 2'], 'city' => 'Sample City', 'region' => 'FL', 'postalCode' => '33600', 'country' => 'US'];
-        $this->assertSame(['Area one', '1 Sample Street, Unit 2, Sample City, FL 33600, US'], self::panel(['place' => ['type' => 'area', 'area' => ['id' => str_repeat('r', 22), 'etag' => '"rb12b7158cfbad877174a04d8969cacda"', 'name' => 'Area one'], 'address' => $address, 'words' => null]])->details[1]['value']);
+        $this->assertSame(['Area one', '1 Sample Street, Unit 2, Sample City, FL 33600, US'], self::panel(['place' => ['type' => 'area', 'area' => ['id' => str_repeat('r', Ids::LENGTH), 'etag' => '"rb12b7158cfbad877174a04d8969cacda"', 'name' => 'Area one'], 'address' => $address, 'words' => null]])->details[1]['value']);
         $this->assertSame('Online', self::panel(['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null]])->details[1]['value']);
         $this->assertNotContains('Where', array_column(self::panel(['place' => null])->details, 'label'));
     }
@@ -148,7 +150,7 @@ final class SessionPanelTest extends TestCase
     public function test_a_person_waiting_reads_how_a_seat_that_opens_is_given_out_and_anyone_else_until_when_it_is_for_the_waiting_list(): void
     {
         $zone = new \DateTimeZone('UTC');
-        $entry = ['id' => str_repeat('w', 22), 'etag' => '"r87335453b9a18cabcc50bc2a621aba2c"', 'session' => ['id' => str_repeat('e', 22), 'etag' => '"r243e39a8d8890283701ffc07c2711880"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'waiting',
+        $entry = ['id' => str_repeat('w', Ids::LENGTH), 'etag' => '"r87335453b9a18cabcc50bc2a621aba2c"', 'session' => ['id' => str_repeat('e', Ids::LENGTH), 'etag' => '"r243e39a8d8890283701ffc07c2711880"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'waiting',
             'person' => null, 'position' => 1, 'offerExpiresAt' => null, 'offerShared' => null, 'createdAt' => null, 'endedAt' => null];
         $yours = ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => $entry, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false];
         $until = (new \DateTimeImmutable('now', $zone))->setTime(23, 59);
@@ -171,10 +173,10 @@ final class SessionPanelTest extends TestCase
     private static function session(array $fields = []): Session
     {
         return Session::fromArray(C::given([
-            'id' => str_repeat('e', 22),
+            'id' => str_repeat('e', Ids::LENGTH),
             'etag' => '"r243e39a8d8890283701ffc07c2711880"', 'title' => 'Sample class', 'description' => 'A sample class.', 'type' => 'class',
-            'program' => ['id' => str_repeat('p', 22), 'etag' => '"r243e39a8d8890283701ffc07c2711881"', 'name' => 'Sample class'], 'categories' => self::categories('One'), 'audience' => 'everyone',
-            'place' => ['type' => 'area', 'area' => ['id' => str_repeat('r', 22), 'etag' => '"rb12b7158cfbad877174a04d8969cacda"', 'name' => 'Area one'], 'address' => null, 'words' => null],
+            'program' => ['id' => str_repeat('p', Ids::LENGTH), 'etag' => '"r243e39a8d8890283701ffc07c2711881"', 'name' => 'Sample class'], 'categories' => self::categories('One'), 'audience' => 'everyone',
+            'place' => ['type' => 'area', 'area' => ['id' => str_repeat('r', Ids::LENGTH), 'etag' => '"rb12b7158cfbad877174a04d8969cacda"', 'name' => 'Area one'], 'address' => null, 'words' => null],
             ...self::times('2030-01-02T18:00:00Z'),
             'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => self::prices(0, 4000, null), 'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [],
@@ -192,7 +194,7 @@ final class SessionPanelTest extends TestCase
      */
     private static function categories(string ...$names): array
     {
-        return array_values(array_map(static fn (string $name): array => ['id' => str_pad($name, 22, 'c'), 'etag' => '"r0a7ea54a73b3f6db414a200cf81fb0ec"', 'name' => $name], $names));
+        return array_values(array_map(static fn (string $name): array => ['id' => ContractAnswers::id($name, 'c'), 'etag' => '"r0a7ea54a73b3f6db414a200cf81fb0ec"', 'name' => $name], $names));
     }
 
     /**

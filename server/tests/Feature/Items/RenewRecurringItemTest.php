@@ -190,7 +190,7 @@ final class RenewRecurringItemTest extends IncludedUnitsTestCase
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'Nobody but the payer charges the payer\'s method.');
 
         [, $asPayer] = $this->signedIn(person: $payer);
-        $headers = [...$asPayer, 'Idempotency-Key' => 'renew-'.$this->unknownId()->value];
+        $headers = [...$asPayer, 'Idempotency-Key' => 'renew-'.self::idempotencyKey()];
         $this->freshKeyForEachWrite = false;
         $shown = $this->shownRenewal($byPayer->public_id, $headers);
         $paid = $this->renew($byPayer, $headers, $shown)->assertStatus(202);

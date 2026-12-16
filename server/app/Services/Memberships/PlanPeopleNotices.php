@@ -55,7 +55,7 @@ final readonly class PlanPeopleNotices
         'organization' => 'Organization name',
         'plan' => 'Sample Plan',
         'until' => 'Friday 3 May',
-        'link' => 'https://members.example.org/membershipInvitation?link=sample',
+        'link' => 'https://members.example.org/membership-invitation?link=sample',
     ];
 
     /**

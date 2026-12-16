@@ -27,7 +27,7 @@ use Illuminate\Validation\Validator;
 #[Describes(SessionFields::AREA_STARTS_WORDS, field: 'areas.*.startsAt')]
 #[Describes(SessionFields::AREA_ENDS_WORDS, field: 'areas.*.endsAt')]
 #[Describes('Read only where nobody is signed up for the session, so the move is made at once. '.SessionFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
-#[Example(['type' => 'move', 'reason' => 'The wood shop suits this class better.', 'startsAt' => '2030-05-04T18:00:00Z', 'areas' => [['areaId' => 'Ar4tLb9WpY8sHdKq7mZx2N']]])]
+#[Example(['type' => 'move', 'reason' => 'The wood shop suits this class better.', 'startsAt' => '2030-05-04T18:00:00Z', 'areas' => [['areaId' => 'Ar4tLb9W']]])]
 final class RequestSessionChangeRequest extends ApiRequest
 {
     /**

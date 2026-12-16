@@ -296,7 +296,7 @@ final class SessionTimesEditTest extends SessionsScreenTestCase
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, $session);
         // Once the form is drawn, another admin moves the session to another day and another area.
         $moved = self::at('+6 days');
-        $areaTwo = ['id' => 'AreaAreaAreaAreaArea02', 'etag' => '"r37ab5827fbdb4e7a55fa4aff249edb3c"', 'name' => 'Area two'];
+        $areaTwo = ['id' => 'Areaea02', 'etag' => '"r37ab5827fbdb4e7a55fa4aff249edb3c"', 'name' => 'Area two'];
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed(['etag' => self::MOVED_TAG], [
             'etag' => '"r2ab11fa2b77c46a627f06022294d7198"',
             'place' => ['type' => 'area', 'area' => $areaTwo, 'address' => null, 'words' => null],
@@ -387,7 +387,7 @@ final class SessionTimesEditTest extends SessionsScreenTestCase
     private static function ofARun(): array
     {
         return self::managed([
-            'firstOfRunId' => 'FirstFirstFirstFirst01', 'runEndsOn' => substr(self::at('+60 days'), 0, 10),
+            'firstOfRunId' => 'FirstFir', 'runEndsOn' => substr(self::at('+60 days'), 0, 10),
             'ranges' => ['thisSession' => ['sessions' => 1, 'people' => 0], 'thisAndFollowing' => ['sessions' => 3, 'people' => 0], 'allSessions' => ['sessions' => 5, 'people' => 0]],
         ]);
     }
@@ -401,6 +401,6 @@ final class SessionTimesEditTest extends SessionsScreenTestCase
      */
     private static function general(array $managed = [], array $session = []): array
     {
-        return self::managed($managed, ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening', ...$session]);
+        return self::managed($managed, ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening', ...$session]);
     }
 }

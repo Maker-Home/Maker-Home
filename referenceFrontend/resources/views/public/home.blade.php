@@ -7,7 +7,7 @@
     leads members in, which stands under the month on a wide screen and under the calendar on a phone, and under it the card a visitor joins a mailing list from
     (public/lists/joinCard), where a list is open to the public. No sentence about the organization is written here.
 --}}
-<x-layouts.public title="Home" :site-name="$organizationName">
+<x-layouts.public title="Home" :site-name="$organizationName" :canonical="route('public.home')" :description="'The calendar of classes and events at '.$organizationName.'.'">
     <x-slot:lead>
         <x-hero :eyebrow="\App\Support\Calendar\CalendarHeadline::EYEBROW" :title="$headline->headline" testid="welcome">{{ $headline->line }}</x-hero>
     </x-slot:lead>

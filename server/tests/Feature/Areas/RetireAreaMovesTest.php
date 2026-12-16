@@ -235,7 +235,7 @@ final class RetireAreaMovesTest extends AreasTestCase
         $this->grantPermissions($signedIn['person'], [Permission::AccessAreaView]);
         $token = $this->callers->withPersonalToken($signedIn['person'])['headers'];
         $frontend = FrontendCredentials::fresh();
-        $this->app->make(FrontendFixture::class)->registered($frontend->clientId, $frontend->clientSecret, $frontend->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
+        $this->app->make(FrontendFixture::class)->registered($frontend->clientId, $frontend->clientSecret, $frontend->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/sign-in/return');
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => ['access.area.create', 'access.area.delete', 'access.area.edit', 'access.area.view'],

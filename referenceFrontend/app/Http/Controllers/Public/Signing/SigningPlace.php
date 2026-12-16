@@ -28,7 +28,8 @@ final readonly class SigningPlace
      * @param  OrganizationTime  $time  The organization's time zone, read on this place's own client.
      * @param  string  $page  The request's page.
      * @param  string  $sign  Where the page's forms send.
-     * @param  string  $notWorking  Where a request this browser keeps nothing for leads.
+     * @param  ?string  $notWorking  Where a request this browser keeps nothing for leads; null to say on the
+     *                               request's page itself that it no longer works.
      * @param  view-string  $view  The view the page is drawn in.
      * @param  array<string, mixed>  $values  What that view draws beside the signing's own.
      * @param  ?\Closure(SignatureRequest): RedirectResponse  $finished  Where the press that signs the last part leads, once the
@@ -40,7 +41,7 @@ final readonly class SigningPlace
         public OrganizationTime $time,
         public string $page,
         public string $sign,
-        public string $notWorking,
+        public ?string $notWorking,
         public string $view = self::PHONE_VIEW,
         public array $values = [],
         public ?\Closure $finished = null,
@@ -61,7 +62,7 @@ final readonly class SigningPlace
             $time,
             $urls->route('signing.show', ['signatureRequestId' => $signatureRequestId], false),
             $urls->route('signing.sign', ['signatureRequestId' => $signatureRequestId], false),
-            $urls->route('signing.notWorking', [], false),
+            null,
         );
     }
 }

@@ -34,11 +34,11 @@ final class ListDeclarationTest extends TestCase
     public function test_the_report_is_given_each_day_taken_as_moments_as_its_moment_and_the_rest_as_the_address_holds_them(): void
     {
         $list = self::list();
-        $query = ListReader::read($list, ['raisedFrom' => '2030-01-01', 'raisedBefore' => '2030-02-01', 'dueFrom' => '2030-03-01', 'overdue' => 'yes', 'personId' => 'PayerPayerPayerPayer01']);
+        $query = ListReader::read($list, ['raisedFrom' => '2030-01-01', 'raisedBefore' => '2030-02-01', 'dueFrom' => '2030-03-01', 'overdue' => 'yes', 'personId' => 'PayerPay']);
 
         $this->assertSame([
             'raisedFrom' => '2030-01-01T05:00:00Z', 'raisedBefore' => '2030-02-01T05:00:00Z', 'dueFrom' => '2030-03-01',
-            'overdue' => 'true', 'personId' => 'PayerPayerPayerPayer01',
+            'overdue' => 'true', 'personId' => 'PayerPay',
         ], $list->reportParameters($query, new \DateTimeZone(self::ZONE)));
     }
 
@@ -46,9 +46,9 @@ final class ListDeclarationTest extends TestCase
     {
         $list = self::list();
 
-        $query = $list->viewQuery(['raisedFrom' => '2030-01-01T05:00:00Z', 'raisedBefore' => '2030-01-01T04:59:59Z', 'dueFrom' => '2030-03-01', 'overdue' => 'false', 'personId' => 'PayerPayerPayerPayer01'], null, new \DateTimeZone(self::ZONE));
+        $query = $list->viewQuery(['raisedFrom' => '2030-01-01T05:00:00Z', 'raisedBefore' => '2030-01-01T04:59:59Z', 'dueFrom' => '2030-03-01', 'overdue' => 'false', 'personId' => 'PayerPay'], null, new \DateTimeZone(self::ZONE));
 
-        $this->assertSame(['raisedFrom' => '2030-01-01', 'raisedBefore' => '2029-12-31', 'dueFrom' => '2030-03-01', 'overdue' => 'no', 'personId' => 'PayerPayerPayerPayer01'], $query);
+        $this->assertSame(['raisedFrom' => '2030-01-01', 'raisedBefore' => '2029-12-31', 'dueFrom' => '2030-03-01', 'overdue' => 'no', 'personId' => 'PayerPay'], $query);
         $this->assertSame([], ListReader::read($list, $list->viewQuery(['raisedFrom' => 'soon'], null, new \DateTimeZone(self::ZONE)))->values, 'A moment that cannot be read is dropped by the reader.');
     }
 

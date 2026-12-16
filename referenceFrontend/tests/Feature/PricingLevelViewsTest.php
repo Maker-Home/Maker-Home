@@ -35,19 +35,19 @@ final class PricingLevelViewsTest extends TestCase
             'lowestPrice' => $money(2000),
             'pricingLevels' => [
                 Levels::level(Levels::ID, 'Regular', $money(2000), $money(3500), null, ['soldOut' => false]),
-                Levels::level('LevelLevelLevelLevel02', 'VIP', $money(6000), $money(8000), $money(1500), ['description' => 'With a kit to take home.', 'soldOut' => $soldOut]),
+                Levels::level('Leveel02', 'VIP', $money(6000), $money(8000), $money(1500), ['description' => 'With a kit to take home.', 'soldOut' => $soldOut]),
             ],
         ]));
     }
 
     public function test_each_person_chooses_a_level_and_a_level_sold_out_is_drawn_disabled_and_marked(): void
     {
-        $html = (string) $this->view('public.sessions.levelChoice', ['session' => self::sessionAnswer(true), 'people' => [[PricingLevelChoices::SELF, 'me'], ['PersonPersonPersonPe02', 'Sample Child']]]);
+        $html = (string) $this->view('public.sessions.levelChoice', ['session' => self::sessionAnswer(true), 'people' => [[PricingLevelChoices::SELF, 'me'], ['PersPe02', 'Sample Child']]]);
 
         $this->assertSame(2, substr_count($html, 'data-testid="eventLevelChoice"'));
         $this->assertStringContainsString('<legend class="form-label">Option for Sample Child</legend>', $html);
         $this->assertMatchesRegularExpression('/name="pricingLevelOf\[self\]" value="'.Levels::ID.'"\s+checked/', $html);
-        $this->assertMatchesRegularExpression('/name="pricingLevelOf\[PersonPersonPersonPe02\]" value="LevelLevelLevelLevel02"\s+disabled\b/', $html);
+        $this->assertMatchesRegularExpression('/name="pricingLevelOf\[PersPe02\]" value="Leveel02"\s+disabled\b/', $html);
         $this->assertStringContainsString('<span>VIP · $60.00 + $15.00 materials</span>', $html);
         $this->assertStringContainsString('Sold out. With a kit to take home.', $html);
     }
@@ -64,7 +64,7 @@ final class PricingLevelViewsTest extends TestCase
     {
         $session = self::sessionAnswer(false);
 
-        $this->assertSame([Levels::ID, 'LevelLevelLevelLevel02'], PricingLevelChoices::chosenFor($session, ['other' => 'LevelLevelLevelLevel02'], [PricingLevelChoices::SELF, 'other']));
+        $this->assertSame([Levels::ID, 'Leveel02'], PricingLevelChoices::chosenFor($session, ['other' => 'Leveel02'], [PricingLevelChoices::SELF, 'other']));
         $this->assertSame([], PricingLevelChoices::sentFor(['self' => Levels::ID], [PricingLevelChoices::SELF, 'other']), 'A choice missing for anyone sends none.');
     }
 

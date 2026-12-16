@@ -15,7 +15,7 @@ use App\Support\RecordKey;
  * A neighbor is made from the record's public id, or from its checked key ({@see RecordKey}) where its type
  * has no public id, so neither a database id nor a name can stand as its id.
  */
-#[Example(['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person'])]
+#[Example(['id' => 'Kq7m8sHd', 'name' => 'Example Person'])]
 final readonly class ListNeighbor
 {
     /** @var string The record's id, or its key where the list's records are named by their keys, as a profile field is. */

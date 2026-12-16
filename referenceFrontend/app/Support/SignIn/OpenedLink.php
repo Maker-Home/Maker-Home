@@ -6,6 +6,7 @@ namespace App\Support\SignIn;
 
 use App\ApiClient\FrontendLinkType;
 use App\ApiClient\OpenedSignInLink;
+use App\Support\Ids;
 
 /**
  * What the server said of an emailed link this browser opened, kept for the pages that follow its
@@ -33,7 +34,7 @@ final readonly class OpenedLink
     public const string FIELD = 'openingId';
 
     /** The shape of an opening's id: a public id of the server's, twenty-two letters and digits. */
-    private const string ID_SHAPE = '/^[0-9A-Za-z]{22}\z/';
+    private const string ID_SHAPE = Ids::REGEX;
 
     /**
      * @param  string  $type  What a press does, as the API names it: a case of `FrontendLinkType`, or a

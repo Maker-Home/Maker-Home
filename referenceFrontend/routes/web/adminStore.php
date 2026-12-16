@@ -30,9 +30,10 @@ use App\Http\Controllers\Admin\Store\ShowUnit;
 use App\Http\Controllers\Admin\Store\ShowUnitForm;
 use App\Http\Controllers\Admin\Store\ShowUnitsBoard;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/store')->middleware(RequireSignIn::ALIAS)->name('admin.store.')->group(function () use ($id): void {
     Route::get('/', ListItems::class)->name('index');
@@ -55,7 +56,7 @@ Route::prefix('admin/store')->middleware(RequireSignIn::ALIAS)->name('admin.stor
     Route::delete('/{itemId}/pictures/{itemPictureId}', RemoveItemPicture::class)->where(['itemId' => $id, 'itemPictureId' => $id])->name('pictures.remove');
 });
 
-Route::prefix('admin/people/{personId}/recurringItems')->middleware(RequireSignIn::ALIAS)->where(['personId' => $id])->name('admin.people.items.')->group(function (): void {
+Route::prefix('admin/people/{personId}/recurring-items')->middleware(RequireSignIn::ALIAS)->where(['personId' => $id])->name('admin.people.items.')->group(function (): void {
     Route::get('/new', ShowAssignItem::class)->name('create');
     Route::post('/', AssignItem::class)->name('store');
 });

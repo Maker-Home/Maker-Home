@@ -19,17 +19,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /signIn/undoAddress`: put back the sign-in address of the undo's link this browser opened
- * (docs/design.md MEM-21, SEC-32, API-13, R95, R96), by `undoSignInAddressFromLink`, which names the
- * opening the form carried. Done, the browser goes to the page that says the address is back, which
- * offers the link that sets a new password. A link that does not work leads to the page that says so; any
- * other refusal, `anotherLinkOpened` among them, comes back to this page in the API's words. A second
- * press moments later is the server's to answer as the first.
+ * `POST /sign-in/undo-address`: put back the sign-in address of the undo's link this browser opened
+ * (docs/design.md MEM-21, SEC-32, API-13, R95, R96), by `undoSignInAddressFromLink`, which names the opening
+ * the form carried. Done, the browser goes back to this page, which says the address is back and offers the
+ * link that sets a new password. A link that does not work comes back to this page, which says so; any other
+ * refusal, `anotherLinkOpened` among them, comes back to this page in the API's words. A second press moments
+ * later is the server's to answer as the first.
  *
- * The form carries the id of the opening its page was drawn for ({@see OpenedLink::FIELD}). Where that is
- * not the opening of the link open in this browser now, another link landed after the page was drawn,
- * and nothing is sent: the browser goes to the page of the link that is open, which names it (SEC-32,
- * S-13).
+ * The form carries the id of the opening its page was drawn for ({@see OpenedLink::FIELD}). Where that is not
+ * the opening of the link open in this browser now, another link landed after the page was drawn, and nothing
+ * is sent: the browser goes to the page of the link that is open, which names it (SEC-32, S-13).
  */
 #[RespondsWith(PageReason::FlowStep)]
 final readonly class UndoAddress
@@ -60,6 +59,6 @@ final readonly class UndoAddress
             return $this->pages->refused($pressed, 'undoSignInAddressFromLink', LinkPaths::UNDO_ADDRESS);
         }
 
-        return $this->pages->done(LinkPaths::ADDRESS_UNDONE);
+        return $this->pages->done(LinkPaths::UNDO_ADDRESS);
     }
 }

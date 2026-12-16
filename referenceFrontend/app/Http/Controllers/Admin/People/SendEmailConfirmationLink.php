@@ -14,7 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/emailConfirmationLinks`: send again the link that confirms the
+ * `POST /admin/people/{personId}/email-confirmation-links`: send again the link that confirms the
  * person's email address is theirs (docs/design.md SEC-14, sendEmailConfirmationLink), offered while it
  * is not confirmed, for one whose link was lost, used up or ran out. The API answers the same whether or
  * not a link went, so the page says only that one goes where it can. The form carries the idempotency

@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\Reports\ReportViews;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Money\OrganizationDays;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Ids;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
@@ -75,7 +76,7 @@ final readonly class ListBars
     public const string PREVIOUS_PERIOD = 'Previous period';
 
     /** The shape of an id the API gives. */
-    private const string ID = '/^[A-Za-z0-9]{22,64}$/';
+    private const string ID = Ids::REGEX;
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.

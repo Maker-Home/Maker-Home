@@ -16,6 +16,7 @@ use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\SchemaRegistry;
+use App\Support\PublicId;
 use App\Support\System\SystemSettings;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Redirector;
@@ -173,7 +174,7 @@ final class RuleSchemasTest extends TestCase
     {
         $this->swap(SettingsReader::class, new StaticSettings([SystemSettings::ORGANIZATION_TIME_ZONE => 'America/New_York']));
         $input = $this->app->make(RuleSchemas::class)->input(AssignMembershipRequest::class, 'POST', new SchemaRegistry(ContractFrame::SCHEMAS));
-        $sent = static fn (string $endsOn): string => (string) json_encode(['personId' => str_repeat('a', 22), 'planId' => str_repeat('b', 22), 'withoutCharge' => true, 'reason' => 'Given.', 'endsOn' => $endsOn]);
+        $sent = static fn (string $endsOn): string => (string) json_encode(['personId' => str_repeat('a', PublicId::LENGTH), 'planId' => str_repeat('b', PublicId::LENGTH), 'withoutCharge' => true, 'reason' => 'Given.', 'endsOn' => $endsOn]);
         $today = $this->app->make(MembershipDays::class)->today();
         $yesterday = (new \DateTimeImmutable($today))->modify('-1 day')->format('Y-m-d');
 

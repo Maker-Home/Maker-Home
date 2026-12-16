@@ -119,7 +119,7 @@ final class RecurringItemSearchTest extends ReportsTestCase
         $this->holdings->brought($this->holder('Bo '.$this->word()), $term, null);
         [, $admin] = $this->signedIn(self::READS_ALL);
 
-        $view = $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'recurringItemList', 'name' => 'View '.$this->word(), 'parameters' => ['search' => $word], 'shared' => false], [...$admin, 'Idempotency-Key' => $this->ids->next()->value])
+        $view = $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'recurringItemList', 'name' => 'View '.$this->word(), 'parameters' => ['search' => $word], 'shared' => false], [...$admin, 'Idempotency-Key' => self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('parameters.search', $word);
         $run = $this->callOperation('POST', '/api/v1/reports/recurringItemList/runs', ['parameters' => (array) $view->json('parameters')], $admin)->assertStatus(202);
         $this->assertRespondsAsDeclared($run);

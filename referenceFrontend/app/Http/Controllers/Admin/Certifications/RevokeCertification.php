@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/certificationHoldings/{certificationHoldingId}/revocation`: revoke a person's certification
+ * `PUT /admin/certification-holdings/{certificationHoldingId}/revocation`: revoke a person's certification
  * with the reason typed (docs/design.md CERT-9, revokeCertificationHolding). Access to what it gates stops
  * at once, and a later grant starts a new holding. Where the API asks for a reauthentication, the dialog
  * that confirms it is you is drawn over the form's page and its one answer sends the form again. Back to

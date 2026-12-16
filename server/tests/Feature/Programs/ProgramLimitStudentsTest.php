@@ -82,9 +82,9 @@ final class ProgramLimitStudentsTest extends StudentsTestCase
             'recurring items' => $this->callOperation('GET', $this->path($waiting, 'recurringItems'), headers: $as),
             'the name changed' => $this->callOperation('PATCH', '/api/v1/people/'.$waiting->public_id, ['displayName' => 'Renamed'], $this->withTagOf('/api/v1/people/'.$waiting->public_id, $as)),
             'the contact changed' => $this->callOperation('PATCH', '/api/v1/people/'.$waiting->public_id, ['phone' => '+15555550100'], $this->withTagOf('/api/v1/people/'.$waiting->public_id, $as)),
-            'a signature request' => $this->callOperation('POST', $this->path($waiting, 'signatureRequests'), ['documentType' => 'agreement'], [...$as, 'Idempotency-Key' => 'request-'.$this->unknownId()->value]),
+            'a signature request' => $this->callOperation('POST', $this->path($waiting, 'signatureRequests'), ['documentType' => 'agreement'], [...$as, 'Idempotency-Key' => 'request-'.self::idempotencyKey()]),
             'another program\'s certification granted' => $this->grant($waiting, $laserCutter, $as),
-            'a guide added' => $this->callOperation('POST', '/api/v1/programs/'.$program->public_id.'/instructors', ['personId' => $this->member(null)->public_id], [...$as, 'Idempotency-Key' => 'guide-'.$this->unknownId()->value]),
+            'a guide added' => $this->callOperation('POST', '/api/v1/programs/'.$program->public_id.'/instructors', ['personId' => $this->member(null)->public_id], [...$as, 'Idempotency-Key' => 'guide-'.self::idempotencyKey()]),
         ];
 
         foreach ($refused as $what => $response) {
@@ -205,7 +205,7 @@ final class ProgramLimitStudentsTest extends StudentsTestCase
      */
     private function recordCheck(Person $person, array $as): TestResponse
     {
-        return $this->callOperation('POST', $this->path($person, 'identityChecks'), ['documentType' => 'passport'], [...$as, 'Idempotency-Key' => 'check-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', $this->path($person, 'identityChecks'), ['documentType' => 'passport'], [...$as, 'Idempotency-Key' => 'check-'.self::idempotencyKey()]);
     }
 
     /**
@@ -218,7 +218,7 @@ final class ProgramLimitStudentsTest extends StudentsTestCase
      */
     private function grant(Person $person, Certification $certification, array $as): TestResponse
     {
-        return $this->callOperation('POST', $this->path($person, 'certificationHoldings'), ['certificationId' => $certification->public_id, 'note' => 'Checked.'], [...$as, 'Idempotency-Key' => 'grant-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', $this->path($person, 'certificationHoldings'), ['certificationId' => $certification->public_id, 'note' => 'Checked.'], [...$as, 'Idempotency-Key' => 'grant-'.self::idempotencyKey()]);
     }
 
     /**

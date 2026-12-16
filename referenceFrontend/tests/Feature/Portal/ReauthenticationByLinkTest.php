@@ -34,7 +34,7 @@ final class ReauthenticationByLinkTest extends SignInSecurityTestCase
     {
         return [
             'the password' => ['/portal/security/password', '/portal/security/password/link', 'PUT', '/password', 204, ['password' => self::NEW_PASSWORD]],
-            'the sign-in address' => ['/portal/security/signInAddress', '/portal/security/signInAddress/link', 'POST', '/ownSignInAddressChanges', 202, ['address' => 'new@example.org']],
+            'the sign-in address' => ['/portal/security/sign-in-address', '/portal/security/sign-in-address/link', 'POST', '/ownSignInAddressChanges', 202, ['address' => 'new@example.org']],
         ];
     }
 
@@ -59,8 +59,8 @@ final class ReauthenticationByLinkTest extends SignInSecurityTestCase
         $this->post($linkPress, ['reauthenticationId' => $this->reauthenticationId])->assertRedirect('http://localhost'.$page);
 
         $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 200, ['reauthenticationId' => $this->reauthenticationId, 'action' => 'Change your sign-in.', 'records' => []]);
-        $this->get('/confirm/link?secret='.self::SECRET)->assertStatus(303)->assertRedirect(route('confirmLink.opened'));
-        $opened = $this->get('/confirm/linkOpened');
+        $this->get('/confirm/link?secret='.self::SECRET)->assertStatus(303)->assertRedirect(route('confirmLink.land'));
+        $opened = $this->get('/confirm/link');
         $opened->assertOk()->assertSee('data-testid="reauthentication-action"', false)->assertSee('Change your sign-in.');
         $opened->assertSee('<form method="post" action="/confirm" data-mh-page>', false)->assertSee('name="way" value="emailedLink"', false);
         $this->assertSame(1, preg_match('/name="'.Reauthentications::STATE_FIELD.'" value="([^"]+)"/', (string) $opened->getContent(), $found));
@@ -75,7 +75,7 @@ final class ReauthenticationByLinkTest extends SignInSecurityTestCase
         $this->get($page)->assertOk();
 
         $this->api->respond($method, '/api/v1/people/'.$this->personId.$change, $status);
-        $this->post($page, ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['emailedLink'], ...$fields])->assertRedirect('http://localhost/portal/security/signIn');
+        $this->post($page, ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['emailedLink'], ...$fields])->assertRedirect('http://localhost/portal/security/sign-in');
 
         $sent = $this->api->callsTo($method, '/api/v1/people/'.$this->personId.$change);
         $this->assertCount(1, $sent);

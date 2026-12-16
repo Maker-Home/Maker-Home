@@ -15,6 +15,7 @@ use App\Services\Items\RecurringItems;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Term;
 use App\Support\Memberships\MembershipDetails;
+use App\Support\PublicId;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyActorChecks;
@@ -167,7 +168,7 @@ final class StorageSwitchTest extends StorageSwitchTestCase
         $today = $this->billingToday();
         $tote = $this->broughtTote($this->payer(), MembershipDetails::addDays($today, 4));
         [, $as] = $this->signedIn(self::SWITCHES_STORAGE);
-        $key = ['Idempotency-Key' => 'storage-repeat-'.$this->ids->next()->value];
+        $key = ['Idempotency-Key' => 'storage-repeat-'.self::idempotencyKey()];
 
         $first = $this->switchStorage($tote, [...$as, ...$key])->assertStatus(200)->json();
         $entries = $this->entriesOf($tote->public_id);
@@ -237,7 +238,7 @@ final class StorageSwitchTest extends StorageSwitchTestCase
         [, $as] = $this->signedIn([Permission::MoneyBillerSwitchRecordHandedOverMethods, Permission::MoneyBillerSwitchSwitchBiller]);
 
         $hidden = $this->switchStorage($tote, $as)->assertStatus(403);
-        $missing = $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.str_repeat('A', 22).'/switchBiller', ['billedBy' => 'here'], $as)->assertStatus(403);
+        $missing = $this->callOperationFromRead('POST', '/api/v1/recurringItems/'.str_repeat('A', PublicId::LENGTH).'/switchBiller', ['billedBy' => 'here'], $as)->assertStatus(403);
 
         $this->assertSame($missing->json('error'), $hidden->json('error'));
         $this->assertSame(MembershipBiller::ImportSource, $this->rereadHolding($tote)->billed_by);

@@ -16,7 +16,7 @@ use App\Support\PublicId;
  * settings name or else the first, so only that one carries them now; a transport carries posts where it
  * posts to destinations, whose places `listDestinations` lists. Nothing of its settings.
  */
-#[Example(['pluginId' => 'Tb4WpY8sHdKq7mZx2NvR9t', 'name' => 'Placeholder chat', 'channels' => ['chatChannel']])]
+#[Example(['pluginId' => 'Tb4WpY8s', 'name' => 'Placeholder chat', 'channels' => ['chatChannel']])]
 final readonly class MessageTransport
 {
     /**

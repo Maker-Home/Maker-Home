@@ -11,6 +11,7 @@ use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\FirstParty\FirstPartyCall;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Closure;
 use Illuminate\Http\Request;
@@ -35,8 +36,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class ResolveCallerAddress
 {
-    /** The shape of a request id a frontend may state: the shape of the server's own ids. */
-    private const string REQUEST_ID_PATTERN = '/^[A-Za-z0-9]{22,64}$/';
+    /** The shape of a request id a frontend may state: letters and digits, from the length of the server's own ids to 64, so a frontend's own longer id is taken. */
+    private const string REQUEST_ID_PATTERN = '/^[A-Za-z0-9]{'.PublicId::LENGTH.',64}$/';
 
     /**
      * @param  CallerAddress  $addresses  The caller-address function.

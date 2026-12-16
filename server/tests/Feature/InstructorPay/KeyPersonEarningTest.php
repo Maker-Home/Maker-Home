@@ -59,7 +59,7 @@ final class KeyPersonEarningTest extends PersonPaymentsTestCase
         [$session, $line] = $this->taughtLine($teacher, 5000, approved: false);
         $made = $this->payKey();
         $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $idempotency = 'set-'.$this->unknownId()->value;
+        $idempotency = 'set-'.self::idempotencyKey();
 
         $this->setTo($line, 4000, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertCount(1, $this->earningsOf($session)[$teacher->id], 'Nothing is written.');

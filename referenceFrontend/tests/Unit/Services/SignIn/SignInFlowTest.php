@@ -25,7 +25,7 @@ use Tests\Support\MemorySignInStore;
 final class SignInFlowTest extends TestCase
 {
     /** The return address built from the first of the frontend's listed addresses. */
-    private const string RETURN_URL = 'https://members.example.org/signIn/return';
+    private const string RETURN_URL = 'https://members.example.org/sign-in/return';
 
     private const string PASSWORDS = '/api/v1/frontendSignIns/passwords';
 
@@ -35,7 +35,7 @@ final class SignInFlowTest extends TestCase
 
     private const string CURRENT_TOKEN = '/api/v1/tokens/current';
 
-    private const string TOKENS_SESSION = '/api/v1/people/Person0000000000000000001/signInSessions/Session000000000000000001';
+    private const string TOKENS_SESSION = '/api/v1/people/Person00/signInSessions/Sess0001';
 
     private const string HANDLE = 'aBrowserHandleOfFortyLettersAndDigits123';
 
@@ -77,7 +77,7 @@ final class SignInFlowTest extends TestCase
     {
         $transport = new FakeApiTransport([[200, '{"state":"secondFactorNeeded"}']]);
 
-        $this->assertSame('/signIn/secondFactor?step=signIn', $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p', Omitted::Field));
+        $this->assertSame('/sign-in/second-factor?step=signIn', $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p', Omitted::Field));
 
         $this->assertCount(1, $transport->calls, 'No code is asked for before the second factor.');
         $this->assertSame(0, $this->store->signIns);
@@ -171,17 +171,17 @@ final class SignInFlowTest extends TestCase
 
         $next = $this->flow(new FakeAuthorizationServer([new TokenGrant('access', 'refresh', time() + 600)]), $transport)->finish();
 
-        $this->assertSame('/portal/security/signIn', $next);
+        $this->assertSame('/portal/security/sign-in', $next);
         $this->assertSame('/admin/people', $this->store->afterSetUp);
         $this->assertSame(1, $this->store->signIns);
     }
 
     public function test_the_return_address_is_the_listed_address_the_browser_used_and_never_a_host_that_is_not_listed(): void
     {
-        $listed = $this->flow(new FakeAuthorizationServer, null, 'https://frontend.example:8443/signIn/password')->returnUrl();
-        $forged = $this->flow(new FakeAuthorizationServer, null, 'https://forged.example/signIn/password')->returnUrl();
+        $listed = $this->flow(new FakeAuthorizationServer, null, 'https://frontend.example:8443/sign-in/password')->returnUrl();
+        $forged = $this->flow(new FakeAuthorizationServer, null, 'https://forged.example/sign-in/password')->returnUrl();
 
-        $this->assertSame('https://frontend.example:8443/signIn/return', $listed);
+        $this->assertSame('https://frontend.example:8443/sign-in/return', $listed);
         $this->assertSame(self::RETURN_URL, $forged);
     }
 
@@ -190,7 +190,7 @@ final class SignInFlowTest extends TestCase
         $server = new FakeAuthorizationServer([new TokenGrant('access', 'refresh', time() + 600)]);
         $transport = new FakeApiTransport([[200, '{"code":"theCode","secondFactorSetUpDue":false}']]);
 
-        $this->flow($server, $transport, 'https://forged.example/signIn/finish')->finish();
+        $this->flow($server, $transport, 'https://forged.example/sign-in/finish')->finish();
 
         $asked = $transport->sent[0]['body'];
         $this->assertIsArray($asked);
@@ -352,7 +352,7 @@ final class SignInFlowTest extends TestCase
      * @param  ?FakeApiTransport  $transport  The API; one that answers nothing when null.
      * @param  string  $url  The address the request to the frontend was made at.
      */
-    private function flow(FakeAuthorizationServer $server, ?FakeApiTransport $transport = null, string $url = 'https://members.example.org/signIn/password'): SignInFlow
+    private function flow(FakeAuthorizationServer $server, ?FakeApiTransport $transport = null, string $url = 'https://members.example.org/sign-in/password'): SignInFlow
     {
         $transport = ($transport ?? new FakeApiTransport)->keepingHandlesIn($this->handle);
         $wiring = new FrontendWiring('https://api.example', 'mhk_frontendKeyId_theSecret', 'frontendClient', 'clientSecret', 'https://source.example', '', '', 'https://members.example.org, https://frontend.example:8443');
@@ -365,7 +365,7 @@ final class SignInFlowTest extends TestCase
      */
     private function currentToken(): string
     {
-        return (string) json_encode(['etag' => '"rfbeb3c519c4a04802fd5f1e226958ca0"', 'person' => ['id' => 'Person0000000000000000001', 'etag' => '"r7fedada19a6d6a35f928409507684bc0"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [], 'clientId' => 'Client0000000000000000001', 'personalTokenId' => null, 'scopes' => ['everything'], 'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'Session000000000000000001', 'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesSessions' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null]);
+        return (string) json_encode(['etag' => '"rfbeb3c519c4a04802fd5f1e226958ca0"', 'person' => ['id' => 'Person00', 'etag' => '"r7fedada19a6d6a35f928409507684bc0"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [], 'clientId' => 'Client00', 'personalTokenId' => null, 'scopes' => ['everything'], 'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'Sess0001', 'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesSessions' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null]);
     }
 
     /**

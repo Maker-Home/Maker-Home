@@ -48,7 +48,7 @@ use Psr\Clock\ClockInterface;
 #[Describes('The sessions of the period the board names, each once. A session of the period that is not named is kept as it is.', field: 'sessions', checkedBeyondRules: true)]
 #[Describes('A published session, not canceled, that falls in the period; any other is refused with unknownReference.', field: 'sessions.*.sessionId')]
 #[Describes('Cancel it, as an admin\'s cancel does, or ask its instructors to decide, which needs an instructor on record.', field: 'sessions.*.action')]
-#[Example(['startsAt' => '2030-09-10T00:00:00Z', 'endsAt' => '2030-09-12T00:00:00Z', 'reason' => 'A storm is coming.', 'announcement' => ['title' => 'Closed for the storm', 'body' => 'The space is closed while the storm passes. Stay safe.', 'websiteVisibility' => 'everyone'], 'sessions' => [['sessionId' => 'Ev4tLb9WpY8sHdKq7mZx2N', 'action' => 'cancel']]])]
+#[Example(['startsAt' => '2030-09-10T00:00:00Z', 'endsAt' => '2030-09-12T00:00:00Z', 'reason' => 'A storm is coming.', 'announcement' => ['title' => 'Closed for the storm', 'body' => 'The space is closed while the storm passes. Stay safe.', 'websiteVisibility' => 'everyone'], 'sessions' => [['sessionId' => 'Ev4tLb9W', 'action' => 'cancel']]])]
 final class DeclareClosureRequest extends ApiRequest
 {
     use AnnouncementFields;

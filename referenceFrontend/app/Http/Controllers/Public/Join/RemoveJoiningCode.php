@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `DELETE /join/purchases/{purchaseId}/discountCode`: "Remove" under a discount code applied to a joining
+ * `DELETE /join/purchases/{purchaseId}/discount-code`: "Remove" under a discount code applied to a joining
  * (docs/design.md PAY-17, `clearPurchaseDiscountCode`), with the purchase's secret from the joining this
  * browser keeps. The server prices every line again without the code, and the join page draws the total it
  * answered. It acts in place, as Apply does ({@see ShowJoining::PRICE}); a refusal is drawn beside the

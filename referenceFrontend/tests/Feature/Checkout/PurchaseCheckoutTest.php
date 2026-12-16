@@ -18,7 +18,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 final class PurchaseCheckoutTest extends CheckoutTestCase
 {
     /** The purchase's own page, which the checkout comes back to. */
-    private const string BACK_TO = '/join/purchases/aPurchaseOfTheTestsX01';
+    private const string BACK_TO = '/join/purchases/aPurchas';
 
     /**
      * Keep a purchase's checkout, as a page that starts one keeps it.

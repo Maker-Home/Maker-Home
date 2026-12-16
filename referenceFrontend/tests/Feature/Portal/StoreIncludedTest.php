@@ -297,11 +297,11 @@ final class StoreIncludedTest extends CheckoutTestCase
         $page = $this->get(self::keepPage('payments'));
 
         $page->assertSee('You have no saved card. Save one, then come back here.')->assertSee('for $2.50.')->assertDontSee('Keep it for')
-            ->assertSee('action="'.url('/portal/store/recurring/'.A::id('holding').'/methodSaves').'"', false)->assertSee('data-mh-page data-testid="keepSaveCardForm"', false);
+            ->assertSee('action="'.url('/portal/store/recurring/'.A::id('holding').'/method-saves').'"', false)->assertSee('data-mh-page data-testid="keepSaveCardForm"', false);
         $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
         $this->api->respond('POST', $this->person().'/paymentMethods/save', 201, $this->started(true, 0));
 
-        $this->post('/portal/store/recurring/'.A::id('holding').'/methodSaves', ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'payments'])->assertRedirect('/checkout/'.$this->checkoutId);
+        $this->post('/portal/store/recurring/'.A::id('holding').'/method-saves', ['idempotencyKey' => str_repeat('ab', 16), 'from' => 'payments'])->assertRedirect('/checkout/'.$this->checkoutId);
 
         $kept = session(CheckoutSessions::SESSION);
         $this->assertIsArray($kept);

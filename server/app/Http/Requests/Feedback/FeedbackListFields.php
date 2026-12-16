@@ -6,6 +6,7 @@ namespace App\Http\Requests\Feedback;
 
 use App\Enums\Feedback\FeedbackStatus;
 use App\Enums\Feedback\FeedbackType;
+use App\Support\Api\InputIdNames;
 use Illuminate\Validation\Rule;
 
 /**
@@ -16,7 +17,7 @@ use Illuminate\Validation\Rule;
 trait FeedbackListFields
 {
     /** How a person's id is written. */
-    private const string SENDER_ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    private const string SENDER_ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /**
      * The rules of the filters.

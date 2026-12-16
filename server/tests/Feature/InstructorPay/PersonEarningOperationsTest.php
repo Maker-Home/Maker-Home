@@ -123,7 +123,7 @@ final class PersonEarningOperationsTest extends EarningsTestCase
         [$session, [$first]] = $this->paidClass(1);
         [$treasurer, $as] = $this->treasurer();
         $line = $this->earningsOf($session)[$first->id][0];
-        $key = 'change-'.$this->unknownId()->value;
+        $key = 'change-'.self::idempotencyKey();
 
         $made = $this->setTo($line, 3500, $as, $key)->assertStatus(201)
             ->assertJsonPath('type', 'correction')->assertJsonPath('amount.amount', -1500)->assertJsonPath('corrects', $line->public_id)
@@ -146,9 +146,9 @@ final class PersonEarningOperationsTest extends EarningsTestCase
         $this->assertSame(3, $this->stored(PersonEarning::class)->where('session_id', $session->id)->count());
         $below = $this->setTo($line, -1, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertArrayHasKey('amount.amount', (array) $below->json('error.fields'), 'A figure below nothing is refused.');
-        $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => ['amount' => 100, 'currency' => 'EUR'], 'reason' => 'Other money.'], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount(100), 'reason' => 'Bonus.', 'approved' => false], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400);
-        $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount(100), 'reason' => ''], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => ['amount' => 100, 'currency' => 'EUR'], 'reason' => 'Other money.'], [...$as, 'Idempotency-Key' => 'change-'.self::idempotencyKey()])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount(100), 'reason' => 'Bonus.', 'approved' => false], [...$as, 'Idempotency-Key' => 'change-'.self::idempotencyKey()])->assertStatus(400);
+        $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount(100), 'reason' => ''], [...$as, 'Idempotency-Key' => 'change-'.self::idempotencyKey()])->assertStatus(400);
         $this->assertSame(3, $this->stored(PersonEarning::class)->where('session_id', $session->id)->count());
     }
 

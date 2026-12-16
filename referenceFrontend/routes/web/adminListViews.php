@@ -19,11 +19,12 @@ use App\Http\Controllers\Admin\Lists\ShowListChoices;
 use App\Http\Controllers\Admin\Lists\ShowSaveListView;
 use App\Http\Controllers\Admin\Lists\UpdateListView;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
-Route::prefix('admin/listViews')->middleware(RequireSignIn::ALIAS)->name('admin.listViews.')->group(function () use ($id): void {
+Route::prefix('admin/list-views')->middleware(RequireSignIn::ALIAS)->name('admin.listViews.')->group(function () use ($id): void {
     Route::get('/new', ShowSaveListView::class)->name('create');
     Route::match(['GET', 'POST'], '/people', FindListPerson::class)->name('people');
     Route::get('/choices', ShowListChoices::class)->name('choices');

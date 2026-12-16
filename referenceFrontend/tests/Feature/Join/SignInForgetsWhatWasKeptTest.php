@@ -23,9 +23,9 @@ final class SignInForgetsWhatWasKeptTest extends TestCase
     public function test_signing_in_forgets_the_seats_joinings_and_checkouts_the_browser_kept(): void
     {
         $session = $this->app->make(Session::class);
-        $session->put(HeldPurchases::SESSION, ['eventxxxxxxxxxxxxxxxxx' => ['id' => 'visitorsPurchase', 'etag' => '"reec309ce815cb0044bd1077ba4e97f39"']]);
-        $session->put(PurchaseSessions::SESSION, ['joiningxxxxxxxxxxxxxxx' => ['id' => 'joiningxxxxxxxxxxxxxxx', 'etag' => '"r6c43ff9a1ec827c03f6af46ca9ada4de"']]);
-        $session->put(CheckoutSessions::SESSION, ['checkoutxxxxxxxxxxxxxx' => ['id' => 'checkoutxxxxxxxxxxxxxx', 'etag' => '"r68b29a36984737d54c8e2496ce04f6ee"']]);
+        $session->put(HeldPurchases::SESSION, ['eventxxx' => ['id' => 'visitorsPurchase', 'etag' => '"reec309ce815cb0044bd1077ba4e97f39"']]);
+        $session->put(PurchaseSessions::SESSION, ['joiningx' => ['id' => 'joiningx', 'etag' => '"r6c43ff9a1ec827c03f6af46ca9ada4de"']]);
+        $session->put(CheckoutSessions::SESSION, ['checkout' => ['id' => 'checkout', 'etag' => '"r68b29a36984737d54c8e2496ce04f6ee"']]);
         $session->put('portal.somethingElse', 'kept');
 
         $this->app->make(SessionSignInStore::class)->signIn(new TokenGrant('access', 'refresh', time() + 600));
@@ -40,10 +40,10 @@ final class SignInForgetsWhatWasKeptTest extends TestCase
     public function test_signing_in_over_another_persons_panel_choices_starts_with_none(): void
     {
         $session = $this->app->make(Session::class);
-        $sessionId = 'eventxxxxxxxxxxxxxxxxx';
+        $sessionId = 'eventxxx';
         $choices = new PanelChoices($session);
         $choices->keepCode($sessionId, 'SAMPLE-SPRING');
-        $choices->keepDonation($sessionId, 'pricexxxxxxxxxxxxxxxxx', 1250, 'USD');
+        $choices->keepDonation($sessionId, 'pricexxx', 1250, 'USD');
 
         $this->app->make(SessionSignInStore::class)->signIn(new TokenGrant('access', 'refresh', time() + 600));
 

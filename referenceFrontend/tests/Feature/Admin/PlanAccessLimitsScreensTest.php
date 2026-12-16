@@ -30,7 +30,7 @@ use Tests\Support\ProgramAnswers;
  */
 final class PlanAccessLimitsScreensTest extends AdminTestCase
 {
-    private const string PLAN = 'PlanPlanPlanPlanPlan01';
+    private const string PLAN = 'Planan01';
 
     /** The page of the plan. */
     private const string PAGE = '/admin/plans/'.self::PLAN;
@@ -276,8 +276,8 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->scriptPlan(self::plan(self::PLAN));
         $this->api->respond('GET', self::PATH.'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
-            'previous' => ['id' => 'PlanPlanPlanPlanPlan00', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Day pass'],
-            'next' => ['id' => 'PlanPlanPlanPlanPlan02', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Family'],
+            'previous' => ['id' => 'Pla037aa', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Day pass'],
+            'next' => ['id' => 'Planan02', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Family'],
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
 
@@ -285,7 +285,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
         $head = InPlace::part($html, 'planHead');
         $this->assertStringContainsString('2 of 3', $head, 'The head steps through the list of plans.');
-        $this->assertStringContainsString('href="'.url('/admin/plans/PlanPlanPlanPlanPlan02').'?from=%2Fadmin%2Fplans"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/plans/Planan02').'?from=%2Fadmin%2Fplans"', $head);
         $this->assertStringContainsString('data-mh-record-form="'.ShowPlan::FORM_ID.'"', $head);
         $this->assertInOrder($head, ['href="#planDetailsSection"', 'href="#planAreasSection"', 'href="#planHoursSection"']);
         $this->assertMatchesRegularExpression('#form="'.ShowPlan::FORM_ID.'"[^>]*data-testid="save"[^>]*>Save</button>#', $head);

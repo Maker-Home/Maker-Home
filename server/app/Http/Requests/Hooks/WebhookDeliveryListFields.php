@@ -6,6 +6,7 @@ namespace App\Http\Requests\Hooks;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Hooks\WebhookDeliveryState;
+use App\Support\Api\InputIdNames;
 use App\Support\Hooks\WebhookDeliveryFilter;
 use Illuminate\Validation\Rule;
 
@@ -24,7 +25,7 @@ trait WebhookDeliveryListFields
     protected function listRules(): array
     {
         return [
-            'webhookSubscriptionId' => ['sometimes', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'webhookSubscriptionId' => ['sometimes', 'string', 'regex:'.InputIdNames::ID_PATTERN],
             'state' => ['sometimes', Rule::enum(WebhookDeliveryState::class)],
             'hookName' => ['sometimes', Rule::enum(HookName::class)],
         ];

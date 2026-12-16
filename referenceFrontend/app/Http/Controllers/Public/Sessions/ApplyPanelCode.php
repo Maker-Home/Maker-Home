@@ -8,13 +8,13 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Purchases\DiscountCodeWords;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormInput;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /sessions/{sessionId}/discountCode`: "Apply" on the member's side of a session's panel (docs/design.md
+ * `PUT /sessions/{sessionId}/discount-code`: "Apply" on the member's side of a session's panel (docs/design.md
  * PAY-17, `quotePrice`). The code typed is quoted with the same lines the side quotes ({@see MemberSides::quote()}),
  * for the people the form carries back and with the donation kept; where the quote is answered, the code
  * is kept for the session ({@see PanelChoices}) and the side is drawn again from a fresh quote. Where it is
@@ -31,7 +31,7 @@ final readonly class ApplyPanelCode
      * @param  PanelChoices  $choices  The code and the donation kept for the session.
      * @param  WalkInCodes  $walkIns  The session walk-in code kept for the session.
      * @param  FormOutcome  $outcome  Back to the session's page.
-     * @param  UrlGenerator  $urls  The session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private ApiClient $api,
@@ -39,7 +39,7 @@ final readonly class ApplyPanelCode
         private PanelChoices $choices,
         private WalkInCodes $walkIns,
         private FormOutcome $outcome,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -50,7 +50,7 @@ final readonly class ApplyPanelCode
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
     {
-        $backTo = $this->urls->route('sessions.show', ['sessionId' => $sessionId]);
+        $backTo = $this->addresses->sessionById($sessionId);
         if ($this->walkIns->find($sessionId) !== null) {
             return $this->outcome->shown($request, $backTo, ShowSession::YOURS);
         }

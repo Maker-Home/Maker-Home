@@ -6,6 +6,7 @@ namespace App\Services\RateLimits;
 
 use App\Contracts\PathRecordResolver;
 use App\Models\RateLimits\BlockedAddress;
+use App\Support\PublicId;
 
 /**
  * Resolves `blockedAddressId` in a path (docs/design.md SEC-10): a block that holds, by its public id.
@@ -27,7 +28,7 @@ final readonly class BlockedAddressPathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?BlockedAddress
     {
-        if (preg_match('/^[0-9A-Za-z]{22}$/', $value) !== 1) {
+        if (! PublicId::isWellFormed($value)) {
             return null;
         }
 

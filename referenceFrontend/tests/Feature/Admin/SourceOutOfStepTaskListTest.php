@@ -20,12 +20,12 @@ final class SourceOutOfStepTaskListTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersPersonView);
         $this->api->respond('GET', self::ITEMS, 200, self::page([
-            self::item('ItemItemItemItemItem01', 'PersonPersonPerson0001', 'Active Example', ['membershipId' => 'MembershipMembership01', 'wanted' => 'inForce', 'sourcePaidThrough' => '2030-01-10', 'paidThroughHere' => '2030-02-10']),
-            self::item('ItemItemItemItemItem02', 'PersonPersonPerson0002', 'Ended Example', ['membershipId' => 'MembershipMembership02', 'wanted' => 'notInForce', 'sourcePaidThrough' => null, 'paidThroughHere' => '2030-02-10']),
-            self::item('ItemItemItemItemItem03', 'PersonPersonPerson0003', 'Added Example', ['membershipId' => 'MembershipMembership03', 'wanted' => 'added', 'sourcePaidThrough' => null, 'paidThroughHere' => null]),
+            self::item('ItemItem', 'PersonPe', 'Active Example', ['membershipId' => 'Membersh', 'wanted' => 'inForce', 'sourcePaidThrough' => '2030-01-10', 'paidThroughHere' => '2030-02-10']),
+            self::item('Itemem02', 'Pers0002', 'Ended Example', ['membershipId' => 'Membip02', 'wanted' => 'notInForce', 'sourcePaidThrough' => null, 'paidThroughHere' => '2030-02-10']),
+            self::item('Itemem03', 'Pers0003', 'Added Example', ['membershipId' => 'Membip03', 'wanted' => 'added', 'sourcePaidThrough' => null, 'paidThroughHere' => null]),
         ]));
 
-        $page = $this->get('/admin/taskLists/sourceOutOfStep')->assertOk();
+        $page = $this->get('/admin/task-lists/sourceOutOfStep')->assertOk();
 
         $page->assertSee('Out of step with the source');
         $page->assertSeeInOrder([
@@ -34,8 +34,8 @@ final class SourceOutOfStepTaskListTest extends AdminTestCase
             'Added Example', 'Not at the source',
         ]);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'Paid through here'), 'The two days are said only where both are given.');
-        $page->assertSee('href="http://localhost/admin/people/PersonPersonPerson0001"', false);
-        $page->assertSee('href="http://localhost/admin/memberships/MembershipMembership01" data-testid="itemLeadsTo">The membership</a>', false);
+        $page->assertSee('href="http://localhost/admin/people/PersonPe"', false);
+        $page->assertSee('href="http://localhost/admin/memberships/Membersh" data-testid="itemLeadsTo">The membership</a>', false);
         $this->assertSame(3, substr_count((string) $page->getContent(), 'data-testid="itemLeadsTo"'));
     }
 
@@ -43,12 +43,12 @@ final class SourceOutOfStepTaskListTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView);
         $this->api->respond('GET', self::ITEMS, 200, self::page([
-            self::item('ItemItemItemItemItem01', 'PersonPersonPerson0001', 'Active Example', ['membershipId' => 'MembershipMembership01', 'wanted' => 'inForce', 'sourcePaidThrough' => null, 'paidThroughHere' => null]),
+            self::item('ItemItem', 'PersonPe', 'Active Example', ['membershipId' => 'Membersh', 'wanted' => 'inForce', 'sourcePaidThrough' => null, 'paidThroughHere' => null]),
         ]));
 
-        $page = $this->get('/admin/taskLists/sourceOutOfStep')->assertOk();
+        $page = $this->get('/admin/task-lists/sourceOutOfStep')->assertOk();
 
-        $page->assertSee('href="http://localhost/admin/people/PersonPersonPerson0001"', false);
+        $page->assertSee('href="http://localhost/admin/people/PersonPe"', false);
         $page->assertDontSee('data-testid="itemLeadsTo"', false);
     }
 
@@ -56,14 +56,14 @@ final class SourceOutOfStepTaskListTest extends AdminTestCase
     {
         $this->holding();
         $this->api->respond('GET', self::ITEMS, 200, self::page([
-            self::item('ItemItemItemItemItem01', 'PersonPersonPerson0001', 'Own Example', ['membershipId' => 'MembershipMembership01', 'wanted' => 'inForce', 'sourcePaidThrough' => null, 'paidThroughHere' => null, 'judgedBy' => 'person',
+            self::item('ItemItem', 'PersonPe', 'Own Example', ['membershipId' => 'Membersh', 'wanted' => 'inForce', 'sourcePaidThrough' => null, 'paidThroughHere' => null, 'judgedBy' => 'person',
                 'lastWrite' => ['outcome' => 'refused', 'wanted' => 'inForce', 'paidThrough' => '2030-02-10', 'detail' => 'The source answered that the record is locked.', 'at' => self::at('-2 hours')]]),
-            self::item('ItemItemItemItemItem02', 'PersonPersonPerson0002', 'Household Example', ['membershipId' => 'MembershipMembership02', 'wanted' => 'notInForce', 'sourcePaidThrough' => null, 'paidThroughHere' => null, 'judgedBy' => 'household',
+            self::item('Itemem02', 'Pers0002', 'Household Example', ['membershipId' => 'Membip02', 'wanted' => 'notInForce', 'sourcePaidThrough' => null, 'paidThroughHere' => null, 'judgedBy' => 'household',
                 'lastWrite' => ['outcome' => 'wouldWrite', 'wanted' => 'notInForce', 'paidThrough' => null, 'detail' => null, 'at' => self::at('-1 hour')]]),
-            self::item('ItemItemItemItemItem03', 'PersonPersonPerson0003', 'Added Example', ['membershipId' => 'MembershipMembership03', 'wanted' => 'added', 'sourcePaidThrough' => null, 'paidThroughHere' => null]),
+            self::item('Itemem03', 'Pers0003', 'Added Example', ['membershipId' => 'Membip03', 'wanted' => 'added', 'sourcePaidThrough' => null, 'paidThroughHere' => null]),
         ]));
 
-        $page = $this->get('/admin/taskLists/sourceOutOfStep')->assertOk();
+        $page = $this->get('/admin/task-lists/sourceOutOfStep')->assertOk();
 
         $page->assertSeeInOrder([
             'Own Example', 'Judged by their own record at the source.', 'Last written', ': The source refused it. The source answered that the record is locked.',

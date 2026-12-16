@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Support\Admin;
 
+use App\Support\Ids;
 use Tests\Support\ContractAnswers as Contract;
 
 /**
  * Answers of the API as the contract describes them (api/openapi.json), for the admin screens'
  * tests to script into the fake transport: each a schema with every field it requires, and the values a
- * test cares about given by name. Ids are of the contract's shape, 22 letters and digits.
+ * test cares about given by name. Ids are of the contract's shape, {@see Ids::LENGTH} letters and digits.
  */
 final class ContractAnswers
 {
@@ -17,16 +18,20 @@ final class ContractAnswers
     public const string MOMENT = '2030-01-15T09:30:00Z';
 
     /** The address of a person's picture as the API gives it (`photoUrl`), which the frontend draws at its own address for pictures. */
-    public const string PHOTO_URL = 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/photo?v=0123456789abcdef';
+    public const string PHOTO_URL = 'https://server.example.org/api/v1/people/Ph0to001/photo?v=0123456789abcdef';
 
     /**
      * An id of the contract's shape, made from a word so a test can read it.
      *
+     * A word no longer than an id is padded to its length; a longer one keeps its first three letters and is
+     * made up with a hash of it, so two words give two ids.
+     *
      * @param  string  $word  Letters and digits.
+     * @param  string  $pad  What a short word is padded with.
      */
-    public static function id(string $word): string
+    public static function id(string $word, string $pad = 'x'): string
     {
-        return str_pad($word, 22, 'x');
+        return strlen($word) <= Ids::LENGTH ? str_pad($word, Ids::LENGTH, $pad) : substr($word, 0, 3).substr(md5($word), 0, Ids::LENGTH - 3);
     }
 
     /**

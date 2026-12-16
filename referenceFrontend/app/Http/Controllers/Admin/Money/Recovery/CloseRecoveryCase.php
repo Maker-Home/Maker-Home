@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/recoveryCases/{recoveryCaseId}/closure`: close a case of a failed payment with a reason
+ * `POST /admin/recovery-cases/{recoveryCaseId}/closure`: close a case of a failed payment with a reason
  * (docs/design.md PAY-22, R647, closeRecoveryCase): its messages stop and it is retried no more, and what
  * it still owes stays owed. A reason left empty sends nothing, and the form says so. On to the case's
  * page as it was opened; a refusal goes back to the form in the API's words, with what was typed put

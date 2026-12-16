@@ -779,7 +779,7 @@ final class SessionPassCheckTest extends AreasTestCase
      */
     private function newText(): string
     {
-        return 'mhp_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43);
+        return 'mhp_'.substr(str_repeat($this->ids->next()->value, 6), 0, 43);
     }
 
     /**

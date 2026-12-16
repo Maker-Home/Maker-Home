@@ -11,6 +11,7 @@ use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Notifications\Receivers\PersonOfHook;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationTarget;
@@ -64,7 +65,7 @@ final readonly class RecoveryTargets
             return null;
         }
         $view = $this->reader->view($case);
-        $url = $this->frontend().RecoveryNotices::LINK_PATH.'?'.http_build_query([RecoveryNotices::LINK_QUERY => $secret]);
+        $url = $this->frontend()->to(RecoveryNotices::LINK_PATH, [RecoveryNotices::LINK_QUERY => $secret]);
 
         return new NotificationTarget(Recipient::person($view->payer), [...$this->values($view, $view->payer), ...$more], ['payLink' => $url]);
     }
@@ -103,11 +104,11 @@ final readonly class RecoveryTargets
     }
 
     /**
-     * The first-party frontend's origin, with no slash at its end; empty while none is registered (SLK-8).
+     * The links of the frontend.
      */
-    public function frontend(): string
+    public function frontend(): FrontendLinks
     {
-        return $this->frontendHome->origin() ?? '';
+        return FrontendLinks::of($this->frontendHome);
     }
 
     /**

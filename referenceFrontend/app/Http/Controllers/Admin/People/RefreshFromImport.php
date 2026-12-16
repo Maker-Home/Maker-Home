@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/importRefresh`: bring one person up to date from the import source on
+ * `POST /admin/people/{personId}/import-refresh`: bring one person up to date from the import source on
  * the spot (docs/design.md MIG-29), by `refreshPersonFromImport`, which starts a run for that person
  * alone, from the person's page, under the members permission the operation asks and not the system one
  * of the imports page. The run is worked in the background, so the page says it was started and names

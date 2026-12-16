@@ -12,7 +12,7 @@ use App\Http\Controllers\Admin\SearchEngine\ShowSearchEngine;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('admin/searchEngine')->middleware(RequireSignIn::ALIAS)->name('admin.searchEngine')->group(function (): void {
+Route::prefix('admin/search-engine')->middleware(RequireSignIn::ALIAS)->name('admin.searchEngine')->group(function (): void {
     Route::get('/', ShowSearchEngine::class);
     Route::post('/rebuilds', RebuildSearchCopy::class)->name('.rebuild');
 });

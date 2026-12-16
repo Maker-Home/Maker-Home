@@ -19,7 +19,7 @@ use App\Support\Contract\NotARecord;
  */
 #[Describes('The operationId of the operation the reauthentication is for.', field: 'operationId')]
 #[Describes('The record the reauthentication is for, as the path parameters of that operation, by name. Empty where the operation has none.', field: 'pathParameters')]
-#[Example(['operationId' => 'makePersonalToken', 'pathParameters' => ['personId' => 'h4Tq9ZsLw2RxK7nVb5McJp']])]
+#[Example(['operationId' => 'makePersonalToken', 'pathParameters' => ['personId' => 'h4Tq9ZsL']])]
 #[CatalogueId('operationId')]
 #[NotARecord('pathParameters', 'The path of the operation the reauthentication is for, whose own step resolves and judges its ids when it is called.')]
 final class BeginReauthenticationRequest extends ApiRequest

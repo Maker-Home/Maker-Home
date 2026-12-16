@@ -5,6 +5,7 @@
 // on to the checkout page, whose way back leads to the page that buys it. Nothing here moves money.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
+import { ID, idPattern } from '../../helpers/ids.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { checkNoSidewaysScroll } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
@@ -37,7 +38,7 @@ test('a member with no saved card is sent to save one and brought back to buy an
     const buyPage = new URL(page.url()).pathname;
 
     await page.getByTestId('buySaveCardForm').getByRole('button', { name: 'Add card' }).click();
-    await expect(page).toHaveURL(/\/checkout\/[A-Za-z0-9]{22,64}$/);
+    await expect(page).toHaveURL(idPattern('\\/checkout\\/', ID, '$'));
     await page.getByRole('link', { name: 'Back to the Store' }).first().click();
     await expect(page).toHaveURL(new RegExp(`${buyPage}$`));
     await expect(page.getByTestId('buyPrice')).toHaveText('$5.00 a month');

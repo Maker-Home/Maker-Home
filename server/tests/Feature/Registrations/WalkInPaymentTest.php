@@ -175,7 +175,7 @@ final class WalkInPaymentTest extends WalkInsTestCase
         $second = $this->code($session);
         $opened = $this->buyWith($session, $second);
         $this->answered($opened, 201, 'a visitor at a free class');
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/complete', ['secret' => (string) $opened->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/complete', ['secret' => (string) $opened->json('secret')], ['Idempotency-Key' => 'complete-'.self::idempotencyKey()])->assertStatus(200);
         $this->assertNotNull($this->stored(Registration::class)->where('purchase_id', $this->purchaseOf($opened)->id)->sole()->confirmed_at);
         $this->assertSame('used', $this->statusOf($second));
     }
@@ -270,6 +270,6 @@ final class WalkInPaymentTest extends WalkInsTestCase
      */
     private function beginCheckout(TestResponse $opened): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/checkouts', ['secret' => (string) $opened->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $opened->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/checkouts', ['secret' => (string) $opened->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $opened->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.self::idempotencyKey()]);
     }
 }

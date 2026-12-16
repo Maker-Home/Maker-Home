@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /confirm/again`: where a person comes back once they have signed in again because the server
+ * `GET /confirm`: where a person comes back once they have signed in again because the server
  * said the browser was not signed in there to the session that asked for a reauthentication or the second factor
  * (`signInNeeded`, docs/design.md SEC-59, R91). A page kept across the sign-in, for this person only, is
  * opened again; a form asks anew for what it waited for and goes back to its page with the dialog

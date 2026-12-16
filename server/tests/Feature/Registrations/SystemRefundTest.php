@@ -196,7 +196,7 @@ final class SystemRefundTest extends AttendanceTestCase
     private function owingRegistration(Session $session, array $admin): Registration
     {
         $person = $this->member();
-        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment');
 
         return $this->stored(Registration::class)->where('person_id', $person->id)->where('session_id', $session->id)->sole();
@@ -225,11 +225,11 @@ final class SystemRefundTest extends AttendanceTestCase
         $made = $this->key();
         $person = $this->member();
         $session = $this->membersClass(price: 2500);
-        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.self::idempotencyKey()])->assertStatus(201);
         $registration = $this->stored(Registration::class)->where('person_id', $person->id)->where('session_id', $session->id)->sole();
         [, $own] = $this->signedIn(person: $person);
         $invoice = $this->stored(Invoice::class)->whereKey($registration->invoice_id)->sole();
-        $this->payInvoiceFromRead($invoice->public_id, [...$own, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
+        $this->payInvoiceFromRead($invoice->public_id, [...$own, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(202);
         $this->work();
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->confirmed_at);
 

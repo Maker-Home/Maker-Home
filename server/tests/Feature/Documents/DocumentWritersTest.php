@@ -101,8 +101,8 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
     {
         $body = ['title' => 'Made by a key', 'body' => '', 'audience' => null];
 
-        $refused = $this->callOperation('POST', '/api/v1/documents', $body, [...$this->key([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]), 'Idempotency-Key' => 'key-'.$this->ids->next()->value]);
-        $this->callOperation('POST', '/api/v1/documents', $body, [...$this->key([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]), 'Idempotency-Key' => 'key-'.$this->ids->next()->value])->assertStatus(201)->assertJsonPath('signing', null);
+        $refused = $this->callOperation('POST', '/api/v1/documents', $body, [...$this->key([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]), 'Idempotency-Key' => 'key-'.self::idempotencyKey()]);
+        $this->callOperation('POST', '/api/v1/documents', $body, [...$this->key([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]), 'Idempotency-Key' => 'key-'.self::idempotencyKey()])->assertStatus(201)->assertJsonPath('signing', null);
 
         $this->assertSame([403, 'permissionMissing', 'messages.document.create'], self::outcome($refused));
     }
@@ -156,7 +156,7 @@ final class DocumentWritersTest extends SignedDocumentsTestCase
             $this->callOperation('GET', self::pathOf($retired), headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
             $this->callOperation('GET', self::pathOf($this->documents->document()), headers: $headers)->assertStatus(200)->assertJsonPath('yours.mayChange', false);
         }
-        $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Refused', 'body' => '', 'audience' => null], [...$asManager, 'Idempotency-Key' => 'document-'.$this->ids->next()->value]);
+        $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Refused', 'body' => '', 'audience' => null], [...$asManager, 'Idempotency-Key' => 'document-'.self::idempotencyKey()]);
         $this->assertSame([403, 'permissionMissing', 'messages.document.create'], self::outcome($made));
     }
 

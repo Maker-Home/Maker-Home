@@ -49,7 +49,7 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         [$one, $two] = [$this->procedure(), $this->procedure()];
         $body = ['type' => 'class', 'name' => 'Safety class '.$this->unknownId()->value, 'reviewsAsked' => false, 'documentIds' => [$two->public_id, $one->public_id]];
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/programs', $body, [...$admin, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(201)
+        $made = $this->callOperationFromRead('POST', '/api/v1/programs', $body, [...$admin, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(201)
             ->assertJsonPath('reviewsAsked', false)->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id]);
 
         $this->callOperation('GET', '/api/v1/programs/'.$made->json('id'), headers: $admin)->assertStatus(200)
@@ -80,12 +80,12 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         [$one, $two] = [$this->procedure(), $this->procedure()];
         $name = 'Track saw '.$this->unknownId()->value;
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/certifications', ['name' => $name, 'documentIds' => [$two->public_id, $one->public_id]], [...$admin, 'Idempotency-Key' => 'certification-'.$this->unknownId()->value])
+        $made = $this->callOperationFromRead('POST', '/api/v1/certifications', ['name' => $name, 'documentIds' => [$two->public_id, $one->public_id]], [...$admin, 'Idempotency-Key' => 'certification-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id]);
         $this->callOperation('GET', '/api/v1/certifications/'.$made->json('id'), headers: $admin)->assertStatus(200)->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id]);
 
         $refused = $name.' again';
-        $this->callOperationFromRead('POST', '/api/v1/certifications', ['name' => $refused, 'documentIds' => [$one->public_id, $this->unknownId()->value]], [...$admin, 'Idempotency-Key' => 'certification-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/certifications', ['name' => $refused, 'documentIds' => [$one->public_id, $this->unknownId()->value]], [...$admin, 'Idempotency-Key' => 'certification-'.self::idempotencyKey()])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->assertSame(0, DB::table('certifications')->where('name', $refused)->count(), 'A certification whose documents are refused is not made.');
     }
@@ -219,11 +219,11 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         $this->carriedBy($certification, $carried);
         [, $admin] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView]);
         $path = '/api/v1/certifications/'.$certification->public_id.'/documents';
-        $headers = [...$admin, 'Idempotency-Key' => 'document-'.$this->ids->next()->value];
+        $headers = [...$admin, 'Idempotency-Key' => 'document-'.self::idempotencyKey()];
 
         $first = $this->callOperationFromRead('POST', $path, ['title' => 'Procedure', 'body' => "Check the guard.\n", 'audience' => null], $headers)->assertStatus(201);
         $again = $this->callOperationFromRead('POST', $path, ['title' => 'Procedure', 'body' => "Check the guard.\n", 'audience' => null], $headers)->assertStatus(201);
-        $over = $this->callOperationFromRead('POST', $path, ['title' => 'One too many', 'body' => ''], [...$admin, 'Idempotency-Key' => 'document-'.$this->ids->next()->value]);
+        $over = $this->callOperationFromRead('POST', $path, ['title' => 'One too many', 'body' => ''], [...$admin, 'Idempotency-Key' => 'document-'.self::idempotencyKey()]);
 
         $this->assertSame($first->json('id'), $again->json('id'));
         $first->assertJsonPath('audience', null);
@@ -238,7 +238,7 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         $certification = $this->certificationIn(null);
         [, $admin] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView]);
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/certifications/'.$certification->public_id.'/documents', ['title' => 'Track saw procedure', 'description' => 'How to set up and stop the saw.', 'body' => ''], [...$admin, 'Idempotency-Key' => 'document-'.$this->ids->next()->value])
+        $made = $this->callOperationFromRead('POST', '/api/v1/certifications/'.$certification->public_id.'/documents', ['title' => 'Track saw procedure', 'description' => 'How to set up and stop the saw.', 'body' => ''], [...$admin, 'Idempotency-Key' => 'document-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('description', 'How to set up and stop the saw.');
 
         $this->callOperation('GET', '/api/v1/certifications/'.$certification->public_id, headers: $admin)->assertStatus(200)

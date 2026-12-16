@@ -36,7 +36,7 @@ final class SeatPaymentGoingThroughTest extends SessionPurchasesTestCase
         [$id, $secret] = $this->paying($session, [], $as);
 
         $this->buy($session, [], $as)->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay')->assertJsonPath('error.message', self::WORDS);
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
 
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count(), 'One charge.');
@@ -52,11 +52,11 @@ final class SeatPaymentGoingThroughTest extends SessionPurchasesTestCase
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
         $path = '/api/v1/people/'.$member->public_id.'/registrations';
-        $first = $this->callOperation('POST', $path, ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
+        $first = $this->callOperation('POST', $path, ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()])->assertStatus(201);
         $charge = $this->stored(Charge::class)->where('person_id', $member->id)->sole();
         $this->assertFalse($charge->state->isSettled(), 'The first charge is not settled yet.');
 
-        $this->callOperation('POST', $path, ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'again-'.$this->unknownId()->value])
+        $this->callOperation('POST', $path, ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'again-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'alreadyRegistered')->assertJsonPath('error.message', 'You are registered for this event already.');
 
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count(), 'The card is charged once.');
@@ -84,7 +84,7 @@ final class SeatPaymentGoingThroughTest extends SessionPurchasesTestCase
         $theirs = $this->buy($session, ['attends' => false, 'attendeeIds' => [$child->public_id]], $asSecond)->assertStatus(201);
         $this->paying($session, ['attends' => false, 'attendeeIds' => [$child->public_id]], $asFirst);
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$theirs->json('purchase.id').'/checkouts', ['secret' => (string) $theirs->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $theirs->json('purchase.id'))], [...$asSecond, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/purchases/'.$theirs->json('purchase.id').'/checkouts', ['secret' => (string) $theirs->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $theirs->json('purchase.id'))], [...$asSecond, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $second->id)->count());
     }
@@ -146,7 +146,7 @@ final class SeatPaymentGoingThroughTest extends SessionPurchasesTestCase
      */
     private function begin(string $id, string $secret, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/purchases/'.$id.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $id)], [...$headers, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/purchases/'.$id.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $id)], [...$headers, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()]);
     }
 
     /**

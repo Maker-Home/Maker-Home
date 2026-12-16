@@ -1,5 +1,6 @@
 {{--
-    A program's page (App\Http\Controllers\Portal\Classes\ShowProgram, EVT-17), one <x-feature::sessions.session-panel> with one
+    A program's page for a person signed in (App\Http\Controllers\Public\Classes\ShowProgram, EVT-17, POR-24), at
+    the program's one address, one <x-feature::sessions.session-panel> with one
     side, which marks the modal's body itself, asks the modal to show this page's own address while it is
     open (data-mh-modal-address) and to draw in itself what follows a press of its forms
     (data-mh-modal-stays). Its close link leads to the page of classes ($back).
@@ -23,7 +24,7 @@
     the part ShowProgram::SIDE. Next class and Details open another record, so each is marked a page.
 --}}
 @use('App\Http\Controllers\Portal\Classes\RequestSession')
-@use('App\Http\Controllers\Portal\Classes\ShowProgram')
+@use('App\Http\Controllers\Public\Classes\ShowProgram')
 @use('App\Http\Controllers\Portal\Classes\WithdrawSessionRequest')
 @use('App\Support\Admin\IdempotencyKeys')
 @php
@@ -71,7 +72,7 @@
                             <div data-testid="programRefused"><x-refusal :refusal="$refusal" /></div>
                         @endif
                         @if ($side === ShowProgram::ASK)
-                            <form method="post" action="{{ $action }}" data-testid="programAskForm" data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowProgram::SIDE }}">
+                            <form method="post" action="{{ $action }}" data-testid="programAskForm" data-mh-target="{{ \App\Http\Controllers\Public\Classes\ShowProgram::SIDE }}">
                                 @csrf
                                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
                                 @include('portal.classes.times', ['form' => RequestSession::FORM, 'prefix' => 'programAsk'])
@@ -82,7 +83,7 @@
                             <p class="fw-bold mb-1" data-testid="programAsked">You're interested</p>
                             <p class="text-secondary" data-testid="programAskedWhen">{{ $asked['when'] }}</p>
                             <x-confirm-action id="withdrawProgramRequest" testid="withdrawSessionRequest" label="Not interested" :title="'Remove your interest in '.$program->name.'?'" confirm="Remove"
-                                              method="delete" :action="$asked['withdraw']" small :target="\App\Http\Controllers\Portal\Classes\ShowProgram::SIDE"
+                                              method="delete" :action="$asked['withdraw']" small :target="\App\Http\Controllers\Public\Classes\ShowProgram::SIDE"
                                               :etag="\App\Support\Admin\RecordTags::forForm(request(), WithdrawSessionRequest::FORM, $asked['etag'])">
                                 <x-slot:fields>
                                     <input type="hidden" name="{{ WithdrawSessionRequest::FROM_PROGRAM }}" value="{{ $program->id }}">

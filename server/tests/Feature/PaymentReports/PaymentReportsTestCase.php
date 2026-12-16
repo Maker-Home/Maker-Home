@@ -118,7 +118,7 @@ abstract class PaymentReportsTestCase extends PaymentsTestCase
      */
     protected function key(): array
     {
-        return ['Idempotency-Key' => 'refund-'.$this->unknownId()->value];
+        return ['Idempotency-Key' => 'refund-'.self::idempotencyKey()];
     }
 
     /**

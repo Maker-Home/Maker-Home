@@ -16,6 +16,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\People\PersonMerge;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -254,7 +255,7 @@ final readonly class ToolSessions
      */
     public function find(string $publicId): ?ToolSession
     {
-        if (preg_match('/^[0-9A-Za-z]{22}$/', $publicId) !== 1 || ! $this->kept()) {
+        if (! PublicId::isWellFormed($publicId) || ! $this->kept()) {
             return null;
         }
 

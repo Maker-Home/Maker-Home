@@ -9,7 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /portal/onboarding/{personId}/signingCode`: Close of the code to sign on a person's onboarding
+ * `DELETE /portal/onboarding/{personId}/signing-code`: Close of the code to sign on a person's onboarding
  * (docs/design.md MEM-22, AGR-6): forgets the code kept for the person's panel, and goes back to their page
  * ({@see OnboardingSignatureRequests::close()}). It calls nothing: the code runs out by itself.
  */

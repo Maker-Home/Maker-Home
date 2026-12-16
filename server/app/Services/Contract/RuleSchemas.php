@@ -994,7 +994,8 @@ final readonly class RuleSchemas
             throw new ContractError(["{$where}: a regex rule is written /.../ with no flags"]);
         }
 
-        return str_replace('\/', '/', $match[1]);
+        // `\A` and `\z`, which PHP reads as the text's very start and end, are `^` and `$` in the contract's dialect.
+        return (string) preg_replace(['#^\\\\A#', '#\\\\z$#'], ['^', '$'], str_replace('\/', '/', $match[1]));
     }
 
     /**

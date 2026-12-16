@@ -119,7 +119,7 @@ final class WalkInCodeStatusTest extends WalkInCodesTestCase
         $made = $this->press($session, $this->signedIn(person: $teacher)[1])->assertStatus(201);
         $code = $this->stored(WalkInCode::class)->where('public_id', (string) $made->json('id'))->sole();
         $tail = bin2hex(random_bytes(4));
-        $bought = $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/purchases', ['name' => "Sample Buyer {$tail}", 'email' => "buyer-{$tail}@example.org"], ['Idempotency-Key' => 'buy-'.$this->unknownId()->value])->assertStatus(201);
+        $bought = $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/purchases', ['name' => "Sample Buyer {$tail}", 'email' => "buyer-{$tail}@example.org"], ['Idempotency-Key' => 'buy-'.self::idempotencyKey()])->assertStatus(201);
         $purchaseKey = (int) DB::table('purchases')->where('public_id', (string) $bought->json('purchase.id'))->value('id');
         $this->byHand(SessionPurchase::class, $this->stored(SessionPurchase::class)->where('purchase_id', $purchaseKey)->sole()->id, ['walk_in_code_id' => $code->id]);
 

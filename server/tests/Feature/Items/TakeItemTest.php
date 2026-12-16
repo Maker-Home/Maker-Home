@@ -60,7 +60,7 @@ final class TakeItemTest extends RecurringItemsTestCase
         $item = $this->items->item(yearly: 3650);
         $first = $this->items->unit($item);
         $term = $this->yearly($item);
-        $headers = [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'take-'.self::idempotencyKey()];
         $path = '/api/v1/people/'.$member->public_id.'/recurringItems/take';
         $body = $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $headers);
 
@@ -97,7 +97,7 @@ final class TakeItemTest extends RecurringItemsTestCase
         $item = $this->items->item(yearly: 3650);
         $this->items->unit($item);
         $term = $this->yearly($item);
-        $headers = [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value];
+        $headers = [...$token, 'Idempotency-Key' => 'take-'.self::idempotencyKey()];
         $path = '/api/v1/people/'.$member->public_id.'/recurringItems/take';
         $body = $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $headers);
 
@@ -120,10 +120,10 @@ final class TakeItemTest extends RecurringItemsTestCase
         $paying = $this->callers->withPersonalToken($member, [TokenScope::MembersChange, TokenScope::MoneyChange])['headers'];
 
         $body = $this->shownTake($member->public_id, ['itemPriceId' => $term->public_id], $paying);
-        $this->callOperation('POST', $path, $body, [...$members, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(403)
+        $this->callOperation('POST', $path, $body, [...$members, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])->assertStatus(403)
             ->assertJsonPath('error.code', 'scopeExcludes')->assertJsonPath('error.message', 'This token was not given Money: read and change. Make a new token that includes it.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count());
-        $this->callOperation('POST', $path, $body, [...$paying, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(202)->assertJsonPath('charge.state', 'ordered');
+        $this->callOperation('POST', $path, $body, [...$paying, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])->assertStatus(202)->assertJsonPath('charge.state', 'ordered');
     }
 
     public function test_who_may_charge_is_asked_of_the_payer_read_under_the_take_s_lock(): void
@@ -294,7 +294,7 @@ final class TakeItemTest extends RecurringItemsTestCase
 
         $invoice = $this->ledger()->raise(new NewInvoice($family['payer'], LedgerInvoiceType::Checkout, [new PricedLine(new DueItem(InvoiceLineType::Fee, $once->public_id, 'A sticker pack', new Money(800, self::CURRENCY)))], $this->fixture->day(0)));
         $this->assertInstanceOf(Invoice::class, $invoice);
-        $this->payInvoiceFromRead($invoice->public_id, [...$asMembership, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->payInvoiceFromRead($invoice->public_id, [...$asMembership, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.account.chargeDue');
     }
 

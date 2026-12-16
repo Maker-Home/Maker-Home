@@ -11,6 +11,8 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Models\SessionReviews\SessionReview;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
 
@@ -24,7 +26,7 @@ use App\Support\SignIn\LinkSubject;
 final readonly class SessionReviewLinks
 {
     /** The path of the frontend's page the link opens. */
-    public const string PATH = '/sessionReviews/open';
+    public const string PATH = FrontendPaths::SESSION_REVIEW_LINK;
 
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the link.
@@ -45,13 +47,13 @@ final readonly class SessionReviewLinks
      */
     public function link(SessionReview $review): ?string
     {
-        $frontend = $this->frontendHome->origin() ?? '';
-        if ($frontend === '') {
+        $frontend = FrontendLinks::of($this->frontendHome);
+        if (! $frontend->isSet()) {
             return null;
         }
         $secret = $this->links->issue(SinglePurposeLinkType::SessionReview, $review->public_id);
 
-        return $secret instanceof Refusal ? null : $frontend.self::PATH.'?secret='.rawurlencode($secret);
+        return $secret instanceof Refusal ? null : $frontend->to(self::PATH, ['secret' => $secret]);
     }
 
     /**

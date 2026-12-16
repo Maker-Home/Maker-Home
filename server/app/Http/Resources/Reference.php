@@ -29,7 +29,7 @@ use App\Support\PublicId;
  * A mention of a person is written as the contract's `personReference`: the answer writer adds the address of
  * the person's picture, `photoUrl`, read for the whole answer at once, where the caller is given the picture.
  */
-#[Example(['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Name'])]
+#[Example(['id' => 'Kq7m8sHd', 'name' => 'Example Name'])]
 final readonly class Reference
 {
     /**

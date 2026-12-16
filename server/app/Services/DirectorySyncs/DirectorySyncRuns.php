@@ -20,6 +20,7 @@ use App\Services\Integrations\GuardedMessageTransportPlugin;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\DirectorySyncs\DirectorySyncNotices;
 use App\Support\DirectorySyncs\DirectorySyncSettings;
+use App\Support\FrontendPaths;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
@@ -63,7 +64,7 @@ final readonly class DirectorySyncRuns
     public const int MOST_MEMBER_PAGES = 200;
 
     /** The path of a person's page at the frontend, before the person's id. */
-    public const string PERSON_PAGE_PATH = '/admin/people/';
+    public const string PERSON_PAGE_PATH = FrontendPaths::ADMIN_PERSON;
 
     /**
      * @param  DirectorySyncs  $channels  The channels.

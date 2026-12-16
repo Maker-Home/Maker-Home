@@ -12,7 +12,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/payments/{paymentId}/providerReference`: the form that gives the payment company's own id for
+ * `GET /admin/payments/{paymentId}/provider-reference`: the form that gives the payment company's own id for
  * the charge of a payment the import brought (docs/design.md PAY-10, D217, setPaymentProviderReference),
  * which Check a charge on the card Refund from here opens in a modal, and which is a page of its own with
  * script off. It asks the charge's id, carries the payment's version tag, and, after a refusal, offers to

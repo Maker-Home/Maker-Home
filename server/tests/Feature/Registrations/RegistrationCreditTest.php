@@ -75,7 +75,7 @@ final class RegistrationCreditTest extends RegistrationsTestCase
         $this->given($person, 1000);
         [, $admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
 
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment')->assertJsonPath('charge', null);
 
         $registration = $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $person->id)->sole();
@@ -153,7 +153,7 @@ final class RegistrationCreditTest extends RegistrationsTestCase
         $person = $this->member();
         $this->given($person, 1000);
         [, $as] = $this->signedIn(person: $person);
-        $unshown = fn (): TestResponse => $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $unshown = fn (): TestResponse => $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
 
         $unshown()->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
         $this->assertSame([0, 0, 1000], [$this->stored(Registration::class)->where('session_id', $session->id)->count(), $this->stored(Charge::class)->where('person_id', $person->id)->count(), $this->reader()->spendableTotal($person)], 'Nothing is written, charged or spent.');
@@ -174,7 +174,7 @@ final class RegistrationCreditTest extends RegistrationsTestCase
      */
     private function register(Person $person, Session $session, int $shown, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, 'expectedTotal' => ['amount' => $shown, 'currency' => self::CURRENCY]], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, 'expectedTotal' => ['amount' => $shown, 'currency' => self::CURRENCY]], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
     }
 
     /**

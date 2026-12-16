@@ -117,7 +117,7 @@ final class IfMatchTest extends SignedDocumentsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $document = $this->documents->document();
-        $headers = [...$this->withTagOf(self::pathOf($document), $as), 'Idempotency-Key' => 'version-'.$this->unknownId()->value];
+        $headers = [...$this->withTagOf(self::pathOf($document), $as), 'Idempotency-Key' => 'version-'.self::idempotencyKey()];
         $text = ['title' => 'Rules', 'body' => "Kept once.\n"];
         $first = $this->callOperation('POST', self::pathOf($document).'/versions', $text, $headers)->assertStatus(201);
         $this->callOperation('PATCH', self::pathOf($document), ['inMenu' => false], [...$as, 'If-Match' => (string) $first->json('etag')])->assertStatus(200);

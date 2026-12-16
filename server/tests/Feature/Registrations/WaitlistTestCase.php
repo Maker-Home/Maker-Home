@@ -62,7 +62,7 @@ abstract class WaitlistTestCase extends SessionPurchasesTestCase
      */
     protected function join(Session $session, array $body, array $headers = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/waitlistEntries', $body, [...$headers, 'Idempotency-Key' => 'join-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/waitlistEntries', $body, [...$headers, 'Idempotency-Key' => 'join-'.self::idempotencyKey()]);
     }
 
     /**

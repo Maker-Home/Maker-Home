@@ -62,7 +62,7 @@ final readonly class InstructorApplicationNotices
                     Wording::long('{person} applied to teach', 'Hello {name}. {person} applied to teach a program at {organization}. Find it among the instructor applications: {record}'),
                     Wording::short('{person} applied to teach. Find it among the instructor applications: {record}'),
                 ],
-                samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample program (h4Tq9ZsLw2RxK7nVb5McJp)'],
+                samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample program (h4Tq9ZsL)'],
                 startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
                 namesRecord: 'instructorApplicationId',
             ),

@@ -40,7 +40,7 @@ final class NoShowAppealTest extends PortalTestCase
         $part = InPlace::part((string) $this->get('/portal')->assertOk()->getContent(), ShowHome::TO_FINISH);
 
         $this->assertStringContainsString('Acknowledge</button>', $part);
-        $this->assertStringContainsString('href="http://localhost/portal/noShows/'.A::id('missed').'/appeal?from=home" data-mh-modal="" data-mh-target="'.ShowHome::TO_FINISH.'" data-testid="noShowAppeal">Appeal</a>', $part);
+        $this->assertStringContainsString('href="http://localhost/portal/no-shows/'.A::id('missed').'/appeal?from=home" data-mh-modal="" data-mh-target="'.ShowHome::TO_FINISH.'" data-testid="noShowAppeal">Appeal</a>', $part);
     }
 
     public function test_the_home_reads_the_appeals_status_once_one_is_on_file_and_offers_nothing_once_the_day_passed(): void
@@ -72,7 +72,7 @@ final class NoShowAppealTest extends PortalTestCase
         $part = InPlace::part((string) $this->get('/portal/registrations')->assertOk()->getContent(), ShowRegistrations::EARLIER);
 
         $this->assertSame(1, substr_count($part, '>Appeal</a>'), 'Only the no-show in time with no appeal offers Appeal.');
-        $this->assertStringContainsString('href="http://localhost/portal/noShows/'.A::id('open').'/appeal" data-mh-modal="" data-mh-target="'.ShowRegistrations::EARLIER.'" data-testid="earlierAppeal">Appeal</a>', $part);
+        $this->assertStringContainsString('href="http://localhost/portal/no-shows/'.A::id('open').'/appeal" data-mh-modal="" data-mh-target="'.ShowRegistrations::EARLIER.'" data-testid="earlierAppeal">Appeal</a>', $part);
         $this->assertStringContainsString('data-testid="earlierAppealStatus">Appeal granted</span>', $part);
         $this->assertStringContainsString('data-testid="earlierAppealStatus">Appeal declined</span>', $part);
     }
@@ -81,14 +81,14 @@ final class NoShowAppealTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptModal();
-        $modal = (string) $this->get('/portal/noShows/'.A::id('missed').'/appeal?from=home')->assertOk()->getContent();
+        $modal = (string) $this->get('/portal/no-shows/'.A::id('missed').'/appeal?from=home')->assertOk()->getContent();
         $this->assertStringContainsString('Sample laser class, '.self::ended()->format('l, F j'), $modal);
         $this->assertStringContainsString('<label class="form-label required" for="noShowAppeal-reason">Reason</label>', $modal);
         $this->assertStringContainsString('>Send appeal</button>', $modal);
         $this->assertStringContainsString('href="http://localhost/portal" data-mh-modal-close>Cancel</a>', $modal);
         $this->api->respond('POST', $this->registrationPath().'/noShowAppeals', 201, self::appeal());
 
-        $this->call('POST', '/portal/noShows/'.A::id('missed').'/appeal', ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32), 'from' => 'home'], [], [], InPlace::fromModal(url('/portal')))
+        $this->call('POST', '/portal/no-shows/'.A::id('missed').'/appeal', ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32), 'from' => 'home'], [], [], InPlace::fromModal(url('/portal')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal'));
 
         $sent = $this->api->callsTo('POST', $this->registrationPath().'/noShowAppeals')[0];
@@ -108,7 +108,7 @@ final class NoShowAppealTest extends PortalTestCase
         $path = $this->registrationPath().'/noShowAppeals';
         $this->api->respond('POST', $path, 409, A::refusal('appealClosed', 'You can\'t appeal this no-show any more. The last day was Friday, December 18.'));
         $this->api->respond('POST', $path, 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
-        $modal = '/portal/noShows/'.A::id('missed').'/appeal';
+        $modal = '/portal/no-shows/'.A::id('missed').'/appeal';
 
         $this->call('POST', $modal, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::fromModal(url('/portal/registrations')))->assertRedirect(url($modal));
         $this->scriptModal();
@@ -127,10 +127,10 @@ final class NoShowAppealTest extends PortalTestCase
         $childs = '/api/v1/registrations/'.A::id('childMissed');
         $this->api->respond('GET', $childs, 200, self::missed([], 'childMissed', 'A class for children', 'child', 'Sample Child'));
         $this->api->respond('GET', '/api/v1/sessions/'.A::id('childMissedEvent'), 200, C::given(C::session('childMissedEvent', 'A class for children', self::ended())));
-        $this->get('/portal/noShows/'.A::id('childMissed').'/appeal')->assertOk()->assertSee('A class for children')->assertSee('href="http://localhost/portal/registrations" data-mh-modal-close>Cancel</a>', false);
+        $this->get('/portal/no-shows/'.A::id('childMissed').'/appeal')->assertOk()->assertSee('A class for children')->assertSee('href="http://localhost/portal/registrations" data-mh-modal-close>Cancel</a>', false);
         $this->api->respond('POST', $childs.'/noShowAppeals', 201, self::appeal());
 
-        $this->call('POST', '/portal/noShows/'.A::id('childMissed').'/appeal', ['reason' => 'They were sick.', 'idempotencyKey' => str_repeat('d', 32)], [], [], InPlace::fromModal(url('/portal/registrations')))
+        $this->call('POST', '/portal/no-shows/'.A::id('childMissed').'/appeal', ['reason' => 'They were sick.', 'idempotencyKey' => str_repeat('d', 32)], [], [], InPlace::fromModal(url('/portal/registrations')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/registrations'));
 
         $this->assertSame(['reason' => 'They were sick.'], $this->api->callsTo('POST', $childs.'/noShowAppeals')[0]['body']);

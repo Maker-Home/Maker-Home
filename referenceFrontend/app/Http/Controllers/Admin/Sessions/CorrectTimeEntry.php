@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/sessions/{sessionId}/attendance/timeEntries/{personId}`: correct when an
+ * `PUT /admin/sessions/{sessionId}/attendance/time-entries/{personId}`: correct when an
  * instructor started and stopped a class (docs/design.md INS-2, `correctTimeEntry`), and go back to
  * the class's attendance page, which says so once. Each time is read where
  * the organization is; one left empty is sent as not recorded. The form sends beside each field the

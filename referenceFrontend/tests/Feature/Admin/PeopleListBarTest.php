@@ -48,9 +48,9 @@ final class PeopleListBarTest extends AdminTestCase
         PermissionKey::EventsProgramView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::EventsSessionPurchaseView, PermissionKey::EventsRegistrationView, PermissionKey::EventsSessionWaitlistEntryView,
     ];
 
-    private const string PROGRAM = 'ProgramProgramProgramCou01';
+    private const string PROGRAM = 'Progou01';
 
-    private const string PROGRAM_TWO = 'ProgramProgramProgramCou02';
+    private const string PROGRAM_TWO = 'Progou02';
 
     public function test_the_people_screen_registers_its_lists_declaration(): void
     {
@@ -61,7 +61,7 @@ final class PeopleListBarTest extends AdminTestCase
     {
         $this->holding(...self::SEES_ALL);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
-        $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01')]));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('Planan01')]));
 
         $page = (string) $this->get('/admin/people')->assertOk()->getContent();
 
@@ -91,9 +91,9 @@ final class PeopleListBarTest extends AdminTestCase
     {
         $this->holding(...self::SEES_ALL);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
-        $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01')]));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('Planan01')]));
 
-        $page = (string) $this->get('/admin/people?status=lapsed&planId=PlanPlanPlanPlanPlan01')->assertOk()->getContent();
+        $page = (string) $this->get('/admin/people?status=lapsed&planId=Planan01')->assertOk()->getContent();
 
         foreach (['suspended' => 'Suspended', 'hasSignIn' => 'Can sign in'] as $field => $label) {
             $this->assertMatchesRegularExpression('#<summary class="btn mh-btn--soft mh-pill">'.$label.'<#', self::menu($page, 'pill-'.$field), $label.' is shown, not set, reading its label alone.');
@@ -105,7 +105,7 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertStringNotContainsString('href=', $standing, 'A choice is a radio of the form, not a link.');
         $this->assertStringNotContainsString('Remove filter', $standing, 'A filter shown from the start is not removed.');
         $this->assertStringContainsString('>Plan: Sample plan', self::menu($page, 'pill-planId'), 'A record reads by its name.');
-        $this->assertMatchesRegularExpression('#name="planId" value="PlanPlanPlanPlanPlan01"\s*checked>#', self::menu($page, 'pill-planId'));
+        $this->assertMatchesRegularExpression('#name="planId" value="Planan01"\s*checked>#', self::menu($page, 'pill-planId'));
     }
 
     public function test_add_filter_holds_the_filters_not_shown_with_their_own_fields_and_a_set_one_is_a_pill_with_remove_filter(): void
@@ -232,14 +232,14 @@ final class PeopleListBarTest extends AdminTestCase
         $this->holding(...self::SEES_ALL, ...self::SEES_PROGRAMS);
         $this->api->always('GET', '/api/v1/programs', 200, self::page([self::program(self::PROGRAM, 'Program one')]));
 
-        $page = $this->get('/admin/listViews/choices?from='.rawurlencode('/admin/people').'&field=completedProgramId')->assertOk();
+        $page = $this->get('/admin/list-views/choices?from='.rawurlencode('/admin/people').'&field=completedProgramId')->assertOk();
 
         $page->assertSee('data-mh-choice data-field="completedProgramId" data-value="'.self::PROGRAM.'" data-testid="listChoice">Program one</a>', false);
         $page->assertSee('href="'.e(url('/admin/people').'?completedProgramId='.self::PROGRAM).'"', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/programs'), 'The choices are read once a request, by the filter\'s own reader.');
-        $this->getJson('/admin/listViews/choices?from='.rawurlencode('/admin/people').'&field=completedProgramId')->assertOk()
+        $this->getJson('/admin/list-views/choices?from='.rawurlencode('/admin/people').'&field=completedProgramId')->assertOk()
             ->assertExactJson(['field' => 'completedProgramId', 'choices' => [['value' => self::PROGRAM, 'name' => 'Program one']]])->assertHeader('Cache-Control', 'no-store, private');
-        $this->get('/admin/listViews/choices?from='.rawurlencode('/admin/people').'&field=notAFilter')->assertNotFound();
+        $this->get('/admin/list-views/choices?from='.rawurlencode('/admin/people').'&field=notAFilter')->assertNotFound();
     }
 
     public function test_the_choices_page_names_none_to_a_person_who_may_not_list_the_records_and_no_list_for_a_filter_that_is_not_a_records(): void
@@ -247,8 +247,8 @@ final class PeopleListBarTest extends AdminTestCase
         $this->holding(...[...self::SEES_ALL, PermissionKey::CertificationsCertificationHoldingView]);
         $this->api->always('GET', '/api/v1/programs', 200, self::page([self::program(self::PROGRAM, 'Program one')]));
 
-        $page = $this->get('/admin/listViews/choices?from='.rawurlencode('/admin/people').'&field=completedProgramId')->assertOk();
-        $notRecord = $this->get('/admin/listViews/choices?from='.rawurlencode('/admin/people').'&field=standing');
+        $page = $this->get('/admin/list-views/choices?from='.rawurlencode('/admin/people').'&field=completedProgramId')->assertOk();
+        $notRecord = $this->get('/admin/list-views/choices?from='.rawurlencode('/admin/people').'&field=standing');
 
         $page->assertSee(ShowListChoices::NONE)->assertDontSee('Program one');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/programs'), 'A person who may not list the programs asks for none.');
@@ -400,7 +400,7 @@ final class PeopleListBarTest extends AdminTestCase
     {
         $this->holding(...self::SEES_ALL);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
-        $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01')]));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('Planan01')]));
 
         $response = $this->get('/admin/people?status=good');
         $bar = self::part((string) $response->getContent(), 'bar');
@@ -416,7 +416,7 @@ final class PeopleListBarTest extends AdminTestCase
     {
         $this->holding(...self::SEES_ALL);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
-        $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01')]));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('Planan01')]));
 
         foreach (['/admin/people', '/admin/people?status=lapsed'] as $url) {
             $bar = self::part((string) $this->get($url)->assertOk()->getContent(), 'bar');

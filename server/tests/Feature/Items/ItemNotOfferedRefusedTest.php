@@ -72,6 +72,6 @@ final class ItemNotOfferedRefusedTest extends ItemsTestCase
         $tail = bin2hex(random_bytes(4));
         $body = ['itemPriceId' => $this->unknownId()->value, ...($headers === [] ? ['name' => "Sample Buyer {$tail}", 'email' => "buyer-{$tail}@example.org"] : [])];
 
-        return $this->callOperation('POST', '/api/v1/items/'.$itemId.'/purchases', $body, [...$headers, 'Idempotency-Key' => 'buy-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/items/'.$itemId.'/purchases', $body, [...$headers, 'Idempotency-Key' => 'buy-'.self::idempotencyKey()]);
     }
 }

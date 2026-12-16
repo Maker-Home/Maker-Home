@@ -10,17 +10,17 @@ use PHPUnit\Framework\TestCase;
 
 final class OpenedLinkTest extends TestCase
 {
-    private const string OPENING = '0SampleOpening00000000';
+    private const string OPENING = '0Sa09f55';
 
     public function test_it_is_what_the_api_answered_and_reads_back_as_it_was_kept(): void
     {
         $opened = OpenedLink::of(OpenedSignInLink::fromArray([
             'type' => 'passwordReset', 'name' => 'Sample Member', 'signInAddress' => 'member@example.org',
             'replaces' => 'Another Person', 'minPasswordLength' => 15, 'suggestedPasswordLength' => 20, 'secondFactorFirst' => true,
-            'address' => null, 'messagesMove' => false, 'openingId' => '0SampleOpening00000000',
+            'address' => null, 'messagesMove' => false, 'openingId' => '0Sa09f55',
         ]));
 
-        $this->assertEquals(new OpenedLink('passwordReset', 'Sample Member', 'member@example.org', 'Another Person', 15, 20, '0SampleOpening00000000'), $opened);
+        $this->assertEquals(new OpenedLink('passwordReset', 'Sample Member', 'member@example.org', 'Another Person', 15, 20, '0Sa09f55'), $opened);
         $this->assertFalse($opened->signsIn());
         $this->assertTrue($opened->setsPassword());
         $this->assertEquals($opened, OpenedLink::fromStored($opened->toArray()));
@@ -45,7 +45,7 @@ final class OpenedLinkTest extends TestCase
         $newer = OpenedLink::of(OpenedSignInLink::fromArray([
             'type' => 'aTypeAddedLater', 'name' => 'Sample Member', 'signInAddress' => null,
             'replaces' => null, 'minPasswordLength' => null, 'suggestedPasswordLength' => null, 'secondFactorFirst' => false,
-            'address' => null, 'messagesMove' => false, 'openingId' => '0SampleOpening00000000',
+            'address' => null, 'messagesMove' => false, 'openingId' => '0Sa09f55',
         ]));
 
         $this->assertSame('aTypeAddedLater', $newer->type);
@@ -75,6 +75,6 @@ final class OpenedLinkTest extends TestCase
 
         $this->assertTrue($opened->isOpening(self::OPENING));
         $this->assertFalse($opened->isOpening(''));
-        $this->assertFalse($opened->isOpening('0OtherOpening000000000'));
+        $this->assertFalse($opened->isOpening('0Ot2d536'));
     }
 }

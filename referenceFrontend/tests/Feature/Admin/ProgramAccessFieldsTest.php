@@ -25,7 +25,7 @@ final class ProgramAccessFieldsTest extends AdminScreenTestCase
     private const array FROM_MODAL = [RespondToModal::HEADER => '1'];
 
     /** The program these tests change. */
-    private const string PROGRAM = 'ProgramProgramProgramCo01';
+    private const string PROGRAM = 'ProgCo01';
 
     public function test_a_new_program_draws_access_after_the_prices_as_it_starts_and_sends_it_whole(): void
     {

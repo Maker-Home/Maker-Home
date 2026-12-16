@@ -87,7 +87,7 @@ final readonly class SessionRequestNotices
                     Wording::long('{person} suggested a class', 'Hello {name}. {person} suggested a new class{area} at {organization}. Find it among the session requests: {record}'),
                     Wording::short('{person} suggested a new class{area}. Find it among the session requests: {record}'),
                 ],
-                samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'h4Tq9ZsLw2RxK7nVb5McJp', ProgramSuggestionReceivers::AREA => ' for the Wood shop'],
+                samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'h4Tq9ZsL', ProgramSuggestionReceivers::AREA => ' for the Wood shop'],
                 startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
                 onlyWhen: ['suggestion' => true],
                 namesRecord: 'sessionRequestId',

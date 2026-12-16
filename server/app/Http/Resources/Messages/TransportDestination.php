@@ -11,7 +11,7 @@ use App\Support\PublicId;
 /**
  * A destination a notification is posted to, as the API gives it (docs/design.md SLK-5).
  */
-#[Example(['pluginId' => 'Tb4WpY8sHdKq7mZx2NvR9t', 'destination' => 'placeholderChannel'])]
+#[Example(['pluginId' => 'Tb4WpY8s', 'destination' => 'placeholderChannel'])]
 final readonly class TransportDestination
 {
     /**

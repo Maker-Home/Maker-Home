@@ -24,20 +24,20 @@ final class ApiDocumentationScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding([]);
 
-        $page = $this->get('/admin/apiDocumentation');
+        $page = $this->get('/admin/api-documentation');
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'API documentation');
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#<script type="module" src="/assets/vendor/redoc/redoc\.standalone\.js\?v=\d+"></script>#', $html);
         $this->assertSame(1, preg_match_all('/<redoc\b[^>]*>/', $html, $elements));
-        $this->assertSame('<redoc spec-url="/admin/apiDocumentation/openapi.json" disable-telemetry="true" sanitize="true" data-testid="apiDocumentation">', $elements[0][0]);
+        $this->assertSame('<redoc spec-url="/admin/api-documentation/openapi.json" disable-telemetry="true" sanitize="true" data-testid="apiDocumentation">', $elements[0][0]);
         $this->assertDoesNotMatchRegularExpression('/(src|href)="(https?:)?\/\/(?!source\.mh\.test\/|localhost[\/"])/i', $html, 'Nothing from another host.');
         preg_match_all('/<(?:script|link)\b[^>]*\b(?:src|href)="([^"]*)"/i', $html, $loaded);
         foreach ($loaded[1] as $url) {
-            $this->assertMatchesRegularExpression('#^/(assets|feedbackWidget)/#', $url, 'Every script and stylesheet is the frontend\'s own.');
+            $this->assertMatchesRegularExpression('#^/(assets|feedback-widget)/#', $url, 'Every script and stylesheet is the frontend\'s own.');
         }
-        $page->assertSeeInOrder(['<noscript>', 'This page needs JavaScript.', 'href="/admin/apiDocumentation/openapi.json"', 'Download the OpenAPI file', '</noscript>'], false);
+        $page->assertSeeInOrder(['<noscript>', 'This page needs JavaScript.', 'href="/admin/api-documentation/openapi.json"', 'Download the OpenAPI file', '</noscript>'], false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/specification'), 'The viewer reads the contract in the browser, not as the page opens.');
     }
 
@@ -45,7 +45,7 @@ final class ApiDocumentationScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding([]);
 
-        $page = $this->get('/admin/apiDocumentation');
+        $page = $this->get('/admin/api-documentation');
 
         $page->assertHeader(ContentSecurityHeaders::HEADER, ApiDocumentationPage::POLICY);
         $this->assertSame(str_replace("style-src 'self';", "style-src 'self' 'unsafe-inline';", ContentSecurityHeaders::POLICY), ApiDocumentationPage::POLICY);
@@ -59,7 +59,7 @@ final class ApiDocumentationScreenTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/specification', 200, self::contract());
         $this->api->respond('GET', '/api/v1/integrationKeys', 200, A::list([]));
 
-        foreach (['/admin/apiDocumentation/openapi.json', '/admin/keys', '/admin', '/admin/apiDocumentation/other', '/admin/apiDocumentationMore'] as $path) {
+        foreach (['/admin/api-documentation/openapi.json', '/admin/keys', '/admin', '/admin/apiDocumentation/other', '/admin/apiDocumentationMore'] as $path) {
             $this->assertSame(ContentSecurityHeaders::POLICY, $this->get($path)->headers->get(ContentSecurityHeaders::HEADER), $path);
         }
     }
@@ -69,7 +69,7 @@ final class ApiDocumentationScreenTest extends AdminScreenTestCase
         $this->signInHolding([]);
         $this->api->respond('GET', '/api/v1/specification', 200, self::contract());
 
-        $response = $this->get('/admin/apiDocumentation/openapi.json');
+        $response = $this->get('/admin/api-documentation/openapi.json');
 
         $response->assertOk();
         $this->assertStringStartsWith('application/json', (string) $response->headers->get('Content-Type'));
@@ -85,7 +85,7 @@ final class ApiDocumentationScreenTest extends AdminScreenTestCase
         // takes it as it takes `{}`, an object with no fields.
         $this->api->respondOutsideTheContract('GET', '/api/v1/specification', 200, []);
 
-        $this->assertSame('{}', $this->get('/admin/apiDocumentation/openapi.json')->assertOk()->getContent());
+        $this->assertSame('{}', $this->get('/admin/api-documentation/openapi.json')->assertOk()->getContent());
     }
 
     public function test_a_refused_read_of_the_contract_is_the_admins_refused_page(): void
@@ -93,7 +93,7 @@ final class ApiDocumentationScreenTest extends AdminScreenTestCase
         $this->signInHolding([]);
         $this->api->respond('GET', '/api/v1/specification', 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
 
-        $response = $this->get('/admin/apiDocumentation/openapi.json');
+        $response = $this->get('/admin/api-documentation/openapi.json');
 
         self::assertAdminPage($response, 429);
         $response->assertSee('Too many requests. Try again in a minute.');
@@ -101,8 +101,8 @@ final class ApiDocumentationScreenTest extends AdminScreenTestCase
 
     public function test_a_browser_nobody_is_signed_in_through_is_sent_to_sign_in_from_both_addresses(): void
     {
-        foreach (['/admin/apiDocumentation', '/admin/apiDocumentation/openapi.json'] as $path) {
-            $this->get($path)->assertRedirectContains('/signIn?returnTo=');
+        foreach (['/admin/api-documentation', '/admin/api-documentation/openapi.json'] as $path) {
+            $this->get($path)->assertRedirectContains('/sign-in?returnTo=');
         }
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/specification'));
     }

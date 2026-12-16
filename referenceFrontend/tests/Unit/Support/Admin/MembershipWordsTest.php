@@ -13,6 +13,7 @@ use App\ApiClient\Reference;
 use App\Enums\Tone;
 use App\Support\Admin\MembershipWords;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Admin\ContractAnswers;
 
 final class MembershipWordsTest extends TestCase
 {
@@ -71,7 +72,7 @@ final class MembershipWordsTest extends TestCase
 
     public function test_a_first_term_that_waits_for_a_program_is_said_where_a_plan_is_chosen_on_billing_and_in_an_admins_cells(): void
     {
-        $program = new Reference(str_pad('program', 22, 'x'), '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'Sample orientation');
+        $program = new Reference(ContractAnswers::id('program'), '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'Sample orientation');
         $latest = (new \DateTimeImmutable('today'))->modify('+50 days');
         $waiting = self::membership($program, $latest->format('Y-m-d'));
         $noLimit = self::membership($program, null);
@@ -99,6 +100,6 @@ final class MembershipWordsTest extends TestCase
     {
         $moment = new \DateTimeImmutable('now');
 
-        return new Membership(str_pad('membership', 22, 'x'), '"r6f96ca44544be5941c670d54a1eaaf04"', new PersonReference(str_pad('person', 22, 'x'), '"r83d65b779d0aaf8d69b301dc102bcbd6"', 'Sample Member', null), new Reference(str_pad('plan', 22, 'x'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), null, null, $paidThrough, $program, $startsBy, null, null, MembershipStatus::Good, false, null, null, null, false, null, null, null, 0, null, null, null, $moment, $moment, null, null);
+        return new Membership(ContractAnswers::id('membership'), '"r6f96ca44544be5941c670d54a1eaaf04"', new PersonReference(ContractAnswers::id('person'), '"r83d65b779d0aaf8d69b301dc102bcbd6"', 'Sample Member', null), new Reference(ContractAnswers::id('plan'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), null, null, $paidThrough, $program, $startsBy, null, null, MembershipStatus::Good, false, null, null, null, false, null, null, null, 0, null, null, null, $moment, $moment, null, null);
     }
 }

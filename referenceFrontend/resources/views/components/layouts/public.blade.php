@@ -20,9 +20,11 @@
     `lead`, a slot, is passed on to the shell, which draws it flush under the header at the full width:
     the home pages' headline block (<x-hero>). Sign in, for a visitor, is the header's small button, after
     Sign in; a person signed in chooses the theme in Preferences, and a visitor's page is light.
-    `head`, a slot, is passed on to the shell's head: a session's Open Graph tags.
+    `head`, a slot, is passed on to the shell's head: a session's Open Graph tags and its Event markup.
+    `canonical` and `description` are passed on to the shell, which writes the tags a search engine reads, or
+    `noindex` where no canonical is given (docs/design.md POR-24).
 --}}
-@props(['title', 'scripts' => null, 'width' => 'full', 'siteName' => null, 'signInReturnTo' => null, 'lead' => null, 'head' => null])
+@props(['title', 'scripts' => null, 'width' => 'full', 'siteName' => null, 'signInReturnTo' => null, 'lead' => null, 'head' => null, 'canonical' => null, 'description' => null])
 @php
     $signedIn = app(\App\Services\SignIn\SignedInSession::class)->isSignedIn();
     $home = $signedIn ? route('portal.home') : route('public.home');
@@ -31,7 +33,7 @@
         : route('signIn.start');
 @endphp
 <x-layouts.page :title="$title" :scripts="$scripts" area="public" :width="$width" :site-name="$siteName"
-    :home="$home">
+    :home="$home" :canonical="$canonical" :description="$description">
     @if ($head !== null)
         <x-slot:head>{{ $head }}</x-slot:head>
     @endif

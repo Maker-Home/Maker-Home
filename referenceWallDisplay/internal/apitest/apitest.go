@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"makerhome/referenceWallDisplay/internal/hooks"
+	"makerhome/referenceWallDisplay/internal/ids"
 )
 
 // Refusal is a refusal the stand-in answers a path with.
@@ -178,9 +179,10 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 }
 
 // LogoID is the id the stand-in gives the organization's logo.
-const LogoID = "lg000000000000000000000a"
+const LogoID = "lg00000a"
 
-// PhotoID is the id the stand-in gives the photo of a person by their name: 22 letters and digits.
+// PhotoID is the id the stand-in gives the photo of a person by their name: ids.Length letters and digits,
+// "ph" and the first letters and digits of the name.
 func PhotoID(name string) string {
 	id := "ph"
 	for _, r := range name {
@@ -188,10 +190,10 @@ func PhotoID(name string) string {
 			id += string(r)
 		}
 	}
-	for len(id) < 22 {
+	for len(id) < ids.Length {
 		id += "0"
 	}
-	return id
+	return id[:ids.Length]
 }
 
 // organization answers readOrganization, with the logo where one is set.
@@ -227,7 +229,7 @@ func (a *API) current(w http.ResponseWriter) {
 		"heartbeatIntervalSeconds": a.Every,
 		"expiresAt":                nil,
 		"hardware": map[string]any{
-			"id": "hw0000000000000000000a", "name": a.Name, "createdAt": stamp(), "type": "wallDisplay",
+			"id": "hw00000a", "name": a.Name, "createdAt": stamp(), "type": "wallDisplay",
 			"credentialTypes": []string{}, "location": nil, "area": nil, "inService": true, "outOfServiceReason": nil,
 			"state": a.State, "lastSeenAt": nil, "software": nil,
 			"screen": map[string]any{"layout": a.Layout, "values": map[string]string{}, "url": a.urlOrNull()},
@@ -304,8 +306,8 @@ func (a *API) Tell(changed ...string) (int, error) {
 	}
 	now := time.Now().UTC()
 	body, _ := json.Marshal(map[string]any{
-		"id": "hk0000000000000000000a", "name": "hardware.changed", "version": 1, "happenedAt": now.Format(time.RFC3339Nano),
-		"ids": map[string]string{"hardwareId": "hw0000000000000000000a"}, "changedFields": changed, "facts": nil,
+		"id": "hk00000a", "name": "hardware.changed", "version": 1, "happenedAt": now.Format(time.RFC3339Nano),
+		"ids": map[string]string{"hardwareId": "hw00000a"}, "changedFields": changed, "facts": nil,
 	})
 	timestamp := now.Format(hooks.TimestampFormat)
 	request, err := http.NewRequest(http.MethodPost, address, bytes.NewReader(body))
@@ -370,7 +372,7 @@ func (a *API) presences(w http.ResponseWriter, query url.Values) {
 		if _, ok := a.Photos[name]; ok {
 			photo = a.URL + "/api/v1/presencePhotos/" + PhotoID(name)
 		}
-		items = append(items, map[string]any{"name": name, "area": map[string]string{"id": "ar0000000000000000000a", "name": "Building"}, "lastCheckAt": stamp(), "photoUrl": photo})
+		items = append(items, map[string]any{"name": name, "area": map[string]string{"id": "ar00000a", "name": "Building"}, "lastCheckAt": stamp(), "photoUrl": photo})
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	answer(w, map[string]any{"items": items, "nextCursor": next(to, len(a.Names))})

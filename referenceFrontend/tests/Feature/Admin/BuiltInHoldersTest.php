@@ -23,7 +23,7 @@ use Tests\Support\InPlace;
 final class BuiltInHoldersTest extends AdminTestCase
 {
     /** The household the viewer and the other person share. */
-    private const string HOUSEHOLD = 'HouseHouseHouseHouse01';
+    private const string HOUSEHOLD = 'HouseHou';
 
     public function test_save_is_offered_on_the_viewers_own_record_and_their_childs_and_disabled_on_anothers(): void
     {

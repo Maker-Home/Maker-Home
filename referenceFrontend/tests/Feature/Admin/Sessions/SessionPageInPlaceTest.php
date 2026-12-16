@@ -173,7 +173,7 @@ final class SessionPageInPlaceTest extends SessionsScreenTestCase
     public function test_add_and_remove_of_an_instructor_where_the_form_draws_no_instructor_pay_leave_the_form_alone(): void
     {
         $this->signedInToManage();
-        $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([], ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'instructors' => [['id' => A::id('avery'), 'etag' => '"rc5312c879eaa508e533084fd7dc0ab1d"', 'name' => 'Avery Example', 'photoUrl' => null]]]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'instructors' => [['id' => A::id('avery'), 'etag' => '"rc5312c879eaa508e533084fd7dc0ab1d"', 'name' => 'Avery Example', 'photoUrl' => null]]]));
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventInstructors');
 

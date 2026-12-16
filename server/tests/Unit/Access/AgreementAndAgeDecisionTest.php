@@ -356,7 +356,7 @@ final class AgreementAndAgeDecisionTest extends TestCase
      */
     private static function agreement(string $title): AgreementNotCurrent
     {
-        return new AgreementNotCurrent(PublicId::fromBits(random_bytes(16)), $title);
+        return new AgreementNotCurrent(PublicId::fromStream(random_bytes(...)), $title);
     }
 
     /**

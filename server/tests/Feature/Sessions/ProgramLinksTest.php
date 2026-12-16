@@ -109,7 +109,7 @@ final class ProgramLinksTest extends InstructorSessionActsTestCase
         $this->assertSame(self::TWO, $rows[0]['programLinks'], 'A row of the person\'s registrations.');
 
         $rowsBefore = DB::table('program_links')->count();
-        $made = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $made = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$admin, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201)->json('items');
         $this->assertSame([self::TWO], array_map(static fn (array $one): mixed => $one['programLinks'], $made), 'The repeat reads its program\'s links.');
         $this->assertSame($rowsBefore, DB::table('program_links')->count(), 'Nothing is copied.');
         $this->setProgramLinks($program, [self::TWO[0]], $admin)->assertStatus(200);

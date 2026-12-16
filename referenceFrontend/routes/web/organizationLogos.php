@@ -14,9 +14,10 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Public\Organization\ShowOrganizationLogo;
 use App\Http\Controllers\Public\Organization\ShowOrganizationLogoIcon;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/organization/logos/{organizationLogoId}', ShowOrganizationLogo::class)->where('organizationLogoId', '[A-Za-z0-9]{22}')
+Route::get('/organization/logos/{organizationLogoId}', ShowOrganizationLogo::class)->where('organizationLogoId', Ids::PATTERN)
     ->withoutMiddleware('web')->name('organization.logo');
-Route::get('/organization/logos/{organizationLogoId}/icon/{size}.png', ShowOrganizationLogoIcon::class)->where(['organizationLogoId' => '[A-Za-z0-9]{22}', 'size' => '[A-Za-z0-9-]{1,20}'])
+Route::get('/organization/logos/{organizationLogoId}/icon/{size}.png', ShowOrganizationLogoIcon::class)->where(['organizationLogoId' => Ids::PATTERN, 'size' => '[A-Za-z0-9-]{1,20}'])
     ->withoutMiddleware('web')->name('organization.logo.icon');

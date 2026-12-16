@@ -41,6 +41,6 @@ final readonly class PluginIds
     {
         $key = $this->keyring->derivedKey(new KeyPurpose(self::PURPOSE_NAME, 1));
 
-        return PublicId::fromBits(substr(hash_hmac('sha256', $name, $key, true), 0, 16));
+        return PublicId::derived($name, $key);
     }
 }

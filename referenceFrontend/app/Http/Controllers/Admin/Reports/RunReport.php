@@ -10,6 +10,7 @@ use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RespondsWith;
+use App\Support\Ids;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ use Illuminate\Http\Request;
 final readonly class RunReport
 {
     /** The shape of an id the API gives. */
-    private const string ID = '/^[A-Za-z0-9]{22,64}$/';
+    private const string ID = Ids::REGEX;
 
     /**
      * @param  ApiClient  $api  The API.

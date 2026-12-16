@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/billingSwitch/recurringItems/{recurringItemId}/biller`: switch one holding of storage the
+ * `PUT /admin/billing-switch/recurring-items/{recurringItemId}/biller`: switch one holding of storage the
  * store bills to billing here (docs/design.md MIG-28, switchRecurringItemBiller), from its row's "are you
  * sure" on the Storage billed at the store tab, with the day the store is paid through now (`paidThrough`)
  * sent as typed, the form's own idempotency key ({@see IdempotencyKeys}) and the holding's version tag as its

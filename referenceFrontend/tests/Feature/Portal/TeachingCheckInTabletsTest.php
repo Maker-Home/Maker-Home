@@ -62,7 +62,7 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
         $card = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), CheckInTabletsCard::PART);
 
         $this->assertStringContainsString(TabletWords::CARD_TITLE, $card);
-        $this->assertStringContainsString('action="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/checkInTablets/'.A::id('free').'" data-mh-target="'.CheckInTabletsCard::PART.'"', $card);
+        $this->assertStringContainsString('action="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/check-in-tablets/'.A::id('free').'" data-mh-target="'.CheckInTabletsCard::PART.'"', $card);
         $this->assertStringContainsString(TabletWords::POINTED_HERE, $card);
         $this->assertStringContainsString(TabletWords::RELEASE_TITLE, $card);
     }
@@ -83,7 +83,7 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
         $this->api->respond('POST', self::tablets(), 200, ['etag' => '"r22044da8c3841f0f4e02c13c172dded1"', 'hardwareId' => $tablet, 'name' => 'Front door tablet', 'pointedHere' => true, 'available' => false]);
         $this->api->respond('DELETE', self::tablets().'/'.$tablet, 204);
         $this->api->fallback('GET', self::tablets(), 200, ['items' => []]);
-        $press = 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/checkInTablets/'.$tablet;
+        $press = 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/check-in-tablets/'.$tablet;
 
         $this->call('PUT', $press, [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::card()))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $read = (string) $this->get(self::card(), InPlace::read(CheckInTabletsCard::PART))->assertOk()->getContent();

@@ -23,7 +23,7 @@ final class AdminRegistrationsTest extends RegistrationsTestCase
         [, $as] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
         $member = $this->member();
         $session = $this->membersClass(price: 2500);
-        $headers = [...$as, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()];
         $body = ['personId' => $member->public_id, 'reason' => 'Helping the instructor set up.', 'withoutCharge' => true];
 
         $response = $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', $body, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store');

@@ -118,7 +118,7 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
         $posts = $outbox->to($destination);
         $this->assertCount(1, $posts, 'One post for the destination and the day, however often the job runs.');
         $text = $posts[0]->text;
-        $this->assertMatchesRegularExpression('#^Payments to recover, yesterday: 1 new, 0 recovered \(\$0\.00\)\. Need a personal contact now: \d+\. '.preg_quote(self::FRONTEND, '#').'/admin/taskLists/paymentsToRecover$#', $text);
+        $this->assertMatchesRegularExpression('#^Payments to recover, yesterday: 1 new, 0 recovered \(\$0\.00\)\. Need a personal contact now: \d+\. '.preg_quote(self::FRONTEND, '#').'/admin/task-lists/paymentsToRecover$#', $text);
         $origin = 'taskListSummary.'.TaskListKey::PaymentsToRecover->value.'.'.$this->app->make(MembershipDays::class)->today();
         $recipient = Recipient::destination(new TransportDestination($transport->id, $destination));
         $own = MessageDelivery::dedupeKey($origin, RecoveryDailySummary::NOTIFICATION_KEY, $recipient, Channel::ChatChannel);

@@ -9,6 +9,7 @@ use App\ApiClient\FileAnswer;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Photos\ShowPhoto;
 use App\Http\Controllers\Pictures\ShowPublicPicture;
+use App\Support\Ids;
 
 /**
  * A picture the API gives as the URL of its read (docs/design.md MEM-13, EVT-1, SVC-1, `photoUrl` and
@@ -28,10 +29,10 @@ final class PictureUrl
      * The pattern of the paths of a program's and an item's picture, and of an approved picture of a review
      * of a program's sessions, which the public address serves.
      */
-    public const string PUBLIC_PATTERN = '((programs|items)/[A-Za-z0-9]{22,64}/pictures/[A-Za-z0-9]{22,64}|programs/[A-Za-z0-9]{22,64}/sessionReviewPictures/[A-Za-z0-9]{22,64})';
+    public const string PUBLIC_PATTERN = '((programs|items)/'.Ids::PATTERN.'/pictures/'.Ids::PATTERN.'|programs/'.Ids::PATTERN.'/sessionReviewPictures/'.Ids::PATTERN.')';
 
     /** The route's pattern for the path it takes: one of the API's picture reads under `/api/v1/`, ids of letters and digits. */
-    public const string PATTERN = '(people/[A-Za-z0-9]{22,64}/photo|sessions/[A-Za-z0-9]{22,64}/instructors/[A-Za-z0-9]{22,64}/photo|registrations/[A-Za-z0-9]{22,64}/photo|presencePhotos/[A-Za-z0-9]{22,64}|sessionReviewPictures/[A-Za-z0-9]{22,64}|reimbursementRequests/[A-Za-z0-9]{22,64}/receipts/[A-Za-z0-9]{22,64}|'.self::PUBLIC_PATTERN.')';
+    public const string PATTERN = '(people/'.Ids::PATTERN.'/photo|sessions/'.Ids::PATTERN.'/instructors/'.Ids::PATTERN.'/photo|registrations/'.Ids::PATTERN.'/photo|presencePhotos/'.Ids::PATTERN.'|sessionReviewPictures/'.Ids::PATTERN.'|reimbursementRequests/'.Ids::PATTERN.'/receipts/'.Ids::PATTERN.'|'.self::PUBLIC_PATTERN.')';
 
     /** Where the frontend's address for pictures begins (routes/web/photos.php). */
     public const string PREFIX = '/photos/';

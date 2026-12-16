@@ -104,7 +104,7 @@ final class CertificationAndProgramListReportsTest extends ReportsTestCase
         $retired = $this->program("Charlie {$word}", 0, 60 * 60);
         $this->app->make(Programs::class)->retire($retired);
         [$asker, $askerHeaders] = $this->signedIn();
-        $this->callOperation('POST', '/api/v1/people/'.$asker->public_id.'/sessionRequests', ['programId' => $wanted->public_id], [...$askerHeaders, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/people/'.$asker->public_id.'/sessionRequests', ['programId' => $wanted->public_id], [...$askerHeaders, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201);
         $teacher = $this->people->withSignIn();
         $this->assertTrue($this->app->make(ProgramInstructors::class)->add(null, $quiet, $teacher));
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::EventsProgramView, Permission::EventsDemandView, Permission::EventsProgramInstructorView]);
@@ -245,7 +245,7 @@ final class CertificationAndProgramListReportsTest extends ReportsTestCase
      */
     private function certification(array $as, array $fields): string
     {
-        return (string) $this->callOperation('POST', '/api/v1/certifications', $fields, [...$as, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+        return (string) $this->callOperation('POST', '/api/v1/certifications', $fields, [...$as, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201)->json('id');
     }
 
     /**

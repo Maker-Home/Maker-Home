@@ -20,20 +20,21 @@ use App\Http\Controllers\Admin\Affiliations\ShowEndAffiliation;
 use App\Http\Controllers\Admin\Affiliations\ShowRecordAffiliation;
 use App\Http\Controllers\Admin\Affiliations\ShowRenameAffiliationType;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(function (): void {
-    Route::get('/affiliationTypes', ListAffiliationTypes::class)->name('affiliationTypes.index');
-    Route::get('/affiliationTypes/new', ShowCreateAffiliationType::class)->name('affiliationTypes.create');
-    Route::post('/affiliationTypes', CreateAffiliationType::class)->name('affiliationTypes.store');
-    Route::get('/affiliationTypes/{affiliationTypeId}/rename', ShowRenameAffiliationType::class)->name('affiliationTypes.rename');
-    Route::patch('/affiliationTypes/{affiliationTypeId}', RenameAffiliationType::class)->name('affiliationTypes.change');
-    Route::delete('/affiliationTypes/{affiliationTypeId}', RetireAffiliationType::class)->name('affiliationTypes.retire');
+    Route::get('/affiliation-types', ListAffiliationTypes::class)->name('affiliationTypes.index');
+    Route::get('/affiliation-types/new', ShowCreateAffiliationType::class)->name('affiliationTypes.create');
+    Route::post('/affiliation-types', CreateAffiliationType::class)->name('affiliationTypes.store');
+    Route::get('/affiliation-types/{affiliationTypeId}/rename', ShowRenameAffiliationType::class)->name('affiliationTypes.rename');
+    Route::patch('/affiliation-types/{affiliationTypeId}', RenameAffiliationType::class)->name('affiliationTypes.change');
+    Route::delete('/affiliation-types/{affiliationTypeId}', RetireAffiliationType::class)->name('affiliationTypes.retire');
 });
 
-Route::prefix('admin/people/{personId}')->middleware(RequireSignIn::ALIAS)->where(['personId' => '[A-Za-z0-9]{22}'])->name('admin.people.')->group(function (): void {
+Route::prefix('admin/people/{personId}')->middleware(RequireSignIn::ALIAS)->where(['personId' => Ids::PATTERN])->name('admin.people.')->group(function (): void {
     Route::get('/affiliations/new', ShowRecordAffiliation::class)->name('affiliations.create');
     Route::post('/affiliations', RecordAffiliation::class)->name('affiliations.store');
-    Route::get('/affiliations/{affiliationId}/end', ShowEndAffiliation::class)->where(['affiliationId' => '[A-Za-z0-9]{22}'])->name('affiliations.end');
-    Route::post('/affiliations/{affiliationId}/end', EndAffiliation::class)->where(['affiliationId' => '[A-Za-z0-9]{22}'])->name('affiliations.ended');
+    Route::get('/affiliations/{affiliationId}/end', ShowEndAffiliation::class)->where(['affiliationId' => Ids::PATTERN])->name('affiliations.end');
+    Route::post('/affiliations/{affiliationId}/end', EndAffiliation::class)->where(['affiliationId' => Ids::PATTERN])->name('affiliations.ended');
 });

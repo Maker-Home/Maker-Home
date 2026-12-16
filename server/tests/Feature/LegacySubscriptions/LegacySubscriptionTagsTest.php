@@ -104,7 +104,7 @@ final class LegacySubscriptionTagsTest extends LegacySubscriptionsTestCase
             'assignHeldPayment' => [
                 'record' => fn (): string => $take('assignHeldPayment'),
                 'write' => function (string $read, array $headers) use (&$taken): TestResponse {
-                    return $this->callOperation('POST', $read.'/assign', ['membershipId' => $taken[$read]], [...$headers, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value]);
+                    return $this->callOperation('POST', $read.'/assign', ['membershipId' => $taken[$read]], [...$headers, 'Idempotency-Key' => 'assign-'.self::idempotencyKey()]);
                 },
                 // What the payment company said of the payer, as a later report of it brings.
                 'meanwhile' => function (string $read): void {

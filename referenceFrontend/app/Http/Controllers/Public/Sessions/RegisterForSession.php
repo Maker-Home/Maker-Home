@@ -26,6 +26,7 @@ use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Portal\PortalPerson;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RespondsWith;
@@ -33,7 +34,6 @@ use App\Support\Api\ShownRefusal;
 use App\Support\Payments\AmountShown;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Sessions\PricingLevelChoices;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -104,7 +104,7 @@ final readonly class RegisterForSession
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who registers.
      * @param  FormOutcome  $outcome  Back to the session's page.
-     * @param  UrlGenerator  $urls  The session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  ChargeWait  $charges  The wait for the charge ordered.
      * @param  HeldPurchases  $held  The seat held for a card that is not saved.
      * @param  PayForSessionPurchase  $pay  The checkout of that seat.
@@ -116,7 +116,7 @@ final readonly class RegisterForSession
         private ApiClient $api,
         private PortalPerson $person,
         private FormOutcome $outcome,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
         private ChargeWait $charges,
         private HeldPurchases $held,
         private PayForSessionPurchase $pay,
@@ -133,7 +133,7 @@ final readonly class RegisterForSession
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
     {
-        $backTo = $this->urls->route('sessions.show', ['sessionId' => $sessionId]);
+        $backTo = $this->addresses->sessionById($sessionId);
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token instanceof Refusal ? $token : PortalRefusals::unreadable(), 'readCurrentToken', MemberSide::REGISTER_FORM, $backTo);
@@ -207,7 +207,7 @@ final readonly class RegisterForSession
     {
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
         $checkoutKey = substr(hash('sha256', $key.'checkout'), 0, 32);
-        $page = $this->urls->route('sessions.show', ['sessionId' => $sessionId], false);
+        $page = $this->addresses->sessionById($sessionId, false);
         $walkIn = $this->walkIns->find($sessionId);
         $attendeeIds = array_values(array_filter($coming, static fn (string $id): bool => $id !== $ownId));
         $offered = $this->starts->offered($this->api);

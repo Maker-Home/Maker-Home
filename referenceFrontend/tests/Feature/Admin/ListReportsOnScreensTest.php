@@ -41,10 +41,10 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
     {
         return [
             'sessions' => [ManagedSessionList::declaration(), '/admin/sessions?state=draft', ['events.session.view', 'events.sessionPublisher.view'], '/api/v1/sessions', 'managedEventList'],
-            'access record' => [AccessRecordList::declaration(), '/admin/accessRecords?allowed=no', ['access.accessRecord.view', 'access.toolSession.view'], '/api/v1/accessRecords', 'accessRecordList'],
+            'access record' => [AccessRecordList::declaration(), '/admin/access-records?allowed=no', ['access.accessRecord.view', 'access.toolSession.view'], '/api/v1/accessRecords', 'accessRecordList'],
             'tools' => [ToolList::declaration(), '/admin/tools?inService=no', ['access.tool.view'], '/api/v1/tools', 'toolList'],
             'keys' => [IntegrationKeyList::declaration(), '/admin/keys?revoked=no&quiet=yes', ['system.integrationKey.view'], '/api/v1/integrationKeys', 'integrationKeyList'],
-            'storage' => [StorageAtTheStoreList::declaration(), '/admin/billingSwitch/storage?state=active', ['money.billerSwitch.view', 'members.itemWaitlistEntry.view', 'members.recurringItem.view', 'members.membership.view', 'members.freeMonthGrant.view'], '/api/v1/recurringItems', 'recurringItemList'],
+            'storage' => [StorageAtTheStoreList::declaration(), '/admin/billing-switch/storage?state=active', ['money.billerSwitch.view', 'members.itemWaitlistEntry.view', 'members.recurringItem.view', 'members.membership.view', 'members.freeMonthGrant.view'], '/api/v1/recurringItems', 'recurringItemList'],
             'certifications' => [CertificationList::declaration(), '/admin/certifications?search=laser&requiredToEnter=yes', ['certifications.certification.view'], '/api/v1/certifications', 'certificationList'],
             'programs' => [ProgramList::declaration(), '/admin/programs?search=laser&needsMoreInstructors=yes', ['events.program.view'], '/api/v1/programs', 'programList'],
         ];
@@ -80,10 +80,10 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
         $this->signInHolding(['money.billerSwitch.view', 'members.itemWaitlistEntry.view', 'members.recurringItem.view', 'members.membership.view', 'members.freeMonthGrant.view', ...self::RUN]);
         $this->api->fallback('GET', '/api/v1/recurringItems', 200, A::list([]));
 
-        $html = (string) $this->get('/admin/billingSwitch/storage?included=yes&billedBy=here')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/billing-switch/storage?included=yes&billedBy=here')->assertOk()->getContent();
 
         $this->assertSame([['included' => 'true', 'billedBy' => 'importSource', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/recurringItems'), 'query'), 'The page lists the storage the store bills alone.');
-        $this->assertSame(1, preg_match('#href="http://localhost/admin/listViews/new\?'.ListUrl::FIELD.'=([^"]+)"[^>]*data-testid="saveAsNewView"#', $html, $save), 'Save as new view carries the list\'s address.');
+        $this->assertSame(1, preg_match('#href="http://localhost/admin/list-views/new\?'.ListUrl::FIELD.'=([^"]+)"[^>]*data-testid="saveAsNewView"#', $html, $save), 'Save as new view carries the list\'s address.');
         parse_str((string) parse_url(urldecode(html_entity_decode($save[1] ?? '')), PHP_URL_QUERY), $kept);
         $this->assertSame(['included' => 'yes', 'billedBy' => 'importSource'], $kept, 'A view saved here keeps who bills it.');
         $this->assertStringNotContainsString('data-testid="pill-billedBy"', $html, 'Who bills it has no pill.');
@@ -101,7 +101,7 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
             'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ]);
 
-        $this->post('/admin/listViews', ['name' => 'Waiting', 'from' => $url, 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('http://localhost'.$url.'&view='.A::id('viewOne'));
+        $this->post('/admin/list-views', ['name' => 'Waiting', 'from' => $url, 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('http://localhost'.$url.'&view='.A::id('viewOne'));
 
         $this->assertSame(['reportKey' => 'peopleList', 'name' => 'Waiting', 'shared' => false, 'parameters' => $parameters], $this->api->callsTo('POST', '/api/v1/savedViews')[0]['body'], 'The report takes them by the same names.');
     }

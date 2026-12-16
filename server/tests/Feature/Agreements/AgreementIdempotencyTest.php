@@ -18,7 +18,7 @@ final class AgreementIdempotencyTest extends AgreementsTestCase
     {
         $agreement = $this->agreement();
         [, $viewer] = $this->signedIn([Permission::MembersAgreementSignatureView]);
-        $keyed = [...$viewer, 'Idempotency-Key' => 'viewer-'.$this->unknownId()->value];
+        $keyed = [...$viewer, 'Idempotency-Key' => 'viewer-'.self::idempotencyKey()];
 
         foreach ([$viewer, $keyed] as $headers) {
             $this->callOperation('POST', "/api/v1/documents/{$agreement->public_id}/versions", ['title' => 'No', 'body' => 'No.'], $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

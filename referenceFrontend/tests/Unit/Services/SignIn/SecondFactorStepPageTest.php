@@ -18,8 +18,8 @@ final class SecondFactorStepPageTest extends TestCase
 {
     public function test_a_signed_in_browser_goes_on_to_finish_and_a_links_step_to_the_new_password(): void
     {
-        $this->assertSame('/signIn/finish', SecondFactorStepPage::nextUrl(FrontendSignInState::SignedIn));
-        $this->assertSame('/signIn/newPassword', SecondFactorStepPage::nextUrl(FrontendSignInState::NewPasswordNeeded));
+        $this->assertSame('/sign-in/finish', SecondFactorStepPage::nextUrl(FrontendSignInState::SignedIn));
+        $this->assertSame('/sign-in/new-password', SecondFactorStepPage::nextUrl(FrontendSignInState::NewPasswordNeeded));
     }
 
     public function test_a_step_that_waits_or_a_state_not_known_sends_nobody_on(): void
@@ -30,10 +30,10 @@ final class SecondFactorStepPageTest extends TestCase
 
     public function test_a_redirect_is_one_a_reload_does_not_send_again_and_is_not_stored(): void
     {
-        $sent = SecondFactorStepPage::sendOn('/signIn/finish');
+        $sent = SecondFactorStepPage::sendOn('/sign-in/finish');
 
         $this->assertSame(303, $sent->getStatusCode());
-        $this->assertSame('/signIn/finish', $sent->getTargetUrl());
+        $this->assertSame('/sign-in/finish', $sent->getTargetUrl());
         $this->assertStringContainsString('no-store', (string) $sent->headers->get('Cache-Control'));
     }
 

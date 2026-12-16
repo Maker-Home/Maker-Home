@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\NoShows;
 
 use App\Enums\NoShows\RegistrationBlockStatus;
+use App\Support\Api\InputIdNames;
 
 /**
  * The fields that say which blocks from registering the list of them keeps (docs/design.md ADM-1, EVT-21):
@@ -14,7 +15,7 @@ use App\Enums\NoShows\RegistrationBlockStatus;
 trait RegistrationBlockListFields
 {
     /** How an id is written. */
-    private const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    private const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /**
      * The rules of the filters.

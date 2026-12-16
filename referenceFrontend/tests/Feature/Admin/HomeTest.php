@@ -135,9 +135,9 @@ final class HomeTest extends AdminTestCase
 
         $response->assertSee('3 things need attention.');
         $this->assertStringContainsString('<h2 class="h3 mb-3" id="needsTitle">Needs Attention <span class="badge bg-warning-lt ms-1" data-testid="needCount">3</span></h2>', $html);
-        $response->assertSeeInOrder(['data-testid="need-guardianMissing"', 'href="http://localhost/admin/taskLists/guardianMissing"', 'Member under 18 has no guardian', '1', 'From 6 days ago',
+        $response->assertSeeInOrder(['data-testid="need-guardianMissing"', 'href="http://localhost/admin/task-lists/guardianMissing"', 'Member under 18 has no guardian', '1', 'From 6 days ago',
             'data-testid="need-paymentsToRecover"', 'Payments failed', '3', 'The oldest is from 2 hours ago',
-            'data-testid="need-accountingPostings"', 'href="http://localhost/admin/taskLists/accountingPostings"', 'Postings to mend', '2', 'The oldest is from 3 days ago'], false);
+            'data-testid="need-accountingPostings"', 'href="http://localhost/admin/task-lists/accountingPostings"', 'Postings to mend', '2', 'The oldest is from 3 days ago'], false);
         $response->assertDontSee('data-testid="need-unreachable"', false);
         self::assertNothingInline($response);
     }

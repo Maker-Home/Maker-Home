@@ -67,7 +67,7 @@ final class SessionChangeWithPlacesAndPurchasesTest extends WaitlistTestCase
 
         $checkout = $this->openClass(seats: 2);
         $started = $this->buy($checkout, $this->nonmember())->assertStatus(201);
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(201);
 
         $failed = $this->openClass(seats: 2);
         $declined = $this->buy($failed, $this->nonmember())->assertStatus(201);
@@ -82,7 +82,7 @@ final class SessionChangeWithPlacesAndPurchasesTest extends WaitlistTestCase
         $this->offerSeats();
         $this->sendNotices();
         $token = $this->exchanged($this->secretIn(implode(' ', $this->notifier->to(WaitlistNotices::OFFERED, (string) $this->entry($place)->address)[0]->values()), WaitlistLinks::PATH));
-        $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$place.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/sessionWaitlistEntries/'.$place.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])->assertStatus(201);
         $this->assertSame('accepted', $this->entry($place)->ended_as?->value, 'Only the purchase holds the seat now.');
 
         foreach (['typing' => $typing, 'checkout' => $checkout, 'failed' => $failed, 'free' => $free, 'offered' => $offered] as $case => $session) {

@@ -12,7 +12,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/paymentSettings`: the Payment settings page (docs/design.md ADM-18, PAY-4, PAY-10,
+ * `GET /admin/payment-settings`: the Payment settings page (docs/design.md ADM-18, PAY-4, PAY-10,
  * readPaymentSettings), which says which payment company is used for what. Its first card is the matrix:
  * a row for each payment plugin that is on, its status, and a Yes or No switch in each of the three
  * columns, and each Yes of a customer column that holds more than one with its Priority in the column. Its

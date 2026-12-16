@@ -18,10 +18,11 @@ use App\Http\Controllers\Admin\Jobs\RetryJobQueueItem;
 use App\Http\Controllers\Admin\Jobs\ScheduleJob;
 use App\Http\Controllers\Admin\Jobs\ShowScheduleForm;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin/jobs')->middleware(RequireSignIn::ALIAS)->name('admin.jobs')->group(function (): void {
-    $id = '[A-Za-z0-9]{22,64}';
+    $id = Ids::PATTERN;
     $job = '[A-Za-z0-9._:-]{1,200}';
     Route::get('/', ListScheduledJobs::class);
     Route::get('/schedulable', ListSchedulableJobs::class)->name('.schedulable');

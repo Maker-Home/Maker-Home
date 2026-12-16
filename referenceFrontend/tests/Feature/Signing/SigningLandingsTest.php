@@ -39,20 +39,20 @@ final class SigningLandingsTest extends SigningTestCase
         $this->assertSame(self::SECRET, session(SigningCodes::SESSION)[$this->requestId]['secret'] ?? null);
     }
 
-    public function test_a_code_that_has_ended_goes_to_the_page_that_says_it_no_longer_works(): void
+    public function test_a_code_that_has_ended_is_said_at_its_address_to_no_longer_work(): void
     {
         $this->scriptRequest('ended');
 
-        $this->get('/sign?request='.$this->requestId.'&secret='.self::SECRET)->assertStatus(303)->assertRedirect('/sign/notWorking');
+        $this->get('/sign?request='.$this->requestId.'&secret='.self::SECRET)->assertOk()->assertSee('data-testid="signingNotWorking"', false);
 
         $this->assertNull(session(SigningCodes::SESSION));
     }
 
-    public function test_a_wrong_secret_goes_to_the_page_that_says_it_no_longer_works(): void
+    public function test_a_wrong_secret_is_said_at_its_address_to_no_longer_work(): void
     {
         $this->api->respond('GET', '/api/v1/signatureRequests/'.$this->requestId, 404, A::refusal('notFound', 'There is no such signature request.'));
 
-        $this->get('/sign?request='.$this->requestId.'&secret=aWrongSecret')->assertStatus(303)->assertRedirect('/sign/notWorking');
+        $this->get('/sign?request='.$this->requestId.'&secret=aWrongSecret')->assertOk()->assertSee('data-testid="signingNotWorking"', false);
 
         $this->assertNull(session(SigningCodes::SESSION));
     }
@@ -72,9 +72,9 @@ final class SigningLandingsTest extends SigningTestCase
     }
 
     #[DataProvider('unread')]
-    public function test_a_code_address_the_server_could_not_take_is_never_sent_and_goes_to_the_page_that_says_so(string $query): void
+    public function test_a_code_address_the_server_could_not_take_is_never_sent_and_says_so_where_it_stands(string $query): void
     {
-        $this->get('/sign'.str_replace('{id}', $this->requestId, $query))->assertStatus(303)->assertRedirect('/sign/notWorking');
+        $this->get('/sign'.str_replace('{id}', $this->requestId, $query))->assertOk()->assertSee('data-testid="signingNotWorking"', false);
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/signatureRequests/'.$this->requestId));
     }
@@ -90,22 +90,22 @@ final class SigningLandingsTest extends SigningTestCase
         $this->assertSame(self::LINK_TOKEN, session(LinkTokens::SESSION)['signatureRequest '.$this->requestId]['token'] ?? null);
     }
 
-    public function test_a_link_of_another_type_goes_to_the_page_that_says_it_no_longer_works_and_keeps_nothing(): void
+    public function test_a_link_of_another_type_is_said_at_its_address_to_no_longer_work_and_keeps_nothing(): void
     {
         $this->api->respond('POST', '/api/v1/linkSessions', 201, $this->exchanged('manageRegistration'));
 
-        $this->get('/sign/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertRedirect('/sign/notWorking');
+        $this->get('/sign/open?secret='.self::LINK_SECRET)->assertOk()->assertSee('data-testid="signingNotWorking"', false);
 
         $this->assertNull(session(LinkTokens::SESSION));
     }
 
-    public function test_a_refused_exchange_and_a_link_with_no_secret_go_to_the_page_that_says_it_no_longer_works(): void
+    public function test_a_refused_exchange_and_a_link_with_no_secret_are_said_at_their_address_to_no_longer_work(): void
     {
         $this->api->respond('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
 
-        $this->get('/sign/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertRedirect('/sign/notWorking');
-        $this->get('/sign/open')->assertStatus(303)->assertRedirect('/sign/notWorking');
-        $this->get('/sign/open?secret='.str_repeat('a', 201))->assertStatus(303)->assertRedirect('/sign/notWorking');
+        $this->get('/sign/open?secret='.self::LINK_SECRET)->assertOk()->assertSee('data-testid="signingNotWorking"', false);
+        $this->get('/sign/open')->assertOk()->assertSee('data-testid="signingNotWorking"', false);
+        $this->get('/sign/open?secret='.str_repeat('a', 201))->assertOk()->assertSee('data-testid="signingNotWorking"', false);
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/linkSessions'));
         $this->assertNull(session(LinkTokens::SESSION));
@@ -115,7 +115,7 @@ final class SigningLandingsTest extends SigningTestCase
     {
         $before = count($this->api->callsBesideTheOrganization());
 
-        $this->get('/sign/notWorking')->assertOk()
+        $this->get('/sign/open')->assertOk()
             ->assertSeeInOrder([ShowSigningNotWorking::TITLE, ShowSigningNotWorking::WHAT_TO_DO]);
 
         $this->assertCount($before, $this->api->callsBesideTheOrganization());

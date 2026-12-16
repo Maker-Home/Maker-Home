@@ -33,7 +33,7 @@ final class PluginIdsTest extends TestCase
         $another = $this->ids('1:'.str_repeat('cd', MasterKey::BYTES))->forName('SampleMail')->value;
 
         $this->assertNotSame($ours, $another);
-        $this->assertNotSame(PublicId::fromBits(substr(hash('sha256', 'SampleMail', true), 0, 16))->value, $ours, 'It is not a plain hash of the name.');
+        $this->assertNotSame(PublicId::fromBytes(substr(hash('sha256', 'SampleMail', true), 0, 16))->value, $ours, 'It is not a plain hash of the name.');
     }
 
     /**

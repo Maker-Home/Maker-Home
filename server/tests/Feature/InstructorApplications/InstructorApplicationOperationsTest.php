@@ -53,7 +53,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         [$other] = $this->member();
 
         $theirs = $this->apply($other, ['programId' => $program->public_id, 'note' => 'Me.'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $unknown = $this->callOperationFromRead('POST', '/api/v1/people/'.$this->unknownId()->value.'/instructorApplications', ['programId' => $program->public_id, 'note' => 'Me.'], [...$as, 'Idempotency-Key' => 'apply-unknown-'.$this->unknownId()->value]);
+        $unknown = $this->callOperationFromRead('POST', '/api/v1/people/'.$this->unknownId()->value.'/instructorApplications', ['programId' => $program->public_id, 'note' => 'Me.'], [...$as, 'Idempotency-Key' => 'apply-unknown-'.self::idempotencyKey()]);
 
         $this->assertSame($unknown->json('error'), $theirs->json('error'));
         $this->assertSame(0, $this->stored(InstructorApplication::class)->where('person_id', $other->id)->count());

@@ -42,7 +42,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
     {
         $this->api->respond('POST', '/api/v1/linkSessions', 201, $this->exchanged());
 
-        $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertRedirect('/noShowAppeals/'.$this->registrationId)->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->get('/no-show-appeals/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertRedirect('/no-show-appeals/'.$this->registrationId)->assertHeader('Referrer-Policy', 'no-referrer');
 
         $session = (string) json_encode($this->app->make(Session::class)->all());
         $this->assertStringContainsString(self::LINK_TOKEN, $session);
@@ -55,8 +55,8 @@ final class NoShowAppealLinkTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/linkSessions', 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
         $this->api->respond('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work. It may have expired or already been used.'));
 
-        $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertOk()->assertSeeText('This is not working just now. Try again in a minute.')->assertDontSeeText('can\'t be used');
-        $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertRedirect('/noShowAppeals/notWorking');
+        $this->get('/no-show-appeals/open?secret='.self::LINK_SECRET)->assertOk()->assertSeeText('This is not working just now. Try again in a minute.')->assertDontSeeText('can\'t be used');
+        $this->get('/no-show-appeals/open?secret='.self::LINK_SECRET)->assertOk()->assertSee('data-testid="noShowAppealLinkNotWorking"', false)->assertSeeText(self::NOT_WORKING);
     }
 
     public function test_a_server_that_is_down_on_the_page_is_drawn_in_its_words_and_the_token_is_kept(): void
@@ -64,17 +64,17 @@ final class NoShowAppealLinkTest extends PortalTestCase
         $this->holdToken();
         $this->api->respond('GET', '/api/v1/registrations/'.$this->registrationId, 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
 
-        $this->get('/noShowAppeals/'.$this->registrationId)->assertOk()->assertSeeText('This is not working just now. Try again in a minute.')->assertDontSeeText('can\'t be used');
+        $this->get('/no-show-appeals/'.$this->registrationId)->assertOk()->assertSeeText('This is not working just now. Try again in a minute.')->assertDontSeeText('can\'t be used');
 
         $this->assertNotNull(session(LinkTokens::SESSION.'.noShowAppeal '.$this->registrationId), 'The link\'s token is kept.');
     }
 
-    public function test_a_link_of_another_type_leads_to_the_page_that_says_it_cannot_be_used(): void
+    public function test_a_link_of_another_type_is_said_at_its_address_that_it_cannot_be_used(): void
     {
         $this->api->respond('POST', '/api/v1/linkSessions', 201, $this->exchanged('manageRegistration'));
 
-        $this->get('/noShowAppeals/open?secret='.self::LINK_SECRET)->assertRedirect('/noShowAppeals/notWorking');
-        $this->get('/noShowAppeals/open')->assertRedirect('/noShowAppeals/notWorking');
+        $this->get('/no-show-appeals/open?secret='.self::LINK_SECRET)->assertOk()->assertSee('data-testid="noShowAppealLinkNotWorking"', false);
+        $this->get('/no-show-appeals/open')->assertOk()->assertSee('data-testid="noShowAppealLinkNotWorking"', false);
     }
 
     public function test_the_page_of_a_link_that_stands_shows_the_class_its_day_and_the_last_day_and_nothing_else(): void
@@ -82,7 +82,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
         $this->holdToken();
         $this->scriptPage();
 
-        $page = $this->get('/noShowAppeals/'.$this->registrationId)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $page = $this->get('/no-show-appeals/'.$this->registrationId)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
         $page->assertSeeText('Sample laser class')->assertSeeText(self::ended()->format('l, F j'))
             ->assertSeeText('Last day to appeal')->assertSeeText((new \DateTimeImmutable('+3 days', new \DateTimeZone('UTC')))->format('l, F j'))
@@ -95,13 +95,13 @@ final class NoShowAppealLinkTest extends PortalTestCase
         $this->holdToken();
         $this->api->respond('POST', $this->appeals(), 201, self::appeal());
 
-        $this->post('/noShowAppeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/noShowAppeals/'.$this->registrationId);
+        $this->post('/no-show-appeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/no-show-appeals/'.$this->registrationId);
 
         $sent = $this->api->callsTo('POST', $this->appeals())[0];
         $this->assertSame(['reason' => 'My car broke down.'], $sent['body']);
         $this->assertSame(str_repeat('a', 32), $sent['headers']['Idempotency-Key'] ?? null);
         $this->assertNull(session(LinkTokens::SESSION.'.noShowAppeal '.$this->registrationId), 'The link\'s token is forgotten once the appeal is sent.');
-        $this->get('/noShowAppeals/'.$this->registrationId)->assertOk()->assertSeeText(ShowNoShowAppealLink::SENT_WORDS)->assertDontSee('Send appeal');
+        $this->get('/no-show-appeals/'.$this->registrationId)->assertOk()->assertSeeText(ShowNoShowAppealLink::SENT_WORDS)->assertDontSee('Send appeal');
     }
 
     public function test_a_refusal_is_shown_on_the_page_in_its_words_with_the_reason_kept(): void
@@ -109,25 +109,24 @@ final class NoShowAppealLinkTest extends PortalTestCase
         $this->holdToken();
         $this->api->respond('POST', $this->appeals(), 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
 
-        $this->post('/noShowAppeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('b', 32)])->assertRedirect('/noShowAppeals/'.$this->registrationId);
+        $this->post('/no-show-appeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('b', 32)])->assertRedirect('/no-show-appeals/'.$this->registrationId);
 
         $this->scriptPage();
-        $this->get('/noShowAppeals/'.$this->registrationId)->assertOk()->assertSeeText('This is not working just now. Try again in a minute.')
+        $this->get('/no-show-appeals/'.$this->registrationId)->assertOk()->assertSeeText('This is not working just now. Try again in a minute.')
             ->assertSee('>My car broke down.</textarea>', false)->assertSee('name="idempotencyKey" value="'.str_repeat('b', 32).'"', false);
         $this->assertNotNull(session(LinkTokens::SESSION.'.noShowAppeal '.$this->registrationId), 'The link\'s token is kept after a refusal that does not end it.');
     }
 
-    public function test_a_link_that_no_longer_stands_leads_to_the_page_that_says_so_with_a_way_to_sign_in(): void
+    public function test_a_link_that_no_longer_stands_is_said_so_on_its_page_with_a_way_to_sign_in(): void
     {
         $this->holdToken();
         $this->api->respond('GET', '/api/v1/registrations/'.$this->registrationId, 401, A::refusal('noCredential', 'Sign in first.'));
 
-        $this->get('/noShowAppeals/'.$this->registrationId)->assertRedirect('/noShowAppeals/notWorking');
-        $this->get('/noShowAppeals/notWorking')->assertOk()->assertSeeText(self::NOT_WORKING)->assertSee('href="http://localhost/signIn?returnTo=%2Fportal%2Fregistrations"', false);
+        $this->get('/no-show-appeals/'.$this->registrationId)->assertOk()->assertSee('data-testid="noShowAppealLinkNotWorking"', false)->assertSeeText(self::NOT_WORKING)->assertSee('href="http://localhost/sign-in?returnTo=%2Fportal%2Fregistrations"', false);
 
         $this->holdToken();
         $this->scriptPage(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r070c15b6482b087293be7c835c873ea2"', 'status' => 'pending']]);
-        $this->get('/noShowAppeals/'.$this->registrationId)->assertRedirect('/noShowAppeals/notWorking');
+        $this->get('/no-show-appeals/'.$this->registrationId)->assertOk()->assertSee('data-testid="noShowAppealLinkNotWorking"', false);
     }
 
     public function test_a_send_answered_401_after_an_earlier_send_spent_the_link_is_drawn_as_the_page_that_says_so(): void
@@ -135,9 +134,9 @@ final class NoShowAppealLinkTest extends PortalTestCase
         $this->holdToken();
         $this->api->respond('POST', $this->appeals(), 401, A::refusal('noCredential', 'Sign in first.'));
 
-        $this->post('/noShowAppeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('/noShowAppeals/notWorking');
+        $this->post('/no-show-appeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('/no-show-appeals/'.$this->registrationId);
 
-        $this->get('/noShowAppeals/notWorking')->assertOk()->assertSeeText(self::NOT_WORKING)->assertDontSee('Sign in first.');
+        $this->get('/no-show-appeals/'.$this->registrationId)->assertOk()->assertSee('data-testid="noShowAppealLinkNotWorking"', false)->assertSeeText(self::NOT_WORKING)->assertDontSee('Sign in first.');
         $this->assertNull(session(LinkTokens::SESSION.'.noShowAppeal '.$this->registrationId));
     }
 
@@ -146,7 +145,8 @@ final class NoShowAppealLinkTest extends PortalTestCase
         $this->holdToken();
         $this->api->respond('POST', $this->appeals(), 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'events.noShowAppeal.create'));
 
-        $this->post('/noShowAppeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('/noShowAppeals/notWorking');
+        $this->post('/no-show-appeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('/no-show-appeals/'.$this->registrationId);
+        $this->get('/no-show-appeals/'.$this->registrationId)->assertOk()->assertSee('data-testid="noShowAppealLinkNotWorking"', false);
 
         $this->assertNull(session(LinkTokens::SESSION.'.noShowAppeal '.$this->registrationId));
     }

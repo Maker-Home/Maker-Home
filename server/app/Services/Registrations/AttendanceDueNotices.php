@@ -29,7 +29,7 @@ final class AttendanceDueNotices
         ...NoticeValues::SAMPLES,
         InstructorsOfAttendanceDue::CLASS_TITLE => 'Sample class',
         InstructorsOfAttendanceDue::DAY => 'the day it was held',
-        InstructorsOfAttendanceDue::LINK => 'https://members.example.org/portal/teaching/h4Tq9ZsLw2RxK7nVb5McJp',
+        InstructorsOfAttendanceDue::LINK => 'https://members.example.org/portal/teaching/h4Tq9ZsL',
     ];
 
     /**

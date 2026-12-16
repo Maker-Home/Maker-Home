@@ -27,9 +27,10 @@ use App\Http\Controllers\Admin\Reports\ShowReport;
 use App\Http\Controllers\Admin\Reports\ShowSavedViews;
 use App\Http\Controllers\Admin\Reports\ShowSaveView;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 $key = '[A-Za-z][A-Za-z0-9]{0,63}';
 
 Route::prefix('admin/reports')->middleware(RequireSignIn::ALIAS)->name('admin.reports.')->group(function () use ($id, $key): void {
@@ -38,17 +39,17 @@ Route::prefix('admin/reports')->middleware(RequireSignIn::ALIAS)->name('admin.re
     Route::post('/{reportKey}/runs', RunReport::class)->where('reportKey', $key)->name('runs.store');
     Route::get('/{reportKey}/runs/{reportRunId}', ShowReport::class)->where(['reportKey' => $key, 'reportRunId' => $id])->name('run');
     Route::post('/{reportKey}/runs/{reportRunId}/export', ExportReportRun::class)->where(['reportKey' => $key, 'reportRunId' => $id])->name('runs.export');
-    Route::get('/{reportKey}/savedViews', ShowSavedViews::class)->where('reportKey', $key)->name('views.index');
-    Route::get('/{reportKey}/savedViews/new', ShowSaveView::class)->where('reportKey', $key)->name('views.create');
-    Route::post('/{reportKey}/savedViews', CreateSavedView::class)->where('reportKey', $key)->name('views.store');
-    Route::get('/{reportKey}/savedViews/{savedViewId}', ShowReport::class)->where(['reportKey' => $key, 'savedViewId' => $id])->name('view');
-    Route::get('/{reportKey}/savedViews/{savedViewId}/runs/{reportRunId}', ShowReport::class)->where(['reportKey' => $key, 'savedViewId' => $id, 'reportRunId' => $id])->name('viewRun');
-    Route::get('/{reportKey}/savedViews/{savedViewId}/edit', ShowChangeSavedView::class)->where(['reportKey' => $key, 'savedViewId' => $id])->name('views.edit');
-    Route::patch('/{reportKey}/savedViews/{savedViewId}', ChangeSavedView::class)->where(['reportKey' => $key, 'savedViewId' => $id])->name('views.change');
-    Route::delete('/{reportKey}/savedViews/{savedViewId}', RemoveSavedView::class)->where(['reportKey' => $key, 'savedViewId' => $id])->name('views.remove');
+    Route::get('/{reportKey}/saved-views', ShowSavedViews::class)->where('reportKey', $key)->name('views.index');
+    Route::get('/{reportKey}/saved-views/new', ShowSaveView::class)->where('reportKey', $key)->name('views.create');
+    Route::post('/{reportKey}/saved-views', CreateSavedView::class)->where('reportKey', $key)->name('views.store');
+    Route::get('/{reportKey}/saved-views/{savedViewId}', ShowReport::class)->where(['reportKey' => $key, 'savedViewId' => $id])->name('view');
+    Route::get('/{reportKey}/saved-views/{savedViewId}/runs/{reportRunId}', ShowReport::class)->where(['reportKey' => $key, 'savedViewId' => $id, 'reportRunId' => $id])->name('viewRun');
+    Route::get('/{reportKey}/saved-views/{savedViewId}/edit', ShowChangeSavedView::class)->where(['reportKey' => $key, 'savedViewId' => $id])->name('views.edit');
+    Route::patch('/{reportKey}/saved-views/{savedViewId}', ChangeSavedView::class)->where(['reportKey' => $key, 'savedViewId' => $id])->name('views.change');
+    Route::delete('/{reportKey}/saved-views/{savedViewId}', RemoveSavedView::class)->where(['reportKey' => $key, 'savedViewId' => $id])->name('views.remove');
 });
 
-Route::prefix('admin/reportSchedules')->middleware(RequireSignIn::ALIAS)->name('admin.reports.schedules.')->group(function () use ($id): void {
+Route::prefix('admin/report-schedules')->middleware(RequireSignIn::ALIAS)->name('admin.reports.schedules.')->group(function () use ($id): void {
     Route::get('/', ListReportSchedules::class)->name('index');
     Route::get('/new', ShowCreateReportSchedule::class)->name('create');
     Route::post('/', CreateReportSchedule::class)->name('store');

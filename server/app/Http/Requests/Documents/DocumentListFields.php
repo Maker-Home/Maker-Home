@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Documents;
 
 use App\Http\Requests\RetiredFilter;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\QueryBoolean;
 
 /**
@@ -16,7 +17,7 @@ use App\Support\Contract\QueryBoolean;
 trait DocumentListFields
 {
     /** What a public id is. */
-    private const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    private const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /**
      * The rules of the filters.

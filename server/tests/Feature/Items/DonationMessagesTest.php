@@ -121,7 +121,7 @@ final class DonationMessagesTest extends RecurringItemsTestCase
     {
         [, $as] = $this->signedIn(person: $giver);
         $monthly = $this->items->term($this->items->donation(), ItemPriceTerm::Monthly);
-        $headers = [...$as, 'Idempotency-Key' => 'gift-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'gift-'.self::idempotencyKey()];
         $this->callOperation('POST', '/api/v1/people/'.$giver->public_id.'/recurringItems/take', $this->shownTake($giver->public_id, ['itemPriceId' => $monthly->public_id, 'amount' => 700], $headers), $headers)->assertStatus(202);
         $this->work();
 

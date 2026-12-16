@@ -30,9 +30,9 @@ final class JobsScreensTest extends SystemScreenTestCase
     /** The version tag a form sends back, as the record's read answers it. */
     private const string TAG = '"r0000000000000000000000000000a5a5"';
 
-    private const string SCHEDULED_ID = 'Scheduled000000000000001';
+    private const string SCHEDULED_ID = 'Schedule';
 
-    private const string ITEM_ID = 'JobQueueItem000000000001';
+    private const string ITEM_ID = 'JobQueue';
 
     public function test_the_schedule_shows_built_in_and_scheduled_jobs_with_their_runs_and_a_confirmed_remove(): void
     {
@@ -434,12 +434,12 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemJobQueueItemRetry);
         $this->organizationIn();
-        $this->respond('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::jobQueueItem('failed'), self::jobQueueItem('done', 'JobQueueItem000000000002')], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->respond('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::jobQueueItem('failed'), self::jobQueueItem('done', 'JobQ0002')], 'previousCursor' => null, 'nextCursor' => null]);
         $this->respond('POST', '/api/v1/jobQueueItems/'.self::ITEM_ID.'/retry', 202, self::jobQueueItem('waiting'));
 
         $response = $this->get('/admin/jobs/queue')->assertOk();
 
-        $response->assertSee('The address answered 500.')->assertSee('href="http://localhost/admin/log?requestId=Request0000000000000001"', false);
+        $response->assertSee('The address answered 500.')->assertSee('href="http://localhost/admin/log?requestId=Requ0001"', false);
         $this->assertSame(1, substr_count((string) $response->getContent(), '/retry"'), 'Only a failed item is offered again.');
 
         $this->post('/admin/jobs/queue/'.self::ITEM_ID.'/retry')->assertRedirect('http://localhost/admin/jobs/queue');
@@ -466,7 +466,7 @@ final class JobsScreensTest extends SystemScreenTestCase
 
         $this->call('POST', '/admin/jobs/queue/'.self::ITEM_ID.'/retry', ['state' => 'failed', 'type' => 'hook.deliver'], [], [], InPlace::pressed(ListBar::RESULTS, $page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
-        $this->respond('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::jobQueueItem('failed', 'JobQueueItem000000000002')], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->respond('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::jobQueueItem('failed', 'JobQ0002')], 'previousCursor' => null, 'nextCursor' => null]);
         $html = (string) $this->get($page, InPlace::read(ListBar::RESULTS))->assertOk()->getContent();
 
         $results = InPlace::part($html, ListBar::RESULTS);
@@ -484,7 +484,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $page = 'http://localhost/admin/jobs/queue';
 
         $this->call('POST', '/admin/jobs/queue/'.self::ITEM_ID.'/retry', [], [], [], InPlace::pressed(ListBar::RESULTS, $page))->assertRedirect($page);
-        $this->respond('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::jobQueueItem('failed'), self::jobQueueItem('failed', 'JobQueueItem000000000002')], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->respond('GET', '/api/v1/jobQueueItems', 200, ['items' => [self::jobQueueItem('failed'), self::jobQueueItem('failed', 'JobQ0002')], 'previousCursor' => null, 'nextCursor' => null]);
         $html = (string) $this->get($page)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-id="'.self::ITEM_ID.'">.*?</tr>\s*<tr data-testid="retryRefused">.*?Only a failed item can be tried again\.#s', InPlace::part($html, ListBar::RESULTS));
@@ -505,7 +505,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::SystemJobView, PermissionKey::SystemScheduledJobView, PermissionKey::SystemScheduledJobCreate, PermissionKey::SystemScheduledJobDelete);
         $this->organizationIn();
-        $second = 'Scheduled000000000000002';
+        $second = 'Sche0002';
         $drawn = '"r00000000000000000000000000000001"';
         $other = '"r00000000000000000000000000000002"';
         $page = 'http://localhost/admin/jobs';
@@ -648,7 +648,7 @@ final class JobsScreensTest extends SystemScreenTestCase
             'attempts' => 3,
             'nextAttemptAt' => null,
             'lastError' => $state === 'failed' ? 'The address answered 500.' : null,
-            'requestId' => 'Request0000000000000001',
+            'requestId' => 'Requ0001',
             'createdAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600),
         ];
     }
@@ -661,7 +661,7 @@ final class JobsScreensTest extends SystemScreenTestCase
     private static function failedRun(): array
     {
         return [
-            'id' => 'Run00000000000000000001',
+            'id' => 'Run00000',
             'etag' => '"r463d4b44f0b4775dd8d68683251eca80"',
             'job' => 'scheduling.purgeRuns',
             'scheduledJobId' => null,

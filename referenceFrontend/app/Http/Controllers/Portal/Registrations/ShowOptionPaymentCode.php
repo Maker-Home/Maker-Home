@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/registrations/optionPayments/{purchaseId}`: the code a person scans to pay for a dearer
+ * `GET /portal/registrations/option-payments/{purchaseId}`: the code a person scans to pay for a dearer
  * option on their own phone (docs/design.md EVT-44, W-134), where an admin or an instructor changed it for
  * them, as a session walk-in pays (EVT-40). It draws the address of the page that pays it, with the
  * purchase's secret this browser keeps ({@see OptionPayments}), as a QR code, and Done back to the page the

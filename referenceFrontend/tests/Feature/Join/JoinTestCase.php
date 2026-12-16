@@ -72,7 +72,7 @@ abstract class JoinTestCase extends CheckoutTestCase
      * @param  string  $name  Its name.
      * @return array<string, mixed>
      */
-    protected static function asked(string $key = 'liabilityWaiverxxxxxxx', bool $signed = false, string $name = 'Liability waiver'): array
+    protected static function asked(string $key = 'liabc48a', bool $signed = false, string $name = 'Liability waiver'): array
     {
         return ['documentId' => $key, 'versionNumber' => 3, 'title' => $name, 'attendee' => 0, 'required' => true, 'signed' => $signed, 'guardianSigns' => false];
     }

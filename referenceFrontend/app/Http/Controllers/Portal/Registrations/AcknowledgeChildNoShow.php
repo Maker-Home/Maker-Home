@@ -14,7 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/profile/children/{personId}/registrations/{registrationId}/noShowAcknowledgment`: a
+ * `PUT /portal/profile/children/{personId}/registrations/{registrationId}/no-show-acknowledgment`: a
  * guardian acknowledges the warning for their child's missed class (docs/design.md EVT-21,
  * acknowledgeNoShow) from their page of the child's registrations ({@see ShowChildRegistrations}), and goes
  * back to it, which then says so. The server decides who may acknowledge it. Acknowledging twice changes

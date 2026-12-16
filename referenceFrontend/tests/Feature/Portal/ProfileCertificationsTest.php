@@ -59,7 +59,7 @@ final class ProfileCertificationsTest extends PortalTestCase
         $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::CERTIFICATIONS);
 
         $this->assertSame(1, substr_count($card, 'data-testid="renewCertification"'), 'Only the one due for renewal is offered it.');
-        $this->assertStringContainsString('<a href="/portal/classes/'.A::id('laserRefresh').'" data-testid="renewCertification">Renew: Laser refresher</a>', $card);
+        $this->assertStringContainsString('<a href="/programs/'.A::id('laserRefresh').'/laser-refresher" data-testid="renewCertification">Renew: Laser refresher</a>', $card);
     }
 
     public function test_a_person_with_none_is_told_so_and_pointed_at_the_classes(): void

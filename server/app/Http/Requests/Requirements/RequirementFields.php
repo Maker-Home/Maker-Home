@@ -8,6 +8,7 @@ use App\Enums\Requirements\CredentialAccepts;
 use App\Enums\Requirements\RequirementType;
 use App\Http\Requests\ApiRequest;
 use App\Services\Requirements\Requirements;
+use App\Support\Api\InputIdNames;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -33,7 +34,7 @@ final class RequirementFields
     public const string ACCEPTS_WORDS = 'Which credential meets it: an access card assigned to the person, a badge they enrolled that has been scanned and accepted, or either. Sent with the type credential and with no other.';
 
     /** The shape of a document's id. */
-    private const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22}$/';
+    private const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /**
      * The rules of the list, which may be left out.

@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/instructorPay/instructors/{personId}/payments`: Record payment's Record (docs/design.md
+ * `POST /admin/instructor-pay/instructors/{personId}/payments`: Record payment's Record (docs/design.md
  * INS-6, recordPersonPayment): the lines the form carries, how it was paid, its reference, the day it
  * was paid and a note, with the key the form carries, and back to the Approved tab, which the lines
  * then leave, saying the amount the server answers for the payment. The reference and the note are sent only where typed. No line, a method not chosen, or a

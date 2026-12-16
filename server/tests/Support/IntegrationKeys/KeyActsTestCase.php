@@ -162,7 +162,7 @@ abstract class KeyActsTestCase extends ApiTestCase
     protected function besideFrontendKey(array $permissions): array
     {
         $given = FrontendCredentials::fresh();
-        $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
+        $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/sign-in/return');
         [$person, $headers] = $this->signedIn($permissions);
 
         return [$person, [...$headers, 'MH-Integration-Key' => $given->frontendKey]];

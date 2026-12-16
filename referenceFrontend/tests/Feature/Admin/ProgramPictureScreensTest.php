@@ -29,10 +29,10 @@ final class ProgramPictureScreensTest extends AdminScreenTestCase
     private const string BYTES = "\x89PNG\r\n\x1a\nsample";
 
     /** The program's path at the API. */
-    private const string AT_THE_API = '/api/v1/programs/programxxxxxxxxxxxxxxx';
+    private const string AT_THE_API = '/api/v1/programs/programx';
 
     /** The program's page. */
-    private const string PAGE = 'http://localhost/admin/programs/programxxxxxxxxxxxxxxx';
+    private const string PAGE = 'http://localhost/admin/programs/programx';
 
     #[\Override]
     protected function setUp(): void

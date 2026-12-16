@@ -32,9 +32,10 @@ use App\Http\Controllers\Admin\Roles\ShowNewRole;
 use App\Http\Controllers\Admin\Roles\ShowPersonRoles;
 use App\Http\Controllers\Admin\Roles\ShowRole;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/roles')->middleware(RequireSignIn::ALIAS)->name('admin.roles.')->group(function () use ($id): void {
     Route::get('/', ListRoles::class)->name('index');
@@ -42,9 +43,9 @@ Route::prefix('admin/roles')->middleware(RequireSignIn::ALIAS)->name('admin.role
     Route::post('/', CreateRole::class)->name('create');
     Route::get('/permissions', ListPermissions::class)->name('permissions');
     Route::get('/permissions/{permissionKey}', ListPermissionHolders::class)->where('permissionKey', '[a-z][A-Za-z]*(\.[a-z][A-Za-z]*)+')->name('holders');
-    Route::get('/ageBands', ShowAgeBands::class)->name('ageBands');
+    Route::get('/age-bands', ShowAgeBands::class)->name('ageBands');
     Route::get('/holdings', ListRoleGrants::class)->name('holdings');
-    Route::put('/shellAccess', SaveShellAccess::class)->name('shellAccess');
+    Route::put('/shell-access', SaveShellAccess::class)->name('shellAccess');
     Route::match(['GET', 'POST'], '/people', FindPerson::class)->name('people');
     Route::get('/people/{personId}', ShowPersonRoles::class)->where('personId', $id)->name('person');
     Route::get('/people/{personId}/give', ShowGiveRole::class)->where('personId', $id)->name('giveForm');

@@ -55,7 +55,7 @@ final class ClassNeedsInstructorTest extends SessionsTestCase
         $session = $this->sessions->event('A class', [$this->ground->category()], self::elsewhere(), $this->at(5), ['programId' => $program->id], instructors: [$teacher]);
         $path = '/api/v1/sessions/'.$session->public_id.'/repeat';
 
-        $repeats = (array) $this->callOperationFromRead('POST', $path, ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
+        $repeats = (array) $this->callOperationFromRead('POST', $path, ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])
             ->assertStatus(201)->json('items');
         $this->assertCount(2, $repeats);
         foreach ($repeats as $repeat) {
@@ -68,7 +68,7 @@ final class ClassNeedsInstructorTest extends SessionsTestCase
         $last = $this->stored(Session::class)->where('public_id', $repeats[1]['id'])->firstOrFail();
         $this->sessions->withoutInstructors($last);
         $before = DB::table('sessions')->count();
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$last->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$last->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])
             ->assertStatus(422)->assertJsonPath('error.code', 'sessionIncomplete')
             ->assertJsonPath('error.message', 'You can\'t repeat this class until it has an instructor.')
             ->assertJsonPath('error.fields', ['instructors' => 'It needs an instructor.']);

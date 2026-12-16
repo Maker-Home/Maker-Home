@@ -88,6 +88,6 @@ abstract class SignInFlowsTestCase extends SecondFactorPagesTestCase
      */
     protected static function newKey(): PublicId
     {
-        return PublicId::fromBits(random_bytes(16));
+        return PublicId::fromStream(random_bytes(...));
     }
 }

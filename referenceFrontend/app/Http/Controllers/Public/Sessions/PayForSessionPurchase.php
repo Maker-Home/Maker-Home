@@ -13,11 +13,11 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\OfferedPlugins;
 use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Purchases\KeptPurchase;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RespondsWith;
 use App\Support\Payments\AmountShown;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -44,14 +44,14 @@ final readonly class PayForSessionPurchase
      * @param  HeldPurchases  $held  The purchase's secret.
      * @param  PurchaseCheckouts  $checkouts  The start of its checkout.
      * @param  FormOutcome  $outcome  Back to the session's page with a refusal.
-     * @param  UrlGenerator  $urls  The session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private ApiClient $api,
         private HeldPurchases $held,
         private PurchaseCheckouts $checkouts,
         private FormOutcome $outcome,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -63,7 +63,7 @@ final readonly class PayForSessionPurchase
      */
     public function __invoke(Request $request, string $sessionId, string $purchaseId): RedirectResponse
     {
-        $backTo = $this->urls->route('sessions.show', ['sessionId' => $sessionId], false);
+        $backTo = $this->addresses->sessionById($sessionId, false);
         $secret = $this->held->secretOf($sessionId, $purchaseId);
         if ($secret === null) {
             return new RedirectResponse($backTo, 303);

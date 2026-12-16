@@ -38,13 +38,13 @@ final class RegistrantsScreensTest extends SessionsScreenTestCase
         $this->assertSame([
             'GET /api/v1/tokens/current include',
             'GET /api/v1/organization',
-            'GET /api/v1/sessions/EventEventEventEvent01 include',
-            'GET /api/v1/programs/ProgramProgramProgramCo01',
+            'GET /api/v1/sessions/EventEve include',
+            'GET /api/v1/programs/ProgCo01',
             'GET /api/v1/sessionPublishers limit',
-            'GET /api/v1/sessions/EventEventEventEvent01/accessRecords limit,returnTotalSize',
-            'GET /api/v1/sessions/EventEventEventEvent01/purchases limit',
-            'GET /api/v1/sessions/EventEventEventEvent01/checkInTablets',
-            'GET /api/v1/sessions/EventEventEventEvent01/waitlistEntries limit',
+            'GET /api/v1/sessions/EventEve/accessRecords limit,returnTotalSize',
+            'GET /api/v1/sessions/EventEve/purchases limit',
+            'GET /api/v1/sessions/EventEve/checkInTablets',
+            'GET /api/v1/sessions/EventEve/waitlistEntries limit',
         ], $this->callsMade(), 'The first page of the registrations comes with the session.');
         $page->assertSeeInOrder(['Who is registered', 'Guests', 'To sign', 'Sample Member', 'Registered', '2', 'data-testid="registrantToSign" data-label="To sign">Nothing</td>', 'Second Person', 'Waiting for payment', 'data-testid="registrantToSign" data-label="To sign">Liability waiver, Laser safety rules</td>', 'Gone Person', 'Canceled', 'data-testid="registrantToSign" data-label="To sign">Nothing</td>'], false);
         self::assertControlDisabled($page, 'addRegistrant');

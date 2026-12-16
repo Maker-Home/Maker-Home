@@ -38,13 +38,13 @@ final class AffiliationTypesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['members.affiliationType.view', 'members.affiliationType.create', 'members.affiliationType.edit', 'members.affiliationType.delete']);
         $this->api->respond('GET', self::TYPES, 200, A::list([self::type('student', 'Student'), self::type('old', 'Old card', true)]));
 
-        $page = $this->get('/admin/affiliationTypes');
+        $page = $this->get('/admin/affiliation-types');
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Affiliations');
         $page->assertSeeInOrder(['Student', 'Old card']);
-        $page->assertSee('href="http://localhost/admin/affiliationTypes/new" data-mh-modal data-mh-target="affiliationTypesList" data-testid="newAffiliationType">New affiliation type</a>', false);
-        $page->assertSee('href="http://localhost/admin/affiliationTypes/'.A::id('student').'/rename"', false);
+        $page->assertSee('href="http://localhost/admin/affiliation-types/new" data-mh-modal data-mh-target="affiliationTypesList" data-testid="newAffiliationType">New affiliation type</a>', false);
+        $page->assertSee('href="http://localhost/admin/affiliation-types/'.A::id('student').'/rename"', false);
         $page->assertSee('Delete Student?')->assertDontSee('Delete Old card?');
         $page->assertSee('data-testid="retired"', false)->assertSee('Retired');
     }
@@ -54,7 +54,7 @@ final class AffiliationTypesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['members.affiliationType.view']);
         $this->api->respond('GET', self::TYPES, 200, A::list([self::type('student', 'Student')]));
 
-        $page = $this->get('/admin/affiliationTypes');
+        $page = $this->get('/admin/affiliation-types');
 
         foreach (['newAffiliationType', 'renameAffiliationType', 'retireAffiliationType'] as $testid) {
             self::assertControlDisabled($page, $testid);
@@ -65,7 +65,7 @@ final class AffiliationTypesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.affiliationType.view']);
 
-        $form = $this->get('/admin/affiliationTypes/new')->assertOk();
+        $form = $this->get('/admin/affiliation-types/new')->assertOk();
 
         self::assertControlDisabled($form, 'modalSave');
         $form->assertDontSee('>Add the affiliation type</button>', false);
@@ -76,8 +76,8 @@ final class AffiliationTypesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['members.affiliationType.view', 'members.affiliationType.create']);
         $this->api->respond('POST', self::TYPES, 201, self::type('student', 'Student'));
 
-        $this->post('/admin/affiliationTypes', ['name' => 'Student', 'idempotencyKey' => str_repeat('b', 32)])
-            ->assertRedirect('http://localhost/admin/affiliationTypes')->assertSessionMissing('admin.done');
+        $this->post('/admin/affiliation-types', ['name' => 'Student', 'idempotencyKey' => str_repeat('b', 32)])
+            ->assertRedirect('http://localhost/admin/affiliation-types')->assertSessionMissing('admin.done');
 
         $sent = $this->api->callsTo('POST', self::TYPES);
         $this->assertSame([['name' => 'Student']], array_column($sent, 'body'));

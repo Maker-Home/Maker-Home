@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/taskLists/securityEvents/events/{securityEventId}`: one task of the security events task list as
+ * `GET /admin/task-lists/security-events/events/{securityEventId}`: one task of the security events task list as
  * a person reads it to act (docs/design.md SEC-28, QUE-2, W-62 step 2, readSecurityEvent): what was
  * refused, the limit's class and what it counts, the subject, how many times and from when to when. It
  * is where a security events task leads, since the rate limits list only who is over a limit now. A

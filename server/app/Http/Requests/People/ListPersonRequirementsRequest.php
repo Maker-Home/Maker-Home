@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Programs\ProgramFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
+use App\Support\PublicId;
 use Illuminate\Validation\Validator;
 
 /**
@@ -15,7 +16,7 @@ use Illuminate\Validation\Validator;
  * certifications, by their ids with a comma between, one to ten, each once; or none, for what the onboarding
  * tool grants, with the program it is opened for where it is opened for one. Not both.
  */
-#[Describes('The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7mZx2NvR9tLb4WpY8sHd,Lr8nAy3OwS0uMc5XqZ9tJe`. Their requirements are answered in the order the certifications are sent, each under each certification. An id named twice is refused with invalidArgument, and one the caller may not grant to this person, or that names no certification in use, with unknownReference. Left out, the read is the onboarding tool\'s: the certifications are those the tool grants, those that entering requires or, with programId, those the program grants, and each requirement is answered once.', field: 'certificationId', checkedBeyondRules: true)]
+#[Describes('The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7m8sHd,Lr8nAy3O`. Their requirements are answered in the order the certifications are sent, each under each certification. An id named twice is refused with invalidArgument, and one the caller may not grant to this person, or that names no certification in use, with unknownReference. Left out, the read is the onboarding tool\'s: the certifications are those the tool grants, those that entering requires or, with programId, those the program grants, and each requirement is answered once.', field: 'certificationId', checkedBeyondRules: true)]
 #[Describes('Only without certificationId: the program the onboarding tool is opened for, whose certifications are read. A program not in use, or one through which the caller does not reach the person, is refused with unknownReference.', field: 'programId', checkedBeyondRules: true)]
 #[Filter('certificationId', reads: 'from')]
 #[Filter('programId', reads: 'certifications')]
@@ -31,7 +32,7 @@ final class ListPersonRequirementsRequest extends ApiRequest
     public const string PROGRAM = 'programId';
 
     /** What one id looks like. */
-    private const string ID = '[A-Za-z0-9]{22}';
+    private const string ID = '[A-Za-z0-9]{'.PublicId::LENGTH.'}';
 
     /**
      * The certifications.

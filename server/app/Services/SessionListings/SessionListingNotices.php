@@ -45,7 +45,7 @@ final readonly class SessionListingNotices
         self::TITLE => 'Sample event',
         self::WHEN => 'Saturday 4 May at 6:00 pm',
         self::PLACE => 'Sample area',
-        self::LINK => 'https://members.example.org/sessions/h4Tq9ZsLw2RxK7nVb5McJp',
+        self::LINK => 'https://members.example.org/sessions/h4Tq9ZsL',
     ];
 
     /**

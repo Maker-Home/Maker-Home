@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/instructorPay/paid`: the Paid tab of the treasurer's page of instructor pay (docs/design.md
+ * `GET /admin/instructor-pay/paid`: the Paid tab of the treasurer's page of instructor pay (docs/design.md
  * INS-6, ADM-1, listAllPersonPayments): the payments recorded, voided ones among them, the latest day paid
  * first, a page at a time by the API's cursor. It is drawn from what its list declares ({@see PaidList}):
  * its address is read by the list's reader, and over the payments stands the list's bar ({@see ListBars})

@@ -26,7 +26,7 @@ use Illuminate\Validation\Rule;
 #[Describes('An ISO 4217 currency code: the organization\'s own, or the invoice is refused with currencyRefused.', field: 'lines.*.amount.currency')]
 #[Describes('Why it is raised, as the payer will read it.', field: 'reason')]
 #[Describes('The day it is due, in the organization\'s time zone. Left out, it is due today.', field: 'dueOn')]
-#[Example(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'lines' => [['type' => 'fee', 'words' => 'A replaced saw blade', 'amount' => ['amount' => 1500, 'currency' => 'USD']]], 'reason' => 'A blade broken in use.'])]
+#[Example(['personId' => 'Kq7m8sHd', 'lines' => [['type' => 'fee', 'words' => 'A replaced saw blade', 'amount' => ['amount' => 1500, 'currency' => 'USD']]], 'reason' => 'A blade broken in use.'])]
 #[JudgedAsPath('personId', aboutPerson: true)]
 final class RaiseInvoiceRequest extends ApiRequest
 {

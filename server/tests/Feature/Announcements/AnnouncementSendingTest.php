@@ -113,7 +113,7 @@ final class AnnouncementSendingTest extends AnnouncementsTestCase
         [, $as] = $this->signedIn(self::ADMIN);
         $id = (string) $this->announce($as, ['channels' => ['email']])->assertStatus(201)->json('id');
         $broadcast = $this->broadcastOf($id);
-        $own = $this->callOperation('POST', '/api/v1/broadcasts', ['name' => 'A broadcast of its own'], [...$as, 'Idempotency-Key' => 'broadcast-'.$this->unknownId()->value])->assertStatus(201);
+        $own = $this->callOperation('POST', '/api/v1/broadcasts', ['name' => 'A broadcast of its own'], [...$as, 'Idempotency-Key' => 'broadcast-'.self::idempotencyKey()])->assertStatus(201);
 
         $this->callOperation('GET', '/api/v1/broadcasts/'.$broadcast->public_id, headers: $as)->assertStatus(200)->assertJsonPath('announcementId', $id);
         $this->callOperation('GET', '/api/v1/broadcasts/'.$own->json('id'), headers: $as)->assertStatus(200)->assertJsonPath('announcementId', null);

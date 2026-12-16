@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/violationTypes`: create a violation type (docs/design.md VIO-1, createViolationType), the Create
+ * `POST /admin/violation-types`: create a violation type (docs/design.md VIO-1, createViolationType), the Create
  * of the new type's page ({@see ShowCreateViolationType}), sent as a page with the idempotency key the page
  * drew: on to the new type's page; a refusal, a name taken already among them, goes back to the new type's page
  * in the API's words, with what was typed. A person who may not make types is refused before anything is sent.

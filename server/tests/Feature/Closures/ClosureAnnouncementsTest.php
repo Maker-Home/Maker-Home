@@ -46,7 +46,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $as = $this->boardAdmin();
         $title = 'Closed '.$this->unknownId()->value;
         $body = $this->closureBody([], 2, 10, ['title' => $title]);
-        $headers = [...$as, 'Idempotency-Key' => 'closure-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'closure-'.self::idempotencyKey()];
 
         $first = $this->declareClosure($body, $headers)->assertStatus(201);
         $second = $this->declareClosure($body, $headers)->assertStatus(201);

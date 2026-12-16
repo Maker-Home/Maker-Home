@@ -68,8 +68,8 @@ use Illuminate\Database\ConnectionInterface;
  *
  *     mh client add --for=<person id> --name="Members' app" --return-address=https://app.example.org/signedIn
  *     mh client add --for=<person id>        Asks for the name and the return addresses
- *     mh client add --for=<person id> --name="Reference frontend" --return-address=https://frontend.example.org/signIn/return --frontend-key
- *     mh client add --for=<person id> --name="Reference frontend" --return-address=https://frontend.example.org/signIn/return --frontend-key --own-sign-in-pages
+ *     mh client add --for=<person id> --name="Reference frontend" --return-address=https://frontend.example.org/sign-in/return --frontend-key
+ *     mh client add --for=<person id> --name="Reference frontend" --return-address=https://frontend.example.org/sign-in/return --frontend-key --own-sign-in-pages
  */
 #[Signature('mh:client:add
     {--name= : The client\'s name, as people will see it}

@@ -94,6 +94,6 @@ final class StepClassTest extends FrontendSecondFactorStepTestCase
     {
         $challenge = rtrim(strtr(base64_encode(hash('sha256', Str::random(64), true)), '+/', '-_'), '=');
 
-        return $this->through('POST', '/api/v1/frontendSignIns/codes', ['redirectUri' => $this->frontend->origin.'/signIn/return', 'codeChallenge' => $challenge], $handle);
+        return $this->through('POST', '/api/v1/frontendSignIns/codes', ['redirectUri' => $this->frontend->origin.'/sign-in/return', 'codeChallenge' => $challenge], $handle);
     }
 }

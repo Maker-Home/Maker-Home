@@ -8,6 +8,7 @@ use App\Contracts\Notifications\NotificationReceivers;
 use App\Contracts\People\GuardianshipRepository;
 use App\Enums\Agreements\AgreementSigner;
 use App\Services\Notifications\NoticeValues;
+use App\Support\FrontendPaths;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -26,7 +27,7 @@ final readonly class GuardiansOfSignAgainDue implements NotificationReceivers
     public const string CHILD = 'child';
 
     /** The path of a child's page of the portal, before the child's id. */
-    public const string CHILD_PATH = '/portal/profile/children/';
+    public const string CHILD_PATH = FrontendPaths::PORTAL_CHILD;
 
     /**
      * @param  SignAgainDueAsked  $asked  Whether the person is still asked, and by which day.

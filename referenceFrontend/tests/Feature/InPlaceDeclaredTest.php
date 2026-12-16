@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Support\Admin\Home\HomeShortcuts;
+use App\Support\Ids;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
 use PHPUnit\Framework\Attributes\Group;
@@ -310,7 +311,7 @@ final class InPlaceDeclaredTest extends TestCase
                 return false;
             }
             try {
-                $matched = $routes->match(Request::create('/'.preg_replace('/\{[^}]+\}/', str_repeat('a', 22), $named->uri()), 'POST'));
+                $matched = $routes->match(Request::create('/'.preg_replace('/\{[^}]+\}/', str_repeat('a', Ids::LENGTH), $named->uri()), 'POST'));
             } catch (HttpException) {
                 return false;
             }
@@ -557,7 +558,7 @@ final class InPlaceDeclaredTest extends TestCase
         $declared = <<<'BLADE'
             <form method="post" action="{{ $row->checkIn }}" @if ($row->late) class="late" @endif data-mh-target="cardRoster cardFacts">@csrf</form>
             <form method="post" action="/checkout" data-mh-page>@csrf</form>
-            <form method="post" action="/signOut" data-mh-sign-out>@csrf</form>
+            <form method="post" action="/sign-out" data-mh-sign-out>@csrf</form>
             <form method="post" action="/password"><input type="password" name="password"></form>
             <form method="get" action="/list"><input name="search"></form>
             <section data-mh-modal-body><div><form method="post" action="/guests" data-mh-step>@csrf</form></div></section>
@@ -588,7 +589,7 @@ final class InPlaceDeclaredTest extends TestCase
             <x-card title="Note" id="noteTitle" part="inPlaceNote">A note.</x-card>
             <x-list-bar :bar="$bar" label="People" />
             <x-list-bar.results><p>None.</p></x-list-bar.results>
-            <form method="post" action="/signOut" data-mh-sign-out data-mh-target="cardRoster">@csrf</form>
+            <form method="post" action="/sign-out" data-mh-sign-out data-mh-target="cardRoster">@csrf</form>
             BLADE;
 
         $this->assertSame(['inPlaceRoster', 'inPlaceCount', 'listBar', 'listResults', 'cardRoster'], self::targetsNamed($source));

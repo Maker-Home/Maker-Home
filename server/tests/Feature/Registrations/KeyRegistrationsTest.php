@@ -45,7 +45,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
         $made = $this->key([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::SystemIntegrationKeyView, Permission::EventsRegistrationCancel]);
         $member = $this->member();
         $session = $this->membersClass(price: 2500);
-        $headers = ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.$this->unknownId()->value];
+        $headers = ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.self::idempotencyKey()];
         $body = ['personId' => $member->public_id, 'reason' => 'Signed up at the open house.', 'withoutCharge' => true];
 
         $response = $this->register($session, $body, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store');
@@ -148,7 +148,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
         $unpaid = $this->stored(Registration::class)->where('person_id', $owing->id)->sole();
         [, $own] = $this->signedIn(person: $paid);
         $invoice = $this->stored(Invoice::class)->whereKey($registration->invoice_id)->sole();
-        $this->payInvoiceFromRead($invoice->public_id, [...$own, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
+        $this->payInvoiceFromRead($invoice->public_id, [...$own, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(202);
         $this->work();
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->confirmed_at);
         $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($session, 'The instructor is ill.'));
@@ -178,7 +178,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
         $session = $this->membersClass();
         $body = ['reason' => 'A sample reason.', 'withoutCharge' => true];
 
-        $this->register($session, [...$body, 'personId' => $first->public_id], [...$as, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201)
+        $this->register($session, [...$body, 'personId' => $first->public_id], [...$as, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])->assertStatus(201)
             ->assertJsonPath('registrations.0.registeredBy.id', $admin->public_id)->assertJsonPath('registrations.0.registeredByIntegrationKey', null);
         $this->register($session, [...$body, 'personId' => $second->public_id], [...$as, ...$this->as($made)])->assertStatus(201)
             ->assertJsonPath('registrations.0.registeredBy.id', $admin->public_id)->assertJsonPath('registrations.0.registeredByIntegrationKey', null);
@@ -211,7 +211,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
      */
     private function as(MadeKey $made): array
     {
-        return ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.$this->unknownId()->value];
+        return ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.self::idempotencyKey()];
     }
 
     /**

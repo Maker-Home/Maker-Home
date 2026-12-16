@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/mailingLists`: make a mailing list (docs/design.md MSG-3, createMailingList), from New mailing
+ * `POST /admin/mailing-lists`: make a mailing list (docs/design.md MSG-3, createMailingList), from New mailing
  * list ({@see MailingListInput::toCreate()}), and go on to its page. The form carries the idempotency key its
  * page drew, so a second press makes no second list. The operation asks no reauthentication. A refusal goes
  * back to New mailing list in the API's words, with what was typed put back.

@@ -71,7 +71,7 @@ final class PersonGettingStartedTest extends AdminTestCase
     public function test_a_person_who_has_everything_has_no_card(): void
     {
         $this->holding(...PermissionKey::cases());
-        $this->scriptPerson([self::membership('MembershipMembership01')], [self::agreement('membership', 'Member agreement', true)], 'signs@example.org', [self::orientationHeld()], []);
+        $this->scriptPerson([self::membership('Membersh')], [self::agreement('membership', 'Member agreement', true)], 'signs@example.org', [self::orientationHeld()], []);
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 

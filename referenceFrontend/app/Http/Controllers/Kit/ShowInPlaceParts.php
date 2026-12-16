@@ -28,7 +28,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
 /**
- * `GET /components/inPlace`: the kit's parts that act in place (public/assets/parts.js), in the member's
+ * `GET /components/in-place`: the kit's parts that act in place (public/assets/parts.js), in the member's
  * layout, each pattern a press of the page makes with sample words: a press in a long list, whose row
  * moves to its group and keeps its place on the screen, with the count beside the list redrawn with it;
  * a modal whose save redraws a card; a sheet whose Fewer and More are steps that keep it open, and whose

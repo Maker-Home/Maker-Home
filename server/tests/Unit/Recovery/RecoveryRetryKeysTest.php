@@ -15,16 +15,16 @@ use PHPUnit\Framework\TestCase;
 final class RecoveryRetryKeysTest extends TestCase
 {
     /** A case's public id. */
-    private const string CASE_ID = 'Kq7mZx2NvR9tLb4WpY8sHd';
+    private const string CASE_ID = 'Kq7m8sHd';
 
     public function test_each_retry_has_a_key_of_its_own_that_names_its_case(): void
     {
         $keys = [
             RecoveryRetryKeys::onDay(self::CASE_ID, 3),
             RecoveryRetryKeys::onDay(self::CASE_ID, 7),
-            RecoveryRetryKeys::onSavedMethod(self::CASE_ID, 'M3thodSaved00000000000'),
+            RecoveryRetryKeys::onSavedMethod(self::CASE_ID, 'M3thodSa'),
             RecoveryRetryKeys::byHand(self::CASE_ID, null),
-            RecoveryRetryKeys::byHand(self::CASE_ID, 'Ch4rgeLast000000000000'),
+            RecoveryRetryKeys::byHand(self::CASE_ID, 'Ch4rgeLa'),
         ];
 
         $this->assertSame($keys, array_values(array_unique($keys)));

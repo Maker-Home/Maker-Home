@@ -141,7 +141,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
         $registration = $this->owingRegistration($this->soonWithFee(self::SEAT, self::FEE), $person);
         [, $as] = $this->signedIn(person: $person);
         $invoice = $this->stored(Invoice::class)->whereKey($registration->invoice_id)->sole();
-        $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
+        $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(202);
         $this->work();
         $lineKeys = array_map(static fn (InvoiceLine $line): int => $line->id, $this->app->make(RegistrationReader::class)->linesOf($registration));
         $allocations = $this->stored(PaymentAllocation::class)->whereIn('invoice_line_id', $lineKeys)->get();
@@ -271,7 +271,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
     private function owingRegistration(Session $session, Person $person): Registration
     {
         [, $admin] = $this->signedIn([Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])
             ->assertStatus(201);
 
         return $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $person->id)->sole();

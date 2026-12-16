@@ -6,6 +6,7 @@ namespace App\Http\Requests\Checkouts;
 
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Http\Requests\ApiRequest;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\NamedInput;
@@ -33,7 +34,7 @@ final class StartCheckoutRequest extends ApiRequest
     public const int MOST_INVOICES = 20;
 
     /** The rule an id keeps. */
-    public const string ID_PATTERN = 'regex:/^[0-9A-Za-z]{22}$/';
+    public const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /** The most characters an address has. */
     public const int URL_MAX_LENGTH = 2000;

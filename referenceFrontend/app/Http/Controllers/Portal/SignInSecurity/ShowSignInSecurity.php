@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/security/signIn`: everything about how the person signs in, on one page (docs/design.md
+ * `GET /portal/security/sign-in`: everything about how the person signs in, on one page (docs/design.md
  * POR-16, SEC-2, API-13, D199): their sign-in address and password as `readSignInSecurity` answers them,
  * each with the way to the page that changes it; every second factor they have as `readSecondFactors`
  * answers them, authenticator apps and passkeys and security keys in one list, each with Remove, and the

@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Places\PlaceFields;
 use App\Services\Memberships\PlanAccessLimits;
 use App\Services\Memberships\PlanService;
+use App\Support\Api\InputIdNames;
 
 /**
  * What the input of the memberships operations shares: what a public id, a currency code and a day are,
@@ -30,7 +31,7 @@ final class PlanFields
     public const string FIRST_TERM_PROGRAM_WORDS = 'The program a new member\'s first term starts after (MEM-24): their first term, and the day they are paid through, count from the day they complete it, that is hold every certification it grants. Until then they are a member in good standing and nothing more is charged; the term starts anyway once the days the setting firstTermStartsWithinDays gives have run from their first day of cover. Null for none. An id that is no program, or a retired program the plan does not name already, is refused with unknownReference, and a program that grants no certification with programGrantsNothing.';
 
     /** A public id. */
-    public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    public const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /** An ISO 4217 currency code. */
     public const string CURRENCY_PATTERN = 'regex:/^[A-Z]{3}$/';

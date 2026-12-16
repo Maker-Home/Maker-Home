@@ -97,12 +97,12 @@ final class ProgramTypeTest extends ProgramsTestCase
             'endsAt' => $start->addHours(2)->format(DATE_ATOM),
             'areas' => [['areaId' => $area->id]],
             'note' => 'Upstairs this time.',
-        ], [...$as, 'Idempotency-Key' => 'session-'.$this->unknownId()->value])->assertStatus(201);
+        ], [...$as, 'Idempotency-Key' => 'session-'.self::idempotencyKey()])->assertStatus(201);
 
         $this->assertSame(['Sample night', 'event', $program->json('id'), 'Upstairs this time.', false], [$made->json('title'), $made->json('type'), $made->json('program.id'), $made->json('note'), $made->json('agreementsAsked')]);
         $stored = (new Session)->newQuery()->where('public_id', $made->json('id'))->sole();
         $this->assertSame([null, null, null], [$stored->title, $stored->description, $stored->seat_limit], 'A session coming stores none of its program\'s facts.');
-        $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->json('id').'/sessions', ['title' => 'Mine', 'startsAt' => $start->format(DATE_ATOM)], [...$as, 'Idempotency-Key' => 'session-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->json('id').'/sessions', ['title' => 'Mine', 'startsAt' => $start->format(DATE_ATOM)], [...$as, 'Idempotency-Key' => 'session-'.self::idempotencyKey()])
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertSame(1, DB::table('sessions')->where('program_id', $stored->program_id)->count());
     }

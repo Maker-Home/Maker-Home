@@ -105,7 +105,7 @@ abstract class ReimbursementRequestsTestCase extends PersonPaymentsTestCase
     protected function ask(?Session $session, Person $person, array $fields = [], ?string $key = null, ?array $as = null): TestResponse
     {
         $as ??= $this->signedIn(person: $person)[1];
-        $key ??= $this->unknownId()->value;
+        $key ??= self::idempotencyKey();
         $body = [
             'amount' => $this->amount(4250),
             'description' => 'Plywood and glue for the students',
@@ -177,7 +177,7 @@ abstract class ReimbursementRequestsTestCase extends PersonPaymentsTestCase
      */
     protected function voidRequest(ReimbursementRequest $request, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/reimbursementRequests/'.$request->public_id.'/void', ['reason' => 'Approved twice by mistake.'], [...$as, 'Idempotency-Key' => $this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/reimbursementRequests/'.$request->public_id.'/void', ['reason' => 'Approved twice by mistake.'], [...$as, 'Idempotency-Key' => self::idempotencyKey()]);
     }
 
     /**

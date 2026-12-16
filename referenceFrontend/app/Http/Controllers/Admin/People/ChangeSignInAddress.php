@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/signInAddress`: an admin who has checked a photo ID against the
+ * `POST /admin/people/{personId}/sign-in-address`: an admin who has checked a photo ID against the
  * person in front of them gives the person a new sign-in address, or a first one (docs/design.md MEM-21,
  * D178, MIG-4), by `changeSignInAddressForPerson`, with the type of ID seen. The API asks a reauthentication
  * each time, so the first answer draws the dialog that confirms it is you over the person's page, and

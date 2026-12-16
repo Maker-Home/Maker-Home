@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/certificationHoldings/{certificationHoldingId}/revoke`: the form that revokes a person's
+ * `GET /admin/certification-holdings/{certificationHoldingId}/revoke`: the form that revokes a person's
  * certification with the reason (docs/design.md CERT-9, revokeCertificationHolding): the holding
  * (readCertificationHolding), for whom and what, and the reason. Access to what it gates stops at once. It
  * is opened from the person's page, or from the certification's with `from=certification` in its query,

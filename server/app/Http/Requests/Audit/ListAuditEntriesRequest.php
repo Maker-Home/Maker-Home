@@ -10,6 +10,7 @@ use App\Http\Requests\DayRangeFields;
 use App\Http\Requests\PagedRequest;
 use App\Models\Settings\Setting;
 use App\Services\Lists\DayRanges;
+use App\Support\Api\InputIdNames;
 use App\Support\Audit\AuditFilter;
 use App\Support\Contract\DayRange;
 use App\Support\Contract\Describes;
@@ -59,7 +60,7 @@ final class ListAuditEntriesRequest extends ApiRequest
     public const string MOMENT_FORMATS = 'Y-m-d\TH:i:sP,Y-m-d\TH:i:sp,Y-m-d\TH:i:s.vP,Y-m-d\TH:i:s.vp,Y-m-d\TH:i:s.uP,Y-m-d\TH:i:s.up';
 
     /** What a public id is. */
-    public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    public const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /**
      * The filters, then the page.

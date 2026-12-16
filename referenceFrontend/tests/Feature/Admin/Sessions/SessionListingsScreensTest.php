@@ -28,16 +28,16 @@ final class SessionListingsScreensTest extends SessionsScreenTestCase
     private const string PAGE = 'http://localhost/admin/sessions/'.self::EVENT;
 
     /** A place that posts a class and not a session by default. */
-    private const string CHANNEL = 'PlaceChannelPlaceChan01';
+    private const string CHANNEL = 'PlaceCha';
 
     /** A place that posts a session and not a class by default. */
-    private const string CALENDAR = 'PlaceCalendarPlaceCal01';
+    private const string CALENDAR = 'PlaceCal';
 
     /** A place that posts both by default. */
-    private const string BOARD = 'PlaceBoardPlaceBoardP01';
+    private const string BOARD = 'PlaceBoa';
 
     /** Another session, the first of a run. */
-    private const string FIRST = 'EventFirstEventFirst01';
+    private const string FIRST = 'EventFir';
 
     /**
      * A place as listSessionPublishers answers it.
@@ -89,7 +89,7 @@ final class SessionListingsScreensTest extends SessionsScreenTestCase
     private static function prepared(bool $picture): array
     {
         return ['title' => 'Safety class one', 'text' => "A first line.\nSign up on the site.", 'link' => 'http://localhost/sessions/'.self::EVENT,
-            ...($picture ? ['picture' => ['url' => 'http://localhost/programs/'.self::PROGRAM.'/pictures/PicturePicturePicture1', 'mediaType' => 'image/png', 'width' => 640, 'height' => 360]] : [])];
+            ...($picture ? ['picture' => ['url' => 'http://localhost/programs/'.self::PROGRAM.'/pictures/PictureP', 'mediaType' => 'image/png', 'width' => 640, 'height' => 360]] : [])];
     }
 
     /**
@@ -319,8 +319,8 @@ final class SessionListingsScreensTest extends SessionsScreenTestCase
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowSession::LISTINGS);
 
         $this->assertSame(3, substr_count($card, 'Waiting for you'));
-        $this->assertStringContainsString('src="/programs/'.self::PROGRAM.'/pictures/PicturePicturePicture1" width="640" height="360"', $card);
-        $this->assertStringContainsString('href="http://localhost/programs/'.self::PROGRAM.'/pictures/PicturePicturePicture1" download', $card);
+        $this->assertStringContainsString('src="/programs/'.self::PROGRAM.'/pictures/PictureP" width="640" height="360"', $card);
+        $this->assertStringContainsString('href="http://localhost/programs/'.self::PROGRAM.'/pictures/PictureP" download', $card);
         $this->assertSame(2, substr_count($card, ListingWords::NO_PICTURE));
         $this->assertSame(9, substr_count($card, 'data-testid="listingCopy">Copy</button>'));
         $this->assertStringContainsString('<button type="button" class="btn" data-mh-copy="listing-'.self::CHANNEL.'-text" hidden', $card);
@@ -422,13 +422,13 @@ final class SessionListingsScreensTest extends SessionsScreenTestCase
         $this->api->respond('PUT', '/api/v1/sessionPublishers/'.self::BOARD.'/defaults', 200, self::place(self::BOARD, 'Sample board', false, false));
 
         $list = (string) $this->get('/admin/sessions')->assertOk()->getContent();
-        $form = $this->get('/admin/sessions/postingDefaults')->assertOk();
+        $form = $this->get('/admin/sessions/posting-defaults')->assertOk();
         $drawn = [self::CHANNEL => ['class' => '1', 'event' => '0'], self::CALENDAR => ['class' => '0', 'event' => '1'], self::BOARD => ['class' => '1', 'event' => '1']];
         $tags = [self::CHANNEL => '"r00000000000000000000000000000001"', self::CALENDAR => '"r00000000000000000000000000000002"', self::BOARD => '"r00000000000000000000000000000003"'];
-        $this->call('PUT', '/admin/sessions/postingDefaults', ['etag' => $tags, 'drawn' => $drawn, 'defaults' => [self::CHANNEL => ['class' => '1', 'event' => '1'], self::CALENDAR => ['event' => '1']]], [], [], InPlace::fromModal('http://localhost/admin/sessions'))
+        $this->call('PUT', '/admin/sessions/posting-defaults', ['etag' => $tags, 'drawn' => $drawn, 'defaults' => [self::CHANNEL => ['class' => '1', 'event' => '1'], self::CALENDAR => ['event' => '1']]], [], [], InPlace::fromModal('http://localhost/admin/sessions'))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/sessions');
 
-        $this->assertStringContainsString('href="http://localhost/admin/sessions/postingDefaults" data-mh-modal data-mh-target="listResults" data-testid="postingDefaults">'.ListingWords::DEFAULTS.'</a>', $list);
+        $this->assertStringContainsString('href="http://localhost/admin/sessions/posting-defaults" data-mh-modal data-mh-target="listResults" data-testid="postingDefaults">'.ListingWords::DEFAULTS.'</a>', $list);
         $form->assertSee(ListingWords::DEFAULTS_LINE)->assertSeeInOrder(['Sample channel', ListingWords::CLASSES, ListingWords::GENERAL_EVENTS, 'Sample calendar', 'Sample board']);
         $this->assertSame([['class' => true, 'event' => true]], array_column($this->api->callsTo('PUT', '/api/v1/sessionPublishers/'.self::CHANNEL.'/defaults'), 'body'));
         $this->assertSame([['class' => false, 'event' => false]], array_column($this->api->callsTo('PUT', '/api/v1/sessionPublishers/'.self::BOARD.'/defaults'), 'body'));
@@ -442,12 +442,12 @@ final class SessionListingsScreensTest extends SessionsScreenTestCase
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
         $this->scriptPlaces();
         $this->api->respond('PUT', '/api/v1/sessionPublishers/'.self::CHANNEL.'/defaults', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
-        $page = 'http://localhost/admin/sessions/postingDefaults';
+        $page = 'http://localhost/admin/sessions/posting-defaults';
         $sent = '"r00000000000000000000000000000009"';
         $tagOf = static fn (string $html, string $place): string => preg_match('#name="etag\['.$place.'\]" value="([^"]*)"#', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
 
         $first = (string) $this->get($page)->assertOk()->getContent();
-        $this->from($page)->put('/admin/sessions/postingDefaults', ['etag' => [self::CHANNEL => $sent], 'drawn' => [self::CHANNEL => ['class' => '1', 'event' => '0']], 'defaults' => [self::CHANNEL => ['class' => '1', 'event' => '1']]])->assertRedirect($page);
+        $this->from($page)->put('/admin/sessions/posting-defaults', ['etag' => [self::CHANNEL => $sent], 'drawn' => [self::CHANNEL => ['class' => '1', 'event' => '0']], 'defaults' => [self::CHANNEL => ['class' => '1', 'event' => '1']]])->assertRedirect($page);
         $again = (string) $this->get($page)->assertOk()->getContent();
 
         $this->assertSame(['"rb36997a1d236dcfbb4361d66a41384ec"', '"rb36997a1d236dcfbb4361d66a41384ec"'], [$tagOf($first, self::CHANNEL), $tagOf($first, self::BOARD)]);
@@ -467,7 +467,7 @@ final class SessionListingsScreensTest extends SessionsScreenTestCase
             'sessionListing' => ['session' => ['id' => self::EVENT, 'etag' => '"rf815f4ffa007087c2c1dc75c4c78de70"', 'name' => 'Safety class one'], 'publisher' => ['id' => self::CALENDAR, 'etag' => '"rc3b0c58020cc63a2887cb90a629eb4f0"', 'name' => 'Sample calendar'], 'due' => 'change'],
         ]]));
 
-        $page = $this->get('/admin/taskLists/listingsToPost')->assertOk();
+        $page = $this->get('/admin/task-lists/listingsToPost')->assertOk();
 
         $page->assertSee('Listings to post')->assertSee('data-testid="itemEventListing">Safety class one: change at Sample calendar</span>', false);
         $page->assertSee('href="'.self::PAGE.'#'.ShowSession::LISTINGS.'" data-testid="itemLeadsTo">A listing to post</a>', false);

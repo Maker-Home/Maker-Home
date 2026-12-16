@@ -29,7 +29,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/discountCodes/{discountCodeId}`: one discount code's page, which is its form (docs/design.md
+ * `GET /admin/discount-codes/{discountCodeId}`: one discount code's page, which is its form (docs/design.md
  * PAY-17, ADM-1, D317, readDiscountCode), under its head, in two sections: Details, the form, and Claims,
  * after it. Opened from the list of codes, its head steps through that list ({@see Stepping}, with
  * readDiscountCodeNeighbors asked in the round after the code is given) and Back leads to the list as it

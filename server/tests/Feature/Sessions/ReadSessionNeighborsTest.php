@@ -113,7 +113,7 @@ final class ReadSessionNeighborsTest extends SessionsTestCase
         [, $as] = $this->admin();
         $category = $this->ground->category();
         $first = $this->sessions->event('Run night', [$category], self::elsewhere(), $this->at(3), self::FREE);
-        $this->callOperation('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'daily', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'daily', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201);
         $this->sessions->event('Not of the run', [$category], self::elsewhere(), $this->at(4), self::FREE);
         $run = [$first->public_id, ...array_map(static fn (Session $session): string => (string) $session->public_id, $this->stored(Session::class)->where('first_of_run_session_id', $first->id)->orderBy('id')->get()->all())];
         $query = 'firstOfRunId='.$first->public_id;
@@ -131,7 +131,7 @@ final class ReadSessionNeighborsTest extends SessionsTestCase
         [, $as] = $this->admin();
         $category = $this->ground->category();
         $forMembers = $this->sessions->event('Members run night', [$category], self::elsewhere(), $this->at(3), ['audience' => ProgramAudience::Members, ...self::FREE]);
-        $this->callOperation('POST', '/api/v1/sessions/'.$forMembers->public_id.'/repeat', ['recurrence' => ['frequency' => 'daily', 'count' => 2]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/sessions/'.$forMembers->public_id.'/repeat', ['recurrence' => ['frequency' => 'daily', 'count' => 2]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201);
         $draft = $this->sessions->event('Draft run night', [$category], null, $this->at(2), publish: false);
         $private = $this->sessions->event('Private run night', [$category], SessionFixture::area($this->ground->area()), $this->at(5), ['private' => true, ...self::FREE], publish: false);
         [, $nonmember] = $this->signedIn();

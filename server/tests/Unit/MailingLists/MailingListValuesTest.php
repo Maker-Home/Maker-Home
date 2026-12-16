@@ -51,7 +51,7 @@ final class MailingListValuesTest extends TestCase
     {
         $alone = Recipient::address('Someone@Example.org');
         $person = new Person;
-        $person->public_id = 'SamplePersonId00000000';
+        $person->public_id = 'SamplePe';
 
         $this->assertTrue($alone->isAddressAlone());
         $this->assertNull($alone->person);

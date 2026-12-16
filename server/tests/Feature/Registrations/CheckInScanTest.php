@@ -272,8 +272,8 @@ final class CheckInScanTest extends AttendanceTestCase
         $path = '/api/v1/sessions/'.$session->public_id.'/checkIns';
         $scanBody = ['credential' => $pass];
         $tapBody = ['registrationId' => $tapped->public_id];
-        $scanKey = ['Idempotency-Key' => 'scan-'.$this->unknownId()->value];
-        $tapKey = ['Idempotency-Key' => 'tap-'.$this->unknownId()->value];
+        $scanKey = ['Idempotency-Key' => 'scan-'.self::idempotencyKey()];
+        $tapKey = ['Idempotency-Key' => 'tap-'.self::idempotencyKey()];
 
         $first = $this->callOperation('POST', $path, $scanBody, [...$as, ...$scanKey])->assertStatus(201)->assertJsonPath('person.name', 'Sample Guest One');
         $this->callOperation('POST', $path, $tapBody, [...$as, ...$tapKey])->assertStatus(201);
@@ -314,7 +314,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $guest = $this->registrations->registered($session, $merged)->registrations[0];
         $this->travelTo($session->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
-        $key = ['Idempotency-Key' => 'scan-'.$this->unknownId()->value];
+        $key = ['Idempotency-Key' => 'scan-'.self::idempotencyKey()];
         $body = ['credential' => $this->passOf($guest)];
         $path = '/api/v1/sessions/'.$session->public_id.'/checkIns';
         $this->callOperation('POST', $path, $body, [...$as, ...$key])->assertStatus(201)->assertJsonPath('person.name', 'Sample Guest One');
@@ -332,7 +332,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $guest = $this->registrations->registered($session, $this->people->person(name: 'Sample Guest One'))->registrations[0];
         $this->travelTo($session->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
-        $key = 'scan-'.$this->unknownId()->value;
+        $key = 'scan-'.self::idempotencyKey();
         $body = ['credential' => $this->passOf($guest)];
         $path = '/api/v1/sessions/'.$session->public_id.'/checkIns';
         $this->callOperation('POST', $path, $body, [...$as, 'Idempotency-Key' => $key])->assertStatus(201);
@@ -365,7 +365,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->registered($session, $revoked);
         $waiting = $this->member(null);
         [, $theirs] = $this->signedIn(person: $waiting);
-        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/waitlistEntries', ['quantity' => 1], [...$theirs, 'Idempotency-Key' => 'join-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/waitlistEntries', ['quantity' => 1], [...$theirs, 'Idempotency-Key' => 'join-'.self::idempotencyKey()])->assertStatus(201);
         $old = $this->phoneOf($revoked);
         $this->app->make(BadgeEnrollments::class)->revoke($old['enrollment']);
         $this->travelTo($session->starts_at);
@@ -476,7 +476,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $responses = [];
         $statuses = [];
         foreach ([$pass, $badge, $pass, $replayed, $expired, $notRegistered, $otherSession, $unknown, $paused] as $text) {
-            $response = $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/checkIns', ['credential' => $text], [...$as, 'Idempotency-Key' => 'scan-'.$this->unknownId()->value]);
+            $response = $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/checkIns', ['credential' => $text], [...$as, 'Idempotency-Key' => 'scan-'.self::idempotencyKey()]);
             $responses[] = (string) $response->getContent();
             $statuses[] = $response->getStatusCode().' '.($response->json('error.code') ?? '');
         }

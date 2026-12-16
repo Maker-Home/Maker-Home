@@ -54,7 +54,7 @@ final readonly class ShellAccessSettings
             }
             foreach ($value as $id => $on) {
                 if (! is_string($id) || ! PublicId::fromText($id) instanceof PublicId) {
-                    return 'Each key is a person\'s id, 22 letters and digits.';
+                    return 'Each key is a person\'s id, '.PublicId::LENGTH.' letters and digits.';
                 }
                 if ($on !== true) {
                     return 'Each person on it has the value true; a person is taken off by setting their id to null.';

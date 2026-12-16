@@ -41,7 +41,7 @@ use Illuminate\Validation\Validator;
 #[Describes(SessionFields::AREA_STARTS_WORDS, field: 'areas.*.startsAt')]
 #[Describes(SessionFields::AREA_ENDS_WORDS, field: 'areas.*.endsAt')]
 #[Describes(SessionFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
-#[Example(['place' => ['type' => 'area'], 'startsAt' => '2030-05-04T18:00:00Z', 'endsAt' => '2030-05-04T21:00:00Z', 'areas' => [['areaId' => 'Ar4tLb9WpY8sHdKq7mZx2N', 'startsAt' => '2030-05-04T18:00:00Z', 'endsAt' => '2030-05-04T19:00:00Z'], ['areaId' => 'Hd8sWpY4tLb9Kq7mZx2NvR']]])]
+#[Example(['place' => ['type' => 'area'], 'startsAt' => '2030-05-04T18:00:00Z', 'endsAt' => '2030-05-04T21:00:00Z', 'areas' => [['areaId' => 'Ar4tLb9W', 'startsAt' => '2030-05-04T18:00:00Z', 'endsAt' => '2030-05-04T19:00:00Z'], ['areaId' => 'Hd8sWpY4']]])]
 #[Describes('How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization\'s default. Left out, the session follows the organization\'s default.', field: 'waitlistMode')]
 #[Describes(SessionFields::LISTING_CHOICES_WORDS.' Left out, it is the choices of the previous session, else none, and each place follows its default.', field: 'listingChoices', checkedBeyondRules: true)]
 #[Describes('The place, by the id listSessionPublishers gives it.', field: 'listingChoices.*.publisherId')]

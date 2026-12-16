@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/accessCards` and `POST /admin/people/{personId}/accessCards/{accessCardId}/replacement`:
+ * `POST /admin/people/{personId}/access-cards` and `POST /admin/people/{personId}/access-cards/{accessCardId}/replacement`:
  * assign a card to a person (docs/design.md ACC-18), or assign one in place of one of their current cards,
  * which stops working in the same step (ACC-6), by `assignAccessCard`, from {@see ShowAssignAccessCard}. The
  * number is sent exactly as it was scanned or typed, and the server says whether it is a card assigned

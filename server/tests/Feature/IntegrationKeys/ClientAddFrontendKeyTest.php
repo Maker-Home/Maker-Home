@@ -60,7 +60,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
         $this->swap(LoggerInterface::class, $log);
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
         $this->app->make(SystemAdmins::class)->grant($admin);
-        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
+        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/sign-in/return';
 
         [$exit, $output] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Frontend '.$this->ids->next()->value, '--return-address' => [$returnUrl], '--frontend-key' => true]);
 
@@ -129,12 +129,12 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
         $this->app->make(SystemAdmins::class)->grant($admin);
         $host = 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org';
 
-        [$exit, $output] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Frontend '.$this->ids->next()->value, '--return-address' => [$host.'/signIn/return'], '--frontend-key' => true]);
+        [$exit, $output] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Frontend '.$this->ids->next()->value, '--return-address' => [$host.'/sign-in/return'], '--frontend-key' => true]);
         [$plainExit, $plainOutput] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Client '.$this->ids->next()->value, '--return-address' => [$host.'/back']]);
 
         $this->assertSame([0, 0], [$exit, $plainExit], $output.$plainOutput);
         $registered = static fn (string $id): mixed => json_decode((string) DB::table('oauth_clients')->where('public_id', $id)->value('redirect_uris'), true);
-        $this->assertSame([$host.'/signIn/return', $host.'/reauthentication/return', $host.'/checkout/return', $host.'/checkout/cancel'], $registered($this->printed('Client id', $output)));
+        $this->assertSame([$host.'/sign-in/return', $host.'/reauthentication/return', $host.'/checkout/return', $host.'/checkout/cancel'], $registered($this->printed('Client id', $output)));
         $this->assertSame([$host.'/back'], $registered($this->printed('Client id', $plainOutput)), 'A client that is not a frontend gets what it was given.');
     }
 
@@ -300,7 +300,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
      */
     private function commandOptions(string $forId): array
     {
-        return ['--for' => $forId, '--name' => 'Frontend '.$this->ids->next()->value, '--return-address' => ['https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return']];
+        return ['--for' => $forId, '--name' => 'Frontend '.$this->ids->next()->value, '--return-address' => ['https://frontend-'.bin2hex(random_bytes(4)).'.example.org/sign-in/return']];
     }
 
     /**

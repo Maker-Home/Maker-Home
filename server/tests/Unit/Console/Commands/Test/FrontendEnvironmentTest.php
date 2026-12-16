@@ -106,8 +106,8 @@ final class FrontendEnvironmentTest extends TestCase
             'clientId' => $variables['MH_CLIENT_ID'],
             'clientSecret' => $variables['MH_CLIENT_SECRET'],
             'frontendKey' => $variables['MH_FRONTEND_KEY'],
-            'returnUrl' => 'http://frontend.localhost:41003/signIn/return',
-        ]], $credentials->fixtureBody('http://frontend.localhost:41003/signIn/return'));
+            'returnUrl' => 'http://frontend.localhost:41003/sign-in/return',
+        ]], $credentials->fixtureBody('http://frontend.localhost:41003/sign-in/return'));
     }
 
     #[\Override]

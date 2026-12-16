@@ -15,14 +15,15 @@ use App\Http\Controllers\Admin\People\RevokePersonPersonalToken;
 use App\Http\Controllers\Admin\SignInSessions\ResetSecondFactor;
 use App\Http\Controllers\Admin\SignInSessions\SetTemporaryPassword;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
-Route::prefix('admin/signInSessions')->middleware(RequireSignIn::ALIAS)->name('admin.signInSessions.')->group(function () use ($id): void {
-    Route::post('/secondFactorResets/{personId}', ResetSecondFactor::class)->where('personId', $id)->name('reset');
-    Route::post('/temporaryPasswords/{personId}', SetTemporaryPassword::class)->where('personId', $id)->name('temporaryPassword');
+Route::prefix('admin/sign-in-sessions')->middleware(RequireSignIn::ALIAS)->name('admin.signInSessions.')->group(function () use ($id): void {
+    Route::post('/second-factor-resets/{personId}', ResetSecondFactor::class)->where('personId', $id)->name('reset');
+    Route::post('/temporary-passwords/{personId}', SetTemporaryPassword::class)->where('personId', $id)->name('temporaryPassword');
     Route::delete('/people/{personId}', EndPersonSignInSessions::class)->where('personId', $id)->name('personEndAll');
-    Route::delete('/people/{personId}/signInSessions/{signInSessionId}', EndPersonSignInSession::class)->where(['personId' => $id, 'signInSessionId' => $id])->name('personEnd');
-    Route::delete('/people/{personId}/personalTokens/{personalTokenId}', RevokePersonPersonalToken::class)->where(['personId' => $id, 'personalTokenId' => $id])->name('personRevokeToken');
+    Route::delete('/people/{personId}/sign-in-sessions/{signInSessionId}', EndPersonSignInSession::class)->where(['personId' => $id, 'signInSessionId' => $id])->name('personEnd');
+    Route::delete('/people/{personId}/personal-tokens/{personalTokenId}', RevokePersonPersonalToken::class)->where(['personId' => $id, 'personalTokenId' => $id])->name('personRevokeToken');
 });

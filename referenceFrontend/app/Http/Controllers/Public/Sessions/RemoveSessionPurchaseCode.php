@@ -7,13 +7,13 @@ namespace App\Http\Controllers\Public\Sessions;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\RecordTags;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /sessions/{sessionId}/purchases/{purchaseId}/discountCode`: "Remove" under a discount code applied
+ * `DELETE /sessions/{sessionId}/purchases/{purchaseId}/discount-code`: "Remove" under a discount code applied
  * on the held step of the nonmember's side (docs/design.md PAY-17, `clearPurchaseDiscountCode`), with the
  * purchase's secret this browser keeps. The server prices every line again without the code, and the side
  * draws the total it answered. It acts in place, as Apply does ({@see NonmemberSide::PART}); a refusal is
@@ -28,13 +28,13 @@ final readonly class RemoveSessionPurchaseCode
      * @param  ApiClient  $api  The API, with no person's token for a visitor.
      * @param  HeldPurchases  $held  The purchase's secret.
      * @param  FormOutcome  $outcome  Back to the session's page.
-     * @param  UrlGenerator  $urls  The session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private ApiClient $api,
         private HeldPurchases $held,
         private FormOutcome $outcome,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -46,7 +46,7 @@ final readonly class RemoveSessionPurchaseCode
      */
     public function __invoke(Request $request, string $sessionId, string $purchaseId): RedirectResponse
     {
-        $backTo = $this->urls->route('sessions.show', ['sessionId' => $sessionId]);
+        $backTo = $this->addresses->sessionById($sessionId);
         $secret = $this->held->secretOf($sessionId, $purchaseId);
         if ($secret === null) {
             return $this->outcome->shown($request, $backTo, NonmemberSide::PART);

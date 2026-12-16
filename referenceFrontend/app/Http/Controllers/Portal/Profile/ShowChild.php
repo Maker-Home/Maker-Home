@@ -16,6 +16,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\PortalResponses;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\RecordTags;
@@ -78,6 +79,7 @@ final readonly class ShowChild
      * @param  Session  $session  What the last form left.
      * @param  RefusalsForPeople  $refusals  A refusal of the agreements, as the card shows it.
      * @param  UrlGenerator  $urls  The page that signs for the child, a refresher program's page, and the guardian's own profile.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  Factory  $views  Blade.
      * @param  OrganizationTime  $time  The day a certification was revoked, in the organization's time.
      */
@@ -88,6 +90,7 @@ final readonly class ShowChild
         private Session $session,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
+        private Addresses $addresses,
         private Factory $views,
         private OrganizationTime $time,
     ) {}
@@ -131,7 +134,7 @@ final readonly class ShowChild
                 default => null,
             },
             'faults' => FormFaults::fromSession($this->session),
-            'certifications' => $certified ? CertificationLines::of($certifications, $this->time->zone(), $this->urls) : null,
+            'certifications' => $certified ? CertificationLines::of($certifications, $this->time->zone(), $this->addresses) : null,
         ])->render());
     }
 

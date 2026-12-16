@@ -9,7 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE …/{sessionId}/checkInTablets/{hardwareId}`, under the teaching card and under the admin's session
+ * `DELETE …/{sessionId}/check-in-tablets/{hardwareId}`, under the teaching card and under the admin's session
  * page: Release, on the card "Check-in tablets", behind its "are you sure" (docs/design.md HW-11):
  * releases a tablet pointed at the class sooner than its window ends (`releaseCheckInTablet`), and goes
  * back to the page it was pressed on, which redraws the card in place ({@see CheckInTabletsCard::release()}).

@@ -79,7 +79,7 @@ final class DeviceCookieTest extends PortalTestCase
     {
         $this->api->respond('POST', '/api/v1/frontendSignIns/signOuts', 204);
 
-        $response = $this->withCookie(DeviceId::COOKIE, self::HELD)->post('/signOut');
+        $response = $this->withCookie(DeviceId::COOKIE, self::HELD)->post('/sign-out');
 
         $response->assertRedirect();
         $this->assertNull($response->getCookie(DeviceId::COOKIE), 'Sign-out neither sets nor takes away the device id.');

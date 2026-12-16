@@ -440,15 +440,15 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $id = A::id('door');
         $this->api->respond('GET', '/api/v1/areas/'.$id, 200, self::area('door', 'Main building'));
 
-        $form = $this->get('/admin/areas/'.$id.'/outOfService');
+        $form = $this->get('/admin/areas/'.$id.'/out-of-service');
 
         self::assertAdminPage($form);
         $form->assertSee('Stop access at Main building')->assertSee('Every scan here is refused until access is allowed again. A reader here shows the reason.')->assertSee('Reason');
         $this->api->respond('POST', '/api/v1/areas/'.$id.'/takeOutOfService', 200, ['inService' => false, 'outOfServiceReason' => 'Lock broken', 'outOfServiceSince' => self::moment()] + self::area('door', 'Main building'));
-        $this->put('/admin/areas/'.$id.'/outOfService', ['reason' => 'Lock broken', 'etag' => self::TAG])->assertRedirect('/admin/areas/'.$id);
+        $this->put('/admin/areas/'.$id.'/out-of-service', ['reason' => 'Lock broken', 'etag' => self::TAG])->assertRedirect('/admin/areas/'.$id);
         $this->assertSame(['reason' => 'Lock broken'], $this->api->callsTo('POST', '/api/v1/areas/'.$id.'/takeOutOfService')[0]['body']);
         $this->api->respond('POST', '/api/v1/areas/'.$id.'/returnToService', 200, self::area('door', 'Main building'));
-        $this->delete('/admin/areas/'.$id.'/outOfService', ['etag' => self::TAG])->assertRedirect('/admin/areas/'.$id);
+        $this->delete('/admin/areas/'.$id.'/out-of-service', ['etag' => self::TAG])->assertRedirect('/admin/areas/'.$id);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/areas/'.$id.'/returnToService'));
     }
 
@@ -462,11 +462,11 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/areas/'.$id.'/takeOutOfService', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->respond('GET', '/api/v1/areas/'.$id, 200, ['etag' => $newer, 'name' => 'Main hall'] + self::area('door', 'Main building'));
 
-        $this->get($page.'/outOfService')->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
-        $this->call('PUT', $page.'/outOfService', ['reason' => 'Lock broken', 'etag' => self::TAG], [], [], InPlace::fromModal($page))->assertRedirect($page.'/outOfService');
+        $this->get($page.'/out-of-service')->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
+        $this->call('PUT', $page.'/out-of-service', ['reason' => 'Lock broken', 'etag' => self::TAG], [], [], InPlace::fromModal($page))->assertRedirect($page.'/out-of-service');
 
         $this->assertSame(self::TAG, $this->api->callsTo('POST', '/api/v1/areas/'.$id.'/takeOutOfService')[0]['headers']['If-Match'] ?? null);
-        $form = $this->get($page.'/outOfService')->assertOk();
+        $form = $this->get($page.'/out-of-service')->assertOk();
         $form->assertSeeInOrder(['Stop access at Main hall', 'data-testid="refusal"', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
         $form->assertSee('value="Lock broken"', false)->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
     }
@@ -491,7 +491,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->respond('DELETE', '/api/v1/tools/'.$id, 422, A::refusal('stillInUse', 'Hardware is still located at this tool. Move it or delete it first.'));
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([self::tool('saw', 'Track saw')]));
 
-        $this->call('DELETE', $list.'/'.$id.'/outOfService', ['etag' => self::TAG], [], [], InPlace::pressed('placesList', $list))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $list);
+        $this->call('DELETE', $list.'/'.$id.'/out-of-service', ['etag' => self::TAG], [], [], InPlace::pressed('placesList', $list))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $list);
         $html = (string) $this->get($list, InPlace::read('placesList'))->assertOk()->getContent();
         $this->assertStringContainsString('data-mh-target="placesList" data-testid="takeOutOfService"', InPlace::part($html, 'placesList'));
         $this->assertStringNotContainsString('data-testid="done"', $html);
@@ -512,14 +512,14 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/tools/'.$id.'/takeOutOfService', 200, ['inService' => false, 'outOfServiceReason' => 'Blade', 'outOfServiceSince' => self::moment()] + self::tool('saw', 'Track saw'));
         $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, ['hardware' => [], 'inService' => false, 'outOfServiceReason' => 'Blade', 'outOfServiceSince' => self::moment()] + self::tool('saw', 'Track saw'));
 
-        $this->call('PUT', $page.'/outOfService', ['reason' => 'Blade', 'etag' => self::TAG], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
+        $this->call('PUT', $page.'/out-of-service', ['reason' => 'Blade', 'etag' => self::TAG], [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowPlace::WHOLE))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPlace::WHOLE);
         $this->assertStringContainsString('data-testid="returnToService"', $parts['placeHead']);
         $this->assertStringContainsString('Blade', $parts['placeBody']);
         $this->assertStringNotContainsString('data-testid="done"', $html);
 
-        $this->call('PUT', $page.'/outOfService', ['reason' => 'Blade', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/tools?cursor=next'))
+        $this->call('PUT', $page.'/out-of-service', ['reason' => 'Blade', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/tools?cursor=next'))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/tools?cursor=next');
     }
 

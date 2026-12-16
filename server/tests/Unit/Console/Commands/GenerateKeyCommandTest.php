@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Console\Commands;
 
 use App\Contracts\RandomSource;
+use App\Support\PublicId;
 use App\Support\Secrets\MasterKey;
 use Tests\Support\FixedRandomSource;
 use Tests\TestCase;
@@ -14,8 +15,8 @@ final class GenerateKeyCommandTest extends TestCase
     public function test_it_prints_a_new_key_in_the_form_the_keyring_reads(): void
     {
         $random = new FixedRandomSource;
-        // The command run's request id takes the first 16 bytes, the key the next 32.
-        $random->queue(str_repeat("\x00", 16).str_repeat("\x11", 32));
+        // The command run's request id takes the first bytes, one a character, the key the next 32.
+        $random->queue(str_repeat("\x00", PublicId::LENGTH).str_repeat("\x11", 32));
         $this->swap(RandomSource::class, $random);
         config(['app.keyring.master_key' => null]);
 

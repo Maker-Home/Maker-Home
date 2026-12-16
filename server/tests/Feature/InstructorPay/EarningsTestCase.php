@@ -231,7 +231,7 @@ abstract class EarningsTestCase extends InstructorPayTestCase
      */
     protected function setTo(PersonEarning $line, int $figure, array $as, ?string $key = null): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount($figure), 'reason' => 'The second hour was cut short.'], [...$as, 'Idempotency-Key' => $key ?? 'change-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount($figure), 'reason' => 'The second hour was cut short.'], [...$as, 'Idempotency-Key' => $key ?? 'change-'.self::idempotencyKey()]);
     }
 
     /**

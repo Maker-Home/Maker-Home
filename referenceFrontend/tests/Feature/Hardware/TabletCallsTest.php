@@ -66,8 +66,8 @@ final class TabletCallsTest extends TestCase
         $this->get($screen)->assertOk();
         $this->post($screen, ['search' => 'amy arr'])->assertOk();
         $this->post($screen.'/scan', ['credential' => 'MHB1.aBadgesCodeAsScanned'])->assertRedirect($screen);
-        $this->post($screen.'/registrations/'.A::id('amy').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect($screen);
-        $this->post($screen.'/checkIns/'.A::id('amyC').'/signatureRequests', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect('/hardware/sign/'.A::id('request'));
+        $this->post($screen.'/registrations/'.A::id('amy').'/check-in', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect($screen);
+        $this->post($screen.'/check-ins/'.A::id('amyC').'/signature-requests', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect('/hardware/sign/'.A::id('request'));
         $this->get('/hardware/sign/'.A::id('request'))->assertOk();
         $this->post('/hardware/sign/'.A::id('request').'/signature', self::press())->assertRedirect($screen);
 
@@ -135,7 +135,7 @@ final class TabletCallsTest extends TestCase
         return [
             'id' => A::id('request'),
             'etag' => '"ree01f37720c6668521c5536536ba9737"', 'status' => $status, 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format(C::MOMENT),
-            'agreement' => ['documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample agreement', 'body' => 'The agreement.', 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []],
+            'agreement' => ['documentId' => 'agr5ba32', 'versionNumber' => 2, 'title' => 'Sample agreement', 'body' => 'The agreement.', 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []],
             'place' => null, 'forName' => 'Amy Arrived', 'stillToSign' => $status === 'signed' ? [] : ['person'], 'signers' => ['person'],
             'session' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rfe7f735048d320dcc02c685f196382e1"', 'title' => 'Woodshop basics', 'startsAt' => CarbonImmutable::now('UTC')->setTime(18, 0)->format(C::MOMENT), 'toSign' => []],
         ];
@@ -148,7 +148,7 @@ final class TabletCallsTest extends TestCase
      */
     private static function press(): array
     {
-        return ['idempotencyKey' => str_repeat('d', 32), 'agreed' => '1', 'nameAsSigned' => 'Amy Arrived', 'documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => '2', 'signer' => 'person'];
+        return ['idempotencyKey' => str_repeat('d', 32), 'agreed' => '1', 'nameAsSigned' => 'Amy Arrived', 'documentId' => 'agr5ba32', 'versionNumber' => '2', 'signer' => 'person'];
     }
 
     /**

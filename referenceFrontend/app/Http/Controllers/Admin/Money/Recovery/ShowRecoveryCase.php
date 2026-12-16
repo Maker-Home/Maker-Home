@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/recoveryCases/{recoveryCaseId}`: one case of a failed payment (docs/design.md PAY-21 to
+ * `GET /admin/recovery-cases/{recoveryCaseId}`: one case of a failed payment (docs/design.md PAY-21 to
  * PAY-26, PAY-35, R647, R172, readRecoveryCase): the payer, what it is for, what it still owes, the days
  * overdue from the day it was due, why the charge failed, where it stands, its hold, its next step, the
  * retries done, each a charge with where it stands and why it failed, and the next one to come, and each

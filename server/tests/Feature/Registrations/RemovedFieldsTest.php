@@ -20,7 +20,7 @@ final class RemovedFieldsTest extends SignatureRequestsTestCase
     public function test_an_event_a_program_a_registrant_and_a_check_in_carry_none_of_the_removed_fields(): void
     {
         [, $admin] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView]);
-        $program = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Sample program'], [...$admin, 'Idempotency-Key' => 'removed-'.$this->unknownId()->value])->assertStatus(201);
+        $program = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Sample program'], [...$admin, 'Idempotency-Key' => 'removed-'.self::idempotencyKey()])->assertStatus(201);
         $session = $this->sessionWithAgeLines([], $this->at(3), agreementsAsked: true);
         $teacher = $this->people->withSignIn();
         $this->teach($session, [$teacher]);
@@ -43,7 +43,7 @@ final class RemovedFieldsTest extends SignatureRequestsTestCase
     {
         [, $admin] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView]);
 
-        $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Old name', 'waiverAsked' => false], [...$admin, 'Idempotency-Key' => 'removed-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Old name', 'waiverAsked' => false], [...$admin, 'Idempotency-Key' => 'removed-'.self::idempotencyKey()])
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 }

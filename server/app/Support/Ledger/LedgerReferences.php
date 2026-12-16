@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Ledger;
 
+use App\Support\PublicId;
+
 /**
  * The short reference an invoice or a payment is named by to people (decision 9 of the plan): the first
  * characters of its random public id. There is no counter, so nobody can count invoices by their
@@ -11,8 +13,8 @@ namespace App\Support\Ledger;
  */
 final class LedgerReferences
 {
-    /** How many characters of the public id a reference keeps. */
-    public const int LENGTH = 8;
+    /** How many characters of the public id a reference keeps: all of them. */
+    public const int LENGTH = PublicId::LENGTH;
 
     /**
      * The reference of a record.

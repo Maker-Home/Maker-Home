@@ -30,7 +30,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $role = $this->role();
         $channelId = $this->channelId([]);
         $body = ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'roleHolders', 'recordId' => $role->public_id], 'channelId' => $channelId];
-        $headers = [...$as, 'Idempotency-Key' => 'channel-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'channel-'.self::idempotencyKey()];
 
         $first = $this->callOperation('POST', '/api/v1/directorySyncs', $body, $headers)->assertStatus(201);
         $second = $this->callOperation('POST', '/api/v1/directorySyncs', $body, $headers)->assertStatus(201);
@@ -259,7 +259,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
      */
     private function made(array $as, array $body): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/directorySyncs', $body, [...$as, 'Idempotency-Key' => 'channel-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/directorySyncs', $body, [...$as, 'Idempotency-Key' => 'channel-'.self::idempotencyKey()]);
     }
 
     /**

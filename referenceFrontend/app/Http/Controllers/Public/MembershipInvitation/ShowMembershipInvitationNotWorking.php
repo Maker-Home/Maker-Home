@@ -8,9 +8,9 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /membershipInvitation/notWorking`: the page an invitation's link leads to when it does not work
- * (docs/design.md MEM-2, SEC-32), whatever the cause: it was answered, canceled, or ran out, or was never one. It
- * calls nothing, and says what to do.
+ * The page an invitation's link answers with, at its own address or the invitation's page, when it does not
+ * work (docs/design.md MEM-2, SEC-32), whatever the cause: it was answered, canceled, or ran out, or was never
+ * one. It calls nothing, and says what to do.
  */
 final readonly class ShowMembershipInvitationNotWorking
 {

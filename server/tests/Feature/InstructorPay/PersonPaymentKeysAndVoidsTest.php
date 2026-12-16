@@ -14,6 +14,7 @@ use App\Services\InstructorPay\PersonEarningReferenceHolder;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\People\PersonMerge;
+use App\Support\PublicId;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
@@ -77,7 +78,7 @@ final class PersonPaymentKeysAndVoidsTest extends PersonPaymentsTestCase
         [, $line] = $this->taughtLine($teacher, 5000);
         [$treasurer, $as] = $this->treasurer();
         $paymentId = (string) $this->record($teacher, [$line], $as)->assertStatus(201)->json('id');
-        $key = 'void-'.$this->unknownId()->value;
+        $key = 'void-'.self::idempotencyKey();
         $this->reauthentications->given = false;
         $this->voidPayment($paymentId, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;
@@ -186,7 +187,7 @@ final class PersonPaymentKeysAndVoidsTest extends PersonPaymentsTestCase
         try {
             $this->app->make(MigrationWindow::class)->during(static function () use ($paymentKeys, $earningKey, $previous): void {
                 foreach ($previous as $row => $before) {
-                    DB::table('person_payment_lines')->insert(['public_id' => bin2hex(random_bytes(11)), 'person_payment_id' => $paymentKeys[min($row, count($paymentKeys) - 1)], 'person_earning_id' => $earningKey, 'previous_line_id' => $before, 'created_at' => now(), 'updated_at' => now()]);
+                    DB::table('person_payment_lines')->insert(['public_id' => bin2hex(random_bytes(PublicId::LENGTH / 2)), 'person_payment_id' => $paymentKeys[min($row, count($paymentKeys) - 1)], 'person_earning_id' => $earningKey, 'previous_line_id' => $before, 'created_at' => now(), 'updated_at' => now()]);
                 }
             });
             $this->fail("{$index} refuses a second line of earnings that stands.");

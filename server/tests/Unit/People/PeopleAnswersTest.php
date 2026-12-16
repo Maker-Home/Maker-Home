@@ -40,7 +40,7 @@ final class PeopleAnswersTest extends TestCase
 
     public function test_a_way_to_reach_a_person_works_while_it_has_no_reason_not_to(): void
     {
-        $pluginId = PublicId::fromText(str_repeat('a', 22));
+        $pluginId = PublicId::fromText(str_repeat('a', PublicId::LENGTH));
         $this->assertInstanceOf(PublicId::class, $pluginId);
 
         $email = ContactPoint::of(new ReachablePoint(Channel::Email, null, null, 'person@example.org', null, null));

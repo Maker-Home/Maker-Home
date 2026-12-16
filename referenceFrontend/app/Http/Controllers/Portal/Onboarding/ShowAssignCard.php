@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/onboarding/{personId}/accessCards/new`: Assign card, step 4 of onboarding (docs/design.md
+ * `GET /portal/onboarding/{personId}/access-cards/new`: Assign card, step 4 of onboarding (docs/design.md
  * MEM-22, ACC-6, ACC-18, assignAccessCard), a form's own page that the person's page opens in the modal.
  * It takes the card's number, held to the desk reader or typed, in the one field every form that assigns
  * a card draws, and a name, which may be left empty. It reads nothing of the person, since it draws

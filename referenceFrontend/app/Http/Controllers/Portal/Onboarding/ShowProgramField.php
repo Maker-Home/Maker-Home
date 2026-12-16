@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /portal/onboarding/{personId}/programFields/{field}/edit`: Edit, on the step of a field the program
+ * `GET /portal/onboarding/{personId}/program-fields/{field}/edit`: Edit, on the step of a field the program
  * lists (docs/design.md MEM-22, MEM-13), a form's own page that the person's page opens in the modal,
  * made for a phone: the profile's own inputs for the field, the date of birth, the emergency contact or
  * one of the organization's fields, each starting from the value on record (`readPerson`), and Save,

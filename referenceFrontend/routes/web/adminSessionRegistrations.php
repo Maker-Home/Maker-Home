@@ -15,9 +15,10 @@ use App\Http\Controllers\Admin\Sessions\LetHoldGo;
 use App\Http\Controllers\Admin\Sessions\ReissueRegistrantPass;
 use App\Http\Controllers\Admin\Sessions\ShowAddRegistration;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/sessions/{sessionId}/registrations')->middleware(RequireSignIn::ALIAS)->name('admin.sessions.registrations.')->group(function () use ($id): void {
     Route::match(['GET', 'POST'], '/people', FindRegistrant::class)->where('sessionId', $id)->name('people');

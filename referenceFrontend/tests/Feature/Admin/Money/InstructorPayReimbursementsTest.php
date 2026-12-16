@@ -61,7 +61,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         $this->signInHolding([...self::TREASURER, 'members.person.view']);
         $this->api->respond('GET', self::REQUESTS, 200, A::list([self::request('asked')]));
 
-        $page = $this->get('/admin/instructorPay');
+        $page = $this->get('/admin/instructor-pay');
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Reimbursements waiting', 'Instructor', 'Class', 'Amount', 'What for', 'Way', 'Receipt', 'Asked', 'Sample Instructor', 'Laser engraver basics', '$42.50', 'Plywood and glue', 'Paid out']);
@@ -87,10 +87,10 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         $this->api->respond('POST', $path, 200, self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 2000, 'currency' => 'USD']]));
 
         $fields = ['etag' => self::TAG, 'currency' => 'USD', 'asked' => '4250', 'askedMethod' => 'paidOut', 'method' => 'paidOut', 'from' => 'instructorPay'];
-        $this->post('/admin/reimbursements/'.A::id('asked').'/approve', [...$fields, 'amount' => '42.50', 'reason' => ''])->assertRedirect('/admin/instructorPay');
+        $this->post('/admin/reimbursements/'.A::id('asked').'/approve', [...$fields, 'amount' => '42.50', 'reason' => ''])->assertRedirect('/admin/instructor-pay');
         $this->from('/admin/reimbursements/'.A::id('asked').'/approve?from=instructorPay')->post('/admin/reimbursements/'.A::id('asked').'/approve', [...$fields, 'amount' => '20', 'reason' => ''])
             ->assertRedirect('/admin/reimbursements/'.A::id('asked').'/approve?from=instructorPay');
-        $this->post('/admin/reimbursements/'.A::id('asked').'/approve', [...$fields, 'amount' => '20', 'reason' => 'Half went to another class.'])->assertRedirect('/admin/instructorPay');
+        $this->post('/admin/reimbursements/'.A::id('asked').'/approve', [...$fields, 'amount' => '20', 'reason' => 'Half went to another class.'])->assertRedirect('/admin/instructor-pay');
 
         $sent = $this->api->callsTo('POST', $path);
         $this->assertCount(2, $sent, 'A changed amount with no reason is not sent.');
@@ -105,10 +105,10 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         $path = self::REQUESTS.'/'.A::id('asked').'/decline';
         $this->api->respond('POST', $path, 200, self::request('asked', ['state' => 'declined', 'reason' => 'A personal purchase.']));
 
-        $this->post('/admin/reimbursements/'.A::id('asked').'/decline', ['etag' => self::TAG, 'reason' => 'A personal purchase.', 'from' => 'instructorPay', 'idempotencyKey' => str_repeat('d', 32)])->assertRedirect('/admin/instructorPay');
+        $this->post('/admin/reimbursements/'.A::id('asked').'/decline', ['etag' => self::TAG, 'reason' => 'A personal purchase.', 'from' => 'instructorPay', 'idempotencyKey' => str_repeat('d', 32)])->assertRedirect('/admin/instructor-pay');
 
         $this->assertSame(['reason' => 'A personal purchase.'], $this->api->callsTo('POST', $path)[0]['body']);
-        $this->get('/admin/instructorPay')->assertSee('Reimbursement declined');
+        $this->get('/admin/instructor-pay')->assertSee('Reimbursement declined');
     }
 
     public function test_approve_and_decline_are_drawn_disabled_with_their_words_without_the_permission(): void
@@ -116,7 +116,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         $this->signInHolding(['money.personEarning.view', 'money.personPayment.view', 'money.reimbursementRequest.view']);
         $this->api->respond('GET', self::REQUESTS, 200, A::list([self::request('asked')]));
 
-        $page = (string) $this->get('/admin/instructorPay')->getContent();
+        $page = (string) $this->get('/admin/instructor-pay')->getContent();
 
         foreach (['approveReimbursement', 'declineReimbursement'] as $testid) {
             $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-outline-secondary btn-sm" disabled(="")? title="'.preg_quote(NoPermission::WORDS, '#').'" data-testid="'.$testid.'">#', $page);
@@ -138,7 +138,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/personPaymentsDue', 200, ['items' => [['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'person' => ['id' => A::id('instructor'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Instructor'], 'amount' => ['amount' => 4250, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$line]]]]);
         $this->api->respond('GET', self::REQUESTS, 200, A::list([self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 4250, 'currency' => 'USD'], 'earning' => A::id('back')])]));
 
-        $page = $this->get('/admin/instructorPay/approved');
+        $page = $this->get('/admin/instructor-pay/approved');
 
         $page->assertSeeInOrder(['Type', 'Laser engraver basics', 'Reimbursement', 'Paid back against a receipt: Plywood and glue', '$42.50', 'Void']);
         $page->assertSee('href="http://localhost/admin/reimbursements/'.A::id('asked').'/void?from=instructorPay" data-mh-modal="" data-mh-target="approvedList"', false);
@@ -147,7 +147,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         $path = self::REQUESTS.'/'.A::id('asked').'/void';
         $this->api->respond('POST', $path, 200, self::request('asked', ['state' => 'voided', 'reason' => 'Wrong class.']));
 
-        $this->post('/admin/reimbursements/'.A::id('asked').'/void', ['etag' => self::TAG, 'reason' => 'Wrong class.', 'from' => 'instructorPay', 'idempotencyKey' => str_repeat('v', 32)])->assertRedirect('/admin/instructorPay/approved');
+        $this->post('/admin/reimbursements/'.A::id('asked').'/void', ['etag' => self::TAG, 'reason' => 'Wrong class.', 'from' => 'instructorPay', 'idempotencyKey' => str_repeat('v', 32)])->assertRedirect('/admin/instructor-pay/approved');
 
         $sent = $this->api->callsTo('POST', $path)[0];
         $this->assertSame(['reason' => 'Wrong class.'], $sent['body']);

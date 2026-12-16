@@ -25,7 +25,7 @@
 @use('App\Support\Portal\AttendanceWords')
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <tr data-testid="earlierRegistration">
-    <td><a href="{{ route('sessions.show', ['sessionId' => $registration->session->id]) }}">{{ $registration->session->name }}</a>@include('portal.registrations.onItsWay', ['restsOn' => $registration->restsOn, 'linked' => $registration->linked])
+    <td><a href="{{ app(\App\Support\Addresses\Addresses::class)->sessionById($registration->session->id) }}">{{ $registration->session->name }}</a>@include('portal.registrations.onItsWay', ['restsOn' => $registration->restsOn, 'linked' => $registration->linked])
         @include('portal.documents.carried', ['documents' => $registration->documents ?? [], 'programLinks' => $registration->programLinks ?? [], 'links' => $registration->links ?? [], 'layout' => 'lines', 'testid' => 'registrationDocuments'])
         @include('portal.documents.stillToSign', ['toSign' => $signs[$registration->id] ?? [], 'testid' => 'earlierStillToSign'])
         @include('portal.registrations.storeItems', ['programId' => $registration->program?->id, 'itemIds' => $registration->itemIds])</td>

@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/searchEngine`: how search stands (readSearchState, docs/design.md ADM-13, R602): working,
+ * `GET /admin/search-engine`: how search stands (readSearchState, docs/design.md ADM-13, R602): working,
  * not working or not set up, and for each type of record how many there are beside how many the search
  * copy holds. A person who may rebuild the copy is offered a rebuild of each type and of all of them, each
  * behind an "are you sure". Nothing of the copy itself is shown (ADM-14).

@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/security/password/link` and `POST /portal/security/signInAddress/link`: email the person
+ * `POST /portal/security/password/link` and `POST /portal/security/sign-in-address/link`: email the person
  * a link that gives the reauthentication their form's page asks, where the ways the server offered include
  * one (docs/design.md SEC-59, R91, `sendReauthenticationLink`), for a person who has no second factor. The reauthentication
  * is begun again for the form's operation, which answers the reauthentication the page began while it waits, and the

@@ -20,13 +20,13 @@ final class PortalShellTest extends TestCase
             touch($folder.'/'.$file, 1000);
         }
         $shell = new PortalShell($folder.'/public', $folder.'/views');
-        $before = $shell->workerUrl('/portal/serviceWorker.js');
+        $before = $shell->workerUrl('/portal/service-worker.js');
 
         touch($folder.'/views/features/badge/badge-notices.blade.php', 2000);
         clearstatcache();
 
-        $this->assertSame('/portal/serviceWorker.js?v=1000', $before);
-        $this->assertSame('/portal/serviceWorker.js?v=2000', $shell->workerUrl('/portal/serviceWorker.js'));
+        $this->assertSame('/portal/service-worker.js?v=1000', $before);
+        $this->assertSame('/portal/service-worker.js?v=2000', $shell->workerUrl('/portal/service-worker.js'));
     }
 
     public function test_the_worker_address_changes_when_a_file_of_the_badge_page_changes(): void

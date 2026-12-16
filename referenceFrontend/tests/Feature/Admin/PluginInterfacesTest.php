@@ -21,7 +21,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
         $this->signInHolding([]);
         $this->api->respond('GET', self::PATH, 200, self::answer());
 
-        $page = $this->get('/admin/pluginInterfaces');
+        $page = $this->get('/admin/plugin-interfaces');
 
         self::assertAdminPage($page);
         $page->assertSee('The PHP interfaces a plugin of the server implements, and what each supports: read this to write a plugin.');
@@ -47,7 +47,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
         $this->signInHolding([]);
         $this->api->respond('GET', self::PATH, 200, self::answer());
 
-        $page = $this->get('/admin/pluginInterfaces');
+        $page = $this->get('/admin/plugin-interfaces');
 
         $page->assertSee('<code>(<a href="#object-PaymentChargeRequest">PaymentChargeRequest</a> $request): <a href="#object-PaymentCharge">PaymentCharge</a>|Refusal</code>', false);
     }
@@ -57,7 +57,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
         $this->signInHolding([]);
         $this->api->respond('GET', self::PATH, 200, self::answer());
 
-        $html = (string) $this->get('/admin/pluginInterfaces')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/plugin-interfaces')->assertOk()->getContent();
 
         foreach (['Square', 'PayPal', 'Slack', 'Twilio'] as $plugin) {
             $this->assertStringNotContainsString($plugin, $html);
@@ -70,7 +70,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
         $this->signInHolding([]);
         $this->api->respond('GET', self::PATH, 200, self::answer());
 
-        $page = $this->get('/admin/pluginInterfaces');
+        $page = $this->get('/admin/plugin-interfaces');
 
         self::assertMenuOffers($page, 'Plugin interfaces');
         $page->assertSeeInOrder(['data-testid="adminNavigation"', 'Personal access tokens</span>', 'Plugin interfaces</span>', 'Webhooks</span>'], false);
@@ -82,7 +82,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
         $this->signInHolding([]);
         $this->api->respond('GET', self::PATH, 503, A::refusal('unavailable', 'The plugin interfaces cannot be read right now.'));
 
-        $page = $this->get('/admin/pluginInterfaces');
+        $page = $this->get('/admin/plugin-interfaces');
 
         $page->assertStatus(503)->assertSee('The plugin interfaces cannot be read right now.')->assertSee('data-testid="refusal"', false);
         $page->assertDontSee('id="writingPlugin"', false);

@@ -21,10 +21,10 @@ use Tests\Support\InPlace;
 final class HardwareActivityCardTest extends AdminScreenTestCase
 {
     /** The piece's page. */
-    private const string PAGE = 'http://localhost/admin/hardware/frontxxxxxxxxxxxxxxxxx';
+    private const string PAGE = 'http://localhost/admin/hardware/frontxxx';
 
     /** The piece's own subscription. */
-    private const string SUBSCRIPTION = 'subsxxxxxxxxxxxxxxxxxx';
+    private const string SUBSCRIPTION = 'subsxxxx';
 
     /** Everything a person who reads the card holds. */
     private const array READER = ['access.hardware.view', 'access.accessRecord.view', 'system.webhookDelivery.view'];
@@ -46,8 +46,8 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
         $this->assertSame(2, substr_count($html, 'data-testid="recordsLine"'));
         $this->assertStringContainsString('Certification missing', $html);
         $this->assertStringContainsString('Sample Member', $html);
-        $this->assertStringContainsString('href="http://localhost/admin/webhookDeliveries?webhookSubscriptionId='.self::SUBSCRIPTION.'"', $html);
-        $this->assertStringContainsString('href="http://localhost/admin/accessRecords?hardwareId='.A::id('front').'"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/webhook-deliveries?webhookSubscriptionId='.self::SUBSCRIPTION.'"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/access-records?hardwareId='.A::id('front').'"', $html);
     }
 
     public function test_the_head_says_whether_it_is_in_service_when_it_was_seen_and_where_and_about_it_says_the_rest(): void

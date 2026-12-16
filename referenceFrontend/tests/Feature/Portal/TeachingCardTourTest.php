@@ -91,7 +91,7 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->api->respond('POST', self::PRACTICE_API.'/reset', 200, $this->practiceEvent());
         $this->api->respond('POST', self::PRACTICE_API.'/checkIns', 422, A::refusal('notRegistered', 'This person is not registered for this class. A seat is free: they can register on their own phone.'));
         $made = $this->now->format(C::MOMENT);
-        $this->api->respond('POST', self::PRACTICE_API.'/walkInCodes', 201, ['id' => 'practiceWalkInCode0001', 'etag' => '"r8156662291f5b484d0e1ce55f285ffee"', 'sessionId' => C::PRACTICE, 'createdAt' => $made, 'expiresAt' => $this->now->modify('+10 minutes')->format(C::MOMENT), 'status' => 'open', 'secret' => 'practice-walkIn-1']);
+        $this->api->respond('POST', self::PRACTICE_API.'/walkInCodes', 201, ['id' => 'p0Wlk001', 'etag' => '"r8156662291f5b484d0e1ce55f285ffee"', 'sessionId' => C::PRACTICE, 'createdAt' => $made, 'expiresAt' => $this->now->modify('+10 minutes')->format(C::MOMENT), 'status' => 'open', 'secret' => 'practice-walkIn-1']);
 
         $this->get(self::TOUR)->assertStatus(303)->assertRedirect(self::PRACTICE);
         $page = $this->get(self::PRACTICE)->assertOk();
@@ -290,8 +290,8 @@ final class TeachingCardTourTest extends PortalTestCase
     {
         $this->api->fallback('GET', self::PRACTICE_API, 200, $this->practiceEvent($fields));
         $this->scriptLists(C::PRACTICE, [[
-            'id' => 'practiceRegistration06',
-            'etag' => '"r84c629241bf8a0bc6de6dde2916df22c"', 'person' => ['id' => 'practicePerson00000006', 'etag' => '"r43e9b43ef63def560862da4d839ce0ad"', 'name' => 'Sample Person'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
+            'id' => 'p0Reg006',
+            'etag' => '"r84c629241bf8a0bc6de6dde2916df22c"', 'person' => ['id' => 'p0Per006', 'etag' => '"r43e9b43ef63def560862da4d839ce0ad"', 'name' => 'Sample Person'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
             'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
         ]]);
         $this->api->fallback('GET', '/api/v1/programs/'.A::id('program'), 404, A::refusal('notFound', 'This was not found.'));

@@ -14,17 +14,17 @@ use PHPUnit\Framework\TestCase;
  */
 final class BadgeCodeTest extends TestCase
 {
-    private const string PERSON = '0123456789ABCDEFGHIJab';
+    private const string PERSON = '01234567';
 
-    private const string ENROLLMENT = 'abcdefghijKLMNOPQRST01';
+    private const string ENROLLMENT = 'abcdefgh';
 
-    public function test_a_code_a_phone_makes_is_168_characters_and_is_read_back_whole(): void
+    public function test_a_code_a_phone_makes_is_131_characters_and_is_read_back_whole(): void
     {
         $text = BadgeCode::textOf(BadgeCode::payloadOf(self::PERSON, self::ENROLLMENT, 1_700_000_000), str_repeat("\x07", 64));
 
         $code = BadgeCode::parse($text);
 
-        $this->assertSame(168, strlen($text));
+        $this->assertSame(131, strlen($text));
         $this->assertMatchesRegularExpression('/^mb\.v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/', $text);
         $this->assertInstanceOf(BadgeCode::class, $code);
         $this->assertSame([self::PERSON, self::ENROLLMENT, 1_700_000_000, str_repeat("\x07", 64)], [$code->personId, $code->enrollmentId, $code->issuedAt, $code->signature]);

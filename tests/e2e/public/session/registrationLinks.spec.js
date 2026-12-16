@@ -45,8 +45,8 @@ test('the button that confirms the address names nobody, and its press says how 
     const made = await makeRegistration(request);
 
     await page.goto(made.confirm);
-    await expect(page).toHaveURL(new RegExp(`/registrations/${made.registrationId}/addressConfirmation$`));
-    await openPage(page, `/registrations/${made.registrationId}/addressConfirmation`);
+    await expect(page).toHaveURL(new RegExp(`/registrations/${made.registrationId}/address-confirmation$`));
+    await openPage(page, `/registrations/${made.registrationId}/address-confirmation`);
     await expect(page.getByTestId('confirmAddress')).not.toContainText('Sample');
 
     await page.getByTestId('confirmAddressButton').click();

@@ -72,15 +72,15 @@ final class WalkInKeptTest extends WalkInsTestCase
     {
         $closed = $this->sessionWithAgeLines([['fromAge' => 0, 'line' => AgeLine::NotAtAll]], $this->at(5));
         ['guardian' => $parent, 'minor' => $teen] = $this->people->guardianAndMinor(15);
-        $excluded = $this->callOperationFromRead('POST', '/api/v1/people/'.$teen->public_id.'/registrations', ['sessionId' => $closed->public_id, 'walkInCode' => $this->code($closed), 'expectedTotal' => ['amount' => 4000, 'currency' => self::CURRENCY]], [...$this->signedIn(person: $parent)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $excluded = $this->callOperationFromRead('POST', '/api/v1/people/'.$teen->public_id.'/registrations', ['sessionId' => $closed->public_id, 'walkInCode' => $this->code($closed), 'expectedTotal' => ['amount' => 4000, 'currency' => self::CURRENCY]], [...$this->signedIn(person: $parent)[1], 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
         $this->assertSame('ageLineExcludes', $this->answered($excluded, 422, 'not open to the age')->json('error.code'));
         $this->assertSame('ageLineExcludes', $this->buyWith($closed, $this->code($closed), more: ['dateOfBirth' => now()->subYears(15)->format('Y-m-d')])->json('error.code'));
 
         $withGuardian = $this->sessionWithAgeLines([['fromAge' => 0, 'line' => AgeLine::WithGuardian]], $this->at(5));
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
-        $alone = $this->callOperationFromRead('POST', '/api/v1/people/'.$child->public_id.'/registrations', ['sessionId' => $withGuardian->public_id, 'walkInCode' => $this->code($withGuardian), 'expectedTotal' => ['amount' => 4000, 'currency' => self::CURRENCY]], [...$this->signedIn(person: $guardian)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $alone = $this->callOperationFromRead('POST', '/api/v1/people/'.$child->public_id.'/registrations', ['sessionId' => $withGuardian->public_id, 'walkInCode' => $this->code($withGuardian), 'expectedTotal' => ['amount' => 4000, 'currency' => self::CURRENCY]], [...$this->signedIn(person: $guardian)[1], 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
         $this->assertSame('guardianNeeded', $alone->json('error.code'), 'A child comes with a guardian, who comes in the same call.');
-        $together = $this->callOperationFromRead('POST', '/api/v1/people/'.$guardian->public_id.'/registrations', ['sessionId' => $withGuardian->public_id, 'attendeeIds' => [$child->public_id], 'walkInCode' => $this->code($withGuardian), 'expectedTotal' => ['amount' => 0, 'currency' => self::CURRENCY]], [...$this->signedIn(person: $guardian)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $together = $this->callOperationFromRead('POST', '/api/v1/people/'.$guardian->public_id.'/registrations', ['sessionId' => $withGuardian->public_id, 'attendeeIds' => [$child->public_id], 'walkInCode' => $this->code($withGuardian), 'expectedTotal' => ['amount' => 0, 'currency' => self::CURRENCY]], [...$this->signedIn(person: $guardian)[1], 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
         $this->answered($together, 201, 'a child with the guardian, one code');
         $this->assertSame([$guardian->id, $child->id], array_map(static fn (Registration $registration): int => $registration->person_id, $this->stored(Registration::class)->where('session_id', $withGuardian->id)->orderBy('id')->get()->all()));
 
@@ -101,7 +101,7 @@ final class WalkInKeptTest extends WalkInsTestCase
 
         $suspended = $this->member();
         $code = $this->code($session);
-        $headers = [...$this->signedIn(person: $suspended)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value];
+        $headers = [...$this->signedIn(person: $suspended)[1], 'Idempotency-Key' => 'register-'.self::idempotencyKey()];
         $this->app->make(SuspensionRepository::class)->suspend($suspended, 'For the test.', ActedBy::person($this->people->withSignIn()));
         $refused = $this->callOperationFromRead('POST', '/api/v1/people/'.$suspended->public_id.'/registrations', ['sessionId' => $session->public_id, 'walkInCode' => $code, 'expectedTotal' => ['amount' => 2500, 'currency' => self::CURRENCY]], $headers);
         $this->assertNotSame(201, $refused->getStatusCode(), 'A suspension is the permission function\'s, and a code does not lift it.');

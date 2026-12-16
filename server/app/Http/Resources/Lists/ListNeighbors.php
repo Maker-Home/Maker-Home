@@ -14,7 +14,7 @@ use App\Support\Contract\Example;
  * out afresh as the list stands now, so each moves with the clock for a list that keeps sessions until they
  * are over. The one answer of every list that offers stepping through.
  */
-#[Example(['previous' => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person'], 'next' => null, 'place' => 7, 'totalSize' => 142, 'totalSizeIsMore' => false, 'inList' => true])]
+#[Example(['previous' => ['id' => 'Kq7m8sHd', 'name' => 'Example Person'], 'next' => null, 'place' => 7, 'totalSize' => 142, 'totalSizeIsMore' => false, 'inList' => true])]
 final readonly class ListNeighbors
 {
     /**

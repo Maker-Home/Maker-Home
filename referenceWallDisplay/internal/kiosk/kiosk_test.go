@@ -231,7 +231,7 @@ func TestHeadCountsAnyAnswerARedirectIncludedAndNoAnswerFails(t *testing.T) {
 		if r.Method != http.MethodHead {
 			t.Errorf("asked with %s", r.Method)
 		}
-		http.Redirect(w, r, "/hardware/setUp", http.StatusSeeOther)
+		http.Redirect(w, r, "/hardware/set-up", http.StatusSeeOther)
 	}))
 	if err := kiosk.Head(context.Background(), server.URL+"/hardware"); err != nil {
 		t.Fatalf("a redirect is no answer: %v", err)

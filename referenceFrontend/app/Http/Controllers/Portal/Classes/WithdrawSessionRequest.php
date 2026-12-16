@@ -7,8 +7,10 @@ namespace App\Http\Controllers\Portal\Classes;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
+use App\Support\Ids;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,17 +31,19 @@ final readonly class WithdrawSessionRequest
     public const string FROM_PROGRAM = 'programId';
 
     /** What an id looks like, as the routes take it. */
-    private const string ID = '/^[A-Za-z0-9]{22,64}$/';
+    private const string ID = Ids::REGEX;
 
     /**
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  UrlGenerator  $urls  The page it was pressed on.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -52,7 +56,7 @@ final readonly class WithdrawSessionRequest
     {
         $programId = FormInput::text($request, self::FROM_PROGRAM);
         $back = preg_match(self::ID, $programId) === 1
-            ? $this->urls->route('portal.classes.program', ['programId' => $programId])
+            ? $this->addresses->programById($programId)
             : $this->urls->route('portal.classes');
         $etag = RecordTags::sent($request);
         if ($etag === null) {

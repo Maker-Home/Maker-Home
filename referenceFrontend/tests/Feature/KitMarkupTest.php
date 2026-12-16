@@ -159,7 +159,7 @@ final class KitMarkupTest extends TestCase
             'kit/sketch.blade.php',
             'kit/sketches/badge.blade.php',
             'portal/badge/show.blade.php',
-            'portal/classes/program.blade.php',
+            'public/classes/programMember.blade.php',
             'public/home.blade.php',
         ],
         // A row of links that unfolds its own fields, a row of <x-repeater>: no list drops from it.
@@ -188,7 +188,6 @@ final class KitMarkupTest extends TestCase
             'kit/inPlaceGuests.blade.php',
             'kit/shell.blade.php',
             'kit/sketch.blade.php',
-            'portal/classes/program.blade.php',
             'portal/membership/review.blade.php',
             'portal/notifications/texts.blade.php',
             'portal/onboarding/grant.blade.php',
@@ -196,13 +195,13 @@ final class KitMarkupTest extends TestCase
             'portal/store/keep.blade.php',
             'portal/teaching/card.blade.php',
             'portal/teaching/rosterChooser.blade.php',
+            'public/classes/programMember.blade.php',
             'public/donate/show.blade.php',
             'public/join/plan.blade.php',
             'public/join/purchase.blade.php',
             'signIn/nothingToFinish.blade.php',
             'signIn/refused.blade.php',
             'signIn/secondFactor/stopped.blade.php',
-            'signIn/signOutNotFinished.blade.php',
         ],
     ];
 

@@ -56,9 +56,9 @@ final readonly class MarkedFrontends
     {
         $tail = strtolower(Str::random(10));
         $origin = 'https://frontend-'.$tail.'.example.org';
-        $urls = [$origin.'/signIn/return'];
+        $urls = [$origin.'/sign-in/return'];
         for ($more = 1; $more < $origins; $more++) {
-            $urls[] = 'https://frontend-'.$tail.'-'.$more.'.example.org/signIn/return';
+            $urls[] = 'https://frontend-'.$tail.'-'.$more.'.example.org/sign-in/return';
         }
 
         return $this->register($tail, $urls, $origin);

@@ -16,6 +16,8 @@ use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionRules;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -39,7 +41,7 @@ final readonly class TeacherNeededWarning
     public const string KEY = 'session.teacherNeededSoon';
 
     /** The path of a session's admin page at the frontend, before the session's id. */
-    public const string EVENT_PAGE_PATH = '/admin/sessions/';
+    public const string EVENT_PAGE_PATH = FrontendPaths::ADMIN_SESSION;
 
     /**
      * @param  NotificationCatalogue  $catalogue  The notice.
@@ -83,7 +85,7 @@ final readonly class TeacherNeededWarning
             everywhere: false,
             timing: Timing::AtOnce,
             defaults: [Wording::long('{class} has no instructor yet', 'Hello {name}. '.$body), Wording::short($body)],
-            samples: ['name' => 'Sample Person', 'class' => 'Sample class', 'start' => 'Saturday 4 May at 6:00 pm', 'link' => 'https://members.example.org/admin/sessions/h4Tq9ZsLw2RxK7nVb5McJp'],
+            samples: ['name' => 'Sample Person', 'class' => 'Sample class', 'start' => 'Saturday 4 May at 6:00 pm', 'link' => 'https://members.example.org/admin/sessions/h4Tq9ZsL'],
             startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
         );
     }
@@ -106,11 +108,11 @@ final readonly class TeacherNeededWarning
         }
         $entry = $this->catalogue->find(self::KEY) ?? throw new \LogicException('The notice of a class with no instructor close to its start is declared.');
         $first = $this->needs->firstStart($session);
-        $url = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
         $values = [
             'class' => $this->rules->one($session)->title,
             'start' => $this->days->local($first)->format('l j F \a\t g:i a'),
-            'link' => $url === '' ? '' : $url.self::EVENT_PAGE_PATH.$session->public_id,
+            'link' => $frontend->isSet() ? $frontend->to(self::EVENT_PAGE_PATH.$session->public_id) : '',
         ];
         $origin = self::KEY.'.'.$session->public_id;
         [$told, $reached] = RoleHoldersOfEntry::told($this->roles->holdersOf($entry), $this->roles->systemAdmins(...), null, fn (Person $holder): bool => $this->reaches($entry, $holder));

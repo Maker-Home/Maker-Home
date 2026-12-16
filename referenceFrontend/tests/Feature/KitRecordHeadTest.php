@@ -116,10 +116,10 @@ final class KitRecordHeadTest extends TestCase
 
     public function test_back_alone_says_where_it_leads_to_a_screen_reader_and_as_its_hover_text_and_draws_the_word_back(): void
     {
-        $html = (string) $this->blade('<x-stepping :steps="$steps" />', ['steps' => Steps::backAlone('/admin/reportSchedules', 'Report schedules')]);
+        $html = (string) $this->blade('<x-stepping :steps="$steps" />', ['steps' => Steps::backAlone('/admin/report-schedules', 'Report schedules')]);
 
         $this->assertStringContainsString('<nav class="mh-steps" aria-label="Back to Report schedules" data-testid="stepping">', $html);
-        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="/admin/reportSchedules" title="Back to Report schedules" data-testid="back">', $html);
+        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="/admin/report-schedules" title="Back to Report schedules" data-testid="back">', $html);
         $this->assertStringContainsString('<span class="mh-steps__word">Back</span></a>', $html);
         $this->assertStringNotContainsString('data-testid="previous"', $html);
     }

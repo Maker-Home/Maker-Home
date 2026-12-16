@@ -47,7 +47,7 @@ final class LinkLimitsTest extends FrontendSignInLinksTestCase
         $this->workQueue();
         $sent = $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $address);
         $this->assertCount(2, $sent);
-        $this->assertStringStartsWith($this->frontend->origin.'/signIn/link?secret=', (string) ($sent[1]->secrets['link'] ?? ''), 'The last way in lands on the frontend that asked.');
+        $this->assertStringStartsWith($this->frontend->origin.'/sign-in/link?secret=', (string) ($sent[1]->secrets['link'] ?? ''), 'The last way in lands on the frontend that asked.');
     }
 
     public function test_a_browser_that_signed_in_with_the_address_is_held_to_none_of_its_numbers(): void

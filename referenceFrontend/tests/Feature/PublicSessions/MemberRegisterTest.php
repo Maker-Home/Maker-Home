@@ -60,7 +60,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertStringNotContainsString('refund', $side, 'A seat that costs nothing says nothing of a refund.');
         $this->assertStringNotContainsString('Card ending', $side);
         $this->assertStringNotContainsString('type="checkbox"', $side);
-        $this->assertStringNotContainsString('releasexxxxxxxxxxxxxxx', $side, 'A session that asks no agreement says nothing of it.');
+        $this->assertStringNotContainsString('releasex', $side, 'A session that asks no agreement says nothing of it.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/paymentMethods'));
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/quotePrice'));
     }
@@ -128,11 +128,11 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_where_the_server_names_one_agreement_to_sign_the_panel_offers_it_by_its_title_now_or_later_and_the_button_registers_all_the_same(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['agreementsAsked' => true, 'yours' => self::yours(true, toSign: ['liabilityWaiverxxxxxxx', 3])]);
+        $this->scriptEvent(['agreementsAsked' => true, 'yours' => self::yours(true, toSign: ['liabc48a', 3])]);
 
         $side = $this->side();
 
-        $this->assertInOrder($side, ['data-testid="eventRegisterForm"', 'You have not signed Liability waiver yet.', 'href="/portal/agreements/liabilityWaiverxxxxxxx/versions/3?session='.$this->sessionId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>', e(MemberSide::SIGN_LATER_WORDS), '>Register</button>']);
+        $this->assertInOrder($side, ['data-testid="eventRegisterForm"', 'You have not signed Liability waiver yet.', 'href="/portal/agreements/liabc48a/versions/3?session='.$this->sessionId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>', e(MemberSide::SIGN_LATER_WORDS), '>Register</button>']);
         $this->assertStringNotContainsString('type="checkbox"', $side, 'No tick anywhere.');
         $this->assertStringNotContainsString('name="agreement', $side, 'The form sends nothing of the agreement.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/agreements'), 'The agreement is the one the server names, and no list is searched for it.');
@@ -142,12 +142,12 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptEvent(['etag' => '"ra1fbfc1343d0d116306c64eb7fd36e66"', 'agreementsAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
-            'yours' => ['toSign' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(true)]);
+            'yours' => ['toSign' => [['documentId' => 'liabc48a', 'versionNumber' => 3, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(true)]);
 
         $side = $this->side();
 
         $this->assertInOrder($side, ['data-testid="eventRegisterForm"', MemberSide::TO_SIGN_MANY_WORDS,
-            'Shop liability waiver', 'href="/portal/agreements/liabilityWaiverxxxxxxx/versions/3?session='.$this->sessionId.'" data-mh-modal="" data-mh-target="eventYours eventDocumentsPart">Sign it',
+            'Shop liability waiver', 'href="/portal/agreements/liabc48a/versions/3?session='.$this->sessionId.'" data-mh-modal="" data-mh-target="eventYours eventDocumentsPart">Sign it',
             'Laser safety rules', 'href="/portal/agreements/'.A::id('laserRules').'/versions/2?session='.$this->sessionId.'" data-mh-modal="" data-mh-target="eventYours eventDocumentsPart">Sign it',
             e(MemberSide::SIGN_MANY_LATER_WORDS), '>Register</button>']);
         $this->assertSame(2, substr_count($side, 'data-testid="eventToSignItem"'));
@@ -174,7 +174,7 @@ final class MemberRegisterTest extends PortalTestCase
         $left = ['toSign' => [['documentId' => A::id('shopRules'), 'versionNumber' => 1, 'title' => 'Shop rules']]] + self::yours(false, registered: 'confirmed');
         $this->scriptEvent(['description' => 'Learn the laser.', 'documents' => $documents, 'yours' => $left]);
 
-        $page = (string) $this->get($this->path())->assertOk()->getContent();
+        $page = (string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent();
         $listed = self::part($page, 'eventDocuments');
         $still = self::part($page, 'eventStillToSign');
 
@@ -191,7 +191,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['documents' => [self::document('laserRules', 'Laser safety rules', true), self::document('shopRules', 'Shop rules', true)], 'yours' => self::yours(false, registered: 'confirmed')]);
 
-        $signed = (string) $this->get($this->path())->assertOk()->getContent();
+        $signed = (string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-testid="eventDocuments"', $signed);
         $this->assertStringNotContainsString('eventDocumentsSign', $signed, 'With both signed, nothing is marked.');
@@ -201,12 +201,12 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_a_class_page_names_what_is_still_to_sign_by_the_servers_title_where_its_documents_do_not_list_it(): void
     {
         $this->signInAsMember();
-        $left = ['toSign' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Shop liability waiver']]] + self::yours(false, registered: 'confirmed');
+        $left = ['toSign' => [['documentId' => 'liabc48a', 'versionNumber' => 3, 'title' => 'Shop liability waiver']]] + self::yours(false, registered: 'confirmed');
         $this->scriptEvent(['etag' => '"ra1fbfc1343d0d116306c64eb7fd36e66"', 'agreementsAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)], 'yours' => $left]);
 
-        $page = (string) $this->get($this->path())->assertOk()->getContent();
+        $page = (string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent();
 
-        $this->assertInOrder(self::part($page, 'eventStillToSign'), ['Still to sign:', 'Shop liability waiver', 'href="/portal/agreements/liabilityWaiverxxxxxxx/versions/3?session='.$this->sessionId.'"']);
+        $this->assertInOrder(self::part($page, 'eventStillToSign'), ['Still to sign:', 'Shop liability waiver', 'href="/portal/agreements/liabc48a/versions/3?session='.$this->sessionId.'"']);
         $this->assertStringNotContainsString('eventDocumentsSign', self::part($page, 'eventDocuments'), 'A document the program does not list is not marked among its documents.');
     }
 
@@ -217,7 +217,7 @@ final class MemberRegisterTest extends PortalTestCase
             'yours' => ['toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(false, registered: 'confirmed')]);
         $this->travelTo(CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(13, 0));
 
-        $listed = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventDocuments');
+        $listed = self::part((string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent(), 'eventDocuments');
 
         $this->assertStringContainsString('data-testid="eventDocumentsSign">Sign it<span class="visually-hidden"> Laser safety rules</span></a>', $listed);
         $this->assertStringNotContainsString('before the class', $listed);
@@ -230,7 +230,7 @@ final class MemberRegisterTest extends PortalTestCase
             'yours' => ['toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(false, registered: 'confirmed')]);
         $this->travelTo(CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(15, 0));
 
-        $listed = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventDocuments');
+        $listed = self::part((string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent(), 'eventDocuments');
 
         $this->assertStringContainsString('data-testid="eventDocumentsSign">Sign it before the class<span class="visually-hidden"> Laser safety rules</span></a>', $listed);
     }
@@ -241,7 +241,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->scriptEvent(['etag' => '"r947e014aa1fc2b1c99fb02a738fb8817"', 'documents' => [self::document('handout', 'Laser handout', false)], 'programLinks' => [['title' => 'Laser primer', 'url' => 'https://wiki.example.org/laser', 'description' => '']], 'links' => [['title' => 'Laser slides', 'url' => 'https://slides.example.org/laser', 'description' => '']],
             'yours' => self::yours(false, registered: 'confirmed')]);
 
-        $listed = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventDocuments');
+        $listed = self::part((string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent(), 'eventDocuments');
 
         $this->assertMatchesRegularExpression('#Documents.*>Laser handout</a>.*data-testid="eventDocumentsProgramLink">Laser primer</a>.*<li data-testid="eventDocumentsItem"><a href="https://slides\.example\.org/laser" target="_blank" rel="noopener noreferrer" data-testid="eventDocumentsClassLink">Laser slides</a> <span class="text-secondary small" data-testid="externalLinkHost">slides\.example\.org, opens in a new tab</span></li>#s', $listed);
     }
@@ -251,7 +251,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['documents' => []]);
 
-        $page = (string) $this->get($this->path())->assertOk()->getContent();
+        $page = (string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent();
 
         $this->assertStringNotContainsString('ClassLink', $page);
         $this->assertStringNotContainsString('data-testid="eventDocuments"', $page);
@@ -262,7 +262,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['documents' => []]);
 
-        $this->get($this->path())->assertOk()->assertDontSee('data-testid="eventDocuments"', false);
+        $this->get($this->sessionPage($this->path()))->assertOk()->assertDontSee('data-testid="eventDocuments"', false);
     }
 
     public function test_where_the_server_names_nothing_to_sign_the_panel_offers_nothing_to_sign(): void
@@ -272,7 +272,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertStringNotContainsString('releasexxxxxxxxxxxxxxx', $side);
+        $this->assertStringNotContainsString('releasex', $side);
         $this->assertStringContainsString('>Register</button>', $side);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/agreements'), 'Nobody is asked which agreement, where none is to sign.');
     }
@@ -503,7 +503,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['yours' => self::yours(false, 'registrationBlocked', "You can't register for classes until Friday, December 18.")]);
 
-        $side = self::part((string) $this->get($this->path(), $calendar ? [RespondToModal::HEADER => '1'] : [])->assertOk()->getContent(), 'eventRegisterMember');
+        $side = self::part((string) $this->get($this->sessionPage($this->path()), $calendar ? [RespondToModal::HEADER => '1'] : [])->assertOk()->getContent(), 'eventRegisterMember');
 
         $this->assertInOrder($side, ['<button type="button" class="btn btn-primary w-100" disabled="" data-testid="eventRegisterButton">Register</button>', '<p class="mh-register__after" data-testid="eventBlocked">You can\'t register for classes until Friday, December 18.</p>']);
         $this->assertStringNotContainsString('<form', $side);
@@ -532,7 +532,7 @@ final class MemberRegisterTest extends PortalTestCase
             'yours' => self::yours(false, registered: 'confirmed'),
             'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 48, 'cancellationFeePercent' => 100, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesHoursBefore' => 0]]);
 
-        $html = (string) $this->get($this->path())->assertOk()->getContent();
+        $html = (string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent();
         $side = self::part($html, 'eventRegisterMember');
 
         $this->assertStringContainsString('data-testid="eventYoursMark">You are registered</span>', self::part($html, 'eventPanel'), 'The mark says it, as the kit\'s sample panel does.');
@@ -639,7 +639,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['yours' => self::yours(false, registered: 'awaitingPayment')]);
 
-        $html = (string) $this->get($this->path())->assertOk()->getContent();
+        $html = (string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent();
         $side = self::part($html, 'eventRegisterMember');
 
         $this->assertStringContainsString('<h2 class="mh-register__title" id="eventYoursTitle">'.MemberSide::PAYING_TITLE.'</h2>', $side);
@@ -655,7 +655,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['over' => true, 'yours' => self::yours(false, 'sessionEnded', 'This session is over.')]);
 
-        $panel = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventPanel');
+        $panel = self::part((string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent(), 'eventPanel');
 
         $this->assertStringNotContainsString('eventRegisterMember', $panel);
         $this->assertStringNotContainsString('<form', $panel);
@@ -717,14 +717,14 @@ final class MemberRegisterTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/registrations', 201, self::made('confirmed'));
         $this->sessionId = A::id('event');
 
-        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('ab', 16), 'releasexxxxxxxxxxxxxxx' => '1', 'agreementVersion' => '3'])
+        $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('ab', 16), 'releasex' => '1', 'agreementVersion' => '3'])
             ->assertStatus(303)->assertRedirect('http://localhost'.$this->path());
 
         $call = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/registrations')[0];
         $this->assertSame(['sessionId' => $this->sessionId], $call['body'], 'Registering signs nothing, whatever the form sends.');
         $this->assertSame(str_repeat('ab', 16), $call['headers']['Idempotency-Key']);
-        $this->scriptEvent(['agreementsAsked' => true, 'yours' => self::yours(false, registered: 'confirmed', toSign: ['liabilityWaiverxxxxxxx', 3])]);
-        $this->assertInOrder($this->side(), ['Your registration</h2>', 'data-testid="eventToSignOneReminder"', 'You still need to sign Liability waiver before the class.', 'href="/portal/agreements/liabilityWaiverxxxxxxx/versions/3?session='.$this->sessionId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>']);
+        $this->scriptEvent(['agreementsAsked' => true, 'yours' => self::yours(false, registered: 'confirmed', toSign: ['liabc48a', 3])]);
+        $this->assertInOrder($this->side(), ['Your registration</h2>', 'data-testid="eventToSignOneReminder"', 'You still need to sign Liability waiver before the class.', 'href="/portal/agreements/liabc48a/versions/3?session='.$this->sessionId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>']);
         $this->assertStringNotContainsString('eventToSignOneReminder', $this->side(), 'The reminder is drawn once, with the confirmation.');
     }
 
@@ -735,7 +735,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->sessionId = A::id('event');
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('cd', 16)])->assertStatus(303);
         $this->scriptEvent(['etag' => '"ra1fbfc1343d0d116306c64eb7fd36e66"', 'agreementsAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
-            'yours' => ['toSign' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(false, registered: 'confirmed')]);
+            'yours' => ['toSign' => [['documentId' => 'liabc48a', 'versionNumber' => 3, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(false, registered: 'confirmed')]);
 
         $this->assertInOrder($this->side(), ['Your registration</h2>', 'data-testid="eventToSignReminder"', MemberSide::REMINDER_MANY_WORDS, 'Shop liability waiver', 'Laser safety rules']);
     }
@@ -818,7 +818,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_where_the_list_holds_another_adult_and_the_event_asks_a_signature_each_adult_is_told_they_sign_their_own(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['agreements' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Liability waiver']],
+        $this->scriptEvent(['agreements' => [['documentId' => 'liabc48a', 'versionNumber' => 3, 'title' => 'Liability waiver']],
             'yours' => [...self::yours(true), 'others' => [C::other(A::personSummary('adult', 'Sample Partner'))]]]);
 
         $this->assertInOrder($this->side(), ['Sample Partner', MemberSide::ADULTS_SIGN, 'eventRegisterButton']);
@@ -888,7 +888,7 @@ final class MemberRegisterTest extends PortalTestCase
 
         $this->assertSame(str_repeat('67', 16), $this->api->callsTo('POST', '/api/v1/registrations/'.$this->registrationId.'/cancel')[0]['headers']['Idempotency-Key']);
         $this->scriptEvent();
-        $this->assertStringContainsString('data-testid="done">'.Cancellations::DONE.'</div>', (string) $this->get($this->path())->assertOk()->getContent());
+        $this->assertStringContainsString('data-testid="done">'.Cancellations::DONE.'</div>', (string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent());
     }
 
     public function test_cancel_on_the_panel_carries_the_tag_of_the_registration_as_yours_gives_it_and_reads_none(): void
@@ -930,7 +930,7 @@ final class MemberRegisterTest extends PortalTestCase
      */
     private function side(): string
     {
-        return self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
+        return self::part((string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent(), 'eventRegisterMember');
     }
 
     /**

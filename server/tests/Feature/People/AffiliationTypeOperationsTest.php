@@ -19,9 +19,9 @@ final class AffiliationTypeOperationsTest extends AffiliationsTestCase
         $as = $this->signedIn($this->staff(self::NAMER));
         $name = 'Student '.$this->ids->next()->value;
 
-        $made = $this->callOperation('POST', '/api/v1/affiliationTypes', ['name' => $name], [...$as, 'Idempotency-Key' => 'type-'.$this->ids->next()->value])
+        $made = $this->callOperation('POST', '/api/v1/affiliationTypes', ['name' => $name], [...$as, 'Idempotency-Key' => 'type-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('name', $name)->assertJsonPath('retiredAt', null);
-        $this->callOperation('POST', '/api/v1/affiliationTypes', ['name' => strtoupper($name)], [...$as, 'Idempotency-Key' => 'type-'.$this->ids->next()->value])
+        $this->callOperation('POST', '/api/v1/affiliationTypes', ['name' => strtoupper($name)], [...$as, 'Idempotency-Key' => 'type-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'nameTaken');
         $path = '/api/v1/affiliationTypes/'.$made->json('id');
         $this->callOperationFromRead('PATCH', $path, ['name' => $name.' renamed'], $as)->assertStatus(200)->assertJsonPath('name', $name.' renamed');
@@ -48,7 +48,7 @@ final class AffiliationTypeOperationsTest extends AffiliationsTestCase
     {
         $before = $this->stored(AffiliationType::class)->count();
 
-        $this->callOperation('POST', '/api/v1/affiliationTypes', ['name' => 'Educator'], [...$this->signedIn($this->staff([Permission::MembersAffiliationTypeView])), 'Idempotency-Key' => 'type-'.$this->ids->next()->value])
+        $this->callOperation('POST', '/api/v1/affiliationTypes', ['name' => 'Educator'], [...$this->signedIn($this->staff([Permission::MembersAffiliationTypeView])), 'Idempotency-Key' => 'type-'.self::idempotencyKey()])
             ->assertStatus(403)->assertJsonPath('error.permission', 'members.affiliationType.create');
 
         $this->assertSame($before, $this->stored(AffiliationType::class)->count());

@@ -54,8 +54,8 @@ final class TokenChoiceTest extends TestCase
     public function test_a_caller_that_is_not_a_narrowed_token_is_held_to_the_scopes_declared_alone(): void
     {
         $everything = self::token([TokenScope::Everything]);
-        $link = new Caller(CredentialType::Link, self::id('PersonId00000000000001'), self::id('SessionId0000000000001'), [TokenScope::PayLink]);
-        $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: self::id('KeyId00000000000000001'));
+        $link = new Caller(CredentialType::Link, self::id('PersonId'), self::id('SessionI'), [TokenScope::PayLink]);
+        $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: self::id('KeyId000'));
 
         $this->assertTrue(TokenChoice::admits($everything, Permission::MoneyInvoicePay, true));
         $this->assertNull(TokenChoice::refusal($everything, Permission::MoneyInvoicePay, true));
@@ -103,7 +103,7 @@ final class TokenChoiceTest extends TestCase
      */
     private static function token(array $scopes): Caller
     {
-        return new Caller(CredentialType::PersonalToken, self::id('PersonId00000000000001'), self::id('SessionId0000000000001'), $scopes);
+        return new Caller(CredentialType::PersonalToken, self::id('PersonId'), self::id('SessionI'), $scopes);
     }
 
     /**

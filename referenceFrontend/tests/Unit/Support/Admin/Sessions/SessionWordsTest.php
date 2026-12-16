@@ -22,7 +22,7 @@ final class SessionWordsTest extends TestCase
     public function test_a_session_says_its_programs_type(): void
     {
         $class = Session::fromArray(Answers::calendarEvent());
-        $event = Session::fromArray(Answers::calendarEvent(['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening']]));
+        $event = Session::fromArray(Answers::calendarEvent(['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening']]));
 
         $this->assertSame('Class', SessionWords::type($class));
         $this->assertSame('Event', SessionWords::type($event));
@@ -30,7 +30,7 @@ final class SessionWordsTest extends TestCase
 
     public function test_a_place_is_its_areas_name_online_or_its_own_words(): void
     {
-        $this->assertSame('Area one', SessionWords::place(SessionPlace::fromArray(['type' => 'area', 'area' => ['id' => 'AreaAreaAreaAreaArea01', 'etag' => '"r7fe6c41685e6648445e5bf051f1ced16"', 'name' => 'Area one'], 'address' => null, 'words' => null])));
+        $this->assertSame('Area one', SessionWords::place(SessionPlace::fromArray(['type' => 'area', 'area' => ['id' => 'AreaArea', 'etag' => '"r7fe6c41685e6648445e5bf051f1ced16"', 'name' => 'Area one'], 'address' => null, 'words' => null])));
         $this->assertSame('Online', SessionWords::place(SessionPlace::fromArray(['type' => 'online', 'area' => null, 'address' => null, 'words' => null])));
         $this->assertSame('The fair grounds', SessionWords::place(SessionPlace::fromArray(['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The fair grounds'])));
         $this->assertSame('No location yet', SessionWords::place(null));

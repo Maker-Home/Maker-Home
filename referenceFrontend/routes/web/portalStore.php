@@ -30,9 +30,10 @@ use App\Http\Controllers\Portal\Store\ShowStore;
 use App\Http\Controllers\Portal\Store\ShowStoreCharge;
 use App\Http\Controllers\Portal\Store\ShowStoreItem;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22}';
+$id = Ids::PATTERN;
 $price = ['itemId' => $id, 'itemPriceId' => $id];
 
 Route::prefix('portal/store')->middleware(RequireSignIn::ALIAS)->name('portal.store')->group(function () use ($id, $price): void {
@@ -41,12 +42,12 @@ Route::prefix('portal/store')->middleware(RequireSignIn::ALIAS)->name('portal.st
     Route::put('/recurring/{recurringItemId}/ending', EndRecurringItem::class)->where('recurringItemId', $id)->name('.end');
     Route::get('/recurring/{recurringItemId}/renewal', ShowKeepRecurringItem::class)->where('recurringItemId', $id)->name('.keep');
     Route::post('/recurring/{recurringItemId}/renewals', KeepRecurringItem::class)->where('recurringItemId', $id)->name('.keepIt');
-    Route::post('/recurring/{recurringItemId}/methodSaves', SaveCardToKeep::class)->where('recurringItemId', $id)->name('.keepSaveMethod');
-    Route::delete('/waitlistEntries/{itemWaitlistEntryId}', LeaveItemWaitlist::class)->where('itemWaitlistEntryId', $id)->name('.leaveWaitlist');
+    Route::post('/recurring/{recurringItemId}/method-saves', SaveCardToKeep::class)->where('recurringItemId', $id)->name('.keepSaveMethod');
+    Route::delete('/waitlist-entries/{itemWaitlistEntryId}', LeaveItemWaitlist::class)->where('itemWaitlistEntryId', $id)->name('.leaveWaitlist');
     Route::get('/{itemId}', ShowStoreItem::class)->where('itemId', $id)->name('.item');
     Route::get('/{itemId}/gift', ShowGiveAmount::class)->where('itemId', $id)->name('.give');
-    Route::post('/{itemId}/waitlistEntries', JoinItemWaitlist::class)->where('itemId', $id)->name('.joinWaitlist');
+    Route::post('/{itemId}/waitlist-entries', JoinItemWaitlist::class)->where('itemId', $id)->name('.joinWaitlist');
     Route::get('/{itemId}/prices/{itemPriceId}', ShowBuyItem::class)->where($price)->name('.buy');
     Route::post('/{itemId}/prices/{itemPriceId}/purchases', BuyItem::class)->where($price)->name('.buyIt');
-    Route::post('/{itemId}/prices/{itemPriceId}/methodSaves', SaveCardToBuy::class)->where($price)->name('.saveMethod');
+    Route::post('/{itemId}/prices/{itemPriceId}/method-saves', SaveCardToBuy::class)->where($price)->name('.saveMethod');
 });

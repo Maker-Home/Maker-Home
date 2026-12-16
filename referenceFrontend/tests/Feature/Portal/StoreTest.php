@@ -563,11 +563,11 @@ final class StoreTest extends CheckoutTestCase
         $page = '/portal/store/'.A::id('fund').'/prices/'.A::id('fundAnyOnce');
 
         $this->get($page.'?amount=1250')->assertSee('You have no saved card. Save one, then come back here.')->assertSee('Add card')
-            ->assertDontSee('data-testid="buyForm"', false)->assertSee('action="'.url($page.'/methodSaves').'"', false);
+            ->assertDontSee('data-testid="buyForm"', false)->assertSee('action="'.url($page.'/method-saves').'"', false);
         $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
         $this->api->respond('POST', $this->person().'/paymentMethods/save', 201, $this->started(true, 0));
 
-        $this->post($page.'/methodSaves', ['idempotencyKey' => str_repeat('ab', 16), 'amount' => '1250'])->assertRedirect('/checkout/'.$this->checkoutId);
+        $this->post($page.'/method-saves', ['idempotencyKey' => str_repeat('ab', 16), 'amount' => '1250'])->assertRedirect('/checkout/'.$this->checkoutId);
 
         $this->assertSame(['pluginId' => $this->pluginId], CheckoutWayBack::without($this->api->callsTo('POST', $this->person().'/paymentMethods/save')[0]['body']));
         $kept = session(CheckoutSessions::SESSION);
@@ -585,7 +585,7 @@ final class StoreTest extends CheckoutTestCase
         $page = '/portal/store/'.A::id('fund').'/prices/'.A::id('fundAnyOnce');
 
         $this->get($page.'?amount=1250')->assertSee('<legend class="form-label">Pay with</legend>', false)->assertSee('name="pluginId[save]" value="'.$this->pluginId.'" checked', false);
-        $this->post($page.'/methodSaves', ['idempotencyKey' => str_repeat('ab', 16), 'amount' => '1250', 'pluginId' => ['save' => A::id('secondPlugin')]])->assertRedirect('/checkout/'.$this->checkoutId);
+        $this->post($page.'/method-saves', ['idempotencyKey' => str_repeat('ab', 16), 'amount' => '1250', 'pluginId' => ['save' => A::id('secondPlugin')]])->assertRedirect('/checkout/'.$this->checkoutId);
 
         $this->assertSame([['use' => 'recurringCharges'], ['use' => 'recurringCharges']], array_column($this->api->callsTo('GET', '/api/v1/paymentPlugins'), 'query'));
         $this->assertSame(['pluginId' => A::id('secondPlugin')], CheckoutWayBack::without($this->api->callsTo('POST', $this->person().'/paymentMethods/save')[0]['body']));

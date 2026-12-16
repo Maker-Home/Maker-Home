@@ -31,7 +31,7 @@ final class StuckPurchaseChargeTest extends PurchasesTestCase
             ->assertJsonPath('purchaseId', $started->view->purchase->public_id)->assertJsonPath('amount.amount', 1800)
             ->assertHeader('Cache-Control', 'no-store');
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, null, $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$member, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(403);
+        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$member, 'Idempotency-Key' => 'hand-'.self::idempotencyKey()])->assertStatus(403);
         $this->assertSame(PaymentsChargeState::Pending, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
     }
 
@@ -41,7 +41,7 @@ final class StuckPurchaseChargeTest extends PurchasesTestCase
         [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
 
-        $response = $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'taken', 'providerReference' => 'fake-ch-found-by-hand', 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $response = $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'taken', 'providerReference' => 'fake-ch-found-by-hand', 'takenOn' => $this->ledgerRows->day(0)], [...$as, 'Idempotency-Key' => 'hand-'.self::idempotencyKey()])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded')->assertJsonPath('purchaseId', $started->view->purchase->public_id);
 
         $purchase = $this->stand($started);
@@ -58,7 +58,7 @@ final class StuckPurchaseChargeTest extends PurchasesTestCase
         [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
 
-        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$as, 'Idempotency-Key' => 'hand-'.self::idempotencyKey()])
             ->assertStatus(200)->assertJsonPath('state', 'failed')->assertJsonPath('payer', null);
 
         $purchase = $this->stand($started);

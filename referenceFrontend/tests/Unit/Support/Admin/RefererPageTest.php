@@ -18,7 +18,7 @@ final class RefererPageTest extends TestCase
     private const string LIST = 'https://frontend.test/admin/store';
 
     /** One item's page, which the caller also allows. */
-    private const string ITEM = 'https://frontend.test/admin/store/items/OneItemOneItemOneItem1';
+    private const string ITEM = 'https://frontend.test/admin/store/items/OneItemO';
 
     public function test_a_referer_at_an_allowed_page_answers_that_page_with_the_referers_query(): void
     {
@@ -36,7 +36,7 @@ final class RefererPageTest extends TestCase
 
     public function test_a_path_that_only_begins_like_an_allowed_one_answers_nothing(): void
     {
-        $this->assertNull(RefererPage::at(self::pressFrom(self::LIST.'/items/OneItemOneItemOneItem1'), self::LIST));
+        $this->assertNull(RefererPage::at(self::pressFrom(self::LIST.'/items/OneItemO'), self::LIST));
         $this->assertNull(RefererPage::at(self::pressFrom(self::LIST.'Elsewhere'), self::LIST));
     }
 
@@ -55,7 +55,7 @@ final class RefererPageTest extends TestCase
 
     public function test_the_path_of_a_referer_of_this_frontend_is_read_for_a_caller_that_holds_its_own_set(): void
     {
-        $this->assertSame('/admin/store/items/OneItemOneItemOneItem1', RefererPage::path(self::pressFrom(self::ITEM.'?a=b')));
+        $this->assertSame('/admin/store/items/OneItemO', RefererPage::path(self::pressFrom(self::ITEM.'?a=b')));
         $this->assertSame('/admin/store', RefererPage::pathOf(self::pressFrom(self::ITEM), self::LIST));
         $this->assertNull(RefererPage::pathOf(self::pressFrom(self::ITEM), '/admin/store'), 'An address given without this frontend\'s origin is not read as one of its own.');
     }

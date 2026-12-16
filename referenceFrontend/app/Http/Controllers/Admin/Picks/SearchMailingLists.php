@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET|POST /admin/picks/mailingLists`: the mailing lists whose name holds the words searched for, for the
+ * `GET|POST /admin/picks/mailing-lists`: the mailing lists whose name holds the words searched for, for the
  * line of pills of a broadcast's Mailing lists (docs/design.md MSG-4, MSG-5): those in use that a broadcast's
  * form offers, read as it reads them ({@see BroadcastFormChoices}), each with its recipients, searched by
  * name here, since the list takes no words ({@see PickSearch}). A list the import keeps is left out: the

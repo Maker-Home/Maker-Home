@@ -54,7 +54,7 @@ final class ImportedMembersNotices
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = [
         ...NoticeValues::SAMPLES,
-        self::TO_SIGN => "Shop safety rules: https://members.example.org/portal/agreements/3vQ8mW2pK7rT1xY5zB9nC4/versions/2\nCode of conduct: https://members.example.org/portal/agreements/7kD2fH9sL4qW8eR1tY6uP3/versions/1",
+        self::TO_SIGN => "Shop safety rules: https://members.example.org/portal/agreements/3vQ8mW2p/versions/2\nCode of conduct: https://members.example.org/portal/agreements/7kD2fH9s/versions/1",
         self::DOORS_ASK_FROM => ' From Monday, the doors ask for them.',
     ];
 
@@ -76,7 +76,7 @@ final class ImportedMembersNotices
             self::entry(
                 self::AGREEMENTS_ASKED_GUARDIAN,
                 [Wording::long('Please sign the agreements for {child}', $guardian), Wording::short($guardian)],
-                [...self::SAMPLES, self::CHILD => 'Sample Child', self::TO_SIGN => "Shop safety rules: https://members.example.org/portal/profile/children/sampleChild/agreements/3vQ8mW2pK7rT1xY5zB9nC4/versions/2\nCode of conduct: https://members.example.org/portal/profile/children/sampleChild/agreements/7kD2fH9sL4qW8eR1tY6uP3/versions/1"],
+                [...self::SAMPLES, self::CHILD => 'Sample Child', self::TO_SIGN => "Shop safety rules: https://members.example.org/portal/profile/children/sampleChild/agreements/3vQ8mW2p/versions/2\nCode of conduct: https://members.example.org/portal/profile/children/sampleChild/agreements/7kD2fH9s/versions/1"],
                 [self::TO_SIGN],
             ),
             self::entry(self::IDENTITY_CHECK_ASKED, [Wording::long('Please bring a photo ID for your ID check', $identity), Wording::short($identity)], NoticeValues::SAMPLES),

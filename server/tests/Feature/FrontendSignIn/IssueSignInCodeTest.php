@@ -38,7 +38,7 @@ final class IssueSignInCodeTest extends FrontendSignInTestCase
         [$other] = $this->newFrontend();
         $codes = DB::table('oauth_auth_codes')->count();
 
-        $refused = $this->askCode($signedIn['handle'], $other->origin.'/signIn/return')['response'];
+        $refused = $this->askCode($signedIn['handle'], $other->origin.'/sign-in/return')['response'];
 
         $refused->assertStatus(422)->assertJsonPath('error.code', 'redirectUriRefused');
         $this->assertSame(['redirectUri'], array_keys((array) $refused->json('error.fields')));

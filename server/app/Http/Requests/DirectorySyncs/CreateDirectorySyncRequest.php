@@ -26,7 +26,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The name of a channel the chat plugin makes, not blank. Sent for a new channel, and then channel is not.', field: 'channelName', checkedBeyondRules: true)]
 #[Describes('Whether a channel made is private: only its members see it. Sent only with channelName.', field: 'channelPrivate', checkedBeyondRules: true)]
 #[InputDefault('channelPrivate', false)]
-#[Example(['pluginId' => 'h4Tq9ZsLw2RxK7nVb5McJp', 'peopleSet' => ['set' => 'goodStandingOrGrace'], 'channelName' => 'members', 'channelPrivate' => true])]
+#[Example(['pluginId' => 'h4Tq9ZsL', 'peopleSet' => ['set' => 'goodStandingOrGrace'], 'channelName' => 'members', 'channelPrivate' => true])]
 #[IdTypedBy('peopleSet.recordId', 'peopleSet.key')]
 final class CreateDirectorySyncRequest extends ApiRequest
 {

@@ -164,7 +164,7 @@ export async function fillStepPage(page, admin) {
 export async function signIn(page, person, path = '/admin') {
     await page.goto(path);
     await expect(page).toHaveURL(startsWith(`${stage.frontendUrl}/signIn`));
-    const form = page.locator('form[action$="/signIn/password"]');
+    const form = page.locator('form[action$="/sign-in/password"]');
     await form.getByLabel('Email address').fill(person.address);
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();

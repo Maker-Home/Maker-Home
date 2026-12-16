@@ -14,7 +14,7 @@ use App\Support\PublicId;
  * that reaches it, the transport's own id for it, the name the transport listed for it when it was written
  * to the broadcast, and where its post stands, worked out from the message the send recorded for it.
  */
-#[Example(['pluginId' => 'Tb4WpY8sHdKq7mZx2NvR9t', 'destination' => 'C0PLACEHOLD', 'name' => 'placeholder-channel', 'state' => 'sent'])]
+#[Example(['pluginId' => 'Tb4WpY8s', 'destination' => 'C0PLACEHOLD', 'name' => 'placeholder-channel', 'state' => 'sent'])]
 final readonly class BroadcastDestination
 {
     /**

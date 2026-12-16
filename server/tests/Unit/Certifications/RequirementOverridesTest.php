@@ -23,11 +23,11 @@ use Tests\Support\Permissions\FixedKeyPermissions;
  */
 final class RequirementOverridesTest extends TestCase
 {
-    private const string GRANTING_KEY = 'KeyKeyKeyKeyKeyKeyKe01';
+    private const string GRANTING_KEY = 'KeyKeyKe';
 
-    private const string ADMIN_KEY = 'KeyKeyKeyKeyKeyKeyKe02';
+    private const string ADMIN_KEY = 'KeyKKe02';
 
-    private const string BARE_KEY = 'KeyKeyKeyKeyKeyKeyKe03';
+    private const string BARE_KEY = 'KeyKKe03';
 
     public function test_a_key_is_judged_by_the_permissions_it_holds_itself(): void
     {

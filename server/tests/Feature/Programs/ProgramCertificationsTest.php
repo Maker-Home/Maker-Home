@@ -26,7 +26,7 @@ final class ProgramCertificationsTest extends ProgramsTestCase
         $guard = $this->certification($admin, ['name' => 'A guard']);
         $shop = $this->certification($admin, ['name' => 'Shop safety']);
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Saw class', 'grantedCertificationIds' => [$saw, $guard], 'requiredCertificationIds' => [$shop]], [...$as, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])
+        $made = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Saw class', 'grantedCertificationIds' => [$saw, $guard], 'requiredCertificationIds' => [$shop]], [...$as, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])
             ->assertStatus(201)
             ->assertJsonPath('grantedCertifications', [['id' => $guard, 'name' => 'A guard'], ['id' => $saw, 'name' => 'B saw']])
             ->assertJsonPath('requiredCertifications', [['id' => $shop, 'name' => 'Shop safety']])
@@ -53,7 +53,7 @@ final class ProgramCertificationsTest extends ProgramsTestCase
         $saw = $this->certification($admin, ['name' => 'B saw', 'refresherProgramId' => $other]);
         $guard = $this->certification($admin, ['name' => 'A guard']);
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Saw refresher', 'refreshedCertificationIds' => [$saw, $guard]], [...$as, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])
+        $made = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Saw refresher', 'refreshedCertificationIds' => [$saw, $guard]], [...$as, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])
             ->assertStatus(201)
             ->assertJsonPath('refreshedCertifications', [['id' => $guard, 'name' => 'A guard'], ['id' => $saw, 'name' => 'B saw']]);
         $program = (string) $made->json('id');

@@ -299,7 +299,7 @@ final class FamilyRegisteringTest extends WalkInsTestCase
             $this->cancelOne($registration);
         }
         $this->offerSeats();
-        $take = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$place.'/purchases', $body, [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]);
+        $take = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$place.'/purchases', $body, [...$as, 'Idempotency-Key' => 'take-'.self::idempotencyKey()]);
 
         $old = $take(['childIds' => [$adult->public_id]]);
         $this->answered($old, 400, 'the old field');
@@ -371,7 +371,7 @@ final class FamilyRegisteringTest extends WalkInsTestCase
         }
         $this->offerSeats();
         $token = $this->exchanged($this->secretIn((string) $this->app->make(WaitlistLinks::class)->link($this->entry($place)), WaitlistLinks::PATH));
-        $take = fn (Person $named): TestResponse => $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$place.'/purchases', ['attendeeIds' => [$named->public_id]], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]);
+        $take = fn (Person $named): TestResponse => $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$place.'/purchases', ['attendeeIds' => [$named->public_id]], [...$token, 'Idempotency-Key' => 'take-'.self::idempotencyKey()]);
 
         foreach (['a stranger' => $take($stranger), 'an adult of the household' => $take($adult)] as $who => $refused) {
             $this->answered($refused, 422, $who);
@@ -380,7 +380,7 @@ final class FamilyRegisteringTest extends WalkInsTestCase
         $other = $this->openClass(seats: 5);
         $seat = $this->registrations->byAdmin($other, $payer, $this->people->withSignIn());
         $managing = $this->exchanged($this->secretIn((string) $this->app->make(RegistrationLinks::class)->manageLink($seat), RegistrationLinks::MANAGE_PATH));
-        $byManageLink = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/registrations', ['sessionId' => $this->openClass(seats: 5)->public_id, 'attendeeIds' => [$adult->public_id]], [...$managing, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $byManageLink = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/registrations', ['sessionId' => $this->openClass(seats: 5)->public_id, 'attendeeIds' => [$adult->public_id]], [...$managing, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
         $this->assertNotSame(201, $byManageLink->getStatusCode(), 'The link that manages a registration registers nobody.');
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $adult->id)->count(), 'Nobody of the household is seated.');
     }
@@ -496,7 +496,7 @@ final class FamilyRegisteringTest extends WalkInsTestCase
         $ids = array_map(static fn (Person $one): string => $one->public_id, $others);
         $body = ['sessionId' => $session->public_id, ...($ids === [] ? [] : ['attendeeIds' => $ids]), ...(array_key_exists('expectedTotal', $more) ? [] : ['expectedTotal' => $this->quoted($caller, [$person, ...$others], $session)]), ...$more];
 
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', $body, [...$this->signedIn(person: $caller)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', $body, [...$this->signedIn(person: $caller)[1], 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
     }
 
     /**
@@ -512,7 +512,7 @@ final class FamilyRegisteringTest extends WalkInsTestCase
         $read = $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as);
         $tag = $read->getStatusCode() === 200 ? (string) $read->json('etag') : 'none';
 
-        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], [...$as, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value, 'If-Match' => $tag]);
+        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], [...$as, 'Idempotency-Key' => 'cancel-'.self::idempotencyKey(), 'If-Match' => $tag]);
     }
 
     /**

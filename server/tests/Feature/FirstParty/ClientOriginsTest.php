@@ -19,7 +19,7 @@ final class ClientOriginsTest extends SignInTestCase
     public function test_a_return_address_with_the_schemes_default_port_gives_the_origin_the_first_party_step_compares(): void
     {
         $tail = strtolower(Str::random(10));
-        $this->app->make(ClientService::class)->register('Origins '.$tail, ['https://Origins-'.$tail.'.Example.org:443/signIn/return', 'https://origins-'.$tail.'.example.org:8443/back']);
+        $this->app->make(ClientService::class)->register('Origins '.$tail, ['https://Origins-'.$tail.'.Example.org:443/sign-in/return', 'https://origins-'.$tail.'.example.org:8443/back']);
 
         $origins = $this->app->make(ClientOrigins::class)->all();
 

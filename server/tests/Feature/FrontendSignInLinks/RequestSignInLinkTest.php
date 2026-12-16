@@ -37,7 +37,7 @@ final class RequestSignInLinkTest extends FrontendSignInLinksTestCase
         $this->workQueue();
         $sent = $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $address);
         $this->assertCount(1, $sent);
-        $this->assertStringStartsWith($this->frontend->origin.'/signIn/link?secret=', (string) ($sent[0]->secrets['link'] ?? ''));
+        $this->assertStringStartsWith($this->frontend->origin.'/sign-in/link?secret=', (string) ($sent[0]->secrets['link'] ?? ''));
     }
 
     public function test_a_reset_link_is_asked_by_its_type_and_lands_on_the_frontend(): void
@@ -51,7 +51,7 @@ final class RequestSignInLinkTest extends FrontendSignInLinksTestCase
         $this->assertSame([], $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $address));
         $sent = $this->notifier->to(SignInPagesNotices::RESET_LINK, $address);
         $this->assertCount(1, $sent);
-        $this->assertStringStartsWith($this->frontend->origin.'/signIn/link?secret=', (string) ($sent[0]->secrets['link'] ?? ''));
+        $this->assertStringStartsWith($this->frontend->origin.'/sign-in/link?secret=', (string) ($sent[0]->secrets['link'] ?? ''));
     }
 
     public function test_a_link_whose_frontends_key_is_revoked_before_it_is_sent_lands_on_the_frontend_on_file(): void
@@ -69,7 +69,7 @@ final class RequestSignInLinkTest extends FrontendSignInLinksTestCase
             return (string) ($this->notifier->to(SignInPagesNotices::RESET_LINK, $address)[0]->secrets['link'] ?? '');
         });
 
-        $this->assertStringStartsWith($onFile.'/signIn/link?secret=', $link);
+        $this->assertStringStartsWith($onFile.'/sign-in/link?secret=', $link);
     }
 
     public function test_an_address_that_is_not_one_a_type_that_is_not_one_and_an_undeclared_field_are_refused_and_nothing_is_pushed(): void

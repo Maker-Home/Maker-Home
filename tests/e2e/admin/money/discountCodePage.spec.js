@@ -11,7 +11,7 @@ import { expect, test } from '../../helpers/watch.js';
 import { ownWord, signInAsAdmin } from '../adminSession.js';
 
 /** The admin who keeps the money: a role at manage in every area. */
-const AS_ADMIN = { fixture: 'adminScreens', method: 'admin', path: '/admin/discountCodes' };
+const AS_ADMIN = { fixture: 'adminScreens', method: 'admin', path: '/admin/discount-codes' };
 
 /**
  * Make a code on the new code's page, and stay on its page.
@@ -21,7 +21,7 @@ const AS_ADMIN = { fixture: 'adminScreens', method: 'admin', path: '/admin/disco
  * @returns {Promise<void>}
  */
 async function makeCode(page, code) {
-    await page.goto('/admin/discountCodes/new');
+    await page.goto('/admin/discount-codes/new');
     await page.getByRole('textbox', { name: 'Code' }).fill(code);
     await page.getByLabel('Description').fill('A sample discount');
     await page.getByLabel('Amount, in USD').fill('5');
@@ -34,7 +34,7 @@ test('a code opened from the list steps through it and Back leads to the list', 
     await makeCode(page, ownWord('ST').toUpperCase());
     await makeCode(page, ownWord('ST').toUpperCase());
 
-    await page.goto('/admin/discountCodes');
+    await page.goto('/admin/discount-codes');
     await page.getByTestId('codeLink').first().click();
     await expect(page.getByTestId('place')).toHaveText(/^1 of \d+$/);
     const first = page.url();
@@ -45,7 +45,7 @@ test('a code opened from the list steps through it and Back leads to the list', 
     await page.getByTestId('previous').click();
     await expect(page.getByTestId('place')).toHaveText(/^1 of \d+$/);
     await page.getByTestId('back').click();
-    await expect(page).toHaveURL(/\/admin\/discountCodes$/);
+    await expect(page).toHaveURL(/\/admin\/discount-codes$/);
 });
 
 /**
@@ -56,7 +56,7 @@ test('a code opened from the list steps through it and Back leads to the list', 
  * @returns {Promise<boolean>} Whether one was found.
  */
 async function openCodeWithClaims(page, claims) {
-    await page.goto('/admin/discountCodes');
+    await page.goto('/admin/discount-codes');
     const codes = await page.getByTestId('codeLink').evaluateAll((links) => links.map((link) => link.getAttribute('href')));
     for (const href of codes) {
         await page.goto(href);

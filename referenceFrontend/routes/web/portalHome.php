@@ -14,6 +14,6 @@ use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('portal')->middleware(RequireSignIn::ALIAS)->name('portal.home.')->group(function (): void {
-    Route::post('/emailConfirmationLinks', SendEmailConfirmationLink::class)->name('emailLink');
-    Route::put('/noShows/{registrationId}/acknowledgment', AcknowledgeNoShow::class)->name('noShowAcknowledgment');
+    Route::post('/email-confirmation-links', SendEmailConfirmationLink::class)->name('emailLink');
+    Route::put('/no-shows/{registrationId}/acknowledgment', AcknowledgeNoShow::class)->name('noShowAcknowledgment');
 });

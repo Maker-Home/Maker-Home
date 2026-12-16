@@ -7,17 +7,17 @@ namespace App\Http\Controllers\SignIn\Links;
 use App\ApiClient\FrontendLinkType;
 use App\Services\Admin\AdminFeedback;
 use App\Services\SignIn\LinkPages;
-use App\Support\SignIn\LinkPaths;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /signIn/undoAddress`: the page the link sent to an old sign-in address leads to once it has
+ * `GET /sign-in/undo-address`: the page the link sent to an old sign-in address leads to once it has
  * landed (docs/design.md MEM-21, SEC-32, API-13, R95). It says that pressing puts this address back as the
  * sign-in address and signs the person out everywhere, and has the one button that does it, which carries
- * the opening's id. It names nobody, since the address may be nobody's now. Opening it does nothing. With
- * no such link opened in this browser, it is the page that says the link does not work. Drawn after a
+ * the opening's id. It names nobody, since the address may be nobody's now. Opening it does nothing. Straight
+ * after its press it says the address is back and offers the link that sets a new password, which the
+ * press kept for this one request. With no such link opened in this browser, or after the server said it
+ * does not work, it is the page that says the link does not work. Drawn after a
  * press of a page that showed another link, it says that nothing was done and that this is the link open
  * now. Nothing between keeps it.
  */
@@ -37,11 +37,14 @@ final readonly class ShowUndoAddress
     /**
      * The page.
      */
-    public function __invoke(): Response|RedirectResponse
+    public function __invoke(): Response
     {
+        if ($this->pages->wasDone()) {
+            return new Response($this->views->make('signIn.links.addressUndone')->render(), 200, ['Cache-Control' => 'no-store']);
+        }
         $opened = $this->pages->opened();
-        if ($opened === null || ! $opened->is(FrontendLinkType::UndoSignInAddress)) {
-            return new RedirectResponse(LinkPaths::LINK_NOT_WORKING, 303);
+        if ($opened === null || ! $opened->is(FrontendLinkType::UndoSignInAddress) || $this->pages->notWorkingWasSaid()) {
+            return $this->pages->notWorking();
         }
 
         return new Response($this->views->make('signIn.links.undoAddress', [

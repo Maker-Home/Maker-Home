@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/accessCards/{accessCardId}/removal`: unassign one of a person's access
+ * `POST /admin/people/{personId}/access-cards/{accessCardId}/removal`: unassign one of a person's access
  * cards (docs/design.md ACC-18, unassignAccessCard), behind an "are you sure" on its row in the Access
  * section of the person's page, which the browser goes back to. The card stops opening doors and machines at once. The
  * operation asks a recent reauthentication where the card is another person's, so the first answer may

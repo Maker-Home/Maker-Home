@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Public\Sessions;
 
 use App\Enums\PageReason;
 use App\Http\Controllers\Public\Join\MovedJoiningAgreement;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\RespondsWith;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 
 /**
@@ -20,9 +20,9 @@ use Illuminate\Http\RedirectResponse;
 final readonly class MovedPurchaseAgreement
 {
     /**
-     * @param  UrlGenerator  $urls  The session's page.
+     * @param  Addresses  $addresses  The session's page.
      */
-    public function __construct(private UrlGenerator $urls) {}
+    public function __construct(private Addresses $addresses) {}
 
     /**
      * The redirect.
@@ -31,6 +31,6 @@ final readonly class MovedPurchaseAgreement
      */
     public function __invoke(string $sessionId): RedirectResponse
     {
-        return new RedirectResponse($this->urls->route('sessions.show', ['sessionId' => $sessionId], false), 301);
+        return new RedirectResponse($this->addresses->sessionById($sessionId, false), 301);
     }
 }

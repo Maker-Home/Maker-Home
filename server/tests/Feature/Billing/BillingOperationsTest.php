@@ -92,7 +92,7 @@ final class BillingOperationsTest extends BillingTestCase
         $payer = $this->payer();
         $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
         [$admin, $as] = $this->signedIn([Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $headers = [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'bill-'.self::idempotencyKey()];
 
         $response = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('outcome', 'charged')->assertJsonPath('chargeState', 'ordered');
@@ -160,7 +160,7 @@ final class BillingOperationsTest extends BillingTestCase
             $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, KeysAlone::headers($made))->assertStatus(503)
                 ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't charge accounts with an integration key until the update finishes.");
             $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
-            $response = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(202);
+            $response = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, [...$as, 'Idempotency-Key' => 'bill-'.self::idempotencyKey()])->assertStatus(202);
             $this->assertSame($admin->id, $this->stored(Charge::class)->where('public_id', $response->json('chargeId'))->sole()->ordered_by_person_id);
         } finally {
             DB::rollBack();
@@ -176,7 +176,7 @@ final class BillingOperationsTest extends BillingTestCase
         $key = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', ['name' => 'Key '.$this->ids->next()->value, 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'), 'permissions' => [Permission::MoneyAccountChargeDue, Permission::MoneyMembershipRenewalDelete, Permission::MoneyMembershipRenewalEdit->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView->value]], $keys);
         $this->assertSame(201, $key->getStatusCode(), (string) $key->getContent());
         $key = $key->json('key');
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, ['MH-Integration-Key' => (string) $key, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(403)
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, ['MH-Integration-Key' => (string) $key, 'Idempotency-Key' => 'bill-'.self::idempotencyKey()])->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.invoice.pay');
 
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
@@ -193,11 +193,11 @@ final class BillingOperationsTest extends BillingTestCase
         $this->freshKeyForEachWrite = false;
 
         $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, [...$blind, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(403);
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$this->unknownId()->value.'/account/chargeDue', null, [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(404);
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', ['amount' => 1], [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, [...$blind, 'Idempotency-Key' => 'bill-'.self::idempotencyKey()])->assertStatus(403);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$this->unknownId()->value.'/account/chargeDue', null, [...$as, 'Idempotency-Key' => 'bill-'.self::idempotencyKey()])->assertStatus(404);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', ['amount' => 1], [...$as, 'Idempotency-Key' => 'bill-'.self::idempotencyKey()])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->reauthentications->given = false;
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, [...$as, 'Idempotency-Key' => 'bill-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/account/chargeDue', null, [...$as, 'Idempotency-Key' => 'bill-'.self::idempotencyKey()])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
         $this->assertCount(0, $this->renewals($payer));

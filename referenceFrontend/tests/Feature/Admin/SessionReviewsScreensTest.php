@@ -52,7 +52,7 @@ final class SessionReviewsScreensTest extends SessionsScreenTestCase
         $this->holding(PermissionKey::EventsRegistrationBlockView);
         $this->api->respond('GET', '/api/v1/registrationBlocks', 200, A::list([]));
 
-        self::assertMenuDisables($this->get('/admin/noShows')->assertOk(), 'Reviews');
+        self::assertMenuDisables($this->get('/admin/no-shows')->assertOk(), 'Reviews');
     }
 
     public function test_a_row_opens_the_review_with_every_answer(): void

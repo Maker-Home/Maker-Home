@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/noShows/appeals/{noShowAppealId}/decline`: Decline, from the box on an appeal's page
+ * `POST /admin/no-shows/appeals/{noShowAppealId}/decline`: Decline, from the box on an appeal's page
  * (`declineNoShowAppeal`, docs/design.md EVT-22), with its reason and the form's idempotency key, so a
  * second press declines once. The page then says "The appeal was declined." once; a reason left empty is
  * refused there and never sent, and a refusal of the server is shown under the page's head in its words. It

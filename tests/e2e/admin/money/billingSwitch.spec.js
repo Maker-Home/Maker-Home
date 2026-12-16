@@ -14,7 +14,7 @@ import { runFixture } from '../../helpers/fixtures.js';
 import { answerReauthentication, signInAsAdmin } from '../adminSession.js';
 
 /** The admin who keeps the money: a role at manage in every area. */
-const AS_ADMIN = { fixture: 'adminScreens', method: 'admin', path: '/admin/billingSwitch?billedBy=importSource' };
+const AS_ADMIN = { fixture: 'adminScreens', method: 'admin', path: '/admin/billing-switch?billedBy=importSource' };
 
 test('a member refreshed from the source is switched to billing here and handed back', async ({ page, request }) => {
     const ground = await runFixture(request, 'billingSwitchScreens', 'ground');
@@ -34,7 +34,7 @@ test('a member refreshed from the source is switched to billing here and handed 
     await dialog.getByRole('button', { name: 'Switch' }).click();
     await answerReauthentication(page, admin);
 
-    await page.goto('/admin/billingSwitch?billedBy=here');
+    await page.goto('/admin/billing-switch?billedBy=here');
     const switched = page.getByTestId('switchRow').filter({ hasText: ground.memberName });
     await expect(switched.getByTestId('switchStatus')).toContainText('Switched on');
 
@@ -45,6 +45,6 @@ test('a member refreshed from the source is switched to billing here and handed 
     // The reauthentication the switch gave still stands, so the hand back is not asked it again.
     await expect(page.getByText(`${ground.memberName}'s membership is billed at the source again.`)).toBeVisible();
 
-    await page.goto('/admin/billingSwitch?billedBy=importSource');
+    await page.goto('/admin/billing-switch?billedBy=importSource');
     await expect(page.getByTestId('switchRow').filter({ hasText: ground.memberName })).toHaveCount(1);
 });

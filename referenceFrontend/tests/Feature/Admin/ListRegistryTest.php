@@ -21,7 +21,7 @@ use Illuminate\Routing\Router;
 final class ListRegistryTest extends AdminScreenTestCase
 {
     /** An item's id, as the item's page takes it. */
-    private const string ITEM = 'Kq7mZx2Nv8Rt4Lp6Wd3Hs9';
+    private const string ITEM = 'Kq7mZx2N';
 
     public function test_a_route_holds_its_lists_by_their_operation_and_a_record_page_steps_through_the_one_it_names(): void
     {

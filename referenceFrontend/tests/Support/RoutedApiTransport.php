@@ -27,6 +27,7 @@ final class RoutedApiTransport implements ApiTransport
 {
     use GivesIncludes;
     use RespondsTogetherInTurn;
+    use ScriptsSessionPages;
 
     /** @var array<string, list<array{0: int, 1: string, 2: array<string, string>}>> The answers still to give, by method and path. */
     private array $responses = [];
@@ -42,6 +43,17 @@ final class RoutedApiTransport implements ApiTransport
 
     /** @var list<array{method: string, path: string, query: array<string, string>, body: array<string, mixed>|string|null, headers: array<string, string>}> The calls made, in order. */
     public array $calls = [];
+
+    /**
+     * Every answer waiting, as JSON, for {@see ScriptsSessionPages}.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    private function waitingBodies(): array
+    {
+        return array_map(static fn (array $answer): string => $answer[1], [...array_merge(...array_values($this->responses)), ...array_values($this->fallbacks)]);
+    }
 
     /**
      * Script an answer for a route.

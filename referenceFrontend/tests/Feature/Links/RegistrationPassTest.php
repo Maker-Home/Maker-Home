@@ -142,14 +142,14 @@ final class RegistrationPassTest extends PortalTestCase
 
     public function test_the_page_sends_no_referrer_and_is_not_kept_as_the_previous_address(): void
     {
-        $this->get('/registrations/notWorking')->assertOk()->assertHeader('Referrer-Policy', 'same-origin');
+        $this->get('/registrations/manage')->assertOk()->assertHeader('Referrer-Policy', 'same-origin');
         $this->scriptEvent();
 
         $this->get('/registrations/pass?event='.$this->sessionId)->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
 
         $session = $this->app->make('session.store');
         $this->assertInstanceOf(Store::class, $session);
-        $this->assertStringEndsWith('/registrations/notWorking', (string) $session->previousUrl());
+        $this->assertStringEndsWith('/registrations/manage', (string) $session->previousUrl());
     }
 
     public function test_the_pages_script_sends_nothing_and_writes_the_pass_nowhere(): void

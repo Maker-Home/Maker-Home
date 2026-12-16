@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Programs;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\JudgedAsPath;
 
@@ -17,7 +18,7 @@ use App\Support\Contract\JudgedAsPath;
 final class AddProgramInstructorRequest extends ApiRequest
 {
     /** What a public id is. */
-    private const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    private const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /**
      * The fields.

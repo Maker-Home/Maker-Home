@@ -121,22 +121,20 @@ final class PayLinkTest extends CheckoutTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/checkouts'), 'Opening the link does nothing more.');
     }
 
-    public function test_a_link_that_does_not_work_says_so_and_offers_to_sign_in(): void
+    public function test_a_link_that_does_not_work_says_so_at_its_address_and_offers_to_sign_in(): void
     {
         $this->api->respond('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
 
-        $this->get('/pay?link='.self::LINK_SECRET)->assertRedirect('/pay/notWorking');
-
-        $this->get('/pay/notWorking')->assertOk()->assertSee('This link does not work any more.')->assertSee('Sign in');
+        $this->get('/pay?link='.self::LINK_SECRET)->assertOk()->assertSee('data-testid="payLinkNotWorking"', false)->assertHeader('Cache-Control', 'no-store, private')->assertSee('This link does not work any more.')->assertSee('Sign in');
         $this->assertNull(session(LinkTokens::SESSION));
     }
 
-    public function test_a_link_of_another_type_and_a_landing_with_no_secret_lead_to_the_same_page(): void
+    public function test_a_link_of_another_type_and_a_landing_with_no_secret_draw_the_same_page(): void
     {
         $this->api->respond('POST', '/api/v1/linkSessions', 201, $this->exchanged('manageRegistration'));
 
-        $this->get('/pay?link='.self::LINK_SECRET)->assertRedirect('/pay/notWorking');
-        $this->get('/pay')->assertRedirect('/pay/notWorking');
+        $this->get('/pay?link='.self::LINK_SECRET)->assertOk()->assertSee('data-testid="payLinkNotWorking"', false);
+        $this->get('/pay')->assertOk()->assertSee('data-testid="payLinkNotWorking"', false);
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/linkSessions'));
         $this->assertNull(session(LinkTokens::SESSION));

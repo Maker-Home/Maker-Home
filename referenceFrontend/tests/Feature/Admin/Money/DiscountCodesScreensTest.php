@@ -44,15 +44,15 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
             B::discountCode('share', ['code' => 'QUARTER-OFF', 'amountOff' => null, 'shareOffMillionths' => 250000, 'lineType' => null, 'usesAllowed' => null, 'endedAt' => A::MOMENT]),
         ], 'nextCodes'));
 
-        $page = $this->get('/admin/discountCodes');
+        $page = $this->get('/admin/discount-codes');
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Discount codes');
         $page->assertSeeInOrder(['Code', 'Description', 'Discount', 'Applies to', 'Uses', 'Valid', 'Status',
             'SAMPLE-CODE', 'Sample discount', '$10.00', 'Membership dues', '3 of 10', 'no end', 'Active',
             'QUARTER-OFF', '25%', 'Any but a donation', '3', 'Ended']);
-        $page->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'?from=%2Fadmin%2FdiscountCodes"', false)->assertSee('New discount code')
-            ->assertSee('href="http://localhost/admin/discountCodes?cursor=nextCodes"', false)->assertSee('data-testid="createCode"', false);
+        $page->assertSee('href="http://localhost/admin/discount-codes/'.A::id('code').'?from=%2Fadmin%2Fdiscount-codes"', false)->assertSee('New discount code')
+            ->assertSee('href="http://localhost/admin/discount-codes?cursor=nextCodes"', false)->assertSee('data-testid="createCode"', false);
     }
 
     public function test_a_person_who_may_only_view_is_drawn_every_change_disabled(): void
@@ -63,16 +63,16 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => [B::claim('claim')]]);
         $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim')]));
 
-        self::assertControlDisabled($this->get('/admin/discountCodes'), 'createCode');
-        $code = $this->get('/admin/discountCodes/'.A::id('code'));
+        self::assertControlDisabled($this->get('/admin/discount-codes'), 'createCode');
+        $code = $this->get('/admin/discount-codes/'.A::id('code'));
         foreach (['save', 'endCode', 'releaseClaim'] as $control) {
             self::assertControlDisabled($code, $control);
         }
-        $code->assertDontSee('/admin/discountCodes/'.A::id('code').'/edit', false);
-        $this->assertControlsDisabledNotLeftOut('/admin/discountCodes', [PermissionKey::MoneyDiscountCodeView, PermissionKey::MoneyDiscountCodeClaimView], function (): void {
+        $code->assertDontSee('/admin/discount-codes/'.A::id('code').'/edit', false);
+        $this->assertControlsDisabledNotLeftOut('/admin/discount-codes', [PermissionKey::MoneyDiscountCodeView, PermissionKey::MoneyDiscountCodeClaimView], function (): void {
             $this->api->respond('GET', '/api/v1/discountCodes', 200, A::list([B::discountCode('code')]));
         });
-        $this->assertControlsDisabledNotLeftOut('/admin/discountCodes/'.A::id('code'), [PermissionKey::MoneyDiscountCodeView, PermissionKey::MoneyDiscountCodeClaimView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/discount-codes/'.A::id('code'), [PermissionKey::MoneyDiscountCodeView, PermissionKey::MoneyDiscountCodeClaimView], function (): void {
             $this->api->respond('GET', '/api/v1/affiliationTypes', 200, A::list([]));
             $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => [B::claim('claim')]]);
             $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim')]));
@@ -90,7 +90,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
             B::claim('unknown', ['payerId' => null, 'orderReference' => A::id('open')]),
         ]));
 
-        $page = $this->get('/admin/discountCodes/'.A::id('code'));
+        $page = $this->get('/admin/discount-codes/'.A::id('code'));
 
         self::assertAdminPage($page);
         $page->assertSee('Discount code SAMPLE-CODE')->assertSee('Active');
@@ -121,16 +121,16 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
             B::claim('seat', ['payerId' => null, 'orderType' => 'registration', 'orderReference' => A::id('registration')]),
         ], 'nextClaims'));
 
-        $page = $this->get('/admin/discountCodes/'.A::id('code').'?orderReference=ORDER-1');
+        $page = $this->get('/admin/discount-codes/'.A::id('code').'?orderReference=ORDER-1');
 
         self::assertAdminPage($page);
         $this->assertSame(['orderReference' => 'ORDER-1', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', $path)[0]['query']);
         $page->assertSeeInOrder(['The payer', 'Purchase', A::id('purchase'), 'Released', 'Not on record yet', 'Registration', A::id('registration'), 'Counts']);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'href="http://localhost/admin/people/'), 'A claim with no payer links to nobody.');
-        $page->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'?orderReference=ORDER-1&amp;cursor=nextClaims"', false);
+        $page->assertSee('href="http://localhost/admin/discount-codes/'.A::id('code').'?orderReference=ORDER-1&amp;cursor=nextClaims"', false);
         $page->assertSee('>Order: ORDER-1<', false)->assertDontSee('data-testid="claimFilters"', false);
-        $page->assertSee('<form method="get" action="http://localhost/admin/discountCodes/'.A::id('code').'"', false);
-        $page->assertSee('href="http://localhost/admin/discountCodes/'.A::id('code').'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', false);
+        $page->assertSee('<form method="get" action="http://localhost/admin/discount-codes/'.A::id('code').'"', false);
+        $page->assertSee('href="http://localhost/admin/discount-codes/'.A::id('code').'" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', false);
         $page->assertSee('Discount code SAMPLE-CODE')->assertSee('data-testid="summary"', false);
     }
 
@@ -142,7 +142,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->assertSame(['listDiscountCodeClaims', null, null, null, [], []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders, $list->views]);
         $this->assertSame(['discountCodeId'], $list->routeParameters);
         $this->assertSame([['orderReference', 'Order', true, [], false], ['discountCodeId', 'Discount code', false, [], true]], array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown, $filter->shownWith, $filter->elsewhere], $list->filters));
-        $this->assertNull($this->app->make(ListRegistry::class)->steppable('/admin/discountCodes/'.A::id('code'), DiscountCodeClaimList::ROUTE, DiscountCodeClaimList::OPERATION), 'No record\'s page steps through it.');
+        $this->assertNull($this->app->make(ListRegistry::class)->steppable('/admin/discount-codes/'.A::id('code'), DiscountCodeClaimList::ROUTE, DiscountCodeClaimList::OPERATION), 'No record\'s page steps through it.');
     }
 
     public function test_the_claims_open_with_order_not_set_and_a_mended_address_keeps_the_code(): void
@@ -152,8 +152,8 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => []]);
         $this->api->respond('GET', $path, 200, A::list([]));
 
-        $html = (string) $this->get('/admin/discountCodes/'.A::id('code'))->assertOk()->getContent();
-        $this->get('/admin/discountCodes/'.A::id('code').'?orderReference=&bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/discountCodes/'.A::id('code'));
+        $html = (string) $this->get('/admin/discount-codes/'.A::id('code'))->assertOk()->getContent();
+        $this->get('/admin/discount-codes/'.A::id('code').'?orderReference=&bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/discount-codes/'.A::id('code'));
 
         $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', $path), 'query'), 'The mended address is not read.');
         $this->assertMatchesRegularExpression('#data-testid="pill-orderReference".*?<summary class="btn mh-btn--soft mh-pill">Order<#s', $html);
@@ -166,7 +166,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => []]);
         $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 404, A::refusal('notFound', 'There is no such discount code.'));
 
-        $page = $this->get('/admin/discountCodes/'.A::id('code'));
+        $page = $this->get('/admin/discount-codes/'.A::id('code'));
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="summary"', false);
@@ -179,13 +179,13 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
 
-        $this->get('/admin/discountCodes/'.A::id('code').'/claims')->assertNotFound();
+        $this->get('/admin/discount-codes/'.A::id('code').'/claims')->assertNotFound();
     }
 
     public function test_a_claim_is_released_through_a_reauthentication(): void
     {
         $this->signInHolding(self::TREASURER);
-        $from = '/admin/discountCodes/'.A::id('code');
+        $from = '/admin/discount-codes/'.A::id('code');
 
         $again = $this->sendThroughReauthentication('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]),
             $from, 'POST', $from.'/claims/'.A::id('claim').'/release', ['etag' => '"rTestTag"'], 'releaseDiscountCodeClaim', ['discountCodeClaimId' => A::id('claim')]);
@@ -200,18 +200,18 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('POST', '/api/v1/discountCodes', 201, B::discountCode('new'));
 
-        $form = $this->get('/admin/discountCodes/new');
+        $form = $this->get('/admin/discount-codes/new');
         self::assertAdminPage($form);
         $form->assertSee('New discount code')->assertSee('value="'.M::DAY.'"', false);
 
-        $this->post('/admin/discountCodes', ['code' => 'ab', 'words' => 'Sample discount', 'off' => 'amount', 'amountOff' => '10', 'usesAllowed' => 'none'])
-            ->assertRedirect('http://localhost/admin/discountCodes/new');
-        $this->get('/admin/discountCodes/new')->assertSee('Enter six to forty letters, digits and dashes.')->assertSee('Enter a whole number from 1, or leave it empty for no limit.');
+        $this->post('/admin/discount-codes', ['code' => 'ab', 'words' => 'Sample discount', 'off' => 'amount', 'amountOff' => '10', 'usesAllowed' => 'none'])
+            ->assertRedirect('http://localhost/admin/discount-codes/new');
+        $this->get('/admin/discount-codes/new')->assertSee('Enter six to forty letters, digits and dashes.')->assertSee('Enter a whole number from 1, or leave it empty for no limit.');
         $this->assertCount(0, $this->api->callsTo('POST', '/api/v1/discountCodes'));
 
-        $this->post('/admin/discountCodes', ['code' => 'sample-code', 'words' => 'Sample discount', 'lineType' => 'membershipTerm', 'off' => 'amount', 'amountOff' => '10.00',
+        $this->post('/admin/discount-codes', ['code' => 'sample-code', 'words' => 'Sample discount', 'lineType' => 'membershipTerm', 'off' => 'amount', 'amountOff' => '10.00',
             'currency' => 'USD', 'usesAllowed' => '10', 'usesPerPerson' => '', 'startsOn' => M::DAY, 'endsOn' => ''])
-            ->assertRedirect('http://localhost/admin/discountCodes/'.A::id('new'));
+            ->assertRedirect('http://localhost/admin/discount-codes/'.A::id('new'));
         $this->assertSame(['code' => 'sample-code', 'words' => 'Sample discount', 'lineType' => 'membershipTerm', 'amountOff' => ['amount' => 1000, 'currency' => 'USD'],
             'usesAllowed' => 10, 'usesPerPerson' => null, 'startsOn' => M::DAY, 'endsOn' => null], $this->api->callsTo('POST', '/api/v1/discountCodes')[0]['body']);
         $this->assertNull(session('admin.done'));
@@ -224,7 +224,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->signInSessionId, self::TREASURER, self::ACCOUNT_NAME, self::ACCOUNT_ADDRESS));
         $this->api->respond('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'Later.'));
 
-        $this->get('/admin/discountCodes/new')->assertStatus(503)->assertSee(OrganizationTime::NO_CURRENCY)->assertDontSee('data-testid="createCodeForm"', false);
+        $this->get('/admin/discount-codes/new')->assertStatus(503)->assertSee(OrganizationTime::NO_CURRENCY)->assertDontSee('data-testid="createCodeForm"', false);
     }
 
     public function test_a_code_with_a_share_off_sends_millionths_and_a_code_taken_is_refused_in_the_apis_words(): void
@@ -232,8 +232,8 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('POST', '/api/v1/discountCodes', 409, A::refusal('codeTaken', 'That code is taken. Choose another.'));
 
-        $this->assertBackWithRefusal($this->post('/admin/discountCodes', ['code' => 'QUARTER-OFF', 'words' => 'A quarter off', 'off' => 'share', 'shareOff' => '25']),
-            '/admin/discountCodes/new', 'That code is taken. Choose another.');
+        $this->assertBackWithRefusal($this->post('/admin/discount-codes', ['code' => 'QUARTER-OFF', 'words' => 'A quarter off', 'off' => 'share', 'shareOff' => '25']),
+            '/admin/discount-codes/new', 'That code is taken. Choose another.');
         $this->assertSame(['code' => 'QUARTER-OFF', 'words' => 'A quarter off', 'lineType' => null, 'shareOffMillionths' => 250000, 'usesAllowed' => null, 'usesPerPerson' => null, 'endsOn' => null],
             $this->api->callsTo('POST', '/api/v1/discountCodes')[0]['body']);
     }
@@ -246,10 +246,10 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->api->respond('PATCH', $path, 200, B::discountCode('code', ['usesAllowed' => null]));
         $this->api->respond('PATCH', $path, 200, B::discountCode('code', ['endedAt' => A::MOMENT]));
 
-        $this->get('/admin/discountCodes/'.A::id('code').'/edit')->assertNotFound();
-        $this->patch('/admin/discountCodes/'.A::id('code'), ['etag' => '"rTestTag"', 'words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => '2030-12-31'])
-            ->assertRedirect('http://localhost/admin/discountCodes/'.A::id('code'));
-        $this->post('/admin/discountCodes/'.A::id('code').'/end', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/discountCodes/'.A::id('code'));
+        $this->get('/admin/discount-codes/'.A::id('code').'/edit')->assertNotFound();
+        $this->patch('/admin/discount-codes/'.A::id('code'), ['etag' => '"rTestTag"', 'words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => '2030-12-31'])
+            ->assertRedirect('http://localhost/admin/discount-codes/'.A::id('code'));
+        $this->post('/admin/discount-codes/'.A::id('code').'/end', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/discount-codes/'.A::id('code'));
 
         $calls = $this->api->callsTo('PATCH', $path);
         $this->assertSame(['usesAllowed' => null, 'endsOn' => '2030-12-31'], $calls[0]['body']);

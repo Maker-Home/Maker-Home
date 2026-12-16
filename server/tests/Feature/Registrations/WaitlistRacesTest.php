@@ -55,7 +55,7 @@ final class WaitlistRacesTest extends WaitlistTestCase
         // The job runs in a process of its own, which reads the organization's settings and not this test's, so the
         // session states its own way.
         [, $admin] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, ['waitlistMode' => 'inTurn'], [...$admin, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, ['waitlistMode' => 'inTurn'], [...$admin, 'Idempotency-Key' => 'change-'.self::idempotencyKey()])->assertStatus(200);
         $id = (string) $this->join($session, $this->visitor())->assertStatus(201)->json('id');
         $this->cancelOne($registration);
         $gate = 'test.gate:waitlistRun-'.bin2hex(random_bytes(4));

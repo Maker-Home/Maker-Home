@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Hooks;
 
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
+use App\Support\Api\InputIdNames;
 use App\Support\PublicId;
 use Illuminate\Validation\Rule;
 
@@ -23,7 +24,7 @@ trait IncomingWebhookListFields
     protected function listRules(): array
     {
         return [
-            'pluginId' => ['sometimes', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'pluginId' => ['sometimes', 'string', 'regex:'.InputIdNames::ID_PATTERN],
             'state' => ['sometimes', Rule::enum(IncomingWebhookState::class)],
         ];
     }

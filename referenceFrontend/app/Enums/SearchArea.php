@@ -111,7 +111,7 @@ enum SearchArea: string
     public function lineRoute(SearchGroup $group, string $id): ?array
     {
         if ($this === self::Member) {
-            return $group === SearchGroup::Programs ? ['portal.classes.program', ['programId' => $id]] : null;
+            return $group === SearchGroup::Programs ? ['public.classes.program', ['programId' => $id]] : null;
         }
 
         return match ($group) {

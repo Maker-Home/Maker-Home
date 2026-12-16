@@ -14,8 +14,8 @@ use App\Support\Refusal;
  * what it failed with, as a person may read it. Laravel's own fields beside it are left as Laravel writes
  * them.
  *
- * The block is written with its id first and its type second, and the item's id is 22 letters and
- * digits, so the block's opening is fixed text ({@see opening()}): Laravel's tables are searched by that
+ * The block is written with its id first and its type second, and the item's id is a public id of
+ * fixed length, so the block's opening is fixed text ({@see opening()}): Laravel's tables are searched by that
  * text, since a payload may hold an escaped NUL that PostgreSQL refuses to read as JSON.
  */
 final readonly class QueuedJobDetails
@@ -24,7 +24,7 @@ final readonly class QueuedJobDetails
     public const string PAYLOAD_KEY = 'mhJob';
 
     /** The length of an item's id: a public id. */
-    public const int ID_LENGTH = 22;
+    public const int ID_LENGTH = PublicId::LENGTH;
 
     /**
      * @param  string  $id  The item's public id.

@@ -47,9 +47,9 @@ final class ApiCallMaskingTest extends TestCase
 
     public function test_an_access_cards_number_is_masked_where_its_name_shows(): void
     {
-        $masked = ApiCallMasking::fields(['number' => '0000510001', 'name' => 'Blue fob', 'replacementFor' => 'CardCardCardCardCard01'], ApiCallMasking::requestClasses('assignAccessCard'));
+        $masked = ApiCallMasking::fields(['number' => '0000510001', 'name' => 'Blue fob', 'replacementFor' => 'CardCard'], ApiCallMasking::requestClasses('assignAccessCard'));
 
-        $this->assertSame(['number' => ApiCallMasking::HIDDEN, 'name' => 'Blue fob', 'replacementFor' => 'CardCardCardCardCard01'], $masked);
+        $this->assertSame(['number' => ApiCallMasking::HIDDEN, 'name' => 'Blue fob', 'replacementFor' => 'CardCard'], $masked);
     }
 
     public function test_each_credential_field_named_by_its_schema_is_in_the_contract_and_each_value_the_contract_says_is_shown_once_is_masked(): void
@@ -86,7 +86,7 @@ final class ApiCallMaskingTest extends TestCase
         $log->begin([], true);
         $client = new ApiClient(new RecordingApiTransport((new GivenResponses)->give(204, [], '')->give(201, ['Content-Type' => 'application/json'], '{}'), $log, new ApiCallStarts));
 
-        $client->answerReauthentication('ReauthenticationId0001', new AnswerReauthenticationRequest(AnswerReauthenticationRequestWay::Password, $answer, 'inUse'.$answer));
+        $client->answerReauthentication('Reauthen', new AnswerReauthenticationRequest(AnswerReauthenticationRequestWay::Password, $answer, 'inUse'.$answer));
         try {
             $client->recordHandedOverMethods('aPlugin', new RecordHandedOverMethodsRequest(['one' => new RecordHandedOverMethodsRequestPairsValue('oldOne', 'newOne')]));
         } catch (UnexpectedAnswer) {

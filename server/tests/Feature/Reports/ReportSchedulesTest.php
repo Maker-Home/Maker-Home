@@ -51,9 +51,9 @@ final class ReportSchedulesTest extends ReportsTestCase
         [, $exporter] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
         $body = ['reportKey' => 'peopleList', 'frequency' => 'daily', 'roleId' => $role->public_id];
 
-        $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$manager, 'Idempotency-Key' => $this->ids->next()->value])
+        $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$manager, 'Idempotency-Key' => self::idempotencyKey()])
             ->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
-        $made = $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$exporter, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $made = $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$exporter, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201);
         $this->assertRespondsAsDeclared($made);
         $schedule = $this->stored(ReportSchedule::class)->where('public_id', (string) $made->json('id'))->firstOrFail();
         $announced = array_values(array_filter($this->hooks->announced, static fn (array $hook): bool => $hook[0] === HookName::ReportScheduleCreated && ($hook[1]['reportScheduleId'] ?? null) === $schedule->public_id));
@@ -93,7 +93,7 @@ final class ReportSchedulesTest extends ReportsTestCase
         [$maker, $with] = $this->signedIn($needed);
         $body = ['reportKey' => 'peopleList', 'frequency' => 'daily', 'roleId' => $role->public_id];
 
-        $made = $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$with, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $made = $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$with, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201);
 
         $schedule = $this->stored(ReportSchedule::class)->where('public_id', (string) $made->json('id'))->firstOrFail();
         $first = $this->people->withSignIn();
@@ -129,11 +129,11 @@ final class ReportSchedulesTest extends ReportsTestCase
         [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $destination = ['pluginId' => $plugin->id->value, 'destination' => 'placeholderChannel'];
 
-        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => 'weekly', 'roleId' => $this->ids->next()->value, 'destination' => $destination], [...$manager, 'Idempotency-Key' => $this->ids->next()->value])
+        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => 'weekly', 'roleId' => $this->ids->next()->value, 'destination' => $destination], [...$manager, 'Idempotency-Key' => self::idempotencyKey()])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['roleId']]]);
-        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => 'weekly', 'roleId' => $this->ids->next()->value], [...$manager, 'Idempotency-Key' => $this->ids->next()->value])
+        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => 'weekly', 'roleId' => $this->ids->next()->value], [...$manager, 'Idempotency-Key' => self::idempotencyKey()])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => 'weekly', 'destination' => $destination], [...$manager, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => 'weekly', 'destination' => $destination], [...$manager, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201);
         $schedule = $this->stored(ReportSchedule::class)->where('public_id', (string) $made->json('id'))->firstOrFail();
         $this->travel(3)->days();
         $this->runScheduled(SendReportSchedules::class);
@@ -162,10 +162,10 @@ final class ReportSchedulesTest extends ReportsTestCase
 
         $this->callOperation('POST', '/api/v1/reportSchedules', $body, $manager)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->reauthentications->given = false;
-        $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$manager, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$manager, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertContains([Reauthentication::Recent, 'createReportSchedule', []], $this->reauthentications->asked, 'A standing reauthentication is asked, not one for this call alone.');
         $this->reauthentications->given = true;
-        $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$manager, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/reportSchedules', $body, [...$manager, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201);
     }
 
     /**

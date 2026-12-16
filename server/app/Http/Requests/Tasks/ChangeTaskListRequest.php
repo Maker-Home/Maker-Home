@@ -9,6 +9,7 @@ use App\Enums\Tasks\PostingMode;
 use App\Http\Requests\ApiRequest;
 use App\Models\Permissions\Role;
 use App\Services\Tasks\TaskListSettings;
+use App\Support\Api\InputIdNames;
 use App\Support\Api\InputRecords;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
@@ -35,7 +36,7 @@ final class ChangeTaskListRequest extends ApiRequest
     public const int MOST_ROLES = 50;
 
     /** The rule an id keeps. */
-    private const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    private const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /**
      * The fields.

@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/agreementSignatures/{agreementSignatureId}/scan/new`: the form that attaches
+ * `GET /admin/people/{personId}/agreement-signatures/{agreementSignatureId}/scan/new`: the form that attaches
  * the scan of an agreement signed on paper that has none yet (docs/design.md AGR-7, setSignatureScan),
  * opened in a modal from the Agreements card of the person's page, where a scan was refused when the
  * paper was recorded. The card offers it only for a signature on paper without a scan, and the API says

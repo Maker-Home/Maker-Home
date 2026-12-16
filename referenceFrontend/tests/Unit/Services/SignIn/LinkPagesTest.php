@@ -24,7 +24,7 @@ use Tests\Support\MemoryLogger;
 
 final class LinkPagesTest extends TestCase
 {
-    private const string OPENING = '0SampleOpening00000000';
+    private const string OPENING = '0Sa09f55';
 
     private Store $session;
 
@@ -64,32 +64,33 @@ final class LinkPagesTest extends TestCase
         $next = $pages->next(FrontendSignIn::fromArray(['state' => 'secondFactorNeeded']));
 
         $this->assertSame(303, $next->getStatusCode());
-        $this->assertSame('/signIn/secondFactor?step=link', $next->getTargetUrl());
+        $this->assertSame('/sign-in/second-factor?step=link', $next->getTargetUrl());
         $this->assertNotNull($pages->opened());
-        $this->assertSame('/signIn/finish', $pages->next(FrontendSignIn::fromArray(['state' => 'signedIn']))->getTargetUrl());
+        $this->assertSame('/sign-in/finish', $pages->next(FrontendSignIn::fromArray(['state' => 'signedIn']))->getTargetUrl());
         $this->assertNull($pages->opened());
     }
 
-    public function test_a_link_that_does_not_work_leads_to_its_page_and_forgets_the_link_without_keeping_a_refusal(): void
+    public function test_a_link_that_does_not_work_goes_back_to_its_page_which_says_so_and_forgets_the_link_without_keeping_a_refusal(): void
     {
         $pages = $this->pages();
         $pages->keep(new OpenedLink('signIn', 'Sample Member', null, null, null, null, self::OPENING));
 
-        $response = $pages->refused(Refusal::fromArray(A::refusal('linkNotWorking', 'This link does not work.')), 'pressSignInLink', '/signIn/emailedLink');
+        $response = $pages->refused(Refusal::fromArray(A::refusal('linkNotWorking', 'This link does not work.')), 'pressSignInLink', '/sign-in/link');
 
         $this->assertInstanceOf(RedirectResponse::class, $response);
         $this->assertSame(303, $response->getStatusCode());
-        $this->assertSame('/signIn/linkNotWorking', $response->getTargetUrl());
+        $this->assertSame('/sign-in/link', $response->getTargetUrl());
+        $this->assertTrue($pages->notWorkingWasSaid());
         $this->assertNull($pages->opened());
         $this->assertNull($this->session->get(AdminFeedback::REFUSAL));
     }
 
     public function test_any_other_refusal_goes_back_to_its_form_shown_there_and_the_developers_message_goes_to_the_log(): void
     {
-        $response = $this->pages()->refused(Refusal::fromArray(A::refusal('overLimit', 'Wait a minute.')), 'requestSignInLink', '/signIn', 'signInLink');
+        $response = $this->pages()->refused(Refusal::fromArray(A::refusal('overLimit', 'Wait a minute.')), 'requestSignInLink', '/sign-in', 'signInLink');
 
         $this->assertInstanceOf(RedirectResponse::class, $response);
-        $this->assertSame('/signIn', $response->getTargetUrl());
+        $this->assertSame('/sign-in', $response->getTargetUrl());
         $kept = $this->session->get(AdminFeedback::REFUSAL);
         $this->assertIsArray($kept);
         $this->assertSame(['form' => 'signInLink', 'code' => 'overLimit', 'message' => 'Wait a minute.', 'fields' => []], $kept);
@@ -99,7 +100,7 @@ final class LinkPagesTest extends TestCase
     public function test_a_form_of_another_opening_goes_to_the_page_of_the_link_open_now_and_says_nothing_was_done(): void
     {
         $pages = $this->pages();
-        $this->assertSame('/signIn/linkNotWorking', $pages->sentForAnotherOpening()->getTargetUrl(), 'With no link open, the link does not work.');
+        $this->assertSame('/sign-in/link', $pages->sentForAnotherOpening()->getTargetUrl(), 'With no link open, the landing\'s own page says the link does not work.');
         $this->assertFalse($pages->anotherOpeningWasSent());
 
         $pages->keep(new OpenedLink('signIn', 'Another Member', null, null, null, null, self::OPENING));
@@ -107,13 +108,13 @@ final class LinkPagesTest extends TestCase
         $pages->keep(new OpenedLink('passwordReset', 'Another Member', null, null, 15, null, self::OPENING));
         $toReset = $pages->sentForAnotherOpening();
 
-        $this->assertSame([303, '/signIn/emailedLink'], [$toPress->getStatusCode(), $toPress->getTargetUrl()]);
-        $this->assertSame([303, '/signIn/newPassword'], [$toReset->getStatusCode(), $toReset->getTargetUrl()]);
+        $this->assertSame([303, '/sign-in/link'], [$toPress->getStatusCode(), $toPress->getTargetUrl()]);
+        $this->assertSame([303, '/sign-in/new-password'], [$toReset->getStatusCode(), $toReset->getTargetUrl()]);
         $this->assertTrue($pages->anotherOpeningWasSent());
         $this->assertNotNull($pages->opened(), 'The link open now stays open.');
     }
 
-    public function test_a_landing_refused_or_failed_always_redirects_to_the_page_that_says_the_link_does_not_work(): void
+    public function test_a_landing_refused_or_failed_always_redirects_to_the_landings_own_page_with_no_query_which_says_the_link_does_not_work(): void
     {
         $pages = $this->pages();
         $pages->keep(new OpenedLink('signIn', 'Sample Member', null, null, null, null, self::OPENING));
@@ -125,12 +126,12 @@ final class LinkPagesTest extends TestCase
         $notWorking = $pages->landingRefused(Refusal::fromArray(A::refusal('linkNotWorking', 'This link does not work.')));
 
         foreach ([$key, $failed, $notWorking] as $response) {
-            $this->assertSame([303, '/signIn/linkNotWorking'], [$response->getStatusCode(), $response->getTargetUrl()]);
+            $this->assertSame([303, '/sign-in/link'], [$response->getStatusCode(), $response->getTargetUrl()]);
         }
         $this->assertIsArray($keptKey);
-        $this->assertSame('permissionMissing', $keptKey['code']);
+        $this->assertSame(['permissionMissing', LinkPages::LANDING_FORM], [$keptKey['code'], $keptKey['form']]);
         $this->assertIsArray($keptFailure);
-        $this->assertSame(['unavailable', LinkPages::LANDING_FAILED], [$keptFailure['code'], $keptFailure['message']]);
+        $this->assertSame(['unavailable', LinkPages::LANDING_FAILED, LinkPages::LANDING_FORM], [$keptFailure['code'], $keptFailure['message'], $keptFailure['form']]);
         $this->assertNull($pages->opened(), 'A link that does not work is forgotten.');
     }
 

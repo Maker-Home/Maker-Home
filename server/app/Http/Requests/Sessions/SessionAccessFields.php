@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Sessions;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Api\InputIdNames;
 use App\Support\Sessions\SessionAccess;
 use App\Support\Sessions\SessionAccessInput;
 use Illuminate\Validation\Validator;
@@ -66,7 +67,7 @@ final class SessionAccessFields
     public const int FEWEST_UNLOCK_SECONDS = 60;
 
     /** What a public id is. */
-    private const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    private const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /**
      * The rules: of the body itself, or of the object `access` of a larger body.

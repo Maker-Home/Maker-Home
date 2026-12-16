@@ -488,7 +488,7 @@ final class FirstTermAfterProgramTest extends BillingTestCase
 
         $this->callOperationFromRead('POST', $path.'/planChanges/preview', ['planId' => $bigger->public_id], $own)->assertStatus(409)
             ->assertJsonPath('error.code', 'termNotStarted')->assertJsonPath('error.message', 'Your plan can change once your first term has started.');
-        $this->callOperationFromRead('POST', $path.'/planChanges', ['planId' => $bigger->public_id, 'effectiveOn' => $from, 'expectedTotal' => ['amount' => 0, 'currency' => self::CURRENCY]], [...$own, 'Idempotency-Key' => 'change-'.$this->ids->next()->value])
+        $this->callOperationFromRead('POST', $path.'/planChanges', ['planId' => $bigger->public_id, 'effectiveOn' => $from, 'expectedTotal' => ['amount' => 0, 'currency' => self::CURRENCY]], [...$own, 'Idempotency-Key' => 'change-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'termNotStarted');
         $this->accept($this->invited($person), null)->assertStatus(409)->assertJsonPath('error.code', 'termNotStarted');
 

@@ -111,7 +111,7 @@ abstract class WalkInCodesTestCase extends AttendanceTestCase
      */
     protected function press(Session $session, array $as, ?string $key = null, ?array $body = null): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/walkInCodes', $body, [...$as, 'Idempotency-Key' => $key ?? 'walk-in-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/walkInCodes', $body, [...$as, 'Idempotency-Key' => $key ?? 'walk-in-'.self::idempotencyKey()]);
     }
 
     /**

@@ -34,15 +34,15 @@ final class PasskeysTest extends PortalTestCase
         $this->scriptFactors([]);
         $options = '{"challenge":"aChallenge","rp":{"id":"localhost","name":"Members"},"user":{"id":"dXNlcg","name":"member@example.org","displayName":"Sample Member"}}';
 
-        $page = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps', 201, ['setUpId' => 'aSetUpOfThisBrowser0001', 'options' => $options], '/portal/security/signIn', 'POST', '/portal/security/passkeySetUps', [], 'beginPasskeySetUp', ['personId' => $this->personId]);
+        $page = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps', 201, ['setUpId' => 'aSetUpOf', 'options' => $options], '/portal/security/sign-in', 'POST', '/portal/security/passkey-set-ups', [], 'beginPasskeySetUp', ['personId' => $this->personId]);
 
         self::assertPortalPage($page);
         $page->assertSee('<h1 class="page-title">Add a passkey or security key</h1>', false)->assertSee('data-testid="makePasskey"', false);
         $page->assertSee('<form method="post" action="http://localhost/portal/security/passkeys" data-mh-passkey="create" data-mh-passkey-options="'.e($options).'">', false);
-        $page->assertSee('<input type="hidden" name="setUpId" value="aSetUpOfThisBrowser0001">', false)->assertSee('<input type="hidden" name="answer" value="">', false);
+        $page->assertSee('<input type="hidden" name="setUpId" value="aSetUpOf">', false)->assertSee('<input type="hidden" name="answer" value="">', false);
         $page->assertSee('<label class="form-label" for="passkeyName">Name</label>', false)->assertSee('What you will call it, such as the phone or the key it is on.');
         $page->assertSee('Press Create passkey, then follow what your browser asks')->assertSee('It works on this site only. You also get new recovery codes, and your old ones stop working.');
-        $page->assertSee('>Create passkey</button>', false)->assertSee('<a class="btn btn-link" href="http://localhost/portal/security/signIn">Cancel</a>', false);
+        $page->assertSee('>Create passkey</button>', false)->assertSee('<a class="btn btn-link" href="http://localhost/portal/security/sign-in">Cancel</a>', false);
         $page->assertSee('data-mh-passkey-problem', false)->assertSee('<noscript>', false)->assertDontSee('<input type="hidden" name="name"', false);
         $page->assertSee('<script src="/assets/passkey.js?v=', false);
         $this->assertNull($this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps')[1]['body'], 'Beginning sends nothing.');
@@ -51,10 +51,10 @@ final class PasskeysTest extends PortalTestCase
     public function test_the_step_names_the_passkey_after_the_browser_that_asked(): void
     {
         $this->signInAsMember();
-        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps', 201, ['setUpId' => 'aSetUpOfThisBrowser0001', 'options' => '{"challenge":"aChallenge"}']);
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps', 201, ['setUpId' => 'aSetUpOf', 'options' => '{"challenge":"aChallenge"}']);
 
         $page = $this->withHeader('User-Agent', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1')
-            ->from('/portal/security/signIn')->post('/portal/security/passkeySetUps');
+            ->from('/portal/security/sign-in')->post('/portal/security/passkey-set-ups');
 
         $page->assertOk();
         $this->assertMatchesRegularExpression('#<input type="text" class="form-control" id="passkeyName" name="name" value="Safari on iPhone"#', (string) $page->getContent());
@@ -65,13 +65,13 @@ final class PasskeysTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptFactors([]);
         $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/passkeys', 400, A::refusal('invalidArgument', 'That did not work. Begin again.'));
-        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps', 201, ['setUpId' => 'aSetUpOfThisBrowser0002', 'options' => '{"challenge":"aChallenge"}']);
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps', 201, ['setUpId' => 'aSet0002', 'options' => '{"challenge":"aChallenge"}']);
 
-        $this->post('/portal/security/passkeys', ['setUpId' => 'aSetUpOfThisBrowser0001', 'name' => 'Work key', 'answer' => self::ANSWER]);
-        $html = (string) $this->get('/portal/security/signIn')->getContent();
+        $this->post('/portal/security/passkeys', ['setUpId' => 'aSetUpOf', 'name' => 'Work key', 'answer' => self::ANSWER]);
+        $html = (string) $this->get('/portal/security/sign-in')->getContent();
         $this->assertMatchesRegularExpression('#data-testid="addPasskeyForm">\s*<input type="hidden" name="_token"[^>]*>\s*<input type="hidden" name="name" value="Work key">#', $html, 'The button that adds one carries the name kept.');
         $page = $this->withHeader('User-Agent', 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0')
-            ->post('/portal/security/passkeySetUps', ['name' => 'Work key']);
+            ->post('/portal/security/passkey-set-ups', ['name' => 'Work key']);
 
         $this->assertMatchesRegularExpression('#id="passkeyName" name="name" value="Work key"#', (string) $page->getContent());
         $page->assertDontSee('Firefox on Linux');
@@ -83,9 +83,9 @@ final class PasskeysTest extends PortalTestCase
         $this->scriptFactors([]);
         $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps', 429, A::refusal('overLimit', 'Too many requests just now.'));
 
-        $response = $this->from('/portal/security/signIn')->post('/portal/security/passkeySetUps');
+        $response = $this->from('/portal/security/sign-in')->post('/portal/security/passkey-set-ups');
 
-        $this->assertBackWithRefusal($response, 'http://localhost/portal/security/signIn', 'Too many requests just now.');
+        $this->assertBackWithRefusal($response, 'http://localhost/portal/security/sign-in', 'Too many requests just now.');
     }
 
     public function test_the_passkey_the_browser_made_is_registered_and_the_new_codes_are_shown_once_and_kept_nowhere(): void
@@ -98,7 +98,7 @@ final class PasskeysTest extends PortalTestCase
             'passkey' => self::passkey('workKey', 'Work key', 'http://localhost', true), 'recoveryCodes' => [self::CODE, 'recoveryCodeShownOnce2'],
         ]);
 
-        $made = $this->from('/portal/security/passkeySetUps')->post('/portal/security/passkeys', ['setUpId' => 'aSetUpOfThisBrowser0001', 'name' => 'Work key', 'answer' => self::ANSWER]);
+        $made = $this->from('/portal/security/passkey-set-ups')->post('/portal/security/passkeys', ['setUpId' => 'aSetUpOf', 'name' => 'Work key', 'answer' => self::ANSWER]);
 
         self::assertPortalPage($made, 201);
         $made->assertSee('data-testid="recoveryCodes"', false)->assertSee(self::CODE)->assertSee('recoveryCodeShownOnce2');
@@ -106,9 +106,9 @@ final class PasskeysTest extends PortalTestCase
         $made->assertSee('<a class="btn btn-primary" href="'.route('portal.secondFactors.done').'" data-testid="secondFactorsDone">Done</a>', false)->assertDontSee(self::ANSWER, false);
         $made->assertDontSee('Back to your passkeys');
         $call = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/passkeys')[0];
-        $this->assertSame(['setUpId' => 'aSetUpOfThisBrowser0001', 'name' => 'Work key', 'answer' => self::ANSWER], $call['body']);
+        $this->assertSame(['setUpId' => 'aSetUpOf', 'name' => 'Work key', 'answer' => self::ANSWER], $call['body']);
         $this->assertArrayHasKey(ApiTransport::FIRST_PARTY, $call['headers']);
-        $later = (string) $this->get('/portal/security/signIn')->getContent();
+        $later = (string) $this->get('/portal/security/sign-in')->getContent();
         foreach ([self::ANSWER, self::CODE] as $secret) {
             $this->assertStringNotContainsString($secret, $later);
             $this->assertStringNotContainsString($secret, serialize($this->app->make(Session::class)->all()));
@@ -124,12 +124,12 @@ final class PasskeysTest extends PortalTestCase
         $this->scriptFactors([]);
         $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/passkeys', 400, A::refusal('invalidArgument', 'That did not work. Begin again.', ['name' => 'Give it a shorter name.']));
 
-        $response = $this->from('/portal/security/passkeySetUps')->post('/portal/security/passkeys', ['setUpId' => 'aSetUpOfThisBrowser0001', 'name' => 'Work key', 'answer' => self::ANSWER]);
+        $response = $this->from('/portal/security/passkey-set-ups')->post('/portal/security/passkeys', ['setUpId' => 'aSetUpOf', 'name' => 'Work key', 'answer' => self::ANSWER]);
 
         $response->assertSessionHas(AdminFeedback::REFUSAL.'.form', 'addPasskey');
         $this->assertStringNotContainsString(self::ANSWER, serialize($this->app->make(Session::class)->all()));
-        $response->assertRedirect('http://localhost/portal/security/signIn');
-        $page = $this->get('/portal/security/signIn');
+        $response->assertRedirect('http://localhost/portal/security/sign-in');
+        $page = $this->get('/portal/security/sign-in');
         $page->assertSee('data-testid="refusal"', false)->assertSee('That did not work. Begin again.')->assertSee('Give it a shorter name.');
         $this->assertMatchesRegularExpression('#data-testid="secondFactors".*That did not work\. Begin again\..*data-testid="recoveryCodeCount"#s', (string) $page->getContent(), 'The refusal is in the card of second factors.');
         $page->assertSee('<input type="hidden" name="name" value="Work key">', false);
@@ -144,7 +144,7 @@ final class PasskeysTest extends PortalTestCase
         config(['app.debug' => true]);
         $this->signInAsMember();
 
-        $failed = $this->post('/portal/security/passkeys', ['setUpId' => 'aSetUpOfThisBrowser0001', 'name' => 'Work key', 'answer' => self::ANSWER]);
+        $failed = $this->post('/portal/security/passkeys', ['setUpId' => 'aSetUpOf', 'name' => 'Work key', 'answer' => self::ANSWER]);
 
         $failed->assertStatus(500);
         $this->assertStringNotContainsString(self::ANSWER, (string) $failed->getContent());
@@ -158,10 +158,10 @@ final class PasskeysTest extends PortalTestCase
         $this->scriptFactors([]);
         $passkey = A::id('serverPasskey');
 
-        $again = $this->sendThroughReauthentication('DELETE', '/api/v1/people/'.$this->personId.'/passkeys/'.$passkey, 204, null, '/portal/security/signIn', 'DELETE', '/portal/security/passkeys/'.$passkey, [], 'removePasskey', ['personId' => $this->personId, 'passkeyId' => $passkey]);
+        $again = $this->sendThroughReauthentication('DELETE', '/api/v1/people/'.$this->personId.'/passkeys/'.$passkey, 204, null, '/portal/security/sign-in', 'DELETE', '/portal/security/passkeys/'.$passkey, [], 'removePasskey', ['personId' => $this->personId, 'passkeyId' => $passkey]);
 
-        $again->assertRedirect('http://localhost/portal/security/signIn');
-        $this->get('/portal/security/signIn')->assertSee('Passkey removed');
+        $again->assertRedirect('http://localhost/portal/security/sign-in');
+        $this->get('/portal/security/sign-in')->assertSee('Passkey removed');
     }
 
     public function test_a_passkey_the_api_does_not_find_comes_back_in_its_words(): void
@@ -171,10 +171,10 @@ final class PasskeysTest extends PortalTestCase
         $passkey = A::id('someoneElsesPasskey');
         $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/passkeys/'.$passkey, 404, A::refusal('notFound', 'There is no such passkey.'));
 
-        $response = $this->from('/portal/security/signIn')->delete('/portal/security/passkeys/'.$passkey);
+        $response = $this->from('/portal/security/sign-in')->delete('/portal/security/passkeys/'.$passkey);
 
         $response->assertSessionHas(AdminFeedback::REFUSAL.'.form', 'removePasskey');
-        $this->assertBackWithRefusal($response, 'http://localhost/portal/security/signIn', 'There is no such passkey.');
+        $this->assertBackWithRefusal($response, 'http://localhost/portal/security/sign-in', 'There is no such passkey.');
     }
 
     /**

@@ -14,7 +14,7 @@ use App\Support\Contract\Example;
  * offered is the operation's to answer, with `unknownReference`.
  */
 #[Describes('The service to wait for a unit of.', field: 'itemId')]
-#[Example(['itemId' => 'Kq7mZx2NvR9tLb4WpY8sHd'])]
+#[Example(['itemId' => 'Kq7m8sHd'])]
 final class JoinItemWaitlistRequest extends ApiRequest
 {
     /**

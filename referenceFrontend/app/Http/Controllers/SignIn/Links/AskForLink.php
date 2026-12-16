@@ -12,16 +12,16 @@ use App\Enums\PageReason;
 use App\Services\Checkout\ChallengePages;
 use App\Services\SignIn\LinkPages;
 use App\Support\Admin\RespondsWith;
-use App\Support\SignIn\LinkPaths;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /signIn/linkRequest` and `POST /signIn/reset`: ask for a sign-in link, from the sign-in form, or
+ * `POST /sign-in/link-request` and `POST /sign-in/reset`: ask for a sign-in link, from the sign-in form, or
  * for a reset link, from the reset page (docs/design.md SEC-16, SEC-20), by `requestSignInLink` with the
  * address typed. The server answers the same whether or not the address is on file, so the browser goes
- * to the one page that says a link is on its way if the address is known. A refusal, a wait among them,
+ * back to the form's page, which says in place of the form that a link is on its way if the address is
+ * known ({@see LinkPages::sent()}). A refusal, a wait among them,
  * comes back to the form it was sent from in the server's words, with only the address put back.
  *
  * The route gives the type of link and the form's page, so one class serves both forms.
@@ -34,7 +34,7 @@ final readonly class AskForLink
 
     /**
      * @param  ApiClient  $api  The API.
-     * @param  LinkPages  $pages  Where a refusal leads.
+     * @param  LinkPages  $pages  Where the answer leads.
      */
     public function __construct(
         private ApiClient $api,
@@ -58,6 +58,6 @@ final readonly class AskForLink
             return $this->pages->refused($asked, 'requestSignInLink', $backTo, $type === RequestSignInLinkRequestType::SignIn ? self::SIGN_IN_FORM : null, $request->only(['address']));
         }
 
-        return new RedirectResponse(LinkPaths::LINK_SENT, 303);
+        return $this->pages->sent($backTo);
     }
 }

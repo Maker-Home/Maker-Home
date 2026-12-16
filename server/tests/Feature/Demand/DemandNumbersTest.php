@@ -53,7 +53,7 @@ final class DemandNumbersTest extends DemandTestCase
         $this->grantTo($this->keeperOf(), $this->people->person(), $certification);
         $this->travel(25)->days();
         [, $bothAs] = $this->signedIn(person: $both);
-        $this->callOperationFromRead('POST', '/api/v1/people/'.$both->public_id.'/sessionRequests', ['programId' => $program->public_id], [...$bothAs, 'Idempotency-Key' => 'ask-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/people/'.$both->public_id.'/sessionRequests', ['programId' => $program->public_id], [...$bothAs, 'Idempotency-Key' => 'ask-'.self::idempotencyKey()])->assertStatus(201);
         $this->asked($program);
 
         $taskList = $this->app->make(DemandTaskList::class);

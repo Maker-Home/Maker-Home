@@ -11,6 +11,6 @@ use App\Http\Controllers\Admin\PluginInterfaces\ShowPluginInterfaces;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('admin/pluginInterfaces')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(function (): void {
+Route::prefix('admin/plugin-interfaces')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(function (): void {
     Route::get('/', ShowPluginInterfaces::class)->name('pluginInterfaces');
 });

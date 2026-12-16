@@ -21,6 +21,7 @@ use App\Services\Sessions\SessionRepository;
 use App\Services\Sessions\SessionRules;
 use App\Services\Sessions\SessionScheduledNotice;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -51,7 +52,7 @@ final readonly class SessionChangedByInstructorNotice
     public const string CANCELED = 'session.canceledByInstructor';
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['name' => 'Sample Person', 'person' => 'Another Person', 'class' => 'Sample program', 'when' => 'Saturday 4 May at 6:00 pm', 'until' => 'Saturday 4 May at 9:00 pm', 'area' => 'Sample area', 'link' => 'https://members.example.org/admin/sessions/h4Tq9ZsLw2RxK7nVb5McJp'];
+    private const array SAMPLES = ['name' => 'Sample Person', 'person' => 'Another Person', 'class' => 'Sample program', 'when' => 'Saturday 4 May at 6:00 pm', 'until' => 'Saturday 4 May at 9:00 pm', 'area' => 'Sample area', 'link' => 'https://members.example.org/admin/sessions/h4Tq9ZsL'];
 
     /**
      * @param  NotificationCatalogue  $catalogue  The notices.
@@ -117,14 +118,14 @@ final readonly class SessionChangedByInstructorNotice
         $instructor = Person::query()->whereKey($request->requested_by_person_id)->first();
         $areaKey = $this->sessions->firstAreasOf([$session])[$session->id] ?? null;
         $area = $areaKey === null ? null : ($this->areas->getByKeys([$areaKey])[$areaKey] ?? null);
-        $url = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
         $values = [
             'person' => $instructor->display_name ?? RoleHoldersOfEntry::NOBODY_NAMED,
             'class' => $this->rules->one($session)->title,
             'when' => $this->days->local($session->starts_at)->format('l j F \a\t g:i a'),
             'until' => $this->days->local($session->ends_at)->format('l j F \a\t g:i a'),
             'area' => $area->name ?? 'no area',
-            'link' => $url === '' ? '' : $url.SessionScheduledNotice::EVENT_PAGE_PATH.$session->public_id,
+            'link' => $frontend->isSet() ? $frontend->to(SessionScheduledNotice::EVENT_PAGE_PATH.$session->public_id) : '',
         ];
         $origin = $key.'.'.$request->public_id;
         [$told, $reached] = RoleHoldersOfEntry::told($this->roles->holdersOf($entry), $this->roles->systemAdmins(...), $instructor?->public_id, fn (Person $holder): bool => $this->reaches($entry, $holder));

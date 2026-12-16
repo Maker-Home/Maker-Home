@@ -43,7 +43,7 @@ final class RecordTagTest extends TestCase
     protected function setUp(): void
     {
         $this->permissions = new ScriptedAuthorizer;
-        $this->caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
+        $this->caller = new Caller(CredentialType::Token, PublicId::fromBytes(str_repeat("\1", 16)), PublicId::fromBytes(str_repeat("\2", 16)), [TokenScope::Everything]);
     }
 
     public function test_the_same_record_gives_the_same_tag_and_a_changed_field_moves_it(): void
@@ -89,7 +89,7 @@ final class RecordTagTest extends TestCase
     public function test_an_include_does_not_move_the_tag(): void
     {
         $writer = $this->writer();
-        $person = fn (?array $included): object => new readonly class(PublicId::fromBits(str_repeat("\7", 16)), 'Sample Person', $included)
+        $person = fn (?array $included): object => new readonly class(PublicId::fromBytes(str_repeat("\7", 16)), 'Sample Person', $included)
         {
             /**
              * @param  PublicId  $id  Its id.
@@ -122,7 +122,7 @@ final class RecordTagTest extends TestCase
     public function test_a_field_the_caller_is_not_shown_does_not_move_their_tag(): void
     {
         $writer = $this->writer();
-        $review = fn (string $note): object => new readonly class(PublicId::fromBits(str_repeat("\7", 16)), 'A sketch', $note)
+        $review = fn (string $note): object => new readonly class(PublicId::fromBytes(str_repeat("\7", 16)), 'A sketch', $note)
         {
             /**
              * @param  PublicId  $id  Its id.
@@ -134,7 +134,7 @@ final class RecordTagTest extends TestCase
 
         $before = $writer->fields($review('First.'), $this->caller);
         $after = $writer->fields($review('Second.'), $this->caller);
-        $this->permissions->grant($this->caller->personId ?? PublicId::fromBits(str_repeat("\2", 16)), Permission::MoneyDisputeView);
+        $this->permissions->grant($this->caller->personId ?? PublicId::fromBytes(str_repeat("\2", 16)), Permission::MoneyDisputeView);
         $shown = $writer->fields($review('Second.'), $this->caller);
 
         $this->assertSame($before['etag'], $after['etag']);
@@ -172,7 +172,7 @@ final class RecordTagTest extends TestCase
     public function test_a_nested_record_named_by_nothing_a_page_and_a_file_carry_no_tag(): void
     {
         $nested = $this->unnamed('Nested');
-        $holder = new readonly class(PublicId::fromBits(str_repeat("\7", 16)), $nested)
+        $holder = new readonly class(PublicId::fromBytes(str_repeat("\7", 16)), $nested)
         {
             /**
              * @param  PublicId  $id  Its id.
@@ -180,7 +180,7 @@ final class RecordTagTest extends TestCase
              */
             public function __construct(public PublicId $id, public object $part) {}
         };
-        $file = new readonly class(PublicId::fromBits(str_repeat("\10", 16)), StoredFileType::Png)
+        $file = new readonly class(PublicId::fromBytes(str_repeat("\10", 16)), StoredFileType::Png)
         {
             /**
              * @param  PublicId  $id  Its id.
@@ -234,7 +234,7 @@ final class RecordTagTest extends TestCase
      */
     private function tool(string $name, int $seatsLeft): object
     {
-        return new readonly class(PublicId::fromBits(str_repeat("\5", 16)), $name, $seatsLeft)
+        return new readonly class(PublicId::fromBytes(str_repeat("\5", 16)), $name, $seatsLeft)
         {
             /**
              * @param  PublicId  $id  Its id.
@@ -253,7 +253,7 @@ final class RecordTagTest extends TestCase
      */
     private function area(string $name, object $tool): object
     {
-        return new readonly class(PublicId::fromBits(str_repeat("\6", 16)), $name, $tool)
+        return new readonly class(PublicId::fromBytes(str_repeat("\6", 16)), $name, $tool)
         {
             /**
              * @param  PublicId  $id  Its id.
@@ -303,7 +303,7 @@ final class RecordTagTest extends TestCase
      */
     private function holding(array $held): object
     {
-        return new readonly class(PublicId::fromBits(str_repeat("\7", 16)), 'Lathe', $held)
+        return new readonly class(PublicId::fromBytes(str_repeat("\7", 16)), 'Lathe', $held)
         {
             /**
              * @param  PublicId  $id  Its id.

@@ -18,7 +18,7 @@ use App\Support\Refusal;
 final readonly class FakeDonationOffers implements DonationOffers
 {
     /** The one price it takes, which has no amount of its own. */
-    public const string PRICE_ID = 'samplePriceOfADonationXy';
+    public const string PRICE_ID = 'smplDnPr';
 
     /**
      * @param  string  $currency  The currency it takes.

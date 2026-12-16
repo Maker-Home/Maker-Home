@@ -27,7 +27,7 @@ final class FamilyAgreementsTest extends AttendanceTestCase
         $session = $this->sessionWithAgeLines([], $this->at(3), agreementsAsked: true);
         $byPayer = $this->signedIn(person: $payer)[1];
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/people/'.$adult->public_id.'/registrations', ['sessionId' => $session->public_id], [...$byPayer, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $made = $this->callOperationFromRead('POST', '/api/v1/people/'.$adult->public_id.'/registrations', ['sessionId' => $session->public_id], [...$byPayer, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
 
         $this->answered($made, 201, 'the payer registers the adult');
         $registration = $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $adult->id)->sole();

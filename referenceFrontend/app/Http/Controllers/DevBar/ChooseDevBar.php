@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /devBar`: keep whether the signed-in person has the development bar drawn at the foot of each page
+ * `POST /dev-bar`: keep whether the signed-in person has the development bar drawn at the foot of each page
  * (docs/design.md section 5.4, API-27). The Development bar of Preferences sends it as a form: `devBar`,
  * `on` or `off`. It keeps the choice in this browser's cookie and in the frontend's app data for the person
  * ({@see DevBarChoice::choose()}), and sends the browser back to the page the form was sent from, read

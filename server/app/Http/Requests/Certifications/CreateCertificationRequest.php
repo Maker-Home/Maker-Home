@@ -42,7 +42,7 @@ use Illuminate\Validation\Validator;
 #[Describes(RequirementFields::DOCUMENT_WORDS, field: 'requirements.*.documentId', checkedBeyondRules: true)]
 #[Describes(RequirementFields::ACCEPTS_WORDS, field: 'requirements.*.accepts', checkedBeyondRules: true)]
 #[NamedInput('requirements.*', RequirementFields::SCHEMA)]
-#[Example(['name' => 'Track saw', 'description' => 'Safe use of the track saw: the guard, the riving knife and the rail.', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'validityDays' => 365, 'renewalMethods' => ['refresherProgram', 'grant']])]
+#[Example(['name' => 'Track saw', 'description' => 'Safe use of the track saw: the guard, the riving knife and the rail.', 'areaId' => 'Kq7m8sHd', 'validityDays' => 365, 'renewalMethods' => ['refresherProgram', 'grant']])]
 #[NotARecord('documentIds', 'The operation\'s own step judges each document in the list\'s order, one not on record, retired or not readable alike at its own place, so a place tells nothing of whether a document exists.')]
 final class CreateCertificationRequest extends ApiRequest
 {

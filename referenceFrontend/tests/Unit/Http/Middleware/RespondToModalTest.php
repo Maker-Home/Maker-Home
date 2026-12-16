@@ -25,7 +25,7 @@ final class RespondToModalTest extends TestCase
      */
     private static function sent(Store $session, bool $fromModal = true): Request
     {
-        $request = Request::create('/admin/people/OtherOtherOtherOther01/memberships', 'POST', [], [], [], $fromModal ? ['HTTP_MH_MODAL' => '1'] : []);
+        $request = Request::create('/admin/people/OtherOth/memberships', 'POST', [], [], [], $fromModal ? ['HTTP_MH_MODAL' => '1'] : []);
         $request->setLaravelSession($session);
 
         return $request;
@@ -56,7 +56,7 @@ final class RespondToModalTest extends TestCase
     public function test_a_saved_form_from_a_modal_is_answered_204_with_where_to_go_and_keeps_its_other_headers(): void
     {
         $response = self::answered(self::sent(self::session()), static function (): Response {
-            $redirect = new RedirectResponse('http://localhost/admin/memberships/MemberMemberMember0001', 303);
+            $redirect = new RedirectResponse('http://localhost/admin/memberships/MemberMe', 303);
             $redirect->headers->set('Cache-Control', 'no-store');
             $redirect->headers->setCookie(Cookie::create('sample', 'value'));
 
@@ -64,7 +64,7 @@ final class RespondToModalTest extends TestCase
         });
 
         $this->assertSame(204, $response->getStatusCode());
-        $this->assertSame('http://localhost/admin/memberships/MemberMemberMember0001', $response->headers->get(RespondToModal::GO_HEADER));
+        $this->assertSame('http://localhost/admin/memberships/MemberMe', $response->headers->get(RespondToModal::GO_HEADER));
         $this->assertFalse($response->headers->has('Location'));
         $this->assertSame('', (string) $response->getContent());
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
@@ -74,7 +74,7 @@ final class RespondToModalTest extends TestCase
     public function test_a_refusal_kept_in_this_request_leaves_the_redirect_to_the_forms_page_standing(): void
     {
         $session = self::session();
-        $redirect = new RedirectResponse('http://localhost/admin/people/OtherOtherOtherOther01/memberships/new', 303);
+        $redirect = new RedirectResponse('http://localhost/admin/people/OtherOth/memberships/new', 303);
 
         $response = self::answered(self::sent($session), static function () use ($session, $redirect): Response {
             (new AdminFeedback($session))->refused(new ShownRefusal('invalidArgument', 'Some of what was entered needs another look.'), 'assign');
@@ -91,7 +91,7 @@ final class RespondToModalTest extends TestCase
         (new AdminFeedback($session))->refused(new ShownRefusal('invalidArgument', 'Some of what was entered needs another look.'), 'assign');
         $session->ageFlashData();
 
-        $response = self::answered(self::sent($session), static fn (): Response => new RedirectResponse('http://localhost/admin/memberships/MemberMemberMember0001', 303));
+        $response = self::answered(self::sent($session), static fn (): Response => new RedirectResponse('http://localhost/admin/memberships/MemberMe', 303));
 
         $this->assertSame(204, $response->getStatusCode());
     }
@@ -103,7 +103,7 @@ final class RespondToModalTest extends TestCase
         $response = self::answered(self::sent($session), static function () use ($session): Response {
             (new AdminFeedback($session))->done('The membership was assigned.');
 
-            return new RedirectResponse('http://localhost/admin/memberships/MemberMemberMember0001', 303);
+            return new RedirectResponse('http://localhost/admin/memberships/MemberMe', 303);
         });
 
         $this->assertSame(204, $response->getStatusCode());
@@ -111,7 +111,7 @@ final class RespondToModalTest extends TestCase
 
     public function test_a_form_not_sent_from_a_modal_is_answered_as_it_always_was(): void
     {
-        $redirect = new RedirectResponse('http://localhost/admin/memberships/MemberMemberMember0001', 303);
+        $redirect = new RedirectResponse('http://localhost/admin/memberships/MemberMe', 303);
 
         $this->assertSame($redirect, self::answered(self::sent(self::session(), false), static fn (): Response => $redirect));
     }
@@ -127,9 +127,9 @@ final class RespondToModalTest extends TestCase
     {
         $request = Request::create('/components/modal', 'POST', [], [], [], ['HTTP_MH_MODAL' => '1']);
 
-        $response = self::answered($request, static fn (): Response => new RedirectResponse('http://localhost/signIn', 302));
+        $response = self::answered($request, static fn (): Response => new RedirectResponse('http://localhost/sign-in', 302));
 
         $this->assertSame(204, $response->getStatusCode());
-        $this->assertSame('http://localhost/signIn', $response->headers->get(RespondToModal::GO_HEADER));
+        $this->assertSame('http://localhost/sign-in', $response->headers->get(RespondToModal::GO_HEADER));
     }
 }

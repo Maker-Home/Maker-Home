@@ -255,7 +255,7 @@ final class SessionYoursTest extends RegistrationsTestCase
         $made = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', [
             'place' => ['type' => 'area'], 'startsAt' => CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z'), 'areas' => [['areaId' => $this->ground->area()->id]],
             'cancellationFeePercent' => 50, 'registrationClosesHoursBefore' => 5,
-        ], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        ], [...$admin, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])->assertStatus(201);
         $id = (string) $made->json('id');
         $made->assertJsonPath('effectiveTerms.cancelHoursBefore', 48)->assertJsonPath('effectiveTerms.cancellationFeePercent', 50)
             ->assertJsonPath('effectiveTerms.registrationClosesHoursBefore', 5)->assertJsonPath('effectiveTerms.registrationClosesAt', $closes->format('Y-m-d\TH:i:s\Z'));
@@ -281,7 +281,7 @@ final class SessionYoursTest extends RegistrationsTestCase
      */
     private function register(Person $person, Session $session, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $person)], [...$headers, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $person)], [...$headers, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
     }
 
     /**

@@ -10,6 +10,7 @@ use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
 use App\Support\Hooks\HookAnnouncement;
 
 /**
@@ -88,7 +89,7 @@ final readonly class SignAgainDueAsked
      */
     public function link(string $path): string
     {
-        return ($this->frontendHome->origin() ?? '').$path;
+        return FrontendLinks::of($this->frontendHome)->to($path);
     }
 
     /**

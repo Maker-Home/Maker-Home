@@ -816,7 +816,7 @@ final class OAuthUrlsTest extends SignInTestCase
     private function frontend(): array
     {
         $given = FrontendCredentials::fresh();
-        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return';
+        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/sign-in/return';
         $made = $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, $returnUrl);
 
         return [['client' => $made['client'], 'secret' => $given->clientSecret, 'redirectUri' => $returnUrl], $given->frontendKey];

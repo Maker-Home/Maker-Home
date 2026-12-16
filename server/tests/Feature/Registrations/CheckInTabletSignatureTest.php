@@ -129,7 +129,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
 
         $token = $this->exchanged($this->secretOf($this->mailTo($at['people'][0]->id)));
         $version = $this->app->make(TestAgreements::class)->currentVersions([$this->placeAgreement])[$this->placeAgreement->id];
-        $this->callOperationFromRead('POST', '/api/v1/signatureRequests/'.$byLink->json('id').'/agreementSignatures', ['documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer'], [...$token, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/signatureRequests/'.$byLink->json('id').'/agreementSignatures', ['documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer'], [...$token, 'Idempotency-Key' => 'sign-'.self::idempotencyKey()])->assertStatus(200);
         $this->sign($byCode)->assertStatus(200);
 
         $linked = $this->signatureThrough($byLink);

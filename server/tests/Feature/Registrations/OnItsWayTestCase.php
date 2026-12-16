@@ -104,7 +104,7 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
      */
     protected function register(Person $person, Session $session, array $as, array $more = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $person, $more['attendeeIds'] ?? [], $more['code'] ?? null), ...$more], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $person, $more['attendeeIds'] ?? [], $more['code'] ?? null), ...$more], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
     }
 
     /**
@@ -117,7 +117,7 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
      */
     protected function cancel(Registration $registration, array $as, array $body = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', $body, [...$as, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', $body, [...$as, 'Idempotency-Key' => 'cancel-'.self::idempotencyKey()]);
     }
 
     /**

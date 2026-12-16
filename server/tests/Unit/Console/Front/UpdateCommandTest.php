@@ -408,7 +408,7 @@ final class UpdateCommandTest extends TestCase
 
     public function test_the_earlier_codes_unfinished_line_naming_a_person_is_resumed_with_no_second_backup_and_the_connector_started_at_its_end(): void
     {
-        file_put_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE, '2030-06-01 12:30:00 UTC left '.self::LEFT.", after a backup made for 0PersonIdForTheUpdate1, with the connector stopped; unfinished\n");
+        file_put_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE, '2030-06-01 12:30:00 UTC left '.self::LEFT.", after a backup made for 0PersonI, with the connector stopped; unfinished\n");
         // The earlier code stopped after its pull; the door, the scheduler and the workers are found stopped.
         $again = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
@@ -418,7 +418,7 @@ final class UpdateCommandTest extends TestCase
         $this->assertSame([], array_values(array_filter($lines, static fn (string $line): bool => str_contains($line, 'mh:backup:run'))), 'No second backup.');
         $this->assertSame(self::COMPOSE.' --profile tunnel up -d mh-tunnel', end($lines));
         $this->assertStringContainsString('The version left is '.self::LEFT, $terminal->output());
-        $this->assertSame('2030-06-01 12:30:00 UTC left '.self::LEFT.' for '.self::REACHED.", after a backup made, by 0PersonIdForTheUpdate1\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'One line, finished.');
+        $this->assertSame('2030-06-01 12:30:00 UTC left '.self::LEFT.' for '.self::REACHED.", after a backup made, by 0PersonI\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'One line, finished.');
     }
 
     public function test_an_unfinished_line_of_an_update_that_stopped_nothing_is_closed_as_abandoned_and_the_run_is_an_update_of_its_own_with_no_backup(): void
@@ -690,7 +690,7 @@ final class UpdateCommandTest extends TestCase
         $terminal = new MemoryTerminal;
 
         $this->assertSame(1, $this->update($processes, new FixedHostDetails(['pdo_pgsql']), $terminal)->run(['--force']));
-        $this->assertSame(1, $this->update($processes, new FixedHostDetails(['pdo_pgsql']), $terminal)->run(['--for=0PersonIdForTheUpdate1']));
+        $this->assertSame(1, $this->update($processes, new FixedHostDetails(['pdo_pgsql']), $terminal)->run(['--for=0PersonI']));
         $this->assertSame(1, $this->update($processes, new FixedHostDetails(['pdo_pgsql']), $terminal)->run(['--backup', '--backup']));
         $this->assertSame([], $processes->commandLines());
         $this->assertStringContainsString('nothing was done', $terminal->errors());

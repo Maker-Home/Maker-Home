@@ -22,7 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/payments/invoices/{invoiceId}/savedMethodCharges`: pay one of the member's own invoices
+ * `POST /portal/payments/invoices/{invoiceId}/saved-method-charges`: pay one of the member's own invoices
  * with their saved card (docs/design.md POR-6, PAY-16, PAY-32, D222, `payInvoiceWithSavedMethod`). Their
  * credit is spent first, and the form carries back the amount the page drew for the card, the invoice's
  * `amountDue`, as `expectedTotal` ({@see AmountShown}), which every press sends, so the card is charged only what the page showed: where

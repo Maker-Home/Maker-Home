@@ -7,19 +7,18 @@ namespace App\Http\Controllers\SignIn\Links;
 use App\ApiClient\FrontendLinkType;
 use App\Services\Admin\AdminFeedback;
 use App\Services\SignIn\LinkPages;
-use App\Support\SignIn\LinkPaths;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /signIn/confirmAddress`: the page the link sent to a new sign-in address leads to once it has
- * landed (docs/design.md MEM-21, SEC-16, SEC-32, API-13). It says which address is about to become the
- * sign-in address, and that messages go there too only where the server said confirming moves them, and
- * has the one button that confirms it, which carries the opening's id. Opening it does nothing, and it
- * signs nobody in. With no such link opened in this browser, it is the page that says the link does not
- * work. Drawn after a press of a page that showed another link, it says that nothing was done and that
- * this is the link open now. It names an address, so nothing between keeps it.
+ * `GET /sign-in/confirm-address`: the page the link sent to a new sign-in address leads to once it has landed
+ * (docs/design.md MEM-21, SEC-16, SEC-32, API-13). It says which address is about to become the sign-in
+ * address, and that messages go there too only where the server said confirming moves them, and has the one
+ * button that confirms it, which carries the opening's id. Opening it does nothing, and it signs nobody in.
+ * Straight after its press it says the address is confirmed, which the press kept for this one request. With
+ * no such link opened in this browser, or after the server said it does not work, it is the page that says the
+ * link does not work. Drawn after a press of a page that showed another link, it says that nothing was done
+ * and that this is the link open now. It names an address, so nothing between keeps it.
  */
 final readonly class ShowConfirmAddress
 {
@@ -37,11 +36,14 @@ final readonly class ShowConfirmAddress
     /**
      * The page.
      */
-    public function __invoke(): Response|RedirectResponse
+    public function __invoke(): Response
     {
+        if ($this->pages->wasDone()) {
+            return new Response($this->views->make('signIn.links.addressConfirmed')->render(), 200, ['Cache-Control' => 'no-store']);
+        }
         $opened = $this->pages->opened();
-        if ($opened === null || ! $opened->is(FrontendLinkType::SignInAddress)) {
-            return new RedirectResponse(LinkPaths::LINK_NOT_WORKING, 303);
+        if ($opened === null || ! $opened->is(FrontendLinkType::SignInAddress) || $this->pages->notWorkingWasSaid()) {
+            return $this->pages->notWorking();
         }
 
         return new Response($this->views->make('signIn.links.confirmAddress', [

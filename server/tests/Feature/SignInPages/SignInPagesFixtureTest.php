@@ -44,10 +44,10 @@ final class SignInPagesFixtureTest extends SignInPagesTestCase
         $signIn = $fixture->link($person['address'], 'signIn', onFrontend: true);
         $reset = $fixture->link($person['address'], 'reset', onFrontend: true);
 
-        $this->assertStringStartsWith('/signIn/link?secret=', $signIn);
-        $this->assertStringStartsWith('/signIn/link?secret=', $reset);
-        $this->assertSame('/signIn/emailedLink', $this->pathOf($this->browse('GET', str_replace('/signIn/link?', '/signIn/links?', $signIn))));
-        $this->assertSame('/signIn/newPassword', $this->pathOf($this->browse('GET', str_replace('/signIn/link?', '/signIn/links?', $reset))));
+        $this->assertStringStartsWith('/sign-in/link?secret=', $signIn);
+        $this->assertStringStartsWith('/sign-in/link?secret=', $reset);
+        $this->assertSame('/signIn/emailedLink', $this->pathOf($this->browse('GET', str_replace('/sign-in/link?', '/signIn/links?', $signIn))));
+        $this->assertSame('/signIn/newPassword', $this->pathOf($this->browse('GET', str_replace('/sign-in/link?', '/signIn/links?', $reset))));
     }
 
     public function test_a_system_admin_made_without_a_second_factor_holds_the_role_and_signs_in_with_the_password(): void

@@ -212,6 +212,6 @@ final class CredentialResolversTest extends TestCase
      */
     private function personId(string $byte): PublicId
     {
-        return PublicId::fromBits(str_repeat($byte, 16));
+        return PublicId::fromBytes(str_repeat($byte, 16));
     }
 }

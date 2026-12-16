@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Recovery;
 
-use App\Contracts\RandomSource;
 use App\Http\Resources\Recovery\RecoveryCaseDetail;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Recovery\RecoveryCaseResources;
 use App\Services\Recovery\RecoveryReminders;
 use App\Support\Api\Caller;
-use App\Support\PublicId;
+use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
 
@@ -24,18 +23,15 @@ use Illuminate\Http\Request;
  */
 final readonly class SendRecoveryCaseReminder
 {
-    /** How many random bytes a reminder's own id is made of. */
-    private const int ID_BYTES = 16;
-
     /**
      * @param  RecoveryReminders  $reminders  Orders it.
      * @param  RecoveryCaseResources  $resources  The case as it stands.
-     * @param  RandomSource  $random  The reminder's own id.
+     * @param  PublicIdGenerator  $ids  The reminder's own id.
      */
     public function __construct(
         private RecoveryReminders $reminders,
         private RecoveryCaseResources $resources,
-        private RandomSource $random,
+        private PublicIdGenerator $ids,
     ) {}
 
     /**
@@ -48,7 +44,7 @@ final readonly class SendRecoveryCaseReminder
      */
     public function __invoke(Request $request, RecoveryCase $recoveryCaseId): RecoveryCaseDetail|Refusal
     {
-        $ordered = $this->reminders->order($recoveryCaseId, PublicId::fromBits($this->random->bytes(self::ID_BYTES))->value);
+        $ordered = $this->reminders->order($recoveryCaseId, $this->ids->next()->value);
         if ($ordered instanceof Refusal) {
             return $ordered;
         }

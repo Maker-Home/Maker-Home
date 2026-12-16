@@ -31,7 +31,7 @@ final class RegisterForSessionTest extends RegistrationsTestCase
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
         $session = $this->membersClass(seats: 3, price: 2500);
-        $headers = [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()];
         $path = '/api/v1/people/'.$member->public_id.'/registrations';
 
         $response = $this->callOperationFromRead('POST', $path, ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store');
@@ -58,7 +58,7 @@ final class RegisterForSessionTest extends RegistrationsTestCase
         $member = $this->member();
         [, $token, $tokenId] = $this->signedInWithPersonalToken(person: $member);
         $session = $this->membersClass(seats: 3, price: 2500);
-        $headers = [...$token, 'Idempotency-Key' => 'register-'.$this->unknownId()->value];
+        $headers = [...$token, 'Idempotency-Key' => 'register-'.self::idempotencyKey()];
         $path = '/api/v1/people/'.$member->public_id.'/registrations';
 
         $response = $this->callOperationFromRead('POST', $path, ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], $headers)->assertStatus(201)
@@ -173,7 +173,7 @@ final class RegisterForSessionTest extends RegistrationsTestCase
         [, $as] = $this->signedIn(person: $member);
         $other = $this->member();
         $session = $this->membersClass();
-        $key = fn (): array => ['Idempotency-Key' => 'register-'.$this->unknownId()->value];
+        $key = fn (): array => ['Idempotency-Key' => 'register-'.self::idempotencyKey()];
 
         $theirs = $this->callOperationFromRead('POST', '/api/v1/people/'.$other->public_id.'/registrations', ['sessionId' => $session->public_id], [...$as, ...$key()])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $nobody = $this->callOperationFromRead('POST', '/api/v1/people/'.$this->unknownId()->value.'/registrations', ['sessionId' => $session->public_id], [...$as, ...$key()])->assertStatus(403);
@@ -211,7 +211,7 @@ final class RegisterForSessionTest extends RegistrationsTestCase
 
         $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/registrations', headers: $personal)->assertStatus(200)->assertJsonPath('items.0.id', $registration->public_id);
         $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $personal)->assertStatus(200);
-        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], [...$personal, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertSuccessful();
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], [...$personal, 'Idempotency-Key' => 'cancel-'.self::idempotencyKey()])->assertSuccessful();
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->value('canceled_at'));
     }
 

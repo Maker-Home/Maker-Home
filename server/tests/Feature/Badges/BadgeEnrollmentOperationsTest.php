@@ -57,7 +57,7 @@ final class BadgeEnrollmentOperationsTest extends BadgesTestCase
     {
         $member = $this->callers->signedIn();
         $body = ['publicKey' => PhoneKey::make()->publicKey(), 'name' => 'Sample phone'];
-        $headers = [...$member['headers'], 'Idempotency-Key' => 'sample-enroll-'.$this->ids->next()->value];
+        $headers = [...$member['headers'], 'Idempotency-Key' => 'sample-enroll-'.self::idempotencyKey()];
 
         $first = $this->callOperation('POST', $this->enrollmentsOf($member['person']), $body, $headers);
         $second = $this->callOperation('POST', $this->enrollmentsOf($member['person']), $body, $headers);

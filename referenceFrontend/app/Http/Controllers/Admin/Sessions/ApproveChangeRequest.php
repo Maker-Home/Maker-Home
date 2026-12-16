@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/sessions/{sessionId}/changeRequests/{sessionChangeRequestId}/approval`: Approve, on a request's
+ * `POST /admin/sessions/{sessionId}/change-requests/{sessionChangeRequestId}/approval`: Approve, on a request's
  * page (`approveSessionChangeRequest`, docs/design.md EVT-11, EVT-25), with the form's idempotency key. The
  * move or the cancel is then made as any is. A double booking comes back as the session's own forms show
  * it, with Approve anyway, which sends the same with the double booking allowed. Either way the page is

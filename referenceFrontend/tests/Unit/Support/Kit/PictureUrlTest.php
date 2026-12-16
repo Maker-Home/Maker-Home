@@ -16,23 +16,23 @@ use PHPUnit\Framework\TestCase;
  */
 final class PictureUrlTest extends TestCase
 {
-    private const string PROGRAM = 'https://server.example.org/api/v1/programs/ProgramIdOfTwentyTwoCh/pictures/PictureIdOfTwentyTwoCh';
+    private const string PROGRAM = 'https://server.example.org/api/v1/programs/ProgramA/pictures/PictureA';
 
     public function test_a_signed_in_page_draws_through_the_proxy_and_a_visitors_page_at_the_public_path(): void
     {
-        $this->assertSame('/photos/programs/ProgramIdOfTwentyTwoCh/pictures/PictureIdOfTwentyTwoCh', PictureUrl::of(self::PROGRAM));
-        $this->assertSame('/programs/ProgramIdOfTwentyTwoCh/pictures/PictureIdOfTwentyTwoCh', PictureUrl::of(self::PROGRAM, public: true));
-        $this->assertSame('/photos/items/ItemIdOfTwentyTwoChars/pictures/PictureIdOfTwentyTwoCh', PictureUrl::of('https://server.example.org/api/v1/items/ItemIdOfTwentyTwoChars/pictures/PictureIdOfTwentyTwoCh'));
-        $this->assertSame('/programs/ProgramIdOfTwentyTwoCh/pictures/PictureIdOfTwentyTwoCh', PictureUrl::of('https://frontend.example.org/programs/ProgramIdOfTwentyTwoCh/pictures/PictureIdOfTwentyTwoCh', public: true), 'A listing\'s public address is drawn the same.');
-        $this->assertSame('/photos/people/PersonIdOfTwentyTwoCha/photo?v=0123456789abcdef', PictureUrl::of('https://server.example.org/api/v1/people/PersonIdOfTwentyTwoCha/photo?v=0123456789abcdef'), 'A person\'s photo keeps its version.');
+        $this->assertSame('/photos/programs/ProgramA/pictures/PictureA', PictureUrl::of(self::PROGRAM));
+        $this->assertSame('/programs/ProgramA/pictures/PictureA', PictureUrl::of(self::PROGRAM, public: true));
+        $this->assertSame('/photos/items/ItemAAAA/pictures/PictureA', PictureUrl::of('https://server.example.org/api/v1/items/ItemAAAA/pictures/PictureA'));
+        $this->assertSame('/programs/ProgramA/pictures/PictureA', PictureUrl::of('https://frontend.example.org/programs/ProgramA/pictures/PictureA', public: true), 'A listing\'s public address is drawn the same.');
+        $this->assertSame('/photos/people/PersonAA/photo?v=0123456789abcdef', PictureUrl::of('https://server.example.org/api/v1/people/PersonAA/photo?v=0123456789abcdef'), 'A person\'s photo keeps its version.');
     }
 
     public function test_a_url_that_is_no_picture_read_is_drawn_nowhere(): void
     {
-        $this->assertNull(PictureUrl::of('https://server.example.org/api/v1/people/PersonIdOfTwentyTwoCha/photo?v=0123456789abcdef', public: true), 'A person\'s photo has no public address.');
-        $this->assertNull(PictureUrl::of('https://server.example.org/api/v1/sessions/EventIdOfTwentyTwoChar'));
-        $this->assertNull(PictureUrl::of('https://server.example.org/api/v1/programs/ProgramIdOfTwentyTwoCh/pictures/../calendarFeed', public: true));
-        $this->assertNull(PictureUrl::of('https://server.example.org/api/v1/sessions/EventIdOfTwentyTwoChar/pictures/PictureIdOfTwentyTwoCh'), 'A session has no picture read of its own.');
+        $this->assertNull(PictureUrl::of('https://server.example.org/api/v1/people/PersonAA/photo?v=0123456789abcdef', public: true), 'A person\'s photo has no public address.');
+        $this->assertNull(PictureUrl::of('https://server.example.org/api/v1/sessions/EventAAA'));
+        $this->assertNull(PictureUrl::of('https://server.example.org/api/v1/programs/ProgramA/pictures/../calendarFeed', public: true));
+        $this->assertNull(PictureUrl::of('https://server.example.org/api/v1/sessions/EventAAA/pictures/PictureA'), 'A session has no picture read of its own.');
         $this->assertNull(PictureUrl::of('https://elsewhere.example.org/photo.png'));
         $this->assertNull(PictureUrl::of(null, public: true));
     }

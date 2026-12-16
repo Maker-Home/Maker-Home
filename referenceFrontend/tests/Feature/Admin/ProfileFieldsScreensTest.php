@@ -24,7 +24,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     private const string FIELDS = '/api/v1/profileFields';
 
     /** The list's address on the frontend. */
-    private const string LIST = 'http://localhost/admin/profileFields';
+    private const string LIST = 'http://localhost/admin/profile-fields';
 
     /** An idempotency key as a form's page draws one. */
     private const string KEY = '0123456789abcdef0123456789abcdef';
@@ -68,7 +68,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
             self::field('notes', 'Admin notes', 'admin', false, 'text', null, 0),
         ], 'fieldsNext'));
 
-        $page = $this->get('/admin/profileFields');
+        $page = $this->get('/admin/profile-fields');
 
         self::assertAdminPage($page);
         self::assertMenuEntryIn($page, 'Profile fields', 'Ops Settings');
@@ -78,7 +78,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['T-shirt size', 'tShirtSize', '>Single choice<', 'The person, and admins who see contact details', 'Not shown', '>1<'], false);
         $page->assertSeeInOrder(['Admin notes', 'notes', '>Text<', 'Admins only', 'Not shown', '>0<'], false);
         $page->assertSee('href="'.self::LIST.'/new" data-testid="newProfileField">New field</a>', false);
-        $page->assertSee('<a href="'.self::LIST.'/tShirtSize?from=%2Fadmin%2FprofileFields">T-shirt size</a>', false);
+        $page->assertSee('<a href="'.self::LIST.'/tShirtSize?from=%2Fadmin%2Fprofile-fields">T-shirt size</a>', false);
         $page->assertDontSee('data-testid="editProfileField"', false)->assertDontSee('data-testid="retireProfileField"', false);
         $page->assertSee('href="'.self::LIST.'?cursor=fieldsNext"', false);
     }
@@ -88,7 +88,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $this->signInManagingFields();
         $this->api->respond('GET', self::FIELDS, 200, A::list([]));
 
-        $page = $this->get('/admin/profileFields');
+        $page = $this->get('/admin/profile-fields');
 
         $page->assertSee('data-testid="noProfileFields"', false)->assertSee('No profile fields yet. Add the first one, and people can fill it in on their profile.');
         $page->assertSee('data-testid="newProfileFieldEmpty">New field</a>', false)->assertDontSee('<table class="table', false);
@@ -99,17 +99,17 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $this->signInHolding([PermissionKey::MembersPersonView->value, PermissionKey::MembersPersonPhotoView->value]);
         $this->api->respond('GET', self::FIELDS, 200, A::list([self::field('skills', 'Skills')]));
 
-        $page = $this->get('/admin/profileFields');
+        $page = $this->get('/admin/profile-fields');
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Profile fields');
-        $page->assertSee('<td data-label="Name"><a href="'.self::LIST.'/skills?from=%2Fadmin%2FprofileFields">Skills</a></td>', false);
+        $page->assertSee('<td data-label="Name"><a href="'.self::LIST.'/skills?from=%2Fadmin%2Fprofile-fields">Skills</a></td>', false);
         self::assertControlDisabled($page, 'newProfileField');
-        $new = (string) $this->get('/admin/profileFields/new')->assertOk()->getContent();
+        $new = (string) $this->get('/admin/profile-fields/new')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="You do not have permission for this\\." data-testid="save">Create/', $new);
         $this->assertMatchesRegularExpression('#<fieldset\s+disabled class="mh-record__fields">#', $new);
         foreach ([[self::field('skills', 'Skills')], []] as $fields) {
-            $this->assertControlsDisabledNotLeftOut('/admin/profileFields', [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView], function () use ($fields): void {
+            $this->assertControlsDisabledNotLeftOut('/admin/profile-fields', [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView], function () use ($fields): void {
                 $this->api->respond('GET', self::FIELDS, 200, A::list($fields));
             });
         }
@@ -119,7 +119,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     {
         $this->signInManagingFields();
 
-        $page = $this->get('/admin/profileFields/new');
+        $page = $this->get('/admin/profile-fields/new');
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
@@ -142,7 +142,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $this->signInManagingFields();
         $this->api->respond('POST', self::FIELDS, 201, self::field('hamRadioCallSign', 'Ham radio call sign', 'profile', true));
 
-        $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'Ham radio call sign', 'key' => 'hamRadioCallSign', 'type' => 'text', 'choices' => "Kept back\n", 'visibility' => 'profile', 'inWebsiteDirectory' => '1', IdempotencyKeys::FIELD => self::KEY])
+        $this->from(self::LIST.'/new')->post('/admin/profile-fields/new', ['name' => 'Ham radio call sign', 'key' => 'hamRadioCallSign', 'type' => 'text', 'choices' => "Kept back\n", 'visibility' => 'profile', 'inWebsiteDirectory' => '1', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect(self::LIST.'/hamRadioCallSign')->assertSessionMissing(AdminFeedback::DONE);
 
         $sent = $this->api->callsTo('POST', self::FIELDS);
@@ -156,9 +156,9 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $this->signInManagingFields();
         $this->api->respond('POST', self::FIELDS, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['key' => 'That key is taken. Choose another.']));
 
-        $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'Skills', 'key' => 'skills', 'type' => 'text', 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
+        $this->from(self::LIST.'/new')->post('/admin/profile-fields/new', ['name' => 'Skills', 'key' => 'skills', 'type' => 'text', 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect(self::LIST.'/new');
-        $again = $this->get('/admin/profileFields/new');
+        $again = $this->get('/admin/profile-fields/new');
 
         $again->assertSee('That key is taken. Choose another.')->assertSee('value="skills"', false);
         $this->assertMatchesRegularExpression('/class="form-control is-invalid" id="profileField-key"/', (string) $again->getContent());
@@ -171,9 +171,9 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $words = 'You can\'t use new as a key. Choose another key.';
         $this->api->respond('POST', self::FIELDS, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['key' => $words]));
 
-        $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'New members', 'key' => 'new', 'type' => 'text', 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
+        $this->from(self::LIST.'/new')->post('/admin/profile-fields/new', ['name' => 'New members', 'key' => 'new', 'type' => 'text', 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect(self::LIST.'/new');
-        $again = (string) $this->get('/admin/profileFields/new')->getContent();
+        $again = (string) $this->get('/admin/profile-fields/new')->getContent();
 
         $this->assertSame(['key' => 'new', 'name' => 'New members', 'type' => 'text', 'visibility' => 'profile', 'inWebsiteDirectory' => false], $this->api->callsTo('POST', self::FIELDS)[0]['body'], 'The frontend sends the key and leaves the refusal to the server.');
         $this->assertStringContainsString('<div class="invalid-feedback" id="profileField-key-error">'.e($words).'</div>', $again);
@@ -185,9 +185,9 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     {
         $this->signInManagingFields();
 
-        $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'Skills', 'key' => 'skills', 'type' => 'text', IdempotencyKeys::FIELD => self::KEY])
+        $this->from(self::LIST.'/new')->post('/admin/profile-fields/new', ['name' => 'Skills', 'key' => 'skills', 'type' => 'text', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect(self::LIST.'/new');
-        $again = $this->get('/admin/profileFields/new');
+        $again = $this->get('/admin/profile-fields/new');
 
         $again->assertSee('<div class="invalid-feedback d-block" id="profileField-visibility-error">Choose who sees the field.</div>', false);
         $this->assertCount(0, $this->api->callsTo('POST', self::FIELDS));
@@ -197,7 +197,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     {
         $this->signInManagingFields();
 
-        $html = (string) $this->get('/admin/profileFields/new')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/profile-fields/new')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#name="type"\s+data-testid="profileFieldType"[^>]*>\s*<option value="text"\s*selected>Text</option>\s*<option value="number"\s*>Number</option>\s*<option value="date"\s*>Date</option>\s*<option value="boolean"\s*>Yes or no</option>\s*<option value="choice"\s*>Single choice</option>\s*<option value="multipleChoice"\s*>Multiple choice</option>#', $html);
         $this->assertStringContainsString('The type can&#039;t be changed later.', $html);
@@ -211,7 +211,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $this->signInManagingFields();
         $this->api->respond('POST', self::FIELDS, 201, self::field('tShirtSize', 'T-shirt size', 'profile', false, 'choice', ['S', 'M', 'L']));
 
-        $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'T-shirt size', 'key' => 'tShirtSize', 'type' => 'choice', 'choices' => " S \r\n\r\nM\nL\n", 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
+        $this->from(self::LIST.'/new')->post('/admin/profile-fields/new', ['name' => 'T-shirt size', 'key' => 'tShirtSize', 'type' => 'choice', 'choices' => " S \r\n\r\nM\nL\n", 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect(self::LIST.'/tShirtSize')->assertSessionMissing(AdminFeedback::DONE);
 
         $this->assertSame(['key' => 'tShirtSize', 'name' => 'T-shirt size', 'type' => 'choice', 'visibility' => 'profile', 'choices' => ['S', 'M', 'L'], 'inWebsiteDirectory' => false], $this->api->callsTo('POST', self::FIELDS)[0]['body']);
@@ -222,9 +222,9 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $this->signInManagingFields();
         $this->api->respond('POST', self::FIELDS, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['choices.1' => 'Write each choice once.']));
 
-        $this->from(self::LIST.'/new')->post('/admin/profileFields/new', ['name' => 'Size', 'key' => 'size', 'type' => 'multipleChoice', 'choices' => "S\nS", 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
+        $this->from(self::LIST.'/new')->post('/admin/profile-fields/new', ['name' => 'Size', 'key' => 'size', 'type' => 'multipleChoice', 'choices' => "S\nS", 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect(self::LIST.'/new');
-        $html = (string) $this->get('/admin/profileFields/new')->getContent();
+        $html = (string) $this->get('/admin/profile-fields/new')->getContent();
 
         $this->assertMatchesRegularExpression('#<textarea class="form-control is-invalid" id="profileField-choices" name="choices"[^>]*>S\nS</textarea>#', $html);
         $this->assertStringContainsString('<div class="invalid-feedback" id="profileField-choices-error">Write each choice once.</div>', $html);

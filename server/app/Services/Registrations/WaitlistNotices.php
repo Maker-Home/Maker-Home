@@ -13,6 +13,8 @@ use App\Models\People\Person;
 use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionDays;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -48,7 +50,7 @@ final readonly class WaitlistNotices
     private const array KEYS = [self::JOINED, self::OFFERED, self::REMINDER, self::PASSED, self::OPENED];
 
     /** The path of the frontend's page of a session, before its id. */
-    private const string EVENT_PAGE_PATH = '/sessions/';
+    private const string EVENT_PAGE_PATH = FrontendPaths::SESSION;
 
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = [
@@ -127,11 +129,11 @@ final readonly class WaitlistNotices
         $parameters = ['event' => $details['event'], 'when' => $details['when'], 'until' => $until, 'terms' => $entry->offer_shared ? 'It goes to the first person on the waitlist who takes it.' : "It is held for you until {$until}."];
         $secrets = [];
         if ($key === self::OPENED) {
-            $frontend = $this->frontendHome->origin() ?? '';
-            if ($frontend === '') {
+            $frontend = FrontendLinks::of($this->frontendHome);
+            if (! $frontend->isSet()) {
                 return false;
             }
-            $parameters = ['event' => $details['event'], 'when' => $details['when'], 'sessionLink' => $frontend.self::EVENT_PAGE_PATH.$session->public_id];
+            $parameters = ['event' => $details['event'], 'when' => $details['when'], 'sessionLink' => $frontend->to(self::EVENT_PAGE_PATH.$session->public_id)];
         } elseif ($key !== self::PASSED) {
             $link = $this->links->link($entry);
             if ($link === null) {

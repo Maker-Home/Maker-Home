@@ -17,15 +17,15 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /sessionReviews/open?secret=…`: where the link in the notice that asks for a session review lands
- * (docs/design.md EVT-47, SEC-32). The link's secret is exchanged at once, in the body of a call that
- * carries no person's token, and the browser is sent on to the review's page, whose address holds no
- * secret; this address is never kept and sends no referrer (App\Support\SecretFields). The token the
- * exchange gives is kept in this browser's session, apart from a signed-in person's. Opening the link
- * answers nothing: Send review is a press on that page. A secret that does not work, a refusal that ends
- * the link, or a link of another type, leads to the page that says the link can't be used any more, which
- * calls nothing. Any other refusal of the exchange (a server that is down, too many requests) is drawn on
- * the review's page in the server's words, and the link may be opened again.
+ * `GET /session-reviews/open?secret=…`: where the link in the notice that asks for a session review lands
+ * (docs/design.md EVT-47, SEC-32). The link's secret is exchanged at once, in the body of a call that carries
+ * no person's token, and the browser is sent on to the review's page, whose address holds no secret; this
+ * address is never kept and sends no referrer (App\Support\SecretFields). The token the exchange gives is kept
+ * in this browser's session, apart from a signed-in person's. Opening the link answers nothing: Send review is
+ * a press on that page. A secret that does not work, a refusal that ends the link, or a link of another type,
+ * is answered at this address with the page that says the link can't be used any more, which calls nothing.
+ * Any other refusal of the exchange (a server that is down, too many requests) is drawn on the review's page
+ * in the server's words, and the link may be opened again.
  */
 final readonly class OpenSessionReviewLink
 {
@@ -39,6 +39,7 @@ final readonly class OpenSessionReviewLink
      * @param  LinkApi  $links  The API with no token, for the exchange.
      * @param  LinkTokens  $tokens  Where the token is kept.
      * @param  UrlGenerator  $urls  The pages it leads to.
+     * @param  ShowSessionReviewLinkNotWorking  $notWorking  The page that says it no longer works, drawn at this address.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  Factory  $views  Blade.
      */
@@ -46,6 +47,7 @@ final readonly class OpenSessionReviewLink
         private LinkApi $links,
         private LinkTokens $tokens,
         private UrlGenerator $urls,
+        private ShowSessionReviewLinkNotWorking $notWorking,
         private RefusalsForPeople $refusals,
         private Factory $views,
     ) {}
@@ -58,16 +60,15 @@ final readonly class OpenSessionReviewLink
     public function __invoke(Request $request): RedirectResponse|Response
     {
         $secret = $request->query->all()[self::SECRET_FIELD] ?? null;
-        $notWorking = new RedirectResponse($this->urls->route('sessionReviewLinks.notWorking', [], false), 303);
         if (! is_string($secret) || $secret === '' || strlen($secret) > self::LONGEST_SECRET) {
-            return $notWorking;
+            return ($this->notWorking)();
         }
         $exchanged = $this->links->client(null)->exchangeSinglePurposeLink(new ExchangeSinglePurposeLinkRequest($secret));
         if ($exchanged instanceof Refusal && ! SendSessionReviewLink::spent($exchanged)) {
             return ShowSessionReviewLink::drawn($this->views, ['readRefusal' => $this->refusals->forPerson($exchanged, 'exchangeSinglePurposeLink')]);
         }
         if ($exchanged instanceof Refusal || $exchanged->type !== SinglePurposeLinkType::SessionReview) {
-            return $notWorking;
+            return ($this->notWorking)();
         }
         $this->tokens->keep($exchanged);
 

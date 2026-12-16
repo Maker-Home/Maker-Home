@@ -57,10 +57,9 @@ final class SigningSecretTest extends SigningTestCase
         $pressed = $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
         $this->api->respond('GET', '/api/v1/signatureRequests/'.$this->requestId, 404, A::refusal('notFound', 'There is no such signature request.'));
-        $wrong = $this->get('/sign?request='.$this->requestId.'&secret='.self::SECRET)->assertStatus(303)->assertRedirect('/sign/notWorking');
-        $notWorking = $this->get('/sign/notWorking')->assertOk();
+        $wrong = $this->get('/sign?request='.$this->requestId.'&secret='.self::SECRET)->assertOk()->assertSee('data-testid="signingNotWorking"', false);
 
-        $this->assertKeptNowhere(self::SECRET, $pressed, $page, $wrong, $notWorking);
+        $this->assertKeptNowhere(self::SECRET, $pressed, $page, $wrong);
         $this->assertStringNotContainsString(self::SECRET, serialize($this->app['session.store']->all()));
     }
 

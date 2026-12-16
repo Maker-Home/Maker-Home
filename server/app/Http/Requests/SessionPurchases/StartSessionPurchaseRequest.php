@@ -11,6 +11,7 @@ use App\Http\Requests\Memberships\PlanFields;
 use App\Http\Requests\Purchases\PurchaseSecretRequest;
 use App\Http\Requests\Registrations\WalkInCodeFields;
 use App\Support\Api\Caller;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
@@ -78,7 +79,7 @@ final class StartSessionPurchaseRequest extends ApiRequest
             'attendeeIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
             'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
             'pricingLevelIds' => ['sometimes', 'list', 'max:'.GuestRule::MOST_SEATS_A_CALL],
-            'pricingLevelIds.*' => ['string', 'regex:/^[A-Za-z0-9]{22}$/'],
+            'pricingLevelIds.*' => ['string', 'regex:'.InputIdNames::ID_PATTERN],
             'replacementFor' => ['sometimes', 'array', 'min:1'],
             'replacementFor.purchaseId' => ['required_with:replacementFor', 'string', StartCheckoutRequest::ID_PATTERN],
             'replacementFor.secret' => ['required_with:replacementFor', 'string', 'max:'.PurchaseSecretRequest::SECRET_MAX_LENGTH],

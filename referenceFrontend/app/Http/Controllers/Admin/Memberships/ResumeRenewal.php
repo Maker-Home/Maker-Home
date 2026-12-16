@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/memberships/{membershipId}/resumeRenewal`: let a membership renew again whose last term
+ * `POST /admin/memberships/{membershipId}/resume-renewal`: let a membership renew again whose last term
  * was refunded whole or voided whole (docs/design.md PAY-6, PAY-10, R567, resumeRenewal), once the admin
  * has decided the member goes on. The API asks for a recent reauthentication, so the first answer may
  * draw the dialog that confirms it is you over the page, and its one answer sends the kept form again. A

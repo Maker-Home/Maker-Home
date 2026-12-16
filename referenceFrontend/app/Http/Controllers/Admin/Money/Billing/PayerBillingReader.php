@@ -33,6 +33,7 @@ use App\Support\Admin\MembershipWords;
 use App\Support\Admin\PersonSections;
 use App\Support\Admin\Relationships;
 use App\Support\Api\ShownRefusal;
+use App\Support\Ids;
 use App\Support\Portal\MembershipChoices;
 use Illuminate\Http\Request;
 
@@ -130,7 +131,7 @@ final class PayerBillingReader implements PooledReader
     public static function toBilling(Steps $steps): Steps
     {
         $path = parse_url($steps->back, PHP_URL_PATH);
-        if (! is_string($path) || preg_match('#^/admin/people/[A-Za-z0-9]{22,64}$#', $path) !== 1 || str_contains($steps->back, '#')) {
+        if (! is_string($path) || preg_match('#^/admin/people/'.Ids::PATTERN.'$#', $path) !== 1 || str_contains($steps->back, '#')) {
             return $steps;
         }
 

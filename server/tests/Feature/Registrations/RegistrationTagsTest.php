@@ -154,7 +154,7 @@ final class RegistrationTagsTest extends AttendanceTestCase
     {
         [, $member] = $this->signedIn(person: $this->member(null));
 
-        return (string) $this->callOperation('POST', '/api/v1/sessions/'.$full->public_id.'/waitlistEntries', [], [...$member, 'Idempotency-Key' => 'join-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+        return (string) $this->callOperation('POST', '/api/v1/sessions/'.$full->public_id.'/waitlistEntries', [], [...$member, 'Idempotency-Key' => 'join-'.self::idempotencyKey()])->assertStatus(201)->json('id');
     }
 
     /**

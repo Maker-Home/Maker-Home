@@ -24,19 +24,19 @@ abstract class SessionsScreenTestCase extends AdminScreenTestCase
     protected const string ZONE = 'America/New_York';
 
     /** The session most tests read. */
-    protected const string EVENT = 'EventEventEventEvent01';
+    protected const string EVENT = 'EventEve';
 
     /** An area. */
-    protected const string AREA = 'AreaAreaAreaAreaArea01';
+    protected const string AREA = 'AreaArea';
 
     /** A category. */
-    protected const string CATEGORY = 'CategoryCategoryCate01';
+    protected const string CATEGORY = 'Category';
 
     /** A program. */
-    protected const string PROGRAM = 'ProgramProgramProgramCo01';
+    protected const string PROGRAM = 'ProgCo01';
 
     /** The Event program every session of an event in these tests is of, as the fixtures name it. */
-    public const string EVENT_PROGRAM = 'EventProgramEventProgr01';
+    public const string EVENT_PROGRAM = 'EventPro';
 
     /** The session's version tag as {@see managed()} answers it, which its forms carry. */
     protected const string EVENT_TAG = '"r651ecfa386656a77dbb83b11590b8f72"';

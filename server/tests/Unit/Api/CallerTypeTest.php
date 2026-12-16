@@ -62,6 +62,6 @@ final class CallerTypeTest extends TestCase
      */
     private static function id(string $seed): PublicId
     {
-        return PublicId::fromBits(str_repeat($seed, 16));
+        return PublicId::fromBytes(str_repeat($seed, 16));
     }
 }

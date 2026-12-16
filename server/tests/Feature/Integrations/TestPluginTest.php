@@ -37,7 +37,7 @@ final class TestPluginTest extends IntegrationsTestCase
         $this->script->misbehave($name, 'selfTest', 'throw');
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable, Permission::SystemPluginEnable]);
         $this->permissions->authorize($adminId, $plugin->id);
-        $key = ['Idempotency-Key' => 'test-plugin-'.$this->ids->next()->value];
+        $key = ['Idempotency-Key' => 'test-plugin-'.self::idempotencyKey()];
 
         $first = $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/test', headers: [...$as, ...$key]);
         $repeat = $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/test', headers: [...$as, ...$key]);

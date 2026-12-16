@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/onboarding/{personId}/privatePhoto/edit`: the private photo, step 3 of onboarding
+ * `GET /portal/onboarding/{personId}/private-photo/edit`: the private photo, step 3 of onboarding
  * (docs/design.md MEM-22, MEM-13, MEM-18, setPersonPrivatePhoto), a form's own page that the person's
  * page opens in the modal. The step offers it to a caller who may set the photo, draws it disabled for
  * one who may not, and the API says the rest when the photo is sent. The person is read for the version

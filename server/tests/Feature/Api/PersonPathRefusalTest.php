@@ -131,12 +131,12 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $hidden = $this->people->person();
         $this->hiding()->hide($hidden->publicId());
         $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'A reason.'];
-        $retry = ['Idempotency-Key' => 'assign-'.$this->ids->next()->value];
+        $retry = ['Idempotency-Key' => 'assign-'.self::idempotencyKey()];
         $entries = $this->entriesAbout($hidden);
 
         $first = $this->callOperation('POST', '/api/v1/memberships', $body($hidden->public_id), [...$as, ...$retry]);
         $again = $this->callOperation('POST', '/api/v1/memberships', $body($hidden->public_id), [...$as, ...$retry]);
-        $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'assign-'.$this->ids->next()->value]);
+        $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'assign-'.self::idempotencyKey()]);
 
         $this->assertSame('unknownReference', $nobody->assertStatus(422)->json('error.code'));
         $this->assertSame($nobody->getContent(), $first->getContent());
@@ -154,13 +154,13 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $holder = $this->people->person();
         $hiding = $this->hiding();
         $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'A reason.'];
-        $retry = ['Idempotency-Key' => 'assign-'.$this->ids->next()->value];
+        $retry = ['Idempotency-Key' => 'assign-'.self::idempotencyKey()];
 
         $first = $this->callOperation('POST', '/api/v1/memberships', $body($holder->public_id), [...$as, ...$retry])->assertStatus(201);
         $shown = $this->callOperation('POST', '/api/v1/memberships', $body($holder->public_id), [...$as, ...$retry]);
         $hiding->hide($holder->publicId());
         $again = $this->callOperation('POST', '/api/v1/memberships', $body($holder->public_id), [...$as, ...$retry]);
-        $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'assign-'.$this->ids->next()->value]);
+        $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'assign-'.self::idempotencyKey()]);
 
         $this->assertSame($first->getContent(), $shown->getContent(), 'A repeat is answered with the first answer while its person is shown.');
         $this->assertSame('unknownReference', $nobody->assertStatus(422)->json('error.code'));
@@ -174,7 +174,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $as = $this->person(self::everyPermissionOf([Area::Members]));
         $body = static fn (string $personId): array => ['personId' => $personId, 'planId' => $plan->public_id, 'withoutCharge' => true, 'reason' => 'A reason.'];
         $hiding = $this->hiding();
-        $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'assign-'.$this->ids->next()->value]);
+        $nobody = $this->callOperation('POST', '/api/v1/memberships', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'assign-'.self::idempotencyKey()]);
         $classes = FieldPresence::classesToGive(MembershipResource::class);
         $this->assertNotSame([], $classes);
 
@@ -182,7 +182,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
             $hidden = $this->people->person();
             $hiding->hide($hidden->publicId(), $class);
 
-            $assigned = $this->callOperation('POST', '/api/v1/memberships', $body($hidden->public_id), [...$as, 'Idempotency-Key' => 'assign-'.$this->ids->next()->value]);
+            $assigned = $this->callOperation('POST', '/api/v1/memberships', $body($hidden->public_id), [...$as, 'Idempotency-Key' => 'assign-'.self::idempotencyKey()]);
 
             $this->assertSame($nobody->assertStatus(422)->getContent(), $assigned->getContent(), "A person whose {$class->value} fields are hidden is answered as nobody.");
             $this->assertSame(0, DB::table('memberships')->where('person_id', $hidden->id)->count());
@@ -273,11 +273,11 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $hiding->hide($nameHidden->publicId());
         $hiding->hide($moneyHidden->publicId(), VisibilityClass::Money);
         $body = static fn (string $personId): array => ['personId' => $personId, 'lines' => [['type' => 'fee', 'words' => 'A fee', 'amount' => ['amount' => 900, 'currency' => $currency]]], 'reason' => 'A fee.'];
-        $nobody = $this->callOperation('POST', '/api/v1/invoices', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'raise-'.$this->ids->next()->value]);
+        $nobody = $this->callOperation('POST', '/api/v1/invoices', $body($this->ids->next()->value), [...$as, 'Idempotency-Key' => 'raise-'.self::idempotencyKey()]);
         $this->assertSame('unknownReference', $nobody->assertStatus(422)->json('error.code'));
 
         foreach ([$nameHidden, $moneyHidden] as $payer) {
-            $retry = ['Idempotency-Key' => 'raise-'.$this->ids->next()->value];
+            $retry = ['Idempotency-Key' => 'raise-'.self::idempotencyKey()];
             $rows = $this->rowCounts();
 
             $first = $this->callOperation('POST', '/api/v1/invoices', $body($payer->public_id), [...$as, ...$retry]);
@@ -316,7 +316,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
             $before = $this->refusals($subject);
 
             $badInput = $this->callOperation('POST', '/api/v1'.$type.$id.$tail, ['undeclared' => true], $as);
-            $written = $this->callOperation('POST', '/api/v1'.$type.$id.$tail, $body, [...$as, 'Idempotency-Key' => $operation.'-'.$this->ids->next()->value]);
+            $written = $this->callOperation('POST', '/api/v1'.$type.$id.$tail, $body, [...$as, 'Idempotency-Key' => $operation.'-'.self::idempotencyKey()]);
             $afterHidden = $this->refusals($subject);
             $unknown = $this->callOperation('POST', '/api/v1'.$type.$this->ids->next()->value.$tail, ['undeclared' => true], $as);
 
@@ -344,7 +344,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         ];
         foreach ($calls as $operation => [$method, $hidden, $nobody]) {
             $rows = $this->rowCounts();
-            $retry = $method === 'POST' ? ['Idempotency-Key' => $operation.'-'.$this->ids->next()->value] : [];
+            $retry = $method === 'POST' ? ['Idempotency-Key' => $operation.'-'.self::idempotencyKey()] : [];
             $bad = $method === 'GET' ? [$hidden.'&undeclared=1', null] : [$hidden, ['undeclared' => true]];
 
             $badInput = $this->callOperation($method, '/api/v1/people/'.$bad[0], $bad[1], $as);
@@ -371,7 +371,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         ];
         foreach ($calls as $operation => [$method, $tail, $body]) {
             $rows = $this->rowCounts();
-            $retry = $operation === 'changeSignInAddressForPerson' ? ['Idempotency-Key' => $operation.'-'.$this->ids->next()->value] : [];
+            $retry = $operation === 'changeSignInAddressForPerson' ? ['Idempotency-Key' => $operation.'-'.self::idempotencyKey()] : [];
             $this->reauthentications->given = false;
 
             $noReauthentication = $this->callOperation($method, '/api/v1/people/'.$hidden->public_id.$tail, ['undeclared' => true], $as);

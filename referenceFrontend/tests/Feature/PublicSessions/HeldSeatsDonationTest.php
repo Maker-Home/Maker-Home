@@ -93,7 +93,7 @@ final class HeldSeatsDonationTest extends PortalTestCase
      */
     private function side(): string
     {
-        return InPlace::part((string) $this->get($this->path())->assertOk()->getContent(), NonmemberSide::PART);
+        return InPlace::part((string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent(), NonmemberSide::PART);
     }
 
     /**

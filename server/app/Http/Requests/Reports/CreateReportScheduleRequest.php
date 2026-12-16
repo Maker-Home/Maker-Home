@@ -7,6 +7,7 @@ namespace App\Http\Requests\Reports;
 use App\Enums\Reports\ReportScheduleFrequency;
 use App\Http\Requests\ApiRequest;
 use App\Services\Reports\ReportKeyPathResolver;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Notifications\TransportDestination;
 use App\Support\PublicId;
@@ -38,11 +39,11 @@ final class CreateReportScheduleRequest extends ApiRequest
     {
         return [
             'reportKey' => ['required', 'string', 'max:'.ReportKeyPathResolver::KEY_MAX_LENGTH, 'regex:/'.ReportKeyPathResolver::KEY_PATTERN.'/'],
-            'savedViewId' => ['sometimes', 'string', 'regex:/^[0-9A-Za-z]{22}$/'],
+            'savedViewId' => ['sometimes', 'string', 'regex:'.InputIdNames::ID_PATTERN],
             'frequency' => ['required', Rule::enum(ReportScheduleFrequency::class)],
-            'roleId' => ['sometimes', 'string', 'regex:/^[0-9A-Za-z]{22}$/'],
+            'roleId' => ['sometimes', 'string', 'regex:'.InputIdNames::ID_PATTERN],
             'destination' => ['sometimes', 'array', 'min:1'],
-            'destination.pluginId' => ['required_with:destination', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'destination.pluginId' => ['required_with:destination', 'string', 'regex:'.InputIdNames::ID_PATTERN],
             'destination.destination' => ['required_with:destination', 'string', 'min:1', 'max:200'],
         ];
     }

@@ -80,6 +80,12 @@
     changes it, so a tab's page (public/assets/parts.js) is known to be drawn in the same layout as this
     one by it, whatever a script added to the body since.
 
+    `canonical` is the page's own absolute address and `description` a sentence for search results
+    (docs/design.md POR-24): a public page gives both, and the head carries them as the canonical link and
+    the description. A page that gives no canonical, which is every page of the sign-in, the portal, the
+    admin screens and every page that acts on a link from a message, carries `noindex`, so no search engine
+    lists it. An area adds a session's Event markup, one JSON-LD block, with the `head` slot.
+
     `heading`, a slot, is a layout's own title, drawn in the header after the brand: the reference's
     Frontend components (<x-layouts.reference>).
 
@@ -113,7 +119,7 @@
     place: turned on, it is drawn as its plain list until the next page loads its stylesheet and script.
     For nobody signed in, and on a kiosk page, there is no such part.
 --}}
-@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => null, 'area' => 'public', 'width' => 'full', 'home' => null, 'heading' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null, 'searchLink' => null, 'kiosk' => false, 'kept' => false, 'organizationLogo' => null])
+@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => null, 'area' => 'public', 'width' => 'full', 'home' => null, 'heading' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null, 'searchLink' => null, 'kiosk' => false, 'kept' => false, 'organizationLogo' => null, 'canonical' => null, 'description' => null])
 @php
     if ($siteName === null) {
         try {
@@ -163,6 +169,14 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} · {{ $siteName }}</title>
+    @if ($canonical !== null)
+        <link rel="canonical" href="{{ $canonical }}">
+        @if ($description !== null && $description !== '')
+            <meta name="description" content="{{ $description }}">
+        @endif
+    @else
+        <meta name="robots" content="noindex">
+    @endif
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="{{ \App\Support\Portal\PortalShell::LIGHT_SURFACE }}">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="{{ \App\Support\Portal\PortalShell::DARK_SURFACE }}">
     <script src="{{ $versioned['assets/theme.js'] }}"></script>

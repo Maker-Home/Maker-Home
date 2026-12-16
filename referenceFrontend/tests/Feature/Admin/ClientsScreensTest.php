@@ -176,13 +176,13 @@ final class ClientsScreensTest extends AdminScreenTestCase
     public function test_this_sites_own_client_says_so_on_the_page_and_in_the_remove_dialog(): void
     {
         $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
-        $this->api->respond('GET', '/api/v1/clients/'.A::id('frontendClient'), 200, A::client('frontendClient', 'Reference frontend', ['http://localhost/signIn/return', 'http://localhost/reauthentication/return']));
+        $this->api->respond('GET', '/api/v1/clients/'.A::id('frontendClient'), 200, A::client('frontendClient', 'Reference frontend', ['http://localhost/sign-in/return', 'http://localhost/reauthentication/return']));
 
         $page = $this->get('/admin/clients/'.A::id('frontendClient'));
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="ownClient"', false)->assertSee('data-testid="ownClientWarning"', false);
-        $page->assertDontSee('mh client')->assertSee('registers the site again on the server')->assertSeeInOrder(['data-testid="ownClientAddresses">Keep these redirect URIs, or nobody can sign in here, you included:', '<li><code>http://localhost/signIn/return</code></li>'], false);
+        $page->assertDontSee('mh client')->assertSee('registers the site again on the server')->assertSeeInOrder(['data-testid="ownClientAddresses">Keep these redirect URIs, or nobody can sign in here, you included:', '<li><code>http://localhost/sign-in/return</code></li>'], false);
         $page->assertSee("Removing it revokes this site's key, so every page here stops, for you and everyone else.", false);
         $page->assertDontSee('stops everyone signing in here');
         $page->assertDontSee('<li><code>http://localhost/reauthentication/return</code></li>', false);
@@ -194,13 +194,13 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $configuration = config('frontend');
         $this->app->instance(FrontendWiring::class, FrontendWiring::fromConfiguration([...$configuration, 'frontend_origins' => 'https://members.example.org,https://door.example.org:8443']));
         $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
-        $this->api->respond('GET', '/api/v1/clients/'.A::id('frontendClient'), 200, A::client('frontendClient', 'Reference frontend', ['https://members.example.org/signIn/return']));
+        $this->api->respond('GET', '/api/v1/clients/'.A::id('frontendClient'), 200, A::client('frontendClient', 'Reference frontend', ['https://members.example.org/sign-in/return']));
 
         $page = $this->get('/admin/clients/'.A::id('frontendClient'));
 
-        $page->assertSee('<li><code>https://members.example.org/signIn/return</code></li>', false);
-        $page->assertSee('<li><code>https://door.example.org:8443/signIn/return</code></li>', false);
-        $page->assertDontSee('<li><code>http://localhost/signIn/return</code></li>', false);
+        $page->assertSee('<li><code>https://members.example.org/sign-in/return</code></li>', false);
+        $page->assertSee('<li><code>https://door.example.org:8443/sign-in/return</code></li>', false);
+        $page->assertDontSee('<li><code>http://localhost/sign-in/return</code></li>', false);
     }
 
     public function test_another_client_carries_no_warning_of_this_sites_own(): void

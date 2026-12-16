@@ -48,7 +48,7 @@ use Psr\Log\LoggerInterface;
  * the session store under a new session id and never to the browser. It then goes to the path kept
  * under `signIn.returnTo`, or to the member's home ({@see HOME}) where none was kept, or, where the server says a person who holds a role is to set up a second
  * factor first, keeps that path under `signIn.afterSetUp` and goes to the set-up page. The same finish
- * runs at `/signIn/finish`, which the link's pages and the second factor's step send a browser to, and
+ * runs at `/sign-in/finish`, which the link's pages and the second factor's step send a browser to, and
  * silently when a page of a signed-in face is asked for by a browser with a handle and no token here.
  * A browser that holds no handle has nothing the server could have signed in, so the finish asks
  * nothing for it (SEC-7, SEC-55). And a handle the server has answered as not signed in is not asked
@@ -76,13 +76,13 @@ use Psr\Log\LoggerInterface;
 final readonly class SignInFlow
 {
     /** The second factor's step for a sign-in, a page of its own package. */
-    public const string SECOND_FACTOR_STEP = '/signIn/secondFactor?step=signIn';
+    public const string SECOND_FACTOR_STEP = '/sign-in/second-factor?step=signIn';
 
     /** The page a person who holds a role and has no second factor sets one up on: How you sign in. */
-    public const string SECOND_FACTOR_SET_UP = '/portal/security/signIn';
+    public const string SECOND_FACTOR_SET_UP = '/portal/security/sign-in';
 
     /** The page a new password is set on, after a link's second factor. */
-    public const string NEW_PASSWORD = '/signIn/newPassword';
+    public const string NEW_PASSWORD = '/sign-in/new-password';
 
     /**
      * Where a sign-in goes when no page to go back to was kept: the member's home, for an admin too, since
@@ -91,7 +91,7 @@ final readonly class SignInFlow
     public const string HOME = '/portal';
 
     /** The path of the frontend's return address, which its client is registered with joined to each of its addresses: the path of the route `signIn.return`. */
-    public const string RETURN_PATH = '/signIn/return';
+    public const string RETURN_PATH = '/sign-in/return';
 
     /**
      * @param  SignInStore  $store  Where the token and the page to go back to are kept.

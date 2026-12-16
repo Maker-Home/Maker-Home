@@ -212,7 +212,7 @@
             @if ($side->state === NonmemberSide::PAYING)
                 <p>{{ MemberSide::PAYING_WORDS }}</p>
             @endif
-            <x-button variant="soft" :href="route('sessions.show', ['sessionId' => $session->id], false)" testid="eventNonmemberCheckAgain" class="w-100">Check again</x-button>
+            <x-button variant="soft" :href="app(\App\Support\Addresses\Addresses::class)->session($session, false)" testid="eventNonmemberCheckAgain" class="w-100">Check again</x-button>
         </div>
     @elseif ($side->state === NonmemberSide::DONE)
         <p data-testid="eventNonmemberEmail">{{ $side->doneWords() }}</p>

@@ -225,7 +225,7 @@ final class SessionPayWithTest extends CheckoutTestCase
         $this->api->respond('POST', '/api/v1/sessionWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->twoPlugins());
 
-        $this->post('/sessions/'.$this->sessionId.'/waitlistEntries/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('f', 32), ...self::chose(A::id('secondPlugin'))])
+        $this->post('/sessions/'.$this->sessionId.'/waitlist-entries/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('f', 32), ...self::chose(A::id('secondPlugin'))])
             ->assertRedirect('/checkout/'.$this->checkoutId);
 
         $this->assertChoiceSent();
@@ -240,7 +240,7 @@ final class SessionPayWithTest extends CheckoutTestCase
         $this->memberOffered();
         $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
 
-        $this->post('/sessions/'.$this->sessionId.'/waitlistEntries/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('f', 32), ...self::chose(A::id('secondPlugin'))])
+        $this->post('/sessions/'.$this->sessionId.'/waitlist-entries/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('f', 32), ...self::chose(A::id('secondPlugin'))])
             ->assertRedirect('http://localhost/sessions/'.$this->sessionId);
 
         $this->assertNothingSent();
@@ -558,7 +558,7 @@ final class SessionPayWithTest extends CheckoutTestCase
      */
     private function part(string $id): string
     {
-        $document = HTMLDocument::createFromString((string) $this->get('/sessions/'.$this->sessionId)->assertOk()->getContent(), LIBXML_NOERROR);
+        $document = HTMLDocument::createFromString((string) $this->get($this->sessionPage('/sessions/'.$this->sessionId))->assertOk()->getContent(), LIBXML_NOERROR);
         $element = $document->getElementById($id) ?? $document->querySelector('[data-testid="'.$id.'"]');
         $this->assertNotNull($element, 'The page draws '.$id.'.');
 

@@ -12,7 +12,7 @@ use App\Support\PublicId;
 /**
  * The payment a paid line of earnings is on (docs/design.md INS-6): its id and the day it was paid.
  */
-#[Example(['id' => 'Ip7mZx2NvR9tLb4WpY8sHd', 'paidOn' => '2030-01-15'])]
+#[Example(['id' => 'Ip7mZx2N', 'paidOn' => '2030-01-15'])]
 final readonly class EarningPayment
 {
     /**

@@ -35,9 +35,10 @@ use App\Http\Controllers\Admin\Documents\ShowDocumentVersionFile;
 use App\Http\Controllers\Admin\Documents\ShowPublishDocumentVersion;
 use App\Http\Controllers\MovedUrl;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/documents')->middleware(RequireSignIn::ALIAS)->name('admin.documents.')->group(function () use ($id): void {
     Route::get('/', ListDocuments::class)->name('index');

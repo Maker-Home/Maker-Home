@@ -17,14 +17,15 @@ use App\Http\Controllers\Checkout\RetryCheckout;
 use App\Http\Controllers\Checkout\ReturnFromCheckout;
 use App\Http\Controllers\Checkout\ServeCheckoutScript;
 use App\Http\Controllers\Checkout\ShowCheckout;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = ['checkoutId' => '[A-Za-z0-9]{22}'];
+$id = ['checkoutId' => Ids::PATTERN];
 
 Route::prefix('checkout')->name('checkout.')->group(function () use ($id): void {
     Route::get('/return', ReturnFromCheckout::class)->name('return');
     Route::get('/cancel', CancelCheckout::class)->name('cancel');
-    Route::get('/plugins/{pluginId}/script.js', ServeCheckoutScript::class)->where('pluginId', '[A-Za-z0-9]{22}')->name('script');
+    Route::get('/plugins/{pluginId}/script.js', ServeCheckoutScript::class)->where('pluginId', Ids::PATTERN)->name('script');
     Route::get('/{checkoutId}', ShowCheckout::class)->where($id)->name('show');
     Route::post('/{checkoutId}/completions', CompleteCheckout::class)->where($id)->name('completions');
     Route::post('/{checkoutId}/retries', RetryCheckout::class)->where($id)->name('retries');

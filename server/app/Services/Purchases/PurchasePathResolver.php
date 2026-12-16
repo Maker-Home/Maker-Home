@@ -6,6 +6,7 @@ namespace App\Services\Purchases;
 
 use App\Contracts\PathRecordResolver;
 use App\Models\Purchases\Purchase;
+use App\Support\PublicId;
 
 /**
  * Resolves `purchaseId` in a path to its purchase (docs/design.md SEC-10). A purchase is read only with its
@@ -23,7 +24,7 @@ final readonly class PurchasePathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?Purchase
     {
-        return preg_match('/^[0-9A-Za-z]{22}$/', $value) === 1 ? Purchase::query()->where('public_id', $value)->first() : null;
+        return PublicId::isWellFormed($value) ? Purchase::query()->where('public_id', $value)->first() : null;
     }
 
     /**

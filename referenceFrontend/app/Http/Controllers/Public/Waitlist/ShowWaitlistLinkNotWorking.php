@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Waitlist;
 
-use App\Support\Admin\FormFaults;
-use Illuminate\Contracts\Session\Session;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /waitlist/notWorking`: the page a waiting list's link leads to when it does not work
+ * The page a waiting list's link answers with, at the link's own address, when it does not work
  * (docs/design.md EVT-31, SEC-32): the place has ended, its session has, or it was never a link. It says so,
  * in the API's own words where the API gave a reason this frontend may show, such as a wait, and leads to
  * the sessions. The secret names no place this page could name.
@@ -24,21 +23,19 @@ final readonly class ShowWaitlistLinkNotWorking
     public const string WORDS = 'This link no longer works.';
 
     /**
-     * @param  Session  $session  The refusal the landing left.
      * @param  Factory  $views  Blade.
      */
-    public function __construct(
-        private Session $session,
-        private Factory $views,
-    ) {}
+    public function __construct(private Factory $views) {}
 
     /**
      * The page.
+     *
+     * @param  ?ShownRefusal  $refusal  The API's refusal of the link, in its words, where it gave one this frontend may show; null for none.
      */
-    public function __invoke(): Response
+    public function __invoke(?ShownRefusal $refusal = null): Response
     {
         return new Response($this->views->make('public.waitlist.notWorking', [
-            'faults' => FormFaults::fromSession($this->session),
+            'refusal' => $refusal,
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }
 }

@@ -184,7 +184,7 @@ final class SessionsJoinedTest extends SessionsTestCase
      */
     private function making(array $as): array
     {
-        return [...$as, 'Idempotency-Key' => 'joined-'.$this->unknownId()->value];
+        return [...$as, 'Idempotency-Key' => 'joined-'.self::idempotencyKey()];
     }
 
     /**

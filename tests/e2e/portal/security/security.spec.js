@@ -35,7 +35,7 @@ test('signing out everywhere signs this browser out', async ({ page, request }) 
 
     await expect(page.getByTestId('signInLink')).toBeVisible();
     await page.goto('/portal/security');
-    await expect(page.locator('form[action$="/signIn/password"]')).toBeVisible();
+    await expect(page.locator('form[action$="/sign-in/password"]')).toBeVisible();
 });
 
 test.describe('with script off', () => {

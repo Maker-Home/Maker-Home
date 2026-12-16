@@ -40,11 +40,11 @@ final class WaitlistsTest extends PortalTestCase
             'Upcoming', '>Waiting lists<',
             'Waiting class', $starts->format('D j F'), 'You are 4th on the waiting list.', WaitlistWords::LEAVE,
             'Offered class', $starts->addDays(1)->format('D j F'), 'A seat is offered to you until ',
-            'action="http://localhost/sessions/'.A::id('offerclass').'/waitlistEntries/'.A::id('offer').'/purchases"', WaitlistWords::TAKE, WaitlistWords::LEAVE,
+            'action="http://localhost/sessions/'.A::id('offerclass').'/waitlist-entries/'.A::id('offer').'/purchases"', WaitlistWords::TAKE, WaitlistWords::LEAVE,
             'Past and canceled',
         ]);
         $this->assertStringNotContainsString('Left class', $html, 'A place that ended is not drawn.');
-        $this->assertStringContainsString('action="http://localhost/sessions/'.A::id('waitclass').'/waitlistEntries/'.A::id('waits').'"', $html);
+        $this->assertStringContainsString('action="http://localhost/sessions/'.A::id('waitclass').'/waitlist-entries/'.A::id('waits').'"', $html);
     }
 
     public function test_each_rows_take_the_seat_carries_its_own_key(): void
@@ -70,7 +70,7 @@ final class WaitlistsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $page = url('/portal/registrations');
-        $leave = '/sessions/'.A::id('waitclass').'/waitlistEntries/'.A::id('waits');
+        $leave = '/sessions/'.A::id('waitclass').'/waitlist-entries/'.A::id('waits');
         $this->api->respond('DELETE', '/api/v1/sessionWaitlistEntries/'.A::id('waits'), 200, self::entry('waits', 'waitclass', 'Waiting class', 'left', null));
 
         $this->call('DELETE', $leave, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(WaitlistsReader::PART, $page))

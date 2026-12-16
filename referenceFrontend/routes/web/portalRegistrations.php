@@ -25,19 +25,20 @@ use App\Http\Controllers\Portal\Registrations\ShowOptionPaymentCode;
 use App\Http\Controllers\Portal\Registrations\ShowRegistrationMessages;
 use App\Http\Controllers\Portal\Registrations\ShowRegistrations;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('portal')->middleware(RequireSignIn::ALIAS)->name('portal.')->group(function (): void {
     Route::get('/registrations', ShowRegistrations::class)->name('registrations');
-    Route::post('/registrations/{registrationId}/cancellation', CancelRegistration::class)->where('registrationId', '[A-Za-z0-9]{22,64}')->name('registrations.cancel');
-    Route::post('/registrations/{registrationId}/passes', ReissuePass::class)->where('registrationId', '[A-Za-z0-9]{22,64}')->name('registrations.reissuePass');
-    Route::post('/registrations/calendarFeedUrl', MakeCalendarFeedUrl::class)->name('registrations.makeCalendarFeedUrl');
-    Route::get('/registrations/{registrationId}/option', ShowChangePricingLevel::class)->where('registrationId', '[A-Za-z0-9]{22,64}')->name('registrations.option');
-    Route::post('/registrations/{registrationId}/option', ChangePricingLevel::class)->where('registrationId', '[A-Za-z0-9]{22,64}')->name('registrations.changeOption');
-    Route::get('/registrations/{registrationId}/messages', ShowRegistrationMessages::class)->where('registrationId', '[A-Za-z0-9]{22,64}')->name('registrations.messages');
-    Route::post('/registrations/{registrationId}/messages', SendRegistrationMessage::class)->where('registrationId', '[A-Za-z0-9]{22,64}')->name('registrations.messages.send');
-    Route::get('/registrations/optionPayments/{purchaseId}', ShowOptionPaymentCode::class)->where('purchaseId', '[A-Za-z0-9]{22,64}')->name('registrations.optionCode');
-    Route::get('/profile/children/{personId}/registrations', ShowChildRegistrations::class)->where('personId', '[A-Za-z0-9]{22,64}')->name('profile.child.registrations');
-    Route::put('/profile/children/{personId}/registrations/{registrationId}/noShowAcknowledgment', AcknowledgeChildNoShow::class)
-        ->where(['personId' => '[A-Za-z0-9]{22,64}', 'registrationId' => '[A-Za-z0-9]{22,64}'])->name('profile.child.noShowAcknowledgment');
+    Route::post('/registrations/{registrationId}/cancellation', CancelRegistration::class)->where('registrationId', Ids::PATTERN)->name('registrations.cancel');
+    Route::post('/registrations/{registrationId}/passes', ReissuePass::class)->where('registrationId', Ids::PATTERN)->name('registrations.reissuePass');
+    Route::post('/registrations/calendar-feed-url', MakeCalendarFeedUrl::class)->name('registrations.makeCalendarFeedUrl');
+    Route::get('/registrations/{registrationId}/option', ShowChangePricingLevel::class)->where('registrationId', Ids::PATTERN)->name('registrations.option');
+    Route::post('/registrations/{registrationId}/option', ChangePricingLevel::class)->where('registrationId', Ids::PATTERN)->name('registrations.changeOption');
+    Route::get('/registrations/{registrationId}/messages', ShowRegistrationMessages::class)->where('registrationId', Ids::PATTERN)->name('registrations.messages');
+    Route::post('/registrations/{registrationId}/messages', SendRegistrationMessage::class)->where('registrationId', Ids::PATTERN)->name('registrations.messages.send');
+    Route::get('/registrations/option-payments/{purchaseId}', ShowOptionPaymentCode::class)->where('purchaseId', Ids::PATTERN)->name('registrations.optionCode');
+    Route::get('/profile/children/{personId}/registrations', ShowChildRegistrations::class)->where('personId', Ids::PATTERN)->name('profile.child.registrations');
+    Route::put('/profile/children/{personId}/registrations/{registrationId}/no-show-acknowledgment', AcknowledgeChildNoShow::class)
+        ->where(['personId' => Ids::PATTERN, 'registrationId' => Ids::PATTERN])->name('profile.child.noShowAcknowledgment');
 });

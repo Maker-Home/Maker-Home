@@ -178,7 +178,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/accessRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->respond('GET', '/api/v1/auditEntries', 200, [...A::list([]), 'recordsNotFollowed' => 0]);
 
-        $access = (string) $this->get('/admin/accessRecords?checkedAtPreset=yesterday')->assertOk()->getContent();
+        $access = (string) $this->get('/admin/access-records?checkedAtPreset=yesterday')->assertOk()->getContent();
         $audit = (string) $this->get('/admin/audit?datePreset=thisMonth')->assertOk()->getContent();
 
         $this->assertSame(['checkedAtPreset' => 'yesterday', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/accessRecords')[0]['query']);
@@ -199,7 +199,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: This week<', $open);
 
         $this->api->respond('POST', '/api/v1/savedViews', 201, self::savedView('made', ['raisedPreset' => 'last7Days']));
-        $this->post('/admin/listViews', ['name' => 'This week', 'shared' => '1', 'from' => self::INVOICES.'?raisedPreset=last7Days', 'idempotencyKey' => str_repeat('p', 20)])->assertRedirect();
+        $this->post('/admin/list-views', ['name' => 'This week', 'shared' => '1', 'from' => self::INVOICES.'?raisedPreset=last7Days', 'idempotencyKey' => str_repeat('p', 20)])->assertRedirect();
 
         $this->assertSame(['reportKey' => 'invoiceList', 'name' => 'This week', 'shared' => true, 'parameters' => ['raisedPreset' => 'last7Days']], $this->api->callsTo('POST', '/api/v1/savedViews')[0]['body']);
     }

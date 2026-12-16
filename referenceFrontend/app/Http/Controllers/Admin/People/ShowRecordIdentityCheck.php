@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/identityChecks/new`: Check ID, the form that records a check of a person's
+ * `GET /admin/people/{personId}/identity-checks/new`: Check ID, the form that records a check of a person's
  * identity document (docs/design.md MEM-13, MEM-18, recordIdentityCheck), opened in a modal from the ID
  * check card of the person's page. The person is read for their names and whether their legal name is
  * locked. The form carries an idempotency key ({@see IdempotencyKeys}), the one it last sent where that

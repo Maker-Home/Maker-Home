@@ -22,14 +22,14 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /noShowAppeals/{registrationId}`: Send appeal on the page a no-show's appeal link opens
+ * `POST /no-show-appeals/{registrationId}`: Send appeal on the page a no-show's appeal link opens
  * (docs/design.md EVT-22, SEC-32, `appealNoShow`), with the link's token, the reason and the form's
- * idempotency key, so a second press appeals once. The appeal spends the link, so once it is sent the
- * token is forgotten and this browser's session keeps that it was sent, for the page. A refusal goes back
- * to the page in the server's words with the reason typed. A refusal after which the link does not work
- * leads to the page that says it can't be used any more: among them the 401 a second Send is answered
- * after the first one's answer was lost, since the first spent the link. Where this browser holds no token
- * for the registration, the page says the same.
+ * idempotency key, so a second press appeals once. The appeal spends the link, so once it is sent the token is
+ * forgotten and this browser's session keeps that it was sent, for the page. A refusal goes back to the page
+ * in the server's words with the reason typed. A refusal after which the link does not work goes back to the
+ * page, which then says it can't be used any more: among them the 401 a second Send is answered after the
+ * first one's answer was lost, since the first spent the link. Where this browser holds no token for the
+ * registration, the page says the same.
  */
 final readonly class SendNoShowAppealLink
 {
@@ -88,7 +88,7 @@ final readonly class SendNoShowAppealLink
             if (self::spent($appealed)) {
                 $this->tokens->forget($registrationId, $type);
 
-                return $this->outcome->showKept($this->urls->route('noShowAppealLinks.notWorking', [], false));
+                return $this->outcome->showKept($page);
             }
 
             return $this->outcome->refusedShown($request, $this->refusals->forPerson($appealed, 'appealNoShow'), ShowNoShowAppealLink::FORM, $page);

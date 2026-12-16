@@ -103,7 +103,7 @@ final class SessionPurchaseReplacingTest extends SessionPurchasesTestCase
         $first = $this->buy($session, $body)->assertStatus(201);
         $firstId = (string) $first->json('purchase.id');
         $firstSecret = (string) $first->json('secret');
-        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$firstId.'/checkouts', ['secret' => $firstSecret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $firstId)], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$firstId.'/checkouts', ['secret' => $firstSecret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $firstId)], ['Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(201);
         $this->completeCheckout((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(202);
 
         $this->buy($session, $this->nonmember(['replacementFor' => ['purchaseId' => $firstId, 'secret' => $firstSecret]]))->assertStatus(409)->assertJsonPath('error.code', 'paymentUnderWay');

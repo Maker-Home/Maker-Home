@@ -26,8 +26,8 @@ final class WaitingImportRunsMoveTest extends TestCase
         $queue = 'beforeOwnConnection-'.bin2hex(random_bytes(6));
         $dispatcher = $this->app->make(Dispatcher::class);
         DB::transaction(function () use ($dispatcher, $queue): void {
-            $dispatcher->dispatch((new RunImport('h4Tq9ZsLw2RxK7nVb5McJt', 1800))->onConnection('database')->onQueue($queue));
-            $dispatcher->dispatch((new RunImport('h4Tq9ZsLw2RxK7nVb5McJu', 1800))->onConnection('database')->onQueue($queue));
+            $dispatcher->dispatch((new RunImport('h4TqMcJt', 1800))->onConnection('database')->onQueue($queue));
+            $dispatcher->dispatch((new RunImport('h4TqMcJu', 1800))->onConnection('database')->onQueue($queue));
             $dispatcher->dispatch((new WriteThingJob('stays-'.$queue))->onQueue($queue));
             // A payload with an escaped NUL in it, which no JSON type of the database reads.
             $dispatcher->dispatch((new BoundlessJob('stays-'.$queue))->onQueue($queue));

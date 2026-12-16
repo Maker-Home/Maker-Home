@@ -49,7 +49,7 @@ final class SessionListBarTest extends SessionsScreenTestCase
     public function test_status_category_and_meets_are_on_the_bar_from_the_start_not_set_and_the_page_calls_what_it_needs_and_no_catalogue(): void
     {
         $this->scriptBar();
-        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([self::managed(), self::managed(['state' => 'private'], ['id' => 'EventEventEventEvent02', 'etag' => '"r56e28a99d819156ac7dcf9a2e054da14"', 'title' => 'A private booking'])]));
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([self::managed(), self::managed(['state' => 'private'], ['id' => 'Evennt02', 'etag' => '"r56e28a99d819156ac7dcf9a2e054da14"', 'title' => 'A private booking'])]));
 
         $html = (string) $this->get('/admin/sessions')->assertOk()->getContent();
 

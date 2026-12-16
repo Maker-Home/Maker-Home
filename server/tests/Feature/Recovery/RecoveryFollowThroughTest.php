@@ -159,7 +159,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         [$admin, $as] = $this->signedIn(self::ADMIN);
         $case = $this->donationCase(900);
         $path = '/api/v1/recoveryCases/'.$case->public_id.'/notes';
-        $key = ['Idempotency-Key' => 'note-'.$this->unknownId()->value];
+        $key = ['Idempotency-Key' => 'note-'.self::idempotencyKey()];
 
         $note = $this->callOperationFromRead('POST', $path, ['words' => 'Left a message.', 'contact' => false], [...$as, ...$key])->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('words', 'Left a message.')->assertJsonPath('contact', false)->assertJsonPath('writtenBy.id', $admin->public_id);
@@ -305,7 +305,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
 
         $this->ledgerRows->pay($invoice);
         foreach ([['POST', '/hold', ['reason' => 'X']], ['POST', '/release', null], ['POST', '/sendReminder', null]] as [$method, $tail, $body]) {
-            $this->callOperationFromRead($method, '/api/v1/recoveryCases/'.$case->public_id.$tail, $body, [...$as, 'Idempotency-Key' => 'act-'.$this->unknownId()->value])->assertStatus(409)->assertJsonPath('error.code', 'caseNotOpen');
+            $this->callOperationFromRead($method, '/api/v1/recoveryCases/'.$case->public_id.$tail, $body, [...$as, 'Idempotency-Key' => 'act-'.self::idempotencyKey()])->assertStatus(409)->assertJsonPath('error.code', 'caseNotOpen');
         }
     }
 
@@ -341,7 +341,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $invoice = $this->ledgerRows->invoice($payer, [1700], InvoiceLineType::Donation, forId: $this->unknownId()->value);
         $case = $this->openCase($invoice, null);
         $path = '/api/v1/recoveryCases/'.$case->public_id.'/sendReminder';
-        $key = [...$as, 'Idempotency-Key' => 'remind-'.$this->unknownId()->value];
+        $key = [...$as, 'Idempotency-Key' => 'remind-'.self::idempotencyKey()];
         $this->freshKeyForEachWrite = false;
 
         $this->callOperationFromRead('POST', $path, null, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
@@ -357,10 +357,10 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->assertStringStartsWith(RecoveryReminders::ORIGIN, $origins[0] ?? '');
 
         $this->callOperationFromRead('POST', '/api/v1/recoveryCases/'.$case->public_id.'/hold', ['reason' => 'A hardship.'], $as)->assertStatus(200);
-        $this->callOperationFromRead('POST', $path, null, [...$as, 'Idempotency-Key' => 'remind-'.$this->unknownId()->value])->assertStatus(409)->assertJsonPath('error.code', 'caseNotOpen')
+        $this->callOperationFromRead('POST', $path, null, [...$as, 'Idempotency-Key' => 'remind-'.self::idempotencyKey()])->assertStatus(409)->assertJsonPath('error.code', 'caseNotOpen')
             ->assertJsonPath('error.message', 'This payment problem is on hold, so no reminder is sent. Release the hold first.');
         $this->callOperationFromRead('POST', '/api/v1/recoveryCases/'.$case->public_id.'/release', headers: $as)->assertStatus(200);
-        $this->callOperationFromRead('POST', $path, null, [...$as, 'Idempotency-Key' => 'remind-'.$this->unknownId()->value])->assertStatus(202);
+        $this->callOperationFromRead('POST', $path, null, [...$as, 'Idempotency-Key' => 'remind-'.self::idempotencyKey()])->assertStatus(202);
         $this->ledgerRows->pay($invoice);
         $this->workQueued(SendRecoveryCaseReminder::class);
         $this->assertCount(1, $this->sentTo(RecoveryNotices::PAYMENT_PROBLEM, $payer), 'A case paid before its reminder went sends none.');

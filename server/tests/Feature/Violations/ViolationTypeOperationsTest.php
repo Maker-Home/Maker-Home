@@ -21,7 +21,7 @@ final class ViolationTypeOperationsTest extends ViolationsTestCase
         $keeper = $this->signedIn($this->staff(self::KEEPER));
         $name = 'Safety '.$this->ids->next()->value;
 
-        $made = $this->callOperation('POST', '/api/v1/violationTypes', ['name' => $name, 'points' => 2, 'countsForDays' => 365], [...$keeper, KeepIdempotency::HEADER => 'type-'.$this->ids->next()->value])
+        $made = $this->callOperation('POST', '/api/v1/violationTypes', ['name' => $name, 'points' => 2, 'countsForDays' => 365], [...$keeper, KeepIdempotency::HEADER => 'type-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('name', $name)->assertJsonPath('points', 2)->assertJsonPath('countsForDays', 365)
             ->assertJsonPath('personIsTold', true)->assertJsonPath('description', null)->assertJsonPath('retiredAt', null);
         $path = '/api/v1/violationTypes/'.$made->json('id');
@@ -41,10 +41,10 @@ final class ViolationTypeOperationsTest extends ViolationsTestCase
         $keeper = $this->signedIn($this->staff(self::KEEPER));
         $type = $this->violationType();
 
-        $this->callOperation('POST', '/api/v1/violationTypes', ['name' => strtoupper($type->name), 'points' => 1, 'countsForDays' => 30], [...$keeper, KeepIdempotency::HEADER => 'type-'.$this->ids->next()->value])
+        $this->callOperation('POST', '/api/v1/violationTypes', ['name' => strtoupper($type->name), 'points' => 1, 'countsForDays' => 30], [...$keeper, KeepIdempotency::HEADER => 'type-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'nameTaken');
         $this->callOperationFromRead('DELETE', '/api/v1/violationTypes/'.$type->public_id, null, $keeper)->assertStatus(200);
-        $this->callOperation('POST', '/api/v1/violationTypes', ['name' => $type->name, 'points' => 1, 'countsForDays' => 30], [...$keeper, KeepIdempotency::HEADER => 'type-'.$this->ids->next()->value])
+        $this->callOperation('POST', '/api/v1/violationTypes', ['name' => $type->name, 'points' => 1, 'countsForDays' => 30], [...$keeper, KeepIdempotency::HEADER => 'type-'.self::idempotencyKey()])
             ->assertStatus(201);
     }
 
@@ -60,7 +60,7 @@ final class ViolationTypeOperationsTest extends ViolationsTestCase
         ];
         foreach ($calls as $permission => [$method, $uri, $body]) {
             $others = array_values(array_filter(self::KEEPER, static fn (Permission $granted): bool => $granted->value !== $permission));
-            $headers = [...$this->signedIn($this->staff($others)), KeepIdempotency::HEADER => 'type-'.$this->ids->next()->value];
+            $headers = [...$this->signedIn($this->staff($others)), KeepIdempotency::HEADER => 'type-'.self::idempotencyKey()];
             $this->callOperationFromRead($method, $uri, $body, $headers)->assertStatus(403)->assertJsonPath('error.permission', $permission);
         }
 

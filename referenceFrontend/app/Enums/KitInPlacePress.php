@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * The presses of the kit's page of parts that act in place (/components/inPlace,
+ * The presses of the kit's page of parts that act in place (/components/in-place,
  * App\Http\Controllers\Kit\SendInPlaceSample), each a form of the page sent to its own address: a check-in
  * in the long list, the note's form in the modal, the guests' Fewer and More on their sheet, a file's
  * Delete behind its confirm box, Put them back, a press the sample always refuses, a press whose

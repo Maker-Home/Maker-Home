@@ -27,7 +27,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     private const string SECRET = 'aSecretOfTheLinkAsItArrivedInItsQueryField0';
 
     /** The kept form's own address. */
-    private const string FORM_PATH = '/portal/security/personalTokens';
+    private const string FORM_PATH = '/portal/security/personal-tokens';
 
     private string $reauthenticationId;
 
@@ -37,7 +37,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
         $state = $this->formWaits();
         $this->api->respond('POST', $this->linksPath(), 202);
 
-        $response = $this->post('/confirm/linkRequest', $this->dialogPress());
+        $response = $this->post('/confirm/link-request', $this->dialogPress());
 
         self::assertPortalPage($response);
         $response->assertSee('data-testid="confirmLinkSent"', false)->assertSee('Open it in this browser');
@@ -54,7 +54,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
         $this->formWaits('POST', '/admin/people/'.A::id('other').'/suspension');
         $this->api->respond('POST', $this->linksPath(), 202);
 
-        $response = $this->post('/confirm/linkRequest', $this->dialogPress());
+        $response = $this->post('/confirm/link-request', $this->dialogPress());
 
         self::assertAdminPage($response);
         $response->assertSee('Back to the admin home');
@@ -66,7 +66,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
         $this->formWaits();
         $this->api->respond('POST', $this->linksPath(), 404, A::refusal('notFound', 'There is no such reauthentication waiting.'));
 
-        $response = $this->post('/confirm/linkRequest', $this->dialogPress());
+        $response = $this->post('/confirm/link-request', $this->dialogPress());
 
         self::assertPortalPage($response, 404);
         $response->assertSee('There is no such reauthentication waiting.')->assertDontSee('A developer\'s message the page never shows.');
@@ -78,7 +78,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
         $this->formWaits();
         $this->api->respond('POST', $this->linksPath(), 429, A::refusal('overLimit', 'Wait a few minutes before asking for another link.'));
 
-        $response = $this->post('/confirm/linkRequest', $this->dialogPress());
+        $response = $this->post('/confirm/link-request', $this->dialogPress());
 
         self::assertPortalPage($response, 429);
         $response->assertSee('Wait a few minutes before asking for another link.');
@@ -89,8 +89,8 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
         $this->signInAsMember();
         $this->formWaits();
 
-        foreach ([A::id('anotherReauthentication'), '', 'not/an/id'] as $reauthenticationId) {
-            $this->post('/confirm/linkRequest', [RequestReauthenticationLink::REAUTHENTICATION_FIELD => $reauthenticationId])->assertNotFound()->assertSee('data-testid="confirmLinkNothing"', false);
+        foreach ([A::id('anotherR'), '', 'not/an/id'] as $reauthenticationId) {
+            $this->post('/confirm/link-request', [RequestReauthenticationLink::REAUTHENTICATION_FIELD => $reauthenticationId])->assertNotFound()->assertSee('data-testid="confirmLinkNothing"', false);
         }
 
         $this->assertSame([], array_values(array_filter($this->api->calls, static fn (array $call): bool => str_contains($call['path'], '/links'))));
@@ -98,7 +98,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
 
     public function test_asking_for_a_link_needs_a_signed_in_browser(): void
     {
-        $this->post('/confirm/linkRequest', $this->dialogPress())->assertRedirectContains('/signIn');
+        $this->post('/confirm/link-request', $this->dialogPress())->assertRedirectContains('/sign-in');
 
         $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
@@ -111,15 +111,15 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
 
         $landing = $this->get('/confirm/link?secret='.self::SECRET);
 
-        $landing->assertStatus(303)->assertRedirect(route('confirmLink.opened'));
-        $this->assertSame('/confirm/linkOpened', $landing->headers->get('Location'), 'A path: no Host reaches it.');
+        $landing->assertStatus(303)->assertRedirect(route('confirmLink.land'));
+        $this->assertSame('/confirm/link', $landing->headers->get('Location'), 'A path with no query: no Host and no secret reach it.');
         $this->assertStringNotContainsString(self::SECRET, (string) $landing->headers->get('Location'));
         $this->assertStringNotContainsString(self::SECRET, (string) $landing->getContent());
         $this->assertStringNotContainsString('data-testid', (string) $landing->getContent(), 'No page is drawn at the landing.');
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/frontendReauthentications/openedLinks')[0]['body']);
         $this->assertStringNotContainsString(self::SECRET, $this->storedEntry());
 
-        $page = $this->get('/confirm/linkOpened');
+        $page = $this->get('/confirm/link');
 
         self::assertPortalPage($page);
         $page->assertSee('<p class="fw-bold" data-testid="reauthentication-action">Create a personal access token named Door script.</p>', false)->assertSee('Door script');
@@ -138,7 +138,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 200, $this->openedResponse());
 
         $this->get('/confirm/link?secret='.self::SECRET);
-        $page = $this->get('/confirm/linkOpened');
+        $page = $this->get('/confirm/link');
 
         $page->assertOk()->assertSee('action="/portal/profile"', false)->assertSee('name="_method" value="PATCH"', false);
     }
@@ -150,7 +150,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 200, $this->openedResponse());
 
         $this->get('/confirm/link?secret='.self::SECRET);
-        $page = $this->get('/confirm/linkOpened');
+        $page = $this->get('/confirm/link');
 
         self::assertAdminPage($page);
         $page->assertSee('<form method="post" action="/confirm" data-mh-page>', false)->assertDontSee('name="_method"', false);
@@ -158,8 +158,8 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
 
     public function test_a_link_opened_where_nobody_is_signed_in_says_to_open_it_where_they_are_and_asks_nothing(): void
     {
-        $this->get('/confirm/link?secret='.self::SECRET)->assertStatus(303)->assertRedirect(route('confirmLink.opened'));
-        $page = $this->get('/confirm/linkOpened');
+        $this->get('/confirm/link?secret='.self::SECRET)->assertStatus(303)->assertRedirect(route('confirmLink.land'));
+        $page = $this->get('/confirm/link');
 
         $page->assertStatus(409)->assertSee('data-testid="confirmLinkElsewhere"', false)->assertDontSee('>Confirm</button>', false);
         $this->assertSame([], $this->api->callsBesideTheOrganization());
@@ -172,7 +172,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 401, A::refusal('signInNeeded', 'Open the link in the browser that asked for it.'));
 
         $this->get('/confirm/link?secret='.self::SECRET);
-        $page = $this->get('/confirm/linkOpened');
+        $page = $this->get('/confirm/link');
 
         $page->assertStatus(409)->assertSee('data-testid="confirmLinkElsewhere"', false)->assertSee('Open the link in the browser where you are signed in');
         $this->assertNotNull(session(SessionSignInStore::GRANT));
@@ -185,16 +185,16 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
 
         $this->get('/confirm/link?secret='.self::SECRET);
 
-        $this->get('/confirm/linkOpened')->assertStatus(422)->assertSee('data-testid="confirmLinkNotWorking"', false)->assertDontSee('>Confirm</button>', false);
+        $this->get('/confirm/link')->assertStatus(422)->assertSee('data-testid="confirmLinkNotWorking"', false)->assertDontSee('>Confirm</button>', false);
     }
 
     public function test_a_landing_with_no_secret_or_one_too_long_asks_nothing_and_does_not_work(): void
     {
         $this->signInAsMember();
 
-        foreach (['/confirm/link', '/confirm/link?secret=', '/confirm/link?secret='.str_repeat('a', 201), '/confirm/link?secret[]=a'] as $url) {
+        foreach (['/confirm/link?secret=', '/confirm/link?secret='.str_repeat('a', 201), '/confirm/link?secret[]=a'] as $url) {
             $this->get($url)->assertStatus(303);
-            $this->get('/confirm/linkOpened')->assertStatus(422)->assertSee('data-testid="confirmLinkNotWorking"', false);
+            $this->get('/confirm/link')->assertStatus(422)->assertSee('data-testid="confirmLinkNotWorking"', false);
         }
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications/openedLinks'));
@@ -207,7 +207,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
 
         $this->get('/confirm/link?secret='.self::SECRET);
 
-        $this->get('/confirm/linkOpened')->assertStatus(429)->assertSee('Too many tries just now. Wait and try again.')->assertDontSee('A developer\'s message the page never shows.');
+        $this->get('/confirm/link')->assertStatus(429)->assertSee('Too many tries just now. Wait and try again.')->assertDontSee('A developer\'s message the page never shows.');
     }
 
     public function test_an_opened_link_with_no_form_waiting_in_this_browser_offers_nothing(): void
@@ -217,18 +217,18 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
 
         $this->get('/confirm/link?secret='.self::SECRET);
 
-        $this->get('/confirm/linkOpened')->assertNotFound()->assertSee('data-testid="confirmLinkNothing"', false)->assertDontSee('>Confirm</button>', false);
+        $this->get('/confirm/link')->assertNotFound()->assertSee('data-testid="confirmLinkNothing"', false)->assertDontSee('>Confirm</button>', false);
     }
 
     public function test_a_form_kept_for_another_reauthentication_is_not_offered_for_this_one(): void
     {
         $this->signInAsMember();
         $state = $this->askedForALink();
-        $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 200, ['reauthenticationId' => A::id('anotherReauthentication'), 'action' => 'Something else.', 'records' => []]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 200, ['reauthenticationId' => A::id('anotherR'), 'action' => 'Something else.', 'records' => []]);
 
         $this->get('/confirm/link?secret='.self::SECRET);
 
-        $this->get('/confirm/linkOpened')->assertNotFound()->assertDontSee($state);
+        $this->get('/confirm/link')->assertNotFound()->assertDontSee($state);
     }
 
     public function test_the_page_after_a_link_was_opened_by_someone_else_in_this_browser_offers_nothing(): void
@@ -241,12 +241,12 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
         $this->assertIsArray($landing);
         $this->withSession([ReauthenticationLinks::LANDING_KEY => ['personId' => A::id('someoneElse')] + $landing]);
 
-        $this->get('/confirm/linkOpened')->assertStatus(409)->assertSee('data-testid="confirmLinkElsewhere"', false)->assertDontSee($state);
+        $this->get('/confirm/link')->assertStatus(409)->assertSee('data-testid="confirmLinkElsewhere"', false)->assertDontSee($state);
     }
 
     public function test_nothing_landed_is_nothing_to_confirm(): void
     {
-        $this->get('/confirm/linkOpened')->assertNotFound()->assertSee('data-testid="confirmLinkNothing"', false);
+        $this->get('/confirm/link')->assertNotFound()->assertSee('data-testid="confirmLinkNothing"', false);
     }
 
     /**
@@ -289,7 +289,7 @@ final class ReauthenticationLinkPagesTest extends PortalTestCase
     {
         $state = $this->formWaits($method, $path);
         $this->api->respond('POST', $this->linksPath(), 202);
-        $this->post('/confirm/linkRequest', $this->dialogPress())->assertOk();
+        $this->post('/confirm/link-request', $this->dialogPress())->assertOk();
 
         return $state;
     }

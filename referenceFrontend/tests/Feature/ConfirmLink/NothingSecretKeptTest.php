@@ -41,11 +41,11 @@ final class NothingSecretKeptTest extends PortalTestCase
         $form->setLaravelSession($this->app->make('session.store'));
         app(Reauthentications::class)->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'updatePerson', ['personId' => $this->personId], $form);
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.$reauthenticationId.'/links', 202);
-        $this->post('/confirm/linkRequest', [RequestReauthenticationLink::REAUTHENTICATION_FIELD => $reauthenticationId])->assertOk();
+        $this->post('/confirm/link-request', [RequestReauthenticationLink::REAUTHENTICATION_FIELD => $reauthenticationId])->assertOk();
         $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 200, ['reauthenticationId' => $reauthenticationId, 'action' => 'Change your profile.', 'records' => []]);
 
         $landing = $this->get('/confirm/link?secret='.self::SECRET);
-        $page = $this->get('/confirm/linkOpened')->assertOk();
+        $page = $this->get('/confirm/link')->assertOk();
 
         $this->assertNowhere($landing, $page);
     }
@@ -56,7 +56,7 @@ final class NothingSecretKeptTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/frontendReauthentications/openedLinks', 422, A::refusal('linkNotWorking', 'This link does not work.'));
 
         $landing = $this->get('/confirm/link?secret='.self::SECRET);
-        $page = $this->get('/confirm/linkOpened')->assertStatus(422);
+        $page = $this->get('/confirm/link')->assertStatus(422);
 
         $this->assertNowhere($landing, $page);
     }
@@ -68,7 +68,7 @@ final class NothingSecretKeptTest extends PortalTestCase
         $this->api->respondOutsideTheContract('POST', '/api/v1/frontendReauthentications/openedLinks', 200, ['unexpected' => true]);
 
         $landing = $this->get('/confirm/link?secret='.self::SECRET);
-        $page = $this->get('/confirm/linkOpened');
+        $page = $this->get('/confirm/link');
 
         $landing->assertStatus(303);
         $page->assertStatus(502)->assertSee('The member system gave a response this page cannot read.');

@@ -231,7 +231,7 @@ final class ContractGeneratorTest extends TestCase
             'x-personRecord' => true,
             'required' => ['id', 'etag', 'name'],
             'description' => 'The person who drew a sketch: a person\'s record, every field with its visibility class, and the id and the name, which every caller of a sketch sees, always there.',
-            'examples' => [['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"rbb450e632a14c731541148d414705f0d"', 'name' => 'Example Person']],
+            'examples' => [['id' => 'Kq7m8sHd', 'etag' => '"r0b79db94d56207814e4f56d8e753c296"', 'name' => 'Example Person']],
             'properties' => [
                 'id' => ['$ref' => '#/components/schemas/id', 'description' => 'The person\'s id.'],
                 'etag' => ['type' => 'string', 'description' => 'The record\'s version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.'],

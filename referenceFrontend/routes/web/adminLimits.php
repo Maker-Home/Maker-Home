@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\Limits\ShowPausePublicCheckout;
 use App\Http\Controllers\Admin\Limits\ShowPublicCheckout;
 use App\Http\Controllers\Admin\Limits\UnblockAddress;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin/limits')->middleware(RequireSignIn::ALIAS)->name('admin.limits.')->group(function (): void {
@@ -26,7 +27,7 @@ Route::prefix('admin/limits')->middleware(RequireSignIn::ALIAS)->name('admin.lim
     Route::get('/blocked', ListBlockedAddresses::class)->name('blocked');
     Route::get('/blocked/new', ShowBlockAddress::class)->name('blockForm');
     Route::post('/blocked', BlockAddress::class)->name('block');
-    Route::delete('/blocked/{blockedAddressId}', UnblockAddress::class)->where('blockedAddressId', '[A-Za-z0-9]{22,64}')->name('unblock');
+    Route::delete('/blocked/{blockedAddressId}', UnblockAddress::class)->where('blockedAddressId', Ids::PATTERN)->name('unblock');
     Route::get('/checkout', ShowPublicCheckout::class)->name('checkout');
     Route::get('/checkout/pause', ShowPausePublicCheckout::class)->name('pauseForm');
     Route::put('/checkout/pause', PausePublicCheckout::class)->name('pause');

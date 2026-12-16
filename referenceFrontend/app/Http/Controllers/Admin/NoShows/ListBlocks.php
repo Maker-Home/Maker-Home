@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/noShows`: the No-shows page (docs/design.md EVT-21, ADM-1, listRegistrationBlocks), the
+ * `GET /admin/no-shows`: the No-shows page (docs/design.md EVT-21, ADM-1, listRegistrationBlocks), the
  * blocks from registering that missed classes called for, the newest first, drawn from what the list
  * declares ({@see BlockList}): its address is read by the list's reader, and the API is asked with that,
  * paged by its cursor. Over the list stands the list's bar ({@see ListBars}): Views, with the built-in

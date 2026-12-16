@@ -117,7 +117,7 @@ final class WaitlistEveryoneTest extends WaitlistTestCase
         $this->register($session, $other)->assertStatus(409)->assertJsonPath('error.code', 'sessionFull');
         [, $asAdmin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
 
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $other->public_id, 'reason' => 'Promised a seat at the open house.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $other->public_id, 'reason' => 'Promised a seat at the open house.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])
             ->assertStatus(201);
     }
 
@@ -133,7 +133,7 @@ final class WaitlistEveryoneTest extends WaitlistTestCase
         $this->grantPermissionsTo($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Registrations key '.$this->unknownId()->value, [Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel], null, null, $maker->publicId()));
 
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $this->member()->public_id, 'reason' => 'Promised a seat at the open house.', 'withoutCharge' => true], ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $this->member()->public_id, 'reason' => 'Promised a seat at the open house.', 'withoutCharge' => true], ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.self::idempotencyKey()])
             ->assertStatus(201);
         $this->cancelOne($registrations[1]);
         $this->offerSeats();
@@ -178,14 +178,14 @@ final class WaitlistEveryoneTest extends WaitlistTestCase
         [, $admin] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
         $follows = $this->openClass();
         $own = $this->openClass();
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$own->public_id, ['waitlistMode' => 'everyone'], [...$admin, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$own->public_id, ['waitlistMode' => 'everyone'], [...$admin, 'Idempotency-Key' => 'change-'.self::idempotencyKey()])->assertStatus(200);
 
         $this->callOperation('GET', '/api/v1/sessions/'.$follows->public_id, headers: $admin)->assertJsonPath('waitlistMode', 'everyone')->assertJsonPath('waitlistModeOwn', false);
         $this->settings->set(WaitlistSettings::MODE, WaitlistMode::InTurn->value);
 
         $this->callOperation('GET', '/api/v1/sessions/'.$follows->public_id, headers: $admin)->assertJsonPath('waitlistMode', 'inTurn')->assertJsonPath('waitlistModeOwn', false);
         $this->callOperation('GET', '/api/v1/sessions/'.$own->public_id, headers: $admin)->assertJsonPath('waitlistMode', 'everyone')->assertJsonPath('waitlistModeOwn', true);
-        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$own->public_id, ['waitlistMode' => null], [...$admin, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(200)
+        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$own->public_id, ['waitlistMode' => null], [...$admin, 'Idempotency-Key' => 'change-'.self::idempotencyKey()])->assertStatus(200)
             ->assertJsonPath('waitlistMode', 'inTurn')->assertJsonPath('waitlistModeOwn', false);
     }
 
@@ -241,7 +241,7 @@ final class WaitlistEveryoneTest extends WaitlistTestCase
     {
         [, $as] = $this->signedIn(person: $person);
 
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $person)], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $person)], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
     }
 
     /**

@@ -209,7 +209,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
         $this->plan ??= $this->fixture->plan();
         $body = ['personId' => $person->public_id, 'planId' => $this->plan->public_id, 'withoutCharge' => $withoutCharge];
 
-        return $this->callOperationFromRead('POST', '/api/v1/memberships', $withoutCharge ? [...$body, 'reason' => 'Sponsored by a local business.'] : $body, ['Idempotency-Key' => 'assign-'.$this->unknownId()->value, ...$headers]);
+        return $this->callOperationFromRead('POST', '/api/v1/memberships', $withoutCharge ? [...$body, 'reason' => 'Sponsored by a local business.'] : $body, ['Idempotency-Key' => 'assign-'.self::idempotencyKey(), ...$headers]);
     }
 
     /**

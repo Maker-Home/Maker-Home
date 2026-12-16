@@ -166,7 +166,7 @@ final readonly class SecurityNotices
             everywhere: false,
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
-            samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'h4Tq9ZsLw2RxK7nVb5McJp'],
+            samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'h4Tq9ZsL'],
             startingRoleKeys: [StartingRoles::keyOf(StartingRoles::BOARD) ?? throw new \LogicException('The board is a starting role with a key.')],
             onlyWhen: $onlyWhen,
             namesRecord: $namesRecord,

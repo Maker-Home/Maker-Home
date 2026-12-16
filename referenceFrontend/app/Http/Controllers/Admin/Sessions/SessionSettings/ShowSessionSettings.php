@@ -13,7 +13,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/sessionSettings` and `GET /admin/sessionSettings/everySession`: the two tabs of the Session settings
+ * `GET /admin/session-settings` and `GET /admin/session-settings/every-session`: the two tabs of the Session settings
  * page (docs/design.md ADM-21, EVT-7, readSetting), each a page of its own address, switched in place. The
  * tab Defaults holds what every program and session follows unless its own form sets otherwise; the tab Every
  * program and session the settings none changes on its own page. Each tab draws its cards in order under its

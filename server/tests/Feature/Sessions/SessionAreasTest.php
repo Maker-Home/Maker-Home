@@ -202,7 +202,7 @@ final class SessionAreasTest extends SessionsTestCase
      */
     private function making(array $as): array
     {
-        return [...$as, 'Idempotency-Key' => 'areas-'.$this->unknownId()->value];
+        return [...$as, 'Idempotency-Key' => 'areas-'.self::idempotencyKey()];
     }
 
     /**

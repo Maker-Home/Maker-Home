@@ -46,7 +46,7 @@ final class InvoiceCreditTest extends PaymentsTestCase
         $invoice = $this->ledgerRows->invoice($payer, [2000]);
         $this->given($payer, 700);
         [, $as] = $this->signedIn(person: $payer);
-        $headers = [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()];
 
         $first = $this->pay($invoice, $headers)->assertStatus(202)->assertJsonPath('charge.amount.amount', 1300)->assertJsonPath('creditApplied.amount', 700);
         $this->pay($invoice, $headers)->assertStatus(202)->assertJsonPath('charge.id', $first->json('charge.id'))->assertJsonPath('creditApplied.amount', 700);
@@ -79,7 +79,7 @@ final class InvoiceCreditTest extends PaymentsTestCase
         $invoice = $this->ledgerRows->invoice($payer, [900]);
         $this->given($payer, 1000);
         [, $as] = $this->signedIn(person: $payer);
-        $headers = [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()];
 
         $this->pay($invoice, $headers)->assertStatus(202)->assertJsonPath('charge', null)->assertJsonPath('creditApplied.amount', 900)->assertHeader('Cache-Control', 'no-store');
         $this->pay($invoice, $headers)->assertStatus(202)->assertJsonPath('charge', null)->assertJsonPath('creditApplied.amount', 900);
@@ -126,11 +126,11 @@ final class InvoiceCreditTest extends PaymentsTestCase
         $this->given($payer, 600);
         [, $as] = $this->signedIn(person: $payer);
 
-        $this->pay($invoice, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value], 2000)->assertStatus(409)
+        $this->pay($invoice, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()], 2000)->assertStatus(409)
             ->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', 1400);
         $this->assertSame([0, 600, 2000], [$this->stored(Charge::class)->where('person_id', $payer->id)->count(), $this->reader()->spendableTotal($payer), $this->reader()->view($invoice)->owed()]);
 
-        $this->pay($invoice, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value], 1400)->assertStatus(202)->assertJsonPath('charge.amount.amount', 1400);
+        $this->pay($invoice, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()], 1400)->assertStatus(202)->assertJsonPath('charge.amount.amount', 1400);
     }
 
     public function test_credit_spent_elsewhere_after_the_read_refuses_the_amount_shown_and_the_new_amount_goes_through(): void
@@ -148,15 +148,15 @@ final class InvoiceCreditTest extends PaymentsTestCase
         $body = static fn (int $amount): array => ['expectedTotal' => ['amount' => $amount, 'currency' => (string) $shown->json('amountDue.currency')]];
 
         // The credit is spent on another invoice meanwhile, which leaves the invoice's own tag as it was.
-        $this->pay($other, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202)->assertJsonPath('charge', null);
+        $this->pay($other, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(202)->assertJsonPath('charge', null);
         $this->assertSame($tagged['If-Match'], $this->withTagOf($read, $as)['If-Match']);
 
-        $this->callOperation('POST', $read.'/pay', $body(1400), [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(409)
+        $this->callOperation('POST', $read.'/pay', $body(1400), [...$tagged, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(409)
             ->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', 2000);
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'Nothing is charged.');
-        $this->callOperation('POST', $read.'/pay', null, [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('POST', $read.'/pay', null, [...$tagged, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
-        $this->callOperation('POST', $read.'/pay', $body(2000), [...$tagged, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202)
+        $this->callOperation('POST', $read.'/pay', $body(2000), [...$tagged, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(202)
             ->assertJsonPath('charge.amount.amount', 2000)->assertJsonPath('creditApplied.amount', 0);
     }
 
@@ -168,7 +168,7 @@ final class InvoiceCreditTest extends PaymentsTestCase
         $this->given($payer, 600);
         [, $as] = $this->signedIn(person: $payer);
 
-        $this->pay($invoice, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(422)->assertJsonPath('error.code', 'noSavedMethod');
+        $this->pay($invoice, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(422)->assertJsonPath('error.code', 'noSavedMethod');
 
         $this->assertSame([600, 2000], [$this->reader()->spendableTotal($payer), $this->reader()->view($invoice)->owed()]);
     }
@@ -185,7 +185,7 @@ final class InvoiceCreditTest extends PaymentsTestCase
         $read = $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, null, $as)->assertOk()
             ->assertJsonPath('creditApplied.amount', 450)->assertJsonPath('amountDue.amount', 1550);
 
-        $this->pay($invoice, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value], (int) $read->json('amountDue.amount'))->assertStatus(202)->assertJsonPath('charge.amount.amount', 1550);
+        $this->pay($invoice, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()], (int) $read->json('amountDue.amount'))->assertStatus(202)->assertJsonPath('charge.amount.amount', 1550);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/invoices', null, $as)->assertOk()->assertJsonMissingPath('items.0.amountDue');
     }
 

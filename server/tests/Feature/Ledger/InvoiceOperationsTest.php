@@ -62,7 +62,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
     {
         [, $as] = $this->signedIn([Permission::MoneyInvoiceCreate, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $payer = $this->people->person();
-        $headers = [...$as, 'Idempotency-Key' => 'raise-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'raise-'.self::idempotencyKey()];
         $body = ['personId' => $payer->public_id, 'lines' => [['type' => 'fee', 'words' => 'A lost key', 'amount' => ['amount' => 1000, 'currency' => self::CURRENCY]]], 'reason' => 'A key not given back.'];
 
         $first = $this->callOperationFromRead('POST', '/api/v1/invoices', $body, $headers)->assertStatus(201);
@@ -194,7 +194,7 @@ final class InvoiceOperationsTest extends LedgerTestCase
         $other = $this->ledgerRows->invoice(amounts: [1000]);
         $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
         $body = ['type' => 'waive', 'lineId' => $line->public_id, 'amount' => ['amount' => 250, 'currency' => self::CURRENCY], 'reason' => 'Goodwill.'];
-        $headers = [...$as, 'Idempotency-Key' => 'adjust-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'adjust-'.self::idempotencyKey()];
 
         $made = $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', $body, $headers)->assertStatus(201)
             ->assertJsonPath('type', 'waive')->assertJsonPath('amount.amount', 250)->assertJsonPath('reason', 'Goodwill.')->assertJsonPath('invoiceId', $invoice->public_id)->assertJsonPath('lineId', $line->public_id);

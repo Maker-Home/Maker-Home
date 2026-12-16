@@ -7,6 +7,7 @@ namespace App\Http\Requests\Sessions;
 use App\Enums\Sessions\SessionPlaceType;
 use App\Enums\Sessions\WaitlistMode;
 use App\Http\Requests\ApiRequest;
+use App\Support\Api\InputIdNames;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\PlainDocumentText;
 use App\Support\SessionListings\ListingChoice;
@@ -27,7 +28,7 @@ use Illuminate\Validation\Validator;
 final class SessionFields
 {
     /** What a public id is. */
-    public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    public const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /** An ISO 4217 code. */
     public const string CURRENCY_PATTERN = 'regex:/^[A-Z]{3}$/';

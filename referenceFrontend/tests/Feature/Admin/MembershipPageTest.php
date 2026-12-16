@@ -21,7 +21,7 @@ use Tests\Support\InPlace;
  */
 final class MembershipPageTest extends AdminTestCase
 {
-    private const string MEMBERSHIP = 'MemberMemberMember0001';
+    private const string MEMBERSHIP = 'MemberMe';
 
     /** The membership's page. */
     private const string PAGE = '/admin/memberships/'.self::MEMBERSHIP;
@@ -77,8 +77,8 @@ final class MembershipPageTest extends AdminTestCase
     public function test_each_press_a_person_is_known_not_to_be_allowed_is_refused_before_anything_is_sent_and_said_on_the_page(): void
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
-        $change = ['id' => 'ChangeChangeChange0001', 'etag' => '"radd1e9c427741cae62753bdbc3371954"', 'membershipId' => self::MEMBERSHIP, 'fromPlan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r38098c168531f31e44ed792be83ebceb"', 'name' => 'Sample plan'],
-            'toPlan' => ['id' => 'PlanPlanPlanPlanPlan02', 'etag' => '"r61775fbb8b451e079998629624a69335"', 'name' => 'Family'], 'state' => 'scheduled', 'effectiveOn' => self::on('+21 days'),
+        $change = ['id' => 'ChangeCh', 'etag' => '"radd1e9c427741cae62753bdbc3371954"', 'membershipId' => self::MEMBERSHIP, 'fromPlan' => ['id' => 'Planan01', 'etag' => '"r38098c168531f31e44ed792be83ebceb"', 'name' => 'Sample plan'],
+            'toPlan' => ['id' => 'Planan02', 'etag' => '"r61775fbb8b451e079998629624a69335"', 'name' => 'Family'], 'state' => 'scheduled', 'effectiveOn' => self::on('+21 days'),
             'invoiceId' => null, 'chargeId' => null, 'refundOrderId' => null, 'createdAt' => self::at('-1 minute')];
         $this->api->always('GET', self::PATH, 200, self::membership(self::MEMBERSHIP, ['pendingPlanChange' => $change, 'renewalHoldReasons' => ['termRefunded']]));
         $this->api->always('GET', self::PATH.'/freeMonthGrants', 200, self::page([]));
@@ -86,15 +86,15 @@ final class MembershipPageTest extends AdminTestCase
         // so they are sent and the server decides (test_a_press_a_payer_may_make_is_sent…).
         $presses = [
             'end' => ['etag' => '"rTestTag"', 'reason' => 'Moved away.'],
-            'freeMonths' => ['months' => '1', 'reason' => 'A thank you.', 'idempotencyKey' => str_repeat('ab', 16)],
-            'resumeRenewal' => ['etag' => '"rTestTag"'],
-            'freeMonthGrants/GrantGrantGrantGrant01/takeBack' => ['etag' => '"rTestTag"'],
+            'free-months' => ['months' => '1', 'reason' => 'A thank you.', 'idempotencyKey' => str_repeat('ab', 16)],
+            'resume-renewal' => ['etag' => '"rTestTag"'],
+            'free-month-grants/GrantGra/take-back' => ['etag' => '"rTestTag"'],
         ];
 
         foreach ($presses as $press => $sent) {
             $this->call('POST', self::PAGE.'/'.$press, $sent, [], [], InPlace::pressed(ShowMembership::FROM_HEAD, url(self::PAGE)))->assertRedirect(self::PAGE);
             $state = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowMembership::FROM_HEAD))->getContent(), 'membershipState');
-            if (! str_starts_with($press, 'freeMonthGrants/')) {
+            if (! str_starts_with($press, 'free-month-grants/')) {
                 $this->assertStringContainsString(NoPermission::WORDS, $state, "{$press}: its refusal is said as the page's notice, since its box is not drawn.");
                 $this->assertStringContainsString('data-mh-notice', $state, "{$press}: as a notice.");
             }
@@ -123,15 +123,15 @@ final class MembershipPageTest extends AdminTestCase
         $this->api->always('GET', self::PATH, 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 day')]));
         $this->api->respond('POST', self::PATH.'/cancel', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]));
         $this->api->respond('POST', self::PATH.'/reactivate', 200, self::membership(self::MEMBERSHIP));
-        $this->api->respond('DELETE', self::PATH.'/planChanges/ChangeChangeChange0001', 200, self::membership(self::MEMBERSHIP));
+        $this->api->respond('DELETE', self::PATH.'/planChanges/ChangeCh', 200, self::membership(self::MEMBERSHIP));
 
         $this->from(self::PAGE)->post(self::PAGE.'/cancel', ['etag' => '"rTestTag"']);
         $this->from(self::PAGE)->post(self::PAGE.'/keep', ['etag' => '"rTestTag"']);
-        $this->from(self::PAGE)->post(self::PAGE.'/planChanges/ChangeChangeChange0001/remove');
+        $this->from(self::PAGE)->post(self::PAGE.'/plan-changes/ChangeCh/remove');
 
         $this->assertCount(1, $this->api->callsTo('POST', self::PATH.'/cancel'), 'A payer who is not its person may cancel it: the server decides.');
         $this->assertCount(1, $this->api->callsTo('POST', self::PATH.'/reactivate'));
-        $this->assertCount(1, $this->api->callsTo('DELETE', self::PATH.'/planChanges/ChangeChangeChange0001'));
+        $this->assertCount(1, $this->api->callsTo('DELETE', self::PATH.'/planChanges/ChangeCh'));
     }
 
     public function test_where_the_token_cannot_be_read_the_press_is_sent_for_the_server_to_answer(): void
@@ -152,19 +152,19 @@ final class MembershipPageTest extends AdminTestCase
         $this->api->respond('POST', self::PATH.'/end', 200, self::membership(self::MEMBERSHIP, ['status' => 'ended']));
         $this->api->respond('POST', self::PATH.'/reactivate', 200, self::membership(self::MEMBERSHIP));
         $this->api->respond('DELETE', self::PATH.'/renewalHold', 200, self::membership(self::MEMBERSHIP));
-        $this->api->respond('DELETE', self::PATH.'/planChanges/ChangeChangeChange0001', 200, self::membership(self::MEMBERSHIP));
+        $this->api->respond('DELETE', self::PATH.'/planChanges/ChangeCh', 200, self::membership(self::MEMBERSHIP));
 
-        foreach (['cancel', 'end', 'keep', 'resumeRenewal'] as $press) {
+        foreach (['cancel', 'end', 'keep', 'resume-renewal'] as $press) {
             $this->from(self::PAGE)->post(self::PAGE.'/'.$press, ['etag' => '"rTag'.$press.'"', 'reason' => 'Moved away.'])->assertRedirect('http://localhost'.self::PAGE);
         }
-        $this->from(self::PAGE)->post(self::PAGE.'/planChanges/ChangeChangeChange0001/remove')->assertRedirect('http://localhost'.self::PAGE);
+        $this->from(self::PAGE)->post(self::PAGE.'/plan-changes/ChangeCh/remove')->assertRedirect('http://localhost'.self::PAGE);
 
         $this->assertSame('"rTagcancel"', $this->api->callsTo('POST', self::PATH.'/cancel')[0]['headers']['If-Match'] ?? null);
         $this->assertSame(['reason' => 'Moved away.'], $this->api->callsTo('POST', self::PATH.'/end')[0]['body']);
         $this->assertSame('"rTagend"', $this->api->callsTo('POST', self::PATH.'/end')[0]['headers']['If-Match'] ?? null);
         $this->assertSame('"rTagkeep"', $this->api->callsTo('POST', self::PATH.'/reactivate')[0]['headers']['If-Match'] ?? null);
-        $this->assertSame('"rTagresumeRenewal"', $this->api->callsTo('DELETE', self::PATH.'/renewalHold')[0]['headers']['If-Match'] ?? null);
-        $this->assertCount(1, $this->api->callsTo('DELETE', self::PATH.'/planChanges/ChangeChangeChange0001'));
+        $this->assertSame('"rTagresume-renewal"', $this->api->callsTo('DELETE', self::PATH.'/renewalHold')[0]['headers']['If-Match'] ?? null);
+        $this->assertCount(1, $this->api->callsTo('DELETE', self::PATH.'/planChanges/ChangeCh'));
     }
 
     /**

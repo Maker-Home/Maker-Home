@@ -23,6 +23,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\PortalResponses;
 use App\Services\Sessions\SessionDocumentsToSign;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -80,6 +81,7 @@ final readonly class ShowChildRegistrations
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
      * @param  UrlGenerator  $urls  Each session's page, and the appeal's.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  Factory  $views  Blade.
      * @param  SessionDocumentsToSign  $toSign  What the child still has to sign of each, with the guardian's page that signs it.
      */
@@ -94,6 +96,7 @@ final readonly class ShowChildRegistrations
         private ListRegistry $lists,
         private ListBars $bars,
         private UrlGenerator $urls,
+        private Addresses $addresses,
         private Factory $views,
         private SessionDocumentsToSign $toSign,
     ) {}
@@ -188,7 +191,7 @@ final readonly class ShowChildRegistrations
         return [
             'registrationId' => $registration->id,
             'title' => $registration->session->name,
-            'href' => $this->urls->route('sessions.show', ['sessionId' => $registration->session->id]),
+            'href' => $this->addresses->sessionById($registration->session->id),
             'when' => $registration->sessionStartsAt->setTimezone($zone)->format('D j F, g:i a'),
             'paying' => $registration->state === RegistrationState::AwaitingPayment,
             'bringing' => Guests::words($registration->guestCount),

@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/billingSwitch`: the Billing switch page (docs/design.md MIG-14, MIG-16, MIG-17, ADM-1,
+ * `GET /admin/billing-switch`: the Billing switch page (docs/design.md MIG-14, MIG-16, MIG-17, ADM-1,
  * listBillerSwitches), its Memberships tab: each membership the source bills or once billed, how the
  * source renews it, the day it is paid through, whether a card is saved, when it was last refreshed,
  * whether it can be switched now and the server's own sentence for each reason it cannot, the day it was

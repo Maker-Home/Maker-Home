@@ -29,7 +29,7 @@ use App\Support\Contract\NamedInput;
 #[Describes('The destinations a post goes to; none where it is left out. A destination at no transport that posts to one is refused with unknownReference.', field: 'destinations')]
 #[Describes('The message transport that reaches the destination.', field: 'destinations.*.pluginId')]
 #[Describes('The transport\'s own name or id for the destination.', field: 'destinations.*.destination')]
-#[Example(['name' => 'Open house', 'channels' => ['email'], 'longVersion' => ['subject' => 'Come to the open house', 'body' => 'Doors open at six.'], 'lists' => ['Lm4QwX9sTr2VbN7kPz5HdY']])]
+#[Example(['name' => 'Open house', 'channels' => ['email'], 'longVersion' => ['subject' => 'Come to the open house', 'body' => 'Doors open at six.'], 'lists' => ['Lm4QwX9s']])]
 final class CreateBroadcastRequest extends ApiRequest
 {
     use BroadcastFields;

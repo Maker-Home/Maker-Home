@@ -164,7 +164,7 @@ final class SettingPageTest extends SystemScreenTestCase
     {
         $this->signInHolding(...self::ADMIN);
         $this->organizationIn();
-        $this->respond('GET', '/api/v1/settings/shellAccessPersonIds', 200, self::setting('shellAccessPersonIds', (object) ['h4Tq9ZsLw2RxK7nVb5McJp' => true], type: 'structured', overrides: ['keyed' => true, 'default' => new \stdClass]));
+        $this->respond('GET', '/api/v1/settings/shellAccessPersonIds', 200, self::setting('shellAccessPersonIds', (object) ['h4Tq9ZsL' => true], type: 'structured', overrides: ['keyed' => true, 'default' => new \stdClass]));
 
         $response = $this->get('/admin/settings/shellAccessPersonIds')->assertOk();
 
@@ -508,7 +508,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->assertSame(['value' => 900], self::bodyOf($sets[1]));
         $this->assertSame('Setting saved', session('admin.done'));
         $this->assertEmpty(session(Reauthentications::SESSION_KEY), 'The form is sent once.');
-        $this->assertCount(1, $this->sent('POST', '/api/v1/frontendReauthentications/Proof0000000000000000001/answers'), 'The reauthentication is given once.');
+        $this->assertCount(1, $this->sent('POST', '/api/v1/frontendReauthentications/Proo0001/answers'), 'The reauthentication is given once.');
     }
 
     public function test_cancel_of_the_dialog_puts_what_was_typed_back_for_an_ordinary_setting_and_nothing_for_a_secret(): void
@@ -586,7 +586,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->patch('/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900', 'drawnValue' => '600', 'etag' => self::TAG]);
         $this->patch('/admin/settings/signIn.tokenSeconds', [Reauthentications::STATE_FIELD => 'notTheState', Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
             ->assertNotFound()->assertSee('data-testid="nothingWaits"', false);
-        $this->assertSame([], $this->sent('POST', '/api/v1/frontendReauthentications/Proof0000000000000000001/answers'));
+        $this->assertSame([], $this->sent('POST', '/api/v1/frontendReauthentications/Proo0001/answers'));
         $this->assertCount(1, $this->sent('PUT', '/api/v1/settings/signIn.tokenSeconds'));
         $this->app->make(Session::class)->forget(Reauthentications::SESSION_KEY);
 

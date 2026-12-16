@@ -7,6 +7,7 @@
 // its own, and the way back opens the session.
 
 import { PASSWORD } from '../../admin/adminSession.js';
+import { ID, idPattern } from '../../helpers/ids.js';
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
@@ -48,7 +49,7 @@ async function holdAndGoToPay(page, path) {
     await side.getByLabel('Email', { exact: true }).fill(address);
     await side.getByLabel('Confirm email', { exact: true }).fill(address);
     await side.getByTestId('eventPurchaseButton').click();
-    await expect(page).toHaveURL(/\/checkout\/[A-Za-z0-9]{22}$/);
+    await expect(page).toHaveURL(idPattern('\\/checkout\\/', ID, '$'));
     await expect(page.getByLabel('Test outcome')).toBeVisible();
 }
 
@@ -60,7 +61,7 @@ test('a visitor pays for a held seat and comes back to the session registered', 
     await page.getByLabel('Test outcome').selectOption('succeeded');
     await page.getByTestId('checkoutPay').click();
 
-    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page).toHaveURL(new RegExp(`${path}/[a-z0-9-]+$`));
     const side = page.getByTestId('eventRegisterNonmember');
     await expect(side.getByRole('heading', { name: 'You are registered', level: 2 })).toBeVisible();
     await expect(side.getByTestId('eventNonmemberEmail')).toContainText('a link to manage your registration');
@@ -86,20 +87,20 @@ test('a member with no saved card pays the member\'s price with a card typed at 
     const events = await runFixture(request, 'publicSessionScreens', 'events');
     const member = await runFixture(request, 'publicSessionScreens', 'member', { password: PASSWORD });
     const path = pathOf(events.twoPriceClass);
-    await page.goto(`/signIn?returnTo=${encodeURIComponent(path)}`);
+    await page.goto(`/sign-in?returnTo=${encodeURIComponent(path)}`);
     await page.getByTestId('signInForm').getByLabel('Email address').fill(member.address);
     await page.getByTestId('signInForm').getByLabel('Password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page).toHaveURL(new RegExp(`${path}/[a-z0-9-]+$`));
 
     const side = page.getByTestId('eventRegisterMember');
     await expect(side.getByTestId('eventMethod')).toContainText('Another card');
     await side.getByTestId('eventRegisterButton').click();
-    await expect(page).toHaveURL(/\/checkout\/[A-Za-z0-9]{22}$/);
+    await expect(page).toHaveURL(idPattern('\\/checkout\\/', ID, '$'));
     await page.getByLabel('Test outcome').selectOption('succeeded');
     await page.getByTestId('checkoutPay').click();
 
-    await expect(page).toHaveURL(new RegExp(`${path}$`));
+    await expect(page).toHaveURL(new RegExp(`${path}/[a-z0-9-]+$`));
     await expect(side.getByRole('heading', { name: 'Your registration', level: 2 })).toBeVisible();
     await openPage(page, '/portal/registrations');
     await expect(page.getByTestId('comingRegistration').first()).toContainText('Make and take class');

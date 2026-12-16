@@ -1,5 +1,5 @@
 {{--
-    The page that says the old sign-in address is back (App\Http\Controllers\SignIn\Links\ShowLinkDone). The undo
+    What the link's page says once the old sign-in address is back (App\Http\Controllers\SignIn\Links\ShowUndoAddress). The undo
     forgets the password and removes any second factor added since the change, since whoever moved the
     address may have set them, so it offers the link that sets a new password.
 --}}

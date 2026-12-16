@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/profileFields/new`: New profile field (docs/design.md MEM-13, D317), a new record's page that is
+ * `GET /admin/profile-fields/new`: New profile field (docs/design.md MEM-13, D317), a new record's page that is
  * its form, under the record head with Back alone to Profile fields: its name, its key, its type, its choices
  * for a choice type, who sees a person's value and whether a member may show it in the website directory.
  * Where the person may not make a field, its fields and Create are drawn disabled with the kit's words. The

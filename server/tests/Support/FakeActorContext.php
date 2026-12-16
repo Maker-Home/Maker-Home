@@ -34,7 +34,7 @@ final class FakeActorContext implements ActorContext
      * @param  string  $personId  The person's public id.
      * @param  string  $requestId  The request id.
      */
-    public static function person(string $personId = 'P3rsonActing000000000a', string $requestId = 'R3questId0000000000001'): Actor
+    public static function person(string $personId = 'P3rsonAc', string $requestId = 'R3questI'): Actor
     {
         return new Actor(
             origin: ActorOrigin::Request,
@@ -47,7 +47,7 @@ final class FakeActorContext implements ActorContext
             statedAddress: '203.0.113.7',
             connectionAddress: '192.0.2.1',
             addressVouchedBy: AddressVoucher::FrontendKey,
-            vouchingIntegrationKeyId: 'FrontendKey00000000001',
+            vouchingIntegrationKeyId: 'Fron0001',
         );
     }
 
@@ -56,13 +56,13 @@ final class FakeActorContext implements ActorContext
      *
      * @param  string  $forPersonId  The person it is made for.
      */
-    public static function commandLine(string $forPersonId = 'P3rsonFor000000000001a'): Actor
+    public static function commandLine(string $forPersonId = 'P3rsonFo'): Actor
     {
         return new Actor(
             origin: ActorOrigin::CommandLine,
             type: ActorType::CommandLine,
             credentialType: CredentialType::CommandLine,
-            requestId: 'R3questCommand0000001a',
+            requestId: 'R3questC',
             forPersonId: $forPersonId,
             host: 'server-host',
             systemAccount: 'operator',

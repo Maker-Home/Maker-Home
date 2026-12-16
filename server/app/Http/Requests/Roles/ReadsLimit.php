@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Roles;
 
 use App\Enums\Catalogue\HoldingLimitType;
+use App\Support\Api\InputIdNames;
 use App\Support\Permissions\GrantLimit;
 use Illuminate\Validation\Rule;
 
@@ -25,7 +26,7 @@ trait ReadsLimit
         return [
             'limit' => ['sometimes', 'nullable', 'array', 'min:1'],
             'limit.type' => ['required_with:limit', Rule::enum(HoldingLimitType::class)],
-            'limit.recordId' => ['required_with:limit', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'limit.recordId' => ['required_with:limit', 'string', 'regex:'.InputIdNames::ID_PATTERN],
         ];
     }
 

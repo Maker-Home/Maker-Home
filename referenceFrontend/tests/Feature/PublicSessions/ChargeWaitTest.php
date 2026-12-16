@@ -107,9 +107,10 @@ final class ChargeWaitTest extends PortalTestCase
 
         $this->assertCount(ChargeWait::READS - 1, $this->api->callsTo('GET', '/api/v1/charges/'.$this->chargeId), 'The answer of the press is the first read.');
         $this->scriptEvent('awaitingPayment');
+        $here = $this->sessionPage('/sessions/'.$this->sessionId);
         $side = $this->side();
         $this->assertStringContainsString(e(ChargeOutcome::WAITING), $side);
-        $this->assertStringContainsString('href="/sessions/'.$this->sessionId.'" data-testid="eventCheckAgain">Check again</a>', $side);
+        $this->assertStringContainsString('href="'.$here.'" data-testid="eventCheckAgain">Check again</a>', $side);
         $this->assertStringNotContainsString('checkAgain.js', $side, 'The parts\' script reads the side again.');
         $this->assertStringContainsString('data-mh-read-again-for="'.$this->chargeId.'"', $side);
         $this->assertStringNotContainsString('<form', $side, 'Nothing to press that would charge again.');
@@ -195,7 +196,7 @@ final class ChargeWaitTest extends PortalTestCase
      */
     private function side(): string
     {
-        $document = HTMLDocument::createFromString((string) $this->get('/sessions/'.$this->sessionId)->assertOk()->getContent(), LIBXML_NOERROR);
+        $document = HTMLDocument::createFromString((string) $this->get($this->sessionPage('/sessions/'.$this->sessionId))->assertOk()->getContent(), LIBXML_NOERROR);
         $element = $document->getElementById('eventRegisterMember');
         $this->assertNotNull($element, 'The page draws the member\'s side.');
 

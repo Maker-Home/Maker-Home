@@ -18,9 +18,10 @@ use App\Http\Controllers\Admin\Keys\RevokePersonalToken;
 use App\Http\Controllers\Admin\Keys\ShowIntegrationKey;
 use App\Http\Controllers\Admin\Keys\ShowNewIntegrationKey;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/keys')->middleware(RequireSignIn::ALIAS)->name('admin.keys.')->group(function () use ($id): void {
     Route::get('/', ListIntegrationKeys::class)->name('index');
@@ -30,5 +31,5 @@ Route::prefix('admin/keys')->middleware(RequireSignIn::ALIAS)->name('admin.keys.
     Route::patch('/{integrationKeyId}', ChangeIntegrationKey::class)->where('integrationKeyId', $id)->name('change');
     Route::delete('/{integrationKeyId}', RevokeIntegrationKey::class)->where('integrationKeyId', $id)->name('revoke');
     Route::post('/{integrationKeyId}/replacements', ReplaceIntegrationKey::class)->where('integrationKeyId', $id)->name('replace');
-    Route::delete('/people/{personId}/personalTokens/{personalTokenId}', RevokePersonalToken::class)->where(['personId' => $id, 'personalTokenId' => $id])->name('revokePersonalToken');
+    Route::delete('/people/{personId}/personal-tokens/{personalTokenId}', RevokePersonalToken::class)->where(['personId' => $id, 'personalTokenId' => $id])->name('revokePersonalToken');
 });

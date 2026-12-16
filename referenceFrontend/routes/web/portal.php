@@ -28,26 +28,27 @@ use App\Http\Controllers\Portal\Security\MakePersonalToken;
 use App\Http\Controllers\Portal\Security\RevokePersonalToken;
 use App\Http\Controllers\Portal\Security\ShowSecurity;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('portal')->middleware(RequireSignIn::ALIAS)->name('portal.')->group(function () use ($id): void {
     Route::get('/', ShowHome::class)->name('home');
 
     Route::get('/profile', ShowProfile::class)->name('profile');
     Route::patch('/profile', UpdateProfile::class)->name('profile.update');
-    Route::get('/profile/messageEmail', ShowMessageEmailForm::class)->name('profile.messageEmail');
-    Route::put('/profile/messageEmail', SetMessageEmail::class)->name('profile.messageEmail.set');
-    Route::delete('/profile/messageEmail', RemoveMessageEmail::class)->name('profile.messageEmail.remove');
-    Route::get('/profile/dateOfBirth', ShowDateOfBirthForm::class)->name('profile.dateOfBirth');
-    Route::put('/profile/dateOfBirth', SetDateOfBirth::class)->name('profile.dateOfBirth.set');
+    Route::get('/profile/message-email', ShowMessageEmailForm::class)->name('profile.messageEmail');
+    Route::put('/profile/message-email', SetMessageEmail::class)->name('profile.messageEmail.set');
+    Route::delete('/profile/message-email', RemoveMessageEmail::class)->name('profile.messageEmail.remove');
+    Route::get('/profile/date-of-birth', ShowDateOfBirthForm::class)->name('profile.dateOfBirth');
+    Route::put('/profile/date-of-birth', SetDateOfBirth::class)->name('profile.dateOfBirth.set');
     Route::get('/profile/children/{personId}', ShowChild::class)->where('personId', $id)->name('profile.child');
     Route::patch('/profile/children/{personId}', UpdateChild::class)->where('personId', $id)->name('profile.updateChild');
 
     Route::get('/security', ShowSecurity::class)->name('security');
     Route::delete('/security/sessions', EndAllSignInSessions::class)->name('security.endAll');
     Route::delete('/security/sessions/{signInSessionId}', EndSignInSession::class)->where('signInSessionId', $id)->name('security.end');
-    Route::post('/security/personalTokens', MakePersonalToken::class)->name('security.makeToken');
-    Route::delete('/security/personalTokens/{personalTokenId}', RevokePersonalToken::class)->where('personalTokenId', $id)->name('security.revokeToken');
+    Route::post('/security/personal-tokens', MakePersonalToken::class)->name('security.makeToken');
+    Route::delete('/security/personal-tokens/{personalTokenId}', RevokePersonalToken::class)->where('personalTokenId', $id)->name('security.revokeToken');
 });

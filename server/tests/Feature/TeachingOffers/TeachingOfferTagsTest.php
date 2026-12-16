@@ -35,8 +35,8 @@ final class TeachingOfferTagsTest extends TeachingOffersTestCase
         $teacher = $this->people->withSignIn();
         $starts = $this->starts();
         $writes = [
-            'acceptTeachingOffer' => ['record' => fn (): string => $this->offered($teacher), 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/accept', ['startsAt' => $starts[0]], [...$headers, 'Idempotency-Key' => 'accept-'.$this->unknownId()->value]), 'meanwhile' => $this->renamed(...), 'stored' => $this->storedOf(...), 'row' => '/api/v1/teachingOffers'],
-            'declineTeachingOffer' => ['record' => fn (): string => $this->offered($teacher), 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/decline', ['reason' => 'Another instructor is teaching it this term.'], [...$headers, 'Idempotency-Key' => 'decline-'.$this->unknownId()->value]), 'meanwhile' => $this->renamed(...), 'stored' => $this->storedOf(...), 'row' => '/api/v1/teachingOffers'],
+            'acceptTeachingOffer' => ['record' => fn (): string => $this->offered($teacher), 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/accept', ['startsAt' => $starts[0]], [...$headers, 'Idempotency-Key' => 'accept-'.self::idempotencyKey()]), 'meanwhile' => $this->renamed(...), 'stored' => $this->storedOf(...), 'row' => '/api/v1/teachingOffers'],
+            'declineTeachingOffer' => ['record' => fn (): string => $this->offered($teacher), 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/decline', ['reason' => 'Another instructor is teaching it this term.'], [...$headers, 'Idempotency-Key' => 'decline-'.self::idempotencyKey()]), 'meanwhile' => $this->renamed(...), 'stored' => $this->storedOf(...), 'row' => '/api/v1/teachingOffers'],
         ];
 
         $this->assertRefusedWithoutTag($writes, $as);

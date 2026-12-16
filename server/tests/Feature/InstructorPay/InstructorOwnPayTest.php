@@ -11,6 +11,7 @@ use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\InstructorPay\PayArrangementTables;
 use App\Services\InstructorPay\TaughtSessionReader;
+use App\Support\PublicId;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
@@ -69,7 +70,7 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         // path, in a migration's window.
         DB::transaction(function () use ($teacher, $session, $line, $treasurer, $other): void {
             $this->app->make(MigrationWindow::class)->during(static function () use ($teacher, $session, $line, $treasurer, $other): void {
-                DB::table('person_earnings')->insert(['public_id' => bin2hex(random_bytes(11)), 'person_id' => $teacher->id, 'session_id' => $session->id, 'type' => PersonEarningType::Correction->value, 'amount' => 700, 'currency' => $other, 'corrects_earning_id' => $line->id, 'reason' => 'Paid in another currency.', 'made_by_person_id' => $treasurer->id, 'worked_out' => false, 'created_at' => now(), 'updated_at' => now()]);
+                DB::table('person_earnings')->insert(['public_id' => bin2hex(random_bytes(PublicId::LENGTH / 2)), 'person_id' => $teacher->id, 'session_id' => $session->id, 'type' => PersonEarningType::Correction->value, 'amount' => 700, 'currency' => $other, 'corrects_earning_id' => $line->id, 'reason' => 'Paid in another currency.', 'made_by_person_id' => $treasurer->id, 'worked_out' => false, 'created_at' => now(), 'updated_at' => now()]);
             });
         });
         $foreign = $this->stored(PersonEarning::class)->where('session_id', $session->id)->where('currency', $other)->sole();

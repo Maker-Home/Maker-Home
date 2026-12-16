@@ -19,6 +19,8 @@ use App\Models\Ledger\PaymentAllocation;
 use App\Models\Ledger\Refund;
 use App\Models\People\Person;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Memberships\Money;
@@ -155,7 +157,7 @@ final readonly class LedgerNotices
         if ($view->owed() === 0) {
             return null;
         }
-        $payAt = ($this->frontendHome->origin() ?? '').'/portal';
+        $payAt = FrontendLinks::of($this->frontendHome)->to(FrontendPaths::PORTAL);
 
         return [$view->payer, [
             'reference' => LedgerReferences::of($invoice->public_id),

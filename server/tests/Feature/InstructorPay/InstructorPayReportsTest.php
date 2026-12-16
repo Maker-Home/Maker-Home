@@ -282,9 +282,9 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
         foreach (['classPay', 'instructorPayToCheck'] as $report) {
             $this->assertNotContains($report, $listed, 'Left out, as a report whose permission the caller lacks is.');
             $this->callOperation('GET', '/api/v1/reports/'.$report, null, $own)->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyPersonEarningView->value);
-            $this->callOperationFromRead('POST', '/api/v1/savedViews', ['reportKey' => $report, 'name' => 'Mine'], [...$own, 'Idempotency-Key' => $this->ids->next()->value])
+            $this->callOperationFromRead('POST', '/api/v1/savedViews', ['reportKey' => $report, 'name' => 'Mine'], [...$own, 'Idempotency-Key' => self::idempotencyKey()])
                 ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyPersonEarningView->value);
-            $this->callOperationFromRead('POST', '/api/v1/reportSchedules', ['reportKey' => $report, 'frequency' => 'weekly', 'roleId' => $scheduleRole], [...$own, 'Idempotency-Key' => $this->ids->next()->value])
+            $this->callOperationFromRead('POST', '/api/v1/reportSchedules', ['reportKey' => $report, 'frequency' => 'weekly', 'roleId' => $scheduleRole], [...$own, 'Idempotency-Key' => self::idempotencyKey()])
                 ->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyPersonEarningView->value);
         }
 

@@ -54,7 +54,7 @@ final class SystemSettingsTest extends TestCase
     {
         $checks = SystemSettings::checks();
 
-        $this->assertNull($checks[SystemSettings::ALERT_TRANSPORT]('h4Tq9ZsLw2RxK7nVb5McJp'));
+        $this->assertNull($checks[SystemSettings::ALERT_TRANSPORT]('h4Tq9ZsL'));
         $this->assertNotNull($checks[SystemSettings::ALERT_TRANSPORT]('the chat one'));
         $this->assertNull($checks[SystemSettings::ALERT_DESTINATION]('C0SAMPLE'));
         $this->assertNotNull($checks[SystemSettings::ALERT_DESTINATION]("two\nlines"));

@@ -46,7 +46,7 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         $page = self::HERE.'/admin/people/'.A::id('payer');
 
         $billed = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'billedList');
-        $this->call('POST', $page.'/billing/memberships/'.A::id('membership').'/byInvoice', ['etag' => $tag], [], [], InPlace::pressed(PayerBillingReader::BILLED, $page))->assertNoContent();
+        $this->call('POST', $page.'/billing/memberships/'.A::id('membership').'/by-invoice', ['etag' => $tag], [], [], InPlace::pressed(PayerBillingReader::BILLED, $page))->assertNoContent();
 
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($tag).'">', $billed);
         $this->assertSame($tag, $this->api->callsTo('PUT', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice')[0]['headers']['If-Match'] ?? null);
@@ -69,11 +69,11 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         $pages = [
             (string) $this->get('/admin/invoices/'.A::id('invoice'))->assertOk()->getContent(),
             (string) $this->get('/admin/payments/'.A::id('payment'))->assertOk()->getContent(),
-            (string) $this->get('/admin/refundOrders/'.A::id('order'))->assertOk()->getContent(),
+            (string) $this->get('/admin/refund-orders/'.A::id('order'))->assertOk()->getContent(),
         ];
         $this->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => $invoice['etag'], 'idempotencyKey' => str_repeat('b', 32), 'shown' => '1800 USD']);
-        $this->post('/admin/payments/'.A::id('payment').'/creditRelease', ['etag' => $payment['etag'], 'reason' => 'Kept for the next term.', 'idempotencyKey' => str_repeat('c', 32)]);
-        $this->post('/admin/refundOrders/'.A::id('order').'/confirmation', ['etag' => $order['etag'], 'idempotencyKey' => str_repeat('d', 32)]);
+        $this->post('/admin/payments/'.A::id('payment').'/credit-release', ['etag' => $payment['etag'], 'reason' => 'Kept for the next term.', 'idempotencyKey' => str_repeat('c', 32)]);
+        $this->post('/admin/refund-orders/'.A::id('order').'/confirmation', ['etag' => $order['etag'], 'idempotencyKey' => str_repeat('d', 32)]);
 
         foreach ([[$pages[0], $invoice, '/api/v1/invoices/'.A::id('invoice').'/pay', 'b'], [$pages[1], $payment, '/api/v1/payments/'.A::id('payment').'/releaseCredit', 'c'], [$pages[2], $order, '/api/v1/refundOrders/'.A::id('order').'/confirm', 'd']] as [$page, $record, $path, $key]) {
             $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($record['etag']).'">', $page);
@@ -92,7 +92,7 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         $this->api->respond('PATCH', $path, 412, A::refusal('changedSinceRead', self::CHANGED));
         $this->api->respond('GET', $path, 200, ['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['words' => 'Renamed since']), 'claims' => []]);
         $this->api->fallback('GET', $path.'/claims', 200, A::list([]));
-        $page = '/admin/discountCodes/'.A::id('code');
+        $page = '/admin/discount-codes/'.A::id('code');
 
         $form = (string) $this->get($page)->assertOk()->getContent();
         $this->patch($page, ['etag' => $code['etag'], 'words' => 'My words', 'usesAllowed' => '10', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => ''])
@@ -115,9 +115,9 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         $this->api->respond('PUT', '/api/v1/lineTypes/materialsFee/taxClass', 200, $table);
         $this->api->respond('PUT', '/api/v1/taxClasses/tools', 200, B::taxClass(['key' => 'tools', 'name' => 'Tools']));
 
-        $lineType = (string) $this->get('/admin/taxes/lineTypes/materialsFee/edit')->assertOk()->getContent();
+        $lineType = (string) $this->get('/admin/taxes/line-types/materialsFee/edit')->assertOk()->getContent();
         $addClass = (string) $this->get('/admin/taxes/classes/new')->assertOk()->getContent();
-        $this->post('/admin/taxes/lineTypes/materialsFee', ['etag' => $table['etag'], 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant'])->assertRedirect(self::HERE.'/admin/taxes');
+        $this->post('/admin/taxes/line-types/materialsFee', ['etag' => $table['etag'], 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant'])->assertRedirect(self::HERE.'/admin/taxes');
         $this->post('/admin/taxes/classes', ['etag' => '', 'name' => 'Tools'])->assertRedirect(self::HERE.'/admin/taxes');
 
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($table['etag']).'">', $lineType);

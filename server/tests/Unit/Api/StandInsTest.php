@@ -56,11 +56,11 @@ final class StandInsTest extends TestCase
     public function test_nothing_is_permitted_and_no_field_is_shown(): void
     {
         $answer = new RefusingAuthorizer;
-        $caller = new Caller(CredentialType::IntegrationKey, integrationKeyId: PublicId::fromBits(str_repeat("\5", 16)));
+        $caller = new Caller(CredentialType::IntegrationKey, integrationKeyId: PublicId::fromBytes(str_repeat("\5", 16)));
 
         $this->assertSame('permissionMissing', $answer->checkOperation($caller, Permission::SystemJobView)->codeText());
         $this->assertNotTrue($answer->checkRecord($caller, Permission::SystemJobView, new \stdClass));
-        $this->assertSame([], $answer->visibleClasses($caller, PublicId::fromBits(str_repeat("\6", 16))));
+        $this->assertSame([], $answer->visibleClasses($caller, PublicId::fromBytes(str_repeat("\6", 16))));
     }
 
     public function test_the_address_is_the_connections_and_no_header_is_believed(): void
@@ -84,7 +84,7 @@ final class StandInsTest extends TestCase
     public function test_a_caller_whose_facts_do_not_fit_together_is_refused(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\7", 16)));
+        new Caller(CredentialType::Token, PublicId::fromBytes(str_repeat("\7", 16)));
     }
 
     /**

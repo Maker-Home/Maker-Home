@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /portal/security/secondFactors/authenticators`: confirm a new authenticator app with the first
+ * `POST /portal/security/second-factors/authenticators`: confirm a new authenticator app with the first
  * code it made (docs/design.md SEC-2, `confirmAuthenticatorSetUp`). The person's new recovery codes, which
  * come with every factor set up, are on the page that answers this press and on no other: they are never
  * put in the session, a log line, an address or a later page, and the page is not stored. Its Done goes on

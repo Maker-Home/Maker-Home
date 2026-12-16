@@ -24,7 +24,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The area it now goes inside, by its id, which the caller must reach too; null for the top, where it is a building or a site, which only a caller who holds the permission for every area chooses.', field: 'parentId')]
 #[Describes('Its own address; null clears it, so it takes the address of the nearest area above that has one.', field: 'address')]
 #[Describes('An ISO 3166 two-letter country code.', field: 'address.country')]
-#[Example(['name' => 'Wood shop', 'parentId' => '3Zk2wQvT8sY1nLp4mR7xHb'])]
+#[Example(['name' => 'Wood shop', 'parentId' => '3Zk2wQvT'])]
 final class ChangeAreaRequest extends ApiRequest
 {
     /**

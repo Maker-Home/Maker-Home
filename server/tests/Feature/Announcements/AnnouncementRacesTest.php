@@ -32,7 +32,7 @@ final class AnnouncementRacesTest extends AnnouncementsTestCase
         $broadcasts = DB::table('broadcasts')->count();
         $call = [
             'body' => ['title' => $title, 'body' => 'Open late.', 'endsAt' => $this->moment($this->now()->addDay()), 'websiteVisibility' => 'everyone', 'channels' => ['email']],
-            'headers' => [...$as, 'Idempotency-Key' => 'announcement-'.$this->unknownId()->value],
+            'headers' => [...$as, 'Idempotency-Key' => 'announcement-'.self::idempotencyKey()],
             'settings' => [SystemSettings::ORGANIZATION_POSTAL_ADDRESS => self::POSTAL],
             'pluginFolder' => $this->folders->root,
         ];

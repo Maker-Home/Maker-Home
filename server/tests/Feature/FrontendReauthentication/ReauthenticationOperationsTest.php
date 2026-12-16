@@ -74,7 +74,7 @@ final class ReauthenticationOperationsTest extends FrontendReauthenticationTestC
         $first = (string) $this->begin($browser)->json('id');
 
         $again = (string) $this->begin($browser)->json('id');
-        $other = (string) $this->begin($browser, 'changeClient', ['clientId' => 'aClientIdThatIsLong000'])->json('id');
+        $other = (string) $this->begin($browser, 'changeClient', ['clientId' => 'aClientI'])->json('id');
         $this->dialog($browser, "/frontendReauthentications/{$first}/answers", ['way' => 'password', 'answer' => self::PASSWORD])->assertStatus(204);
         $afterGiven = (string) $this->begin($browser)->json('id');
 
@@ -183,7 +183,7 @@ final class ReauthenticationOperationsTest extends FrontendReauthenticationTestC
 
         $answers = $this->dialog($mine, "/frontendReauthentications/{$theirReauthentication}/answers", ['way' => 'password', 'answer' => self::PASSWORD]);
         $links = $this->dialog($mine, "/frontendReauthentications/{$theirReauthentication}/links");
-        $unknown = $this->dialog($mine, '/frontendReauthentications/Nev3rAsked00000000000a/answers', ['way' => 'password', 'answer' => self::PASSWORD]);
+        $unknown = $this->dialog($mine, '/frontendReauthentications/Nev3rAsk/answers', ['way' => 'password', 'answer' => self::PASSWORD]);
 
         foreach ([$answers, $links, $unknown] as $refused) {
             $refused->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

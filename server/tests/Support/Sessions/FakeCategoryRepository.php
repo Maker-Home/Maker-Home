@@ -27,7 +27,7 @@ final class FakeCategoryRepository implements CategoryRepository
      */
     public function add(string $name = 'Sample category', bool $retired = false): CategoryDetails
     {
-        $category = new CategoryDetails(count($this->categories) + 1, PublicId::fromBits(random_bytes(16))->value, $name, $retired);
+        $category = new CategoryDetails(count($this->categories) + 1, PublicId::fromStream(random_bytes(...))->value, $name, $retired);
         $this->categories[$category->key] = $category;
 
         return $category;

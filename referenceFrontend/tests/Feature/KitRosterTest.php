@@ -29,13 +29,13 @@ final class KitRosterTest extends TestCase
 
     public function test_a_row_not_here_yet_names_the_person_with_one_button_check_in_and_more(): void
     {
-        $html = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" check-in="/roster/checkIn" more="/roster/person" key="aSampleKey" />');
+        $html = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" check-in="/roster/check-in" more="/roster/person" key="aSampleKey" />');
 
         $this->assertSeeInOrderIn($html, [
             '<li class="mh-roster__row" data-testid="rosterRow">',
             '<span class="mh-roster__name" data-testid="rosterRowName">Sample Person</span>',
             '<div class="mh-roster__aside">',
-            '<form method="post" action="/roster/checkIn" class="mh-roster__form" data-testid="rosterRowCheckIn" data-mh-target="'.ShowTeachingCard::ROSTER.'">',
+            '<form method="post" action="/roster/check-in" class="mh-roster__form" data-testid="rosterRowCheckIn" data-mh-target="'.ShowTeachingCard::ROSTER.'">',
             'name="_token"',
             '<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="aSampleKey">',
             '<button type="submit" class="btn btn-primary" data-mh-tour-target="checkIn">Check in<span class="visually-hidden"> Sample Person</span></button>',
@@ -52,7 +52,7 @@ final class KitRosterTest extends TestCase
 
     public function test_a_row_without_a_key_carries_none(): void
     {
-        $html = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" check-in="/roster/checkIn" />');
+        $html = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" check-in="/roster/check-in" />');
 
         $this->assertStringNotContainsString(IdempotencyKeys::FIELD, $html);
     }
@@ -170,10 +170,10 @@ final class KitRosterTest extends TestCase
     public function test_the_sheet_draws_its_marks_the_guests_with_fewer_and_more_and_each_act_as_a_full_width_form_carrying_where_it_came_from(): void
     {
         $html = (string) $this->blade('<x-feature::sessions.roster.sheet name="Sample Person" line="Checked in 9:52." back="/roster" :guests="$guests" :acts="$acts" />', [
-            'guests' => ['present' => 3, 'of' => 3, 'action' => '/checkIn'],
+            'guests' => ['present' => 3, 'of' => 3, 'action' => '/check-in'],
             'acts' => [
-                ['words' => 'Late', 'action' => '/checkIn', 'method' => 'PATCH', 'fields' => ['late' => '0'], 'testid' => 'Late', 'pressed' => true],
-                ['words' => 'Undo check-in', 'action' => '/checkIn', 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoCheckIn'],
+                ['words' => 'Late', 'action' => '/check-in', 'method' => 'PATCH', 'fields' => ['late' => '0'], 'testid' => 'Late', 'pressed' => true],
+                ['words' => 'Undo check-in', 'action' => '/check-in', 'method' => 'DELETE', 'fields' => [], 'testid' => 'UndoCheckIn'],
             ],
         ]);
 

@@ -102,7 +102,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         $deleted = $this->carrying([]);
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$deleted->public_id, headers: $this->withTagOf('/api/v1/certifications/'.$deleted->public_id, $as))->assertStatus(200);
 
-        foreach (['deleted' => $deleted->public_id, 'never made' => 'Zz9Zz9Zz9Zz9Zz9Zz9Zz9Z'] as $what => $id) {
+        foreach (['deleted' => $deleted->public_id, 'never made' => 'Zz9Zz9Zz'] as $what => $id) {
             $refused = $this->callOperation('PATCH', $path, ['needsCertifications' => [$kept->public_id, $id]], $this->withTagOf($path, $as))
                 ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
             $this->assertSame(['needsCertifications.1' => 'Nothing with this id could be found.'], ApiTestCase::withoutTags($refused->json('error.fields')), "One {$what} is named by its field.");

@@ -6,6 +6,7 @@ namespace App\Http\Requests\Messages;
 
 use App\Enums\Notifications\WordingVersion;
 use App\Http\Requests\ApiRequest;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
@@ -46,7 +47,7 @@ final class ChangeNotificationRequest extends ApiRequest
             ...self::versionRules(WordingVersion::Short),
             'destinations' => ['sometimes', 'list', 'max:10'],
             'destinations.*' => ['array'],
-            'destinations.*.pluginId' => ['required', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'destinations.*.pluginId' => ['required', 'string', 'regex:'.InputIdNames::ID_PATTERN],
             'destinations.*.destination' => ['required', 'string', 'min:1', 'max:200'],
         ];
     }

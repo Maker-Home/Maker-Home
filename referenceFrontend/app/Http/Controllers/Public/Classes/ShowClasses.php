@@ -18,6 +18,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Calendar\CalendarFeed;
 use App\Services\SignIn\SignedInSession;
+use App\Support\Addresses\Addresses;
 use App\Support\Calendar\CalendarLines;
 use App\Support\Portal\ClassCatalog;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -62,6 +63,7 @@ final readonly class ShowClasses
      * @param  Factory  $views  Blade.
      * @param  SignedInSession  $session  Whether a person is signed in here.
      * @param  UrlGenerator  $urls  The frontend's addresses.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  OrganizationTime  $organization  The organization's name and time zone.
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
@@ -71,6 +73,7 @@ final readonly class ShowClasses
         private Factory $views,
         private SignedInSession $session,
         private UrlGenerator $urls,
+        private Addresses $addresses,
         private OrganizationTime $organization,
         private RefusalsForPeople $refusals,
         private LoggerInterface $log,
@@ -142,8 +145,8 @@ final readonly class ShowClasses
         $cards = [];
         foreach ($programs as $program) {
             $next = $program->nextSession === null ? null : ($byId[$program->nextSession->id] ?? null);
-            $line = $next === null ? null : CalendarLines::line($next, $this->urls->to('/sessions/'.rawurlencode($next->id)), $zone);
-            $cards[] = PublicProgramCard::of($program, $this->urls->route('public.classes.program', ['programId' => $program->id]), $line);
+            $line = $next === null ? null : CalendarLines::line($next, $this->addresses->session($next), $zone);
+            $cards[] = PublicProgramCard::of($program, $this->addresses->program($program), $line);
         }
 
         return $cards;

@@ -59,7 +59,7 @@ final class PurchaseCreditRacesTest extends SessionPurchasesTestCase
 
         // The hold, whoever won: where the run did, a checkout begun now holds what credit is left.
         if ($responses[0] === 'priceChanged') {
-            $this->callOperation('POST', '/api/v1/purchases/'.$purchase->public_id.'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ['amount' => 2300, 'currency' => self::CURRENCY]], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+            $this->callOperation('POST', '/api/v1/purchases/'.$purchase->public_id.'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ['amount' => 2300, 'currency' => self::CURRENCY]], [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])
                 ->assertStatus(201)->assertJsonPath('checkout.amount.amount', 2300);
         }
         $later = $this->ledgerRows->invoice($member, [5000]);

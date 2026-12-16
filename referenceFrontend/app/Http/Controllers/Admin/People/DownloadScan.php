@@ -10,7 +10,7 @@ use App\Services\Admin\AdminResponses;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/agreementSignatures/{agreementSignatureId}/scan`: the scan of an agreement
+ * `GET /admin/people/{personId}/agreement-signatures/{agreementSignatureId}/scan`: the scan of an agreement
  * signed on paper, downloaded from the Agreements card of the person's page (docs/design.md AGR-7,
  * readSignatureScan), one call. The API records each reading. Its bytes are given as the API gave them,
  * as an attachment that is not kept along the way and is never shown as a page: a PDF, a JPEG or a PNG

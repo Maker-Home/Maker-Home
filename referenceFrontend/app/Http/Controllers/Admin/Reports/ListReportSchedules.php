@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/reportSchedules`: the reports sent on a schedule (docs/design.md REP-5), as
+ * `GET /admin/report-schedules`: the reports sent on a schedule (docs/design.md REP-5), as
  * `listReportSchedules` answers them, the oldest first, a page at a time: the report, the saved view it
  * was made from, how often, to which role or destination, who made it, and whether it still sends, which
  * the API derives. The report, the view, the role and the transport are named from their own lists

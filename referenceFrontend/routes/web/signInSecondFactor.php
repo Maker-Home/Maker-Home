@@ -13,5 +13,5 @@ use App\Http\Controllers\SignIn\SecondFactor\AnswerSecondFactorStep;
 use App\Http\Controllers\SignIn\SecondFactor\ShowSecondFactorStep;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/signIn/secondFactor', ShowSecondFactorStep::class)->name('signIn.secondFactor');
-Route::post('/signIn/secondFactor', AnswerSecondFactorStep::class)->name('signIn.secondFactor.answer');
+Route::get('/sign-in/second-factor', ShowSecondFactorStep::class)->name('signIn.secondFactor');
+Route::post('/sign-in/second-factor', AnswerSecondFactorStep::class)->name('signIn.secondFactor.answer');

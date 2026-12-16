@@ -17,6 +17,8 @@ use App\Services\Notifications\MessageTransports;
 use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationCatalogue;
@@ -42,7 +44,7 @@ use Psr\Log\LoggerInterface;
 final readonly class ChatInvitations
 {
     /** The path of a person's page at the frontend, before the person's id. */
-    public const string PERSON_PAGE_PATH = '/admin/people/';
+    public const string PERSON_PAGE_PATH = FrontendPaths::ADMIN_PERSON;
 
     /**
      * @param  PluginRegistry  $registry  The chat transports in use.
@@ -184,8 +186,8 @@ final readonly class ChatInvitations
      */
     private function link(Person $person): string
     {
-        $url = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
 
-        return $url === '' ? '' : $url.self::PERSON_PAGE_PATH.$person->public_id;
+        return $frontend->isSet() ? $frontend->to(self::PERSON_PAGE_PATH.$person->public_id) : '';
     }
 }

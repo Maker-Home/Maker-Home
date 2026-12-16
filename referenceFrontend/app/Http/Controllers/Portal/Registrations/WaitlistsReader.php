@@ -20,9 +20,9 @@ use App\Services\Api\RefusalsForPeople;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Checkout\PaymentChoice;
 use App\Services\Portal\PortalPerson;
+use App\Support\Addresses\Addresses;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\PortalRefusals;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -52,7 +52,7 @@ final readonly class WaitlistsReader
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  ClockInterface  $clock  Now.
      * @param  RefusalsForPeople  $refusals  A refusal as the page shows it.
-     * @param  UrlGenerator  $urls  Each session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  CheckoutStarts  $starts  The ways to pay a seat offered is paid through.
      */
     public function __construct(
@@ -62,7 +62,7 @@ final readonly class WaitlistsReader
         private OrganizationTime $organization,
         private ClockInterface $clock,
         private RefusalsForPeople $refusals,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
         private CheckoutStarts $starts,
     ) {}
 
@@ -112,7 +112,7 @@ final readonly class WaitlistsReader
                 'entryTag' => $entry->etag,
                 'sessionId' => $entry->session->id,
                 'title' => $entry->session->name,
-                'href' => $this->urls->route('sessions.show', ['sessionId' => $entry->session->id]),
+                'href' => $session instanceof Session ? $this->addresses->session($session) : $this->addresses->sessionById($entry->session->id),
                 'when' => $session instanceof Session ? RegistrationsReader::when($session, $zone) : '',
                 'words' => WaitlistWords::place($entry, $zone, $now),
                 'offered' => $offered,

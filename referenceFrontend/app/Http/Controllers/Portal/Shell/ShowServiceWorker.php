@@ -8,7 +8,7 @@ use App\Support\Portal\PortalShell;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/serviceWorker.js`: the portal's service worker, of the project's own, which keeps the
+ * `GET /portal/service-worker.js`: the portal's service worker, of the project's own, which keeps the
  * generic badge page and the files it loads so the installed portal opens with no network as the badge,
  * and never an answer to a signed-in request (docs/design.md POR-3; public/assets/portal/serviceWorker.js says how).
  *

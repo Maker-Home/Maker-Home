@@ -38,7 +38,7 @@ final class PaymentOperationsTest extends LedgerTestCase
     {
         [$admin, $as] = $this->signedIn([Permission::MoneyPaymentCreate, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $invoice = $this->ledgerRows->invoice(amounts: [1000, 500]);
-        $headers = [...$as, 'Idempotency-Key' => 'check-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'check-'.self::idempotencyKey()];
         $body = ['method' => 'check', 'amount' => ['amount' => 1600, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(-1), 'note' => 'Check 1042.'];
 
         $response = $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', $body, $headers)->assertStatus(201);
@@ -173,7 +173,7 @@ final class PaymentOperationsTest extends LedgerTestCase
 
         $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', [...$body, 'amount' => ['amount' => 401, 'currency' => self::CURRENCY]], $as)->assertStatus(422)->assertJsonPath('error.code', 'notEnoughCredit');
         $before = $rows();
-        $ordered = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', $body, [...$as, 'Idempotency-Key' => 'payout-'.$this->unknownId()->value])->assertStatus(201)
+        $ordered = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/creditPayoutOrders', $body, [...$as, 'Idempotency-Key' => 'payout-'.self::idempotencyKey()])->assertStatus(201)
             ->assertJsonPath('amount.amount', 300)->assertJsonPath('method', 'transfer')->assertJsonPath('confirmedAt', null);
         $this->assertSame($before, $rows(), 'An order writes nothing to the ledger.');
         $this->assertSame(400, $reader->balance($payer)->inCredit->amount);

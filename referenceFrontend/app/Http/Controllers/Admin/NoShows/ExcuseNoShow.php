@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/noShows/registrations/{registrationId}/excuse`: Excuse, from the box of a no-show's
+ * `PUT /admin/no-shows/registrations/{registrationId}/excuse`: Excuse, from the box of a no-show's
  * row on a block's page or a person's page, or from an appeal's page (`excuseNoShow`, docs/design.md
  * EVT-21, EVT-22), with its reason. The page it was sent from then says "No-show excused" once, or on an
  * appeal's page that the appeal is granted by it; a refusal is shown at its top in the server's words. It

@@ -17,7 +17,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/roles/ageBands`: the age bands beside the permissions, read only (docs/design.md AGE-2,
+ * `GET /admin/roles/age-bands`: the age bands beside the permissions, read only (docs/design.md AGE-2,
  * AGE-3, PRM-9): where the setting `ageBands` draws the lines, and which permissions of the catalogue a
  * relationship that holds only under 18 gives. Each band shows the line a new device, area or program
  * starts at for it, the setting `ageBandDefaultLines`, alone where it gives none. The bands and their default

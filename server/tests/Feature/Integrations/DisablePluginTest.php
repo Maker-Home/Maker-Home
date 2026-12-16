@@ -15,6 +15,7 @@ use App\Services\Integrations\PluginDependents;
 use App\Support\Database\PostgresNamedLock;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationSettings;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use Illuminate\Support\Facades\DB;
@@ -199,7 +200,7 @@ final class DisablePluginTest extends IntegrationsTestCase
         foreach ([$removed, $unreadable] as $plugin) {
             $this->permissions->authorize($adminId, $plugin->id);
             $this->assertSame(
-                $this->callOperation('GET', '/api/v1/plugins/'.str_repeat('Z', 22), headers: $as)->getStatusCode(),
+                $this->callOperation('GET', '/api/v1/plugins/'.str_repeat('Z', PublicId::LENGTH), headers: $as)->getStatusCode(),
                 $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as)->getStatusCode(),
                 'Its read is answered as an id of none, as before.',
             );

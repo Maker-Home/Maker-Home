@@ -22,11 +22,11 @@ final class AuditEntryRecordTest extends TestCase
     public function test_a_database_migration_is_named_by_its_name_and_any_other_record_by_its_public_id(): void
     {
         $migration = AuditEntry::of($this->entry(AuditPath::DATABASE_MIGRATION, '9999_01_01_000000_a_sample_rename'))->record;
-        $setting = AuditEntry::of($this->entry('setting', 'S3tting00000000000001a'))->record;
+        $setting = AuditEntry::of($this->entry('setting', 'S3tting0'))->record;
 
         $this->assertNull($migration->id);
         $this->assertSame('9999_01_01_000000_a_sample_rename', $migration->name);
-        $this->assertSame('S3tting00000000000001a', $setting->id?->value);
+        $this->assertSame('S3tting0', $setting->id?->value);
         $this->assertNull($setting->name);
     }
 
@@ -45,6 +45,6 @@ final class AuditEntryRecordTest extends TestCase
      */
     private function entry(string $recordType, string $recordId): AuditEntryView
     {
-        return new AuditEntryView('3ntry000000000000001aa', 1, new \DateTimeImmutable, AuditEntryType::Change, AuditAction::Updated, FakeActorContext::job(), $recordType, $recordId, []);
+        return new AuditEntryView('3ntry000', 1, new \DateTimeImmutable, AuditEntryType::Change, AuditAction::Updated, FakeActorContext::job(), $recordType, $recordId, []);
     }
 }

@@ -236,7 +236,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $boardMember = $this->boardMember();
         $maker = $this->people->person(name: 'Sample Key Maker');
         $keys = $this->app->make(IntegrationKeyService::class);
-        $client = $this->app->make(ClientService::class)->register('Sample Frontend Client', ['https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return'])->client;
+        $client = $this->app->make(ClientService::class)->register('Sample Frontend Client', ['https://frontend-'.bin2hex(random_bytes(4)).'.example.org/sign-in/return'])->client;
         $unmarked = $keys->make('Sample unmarked key', [Permission::SystemCallerAddressState], null, null, $maker->publicId())->key;
         $marked = $keys->make('Sample marked key', [Permission::SystemCallerAddressState, Permission::SystemSignInPass], null, null, $maker->publicId(), $client->public_id)->key;
 

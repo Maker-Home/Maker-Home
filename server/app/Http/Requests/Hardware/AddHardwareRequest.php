@@ -27,7 +27,7 @@ use Illuminate\Validation\Validator;
 #[Describes('What type of place it is located at.', field: 'location.type')]
 #[Describes('The id of that tool or area.', field: 'location.id')]
 #[Describes('The types of credential it reads, one or more, each once: what its maker says it reads, each one its type may read (x-catalogues.hardwareTypes, credentialTypes). A credential of another type shown to it is answered as one that belongs to nobody. Left out for what its type starts from, which for a reader is every type but the access card.', field: 'credentialTypes', checkedBeyondRules: true)]
-#[Example(['name' => 'Laser 1', 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => 'Kq7mZx2NvR9tLb4WpY8sHd']])]
+#[Example(['name' => 'Laser 1', 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => 'Kq7m8sHd']])]
 #[IdTypedBy('location.id', 'location.type')]
 final class AddHardwareRequest extends ApiRequest
 {

@@ -37,7 +37,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $this->assertCount(1, $begun);
         $this->assertSame(['operationId' => 'changeOwnPassword', 'pathParameters' => ['personId' => $this->personId]], $begun[0]['body']);
         $page->assertSee('data-testid="passwordForm"', false)->assertSee('<h1 class="page-title">Change your password</h1>', false);
-        $page->assertDontSee('data-testid="reauthentication-action"', false)->assertSee('href="http://localhost/portal/security/signIn"', false);
+        $page->assertDontSee('data-testid="reauthentication-action"', false)->assertSee('href="http://localhost/portal/security/sign-in"', false);
         $page->assertSee('New password')->assertSee('At least 12 characters. We suggest 16 or more.');
         $page->assertSee('Current password')->assertSee('With a code from your authenticator app')->assertSee('With a recovery code');
         $page->assertSee('name="reauthenticationId" value="'.$this->reauthenticationId.'"', false);
@@ -117,13 +117,13 @@ final class PasswordFormTest extends SignInSecurityTestCase
             'recoveryCode' => '',
         ]);
 
-        $response->assertStatus(303)->assertRedirect('http://localhost/portal/security/signIn');
+        $response->assertStatus(303)->assertRedirect('http://localhost/portal/security/sign-in');
         $given = $this->api->callsTo('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers');
         $this->assertCount(1, $given);
         $this->assertSame(['way' => 'authenticatorCode', 'answer' => self::CODE, 'passwordInUse' => self::PASSWORD_IN_USE], $given[0]['body']);
         $this->assertSame(['password' => self::NEW_PASSWORD], $this->api->callsTo('PUT', '/api/v1/people/'.$this->personId.'/password')[0]['body']);
         $this->assertKeptNowhere([self::NEW_PASSWORD, self::PASSWORD_IN_USE, self::CODE]);
-        $this->get('/portal/security/signIn')->assertSee('Password changed')->assertSee('Every other browser you were signed in on is signed out.');
+        $this->get('/portal/security/sign-in')->assertSee('Password changed')->assertSee('Every other browser you were signed in on is signed out.');
     }
 
     public function test_the_password_as_the_way_is_the_password_in_use_and_its_new_handle_is_kept(): void
@@ -220,7 +220,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $page->assertSee('data-testid="reauthenticated"', false)->assertSee('You confirmed it is you a moment ago')
             ->assertDontSee('name="reauthenticationId"', false)->assertDontSee('With a recovery code')->assertSee('>Change password</button>', false);
 
-        $this->post('/portal/security/password', ['password' => self::NEW_PASSWORD])->assertRedirect('http://localhost/portal/security/signIn');
+        $this->post('/portal/security/password', ['password' => self::NEW_PASSWORD])->assertRedirect('http://localhost/portal/security/sign-in');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers'), 'The change is sent alone.');
         $this->assertSame(['password' => self::NEW_PASSWORD], $this->api->callsTo('PUT', '/api/v1/people/'.$this->personId.'/password')[1]['body']);
     }
@@ -231,7 +231,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $this->api->respond('PUT', '/api/v1/people/'.$this->personId.'/password', 204);
 
         $this->post('/portal/security/password', ['reauthenticationId' => $this->reauthenticationId, 'ways' => ['password', 'emailedLink'], 'password' => self::NEW_PASSWORD, 'passwordInUse' => ''])
-            ->assertRedirect('http://localhost/portal/security/signIn');
+            ->assertRedirect('http://localhost/portal/security/sign-in');
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers'));
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/people/'.$this->personId.'/password'));

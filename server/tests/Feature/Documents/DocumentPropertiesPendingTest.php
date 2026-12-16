@@ -74,9 +74,9 @@ final class DocumentPropertiesPendingTest extends DocumentsTestCase
             $this->assertSame(DocumentFields::PENDING, $refused->json('error.fields.audience'));
             $this->callOperation('PATCH', $path, ['inMenu' => false], $this->withTagOf($path, $as))->assertStatus(400)->assertJsonPath('error.fields.inMenu', DocumentFields::PENDING);
             $create = ['title' => 'Made while pending', 'body' => '', 'audience' => ['set' => 'goodStanding']];
-            $this->callOperation('POST', '/api/v1/documents', [...$create, 'inMenu' => false], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])
+            $this->callOperation('POST', '/api/v1/documents', [...$create, 'inMenu' => false], [...$as, 'Idempotency-Key' => 'document-'.self::idempotencyKey()])
                 ->assertStatus(400)->assertJsonPath('error.fields.inMenu', DocumentFields::PENDING);
-            $made = $this->callOperation('POST', '/api/v1/documents', $create, [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('inMenu', true);
+            $made = $this->callOperation('POST', '/api/v1/documents', $create, [...$as, 'Idempotency-Key' => 'document-'.self::idempotencyKey()])->assertStatus(201)->assertJsonPath('inMenu', true);
             $this->assertSame('goodStanding', DB::table('document_versions')->join('documents', 'documents.id', '=', 'document_versions.document_id')
                 ->where('documents.public_id', $made->json('id'))->value('document_versions.audience_set'), 'A new document\'s first version carries its audience.');
 

@@ -19,9 +19,10 @@ use App\Http\Controllers\Admin\Announcements\ReviewAnnouncement;
 use App\Http\Controllers\Admin\Announcements\ShowAnnouncement;
 use App\Http\Controllers\Admin\Announcements\ShowAnnouncementForm;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/announcements')->middleware(RequireSignIn::ALIAS)->name('admin.announcements.')->group(function () use ($id): void {
     Route::get('/', ListAnnouncements::class)->name('index');

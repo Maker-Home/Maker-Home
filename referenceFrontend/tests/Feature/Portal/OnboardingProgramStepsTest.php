@@ -26,13 +26,13 @@ use Tests\Support\RequirementAnswers as R;
 final class OnboardingProgramStepsTest extends PortalTestCase
 {
     /** The person onboarded. */
-    private const string NEW_MEMBER = 'newMemberxxxxxxxxxxxxx';
+    private const string NEW_MEMBER = 'new3928c';
 
     /** Their record on the API. */
     private const string PERSON = '/api/v1/people/'.self::NEW_MEMBER;
 
     /** Their page, opened from the program. */
-    private const string PAGE = '/portal/onboarding/'.self::NEW_MEMBER.'?program=orientationxxxxxxxxxxx';
+    private const string PAGE = '/portal/onboarding/'.self::NEW_MEMBER.'?program=orida163';
 
     /** What a guide holds by their instructor certification, within the program. */
     private const array GUIDE = ['members.identityCheck.view', 'members.identityCheck.create', 'members.programField.edit', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create'];
@@ -121,7 +121,7 @@ final class OnboardingProgramStepsTest extends PortalTestCase
         $this->assertStringContainsString('<span class="mh-onboarding__name">Skills</span>', $steps);
         $this->assertStringContainsString('data-testid="stepOrientationLine">Not granted yet: Orientation.</span>', $steps);
         $this->assertStringContainsString('<span class="mh-onboarding__name">New member orientation</span>', $steps);
-        $this->assertStringContainsString('href="http://localhost/portal/onboarding/'.self::NEW_MEMBER.'/programFields/dateOfBirth/edit?program='.A::id('orientation').'" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepDateOfBirthEdit">Edit</a>', $steps);
+        $this->assertStringContainsString('href="http://localhost/portal/onboarding/'.self::NEW_MEMBER.'/program-fields/dateOfBirth/edit?program='.A::id('orientation').'" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepDateOfBirthEdit">Edit</a>', $steps);
         $this->assertStringContainsString('data-testid="stepPhotoUse"', $steps);
         $this->assertSame(A::id('orientation'), $this->api->callsTo('GET', self::PERSON)[0]['query']['program'] ?? null, 'The person is read with the program.');
         $this->assertSame(['certificationId' => A::id('orientationCert')], $this->api->callsTo('GET', self::PERSON.'/requirements')[0]['query'], 'What the program grants is what is asked of.');
@@ -182,10 +182,10 @@ final class OnboardingProgramStepsTest extends PortalTestCase
         $this->api->respond('PATCH', self::PERSON.'/programFields', 200, self::student());
         $page = 'http://localhost'.self::PAGE;
 
-        $this->call('PATCH', '/portal/onboarding/'.self::NEW_MEMBER.'/programFields?program='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'dateOfBirth', 'confirmed' => '1', 'dateOfBirth' => '2001-04-02'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, $page))
+        $this->call('PATCH', '/portal/onboarding/'.self::NEW_MEMBER.'/program-fields?program='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'dateOfBirth', 'confirmed' => '1', 'dateOfBirth' => '2001-04-02'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, $page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
-        $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/programFields?program='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'emergencyContact', 'confirmed' => '1', 'emergencyContact' => ['name' => 'Alex Sample', 'phone' => '+15555550100', 'relationship' => 'Parent']]);
-        $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/programFields?program='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'profileField:skills', 'confirmed' => '1', 'value' => ['type' => 'text', 'value' => 'Welding']]);
+        $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/program-fields?program='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'emergencyContact', 'confirmed' => '1', 'emergencyContact' => ['name' => 'Alex Sample', 'phone' => '+15555550100', 'relationship' => 'Parent']]);
+        $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/program-fields?program='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'profileField:skills', 'confirmed' => '1', 'value' => ['type' => 'text', 'value' => 'Welding']]);
 
         $this->assertSame([
             ['program' => A::id('orientation'), 'dateOfBirth' => '2001-04-02'],
@@ -203,16 +203,16 @@ final class OnboardingProgramStepsTest extends PortalTestCase
     public function test_edit_opens_the_profiles_own_inputs_and_its_save_sets_the_field_and_a_refusal_comes_back_to_the_form(): void
     {
         $this->scriptPage();
-        $form = $this->get('/portal/onboarding/'.self::NEW_MEMBER.'/programFields/emergencyContact/edit?program='.A::id('orientation'))->assertOk();
+        $form = $this->get('/portal/onboarding/'.self::NEW_MEMBER.'/program-fields/emergencyContact/edit?program='.A::id('orientation'))->assertOk();
         $form->assertSee('name="emergencyContact[name]"', false)->assertSee('value="Alex Sample"', false)
-            ->assertSee('action="http://localhost/portal/onboarding/'.self::NEW_MEMBER.'/programFields?program='.A::id('orientation').'"', false);
+            ->assertSee('action="http://localhost/portal/onboarding/'.self::NEW_MEMBER.'/program-fields?program='.A::id('orientation').'"', false);
 
         $this->api->respond('PATCH', self::PERSON.'/programFields', 200, self::student());
         $this->api->respond('PATCH', self::PERSON.'/programFields', 422, A::refusal('inChargeElsewhere', 'You can\'t change the date of birth while the import keeps it.', ['dateOfBirth' => 'The import keeps it.']));
-        $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/programFields?program='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'emergencyContact', 'emergencyContact' => ['name' => 'Riley Sample', 'phone' => '+15555550111', 'relationship' => '']])
+        $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/program-fields?program='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'emergencyContact', 'emergencyContact' => ['name' => 'Riley Sample', 'phone' => '+15555550111', 'relationship' => '']])
             ->assertRedirect('http://localhost'.self::PAGE);
-        $edit = '/portal/onboarding/'.self::NEW_MEMBER.'/programFields/dateOfBirth/edit?program='.A::id('orientation');
-        $this->from($edit)->patch('/portal/onboarding/'.self::NEW_MEMBER.'/programFields?program='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'dateOfBirth', 'dateOfBirth' => '2099-01-01'])
+        $edit = '/portal/onboarding/'.self::NEW_MEMBER.'/program-fields/dateOfBirth/edit?program='.A::id('orientation');
+        $this->from($edit)->patch('/portal/onboarding/'.self::NEW_MEMBER.'/program-fields?program='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'dateOfBirth', 'dateOfBirth' => '2099-01-01'])
             ->assertRedirect('http://localhost'.$edit);
 
         $this->assertSame(['program' => A::id('orientation'), 'emergencyContact' => ['name' => 'Riley Sample', 'phone' => '+15555550111']], $this->api->callsTo('PATCH', self::PERSON.'/programFields')[0]['body']);
@@ -229,8 +229,8 @@ final class OnboardingProgramStepsTest extends PortalTestCase
         $this->api->respond('PATCH', self::PERSON.'/programFields', 200, self::student());
         $this->api->respond('PATCH', self::PERSON.'/programFields', 200, self::student());
         $this->api->respond('PATCH', self::PERSON.'/programFields', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', ['profileFields.0.value' => 'Choose only from the choices offered.']));
-        $set = '/portal/onboarding/'.self::NEW_MEMBER.'/programFields?program='.A::id('orientation');
-        $edit = '/portal/onboarding/'.self::NEW_MEMBER.'/programFields/profileField:skills/edit?program='.A::id('orientation');
+        $set = '/portal/onboarding/'.self::NEW_MEMBER.'/program-fields?program='.A::id('orientation');
+        $edit = '/portal/onboarding/'.self::NEW_MEMBER.'/program-fields/profileField:skills/edit?program='.A::id('orientation');
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
         $form = (string) $this->get($edit)->assertOk()->getContent();
@@ -261,7 +261,7 @@ final class OnboardingProgramStepsTest extends PortalTestCase
         $this->scriptPage();
         $this->api->respond('PUT', self::PERSON.'/privatePhoto', 200, self::student());
 
-        $this->post('/portal/onboarding/'.self::NEW_MEMBER.'/privatePhoto/fromPhoto?program='.A::id('orientation'), ['etag' => self::MEMBER_TAG])->assertRedirect('http://localhost'.self::PAGE);
+        $this->post('/portal/onboarding/'.self::NEW_MEMBER.'/private-photo/from-photo?program='.A::id('orientation'), ['etag' => self::MEMBER_TAG])->assertRedirect('http://localhost'.self::PAGE);
 
         $this->assertSame(self::PICTURE, $this->api->callsTo('PUT', self::PERSON.'/privatePhoto')[0]['body']);
     }
@@ -297,7 +297,7 @@ final class OnboardingProgramStepsTest extends PortalTestCase
     public function test_use_this_photo_is_offered_only_where_the_read_names_the_private_photo(): void
     {
         $this->scriptPage(self::GUIDE, [['field' => 'dateOfBirth']]);
-        $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student([], [['field' => 'dateOfBirth']]), 'privatePhoto' => ['url' => 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/privatePhoto?v=0123456789abcdef', 'takenAt' => $this->now->format(C::MOMENT), 'takenBy' => null]]);
+        $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student([], [['field' => 'dateOfBirth']]), 'privatePhoto' => ['url' => 'https://server.example.org/api/v1/people/Ph0to001/privatePhoto?v=0123456789abcdef', 'takenAt' => $this->now->format(C::MOMENT), 'takenBy' => null]]);
         $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->respondWithFile('GET', self::PERSON.'/privatePhoto', self::PICTURE, 'image/png', 'private.png');
 

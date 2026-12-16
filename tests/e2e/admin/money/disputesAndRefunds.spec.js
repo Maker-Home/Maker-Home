@@ -42,7 +42,7 @@ for (const width of [null, NARROWEST]) {
 
         await openPage(page, '/admin/payments');
         await page.getByTestId('stuckRefundsLink').click();
-        await expect(page).toHaveURL(/\/admin\/refundOrders\/stuck$/);
+        await expect(page).toHaveURL(/\/admin\/refund-orders\/stuck$/);
         await expect(page.getByTestId('stuckRefunds')).toBeVisible();
         await checkAccessibility(page);
         await checkNoSidewaysScroll(page);

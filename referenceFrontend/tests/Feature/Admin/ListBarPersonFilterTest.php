@@ -35,7 +35,7 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
         $pill = self::between($html, 'data-testid="pill-instructorId"', '</details>');
         $this->assertStringContainsString('>Instructor: Alex Rivera<', $pill);
         $this->assertMatchesRegularExpression('#name="instructorId" value="'.$alex.'" checked>\s*<span>Alex Rivera</span>#', $pill);
-        $find = 'http://localhost/admin/listViews/people?'.http_build_query([ListUrl::FIELD => '/admin/programs?instructorId='.$alex, 'field' => 'instructorId']);
+        $find = 'http://localhost/admin/list-views/people?'.http_build_query([ListUrl::FIELD => '/admin/programs?instructorId='.$alex, 'field' => 'instructorId']);
         $this->assertStringContainsString('href="'.e($find).'" data-mh-modal data-mh-page data-mh-person-find="instructorId" data-testid="findPerson-instructorId">Find a person…</a>', $pill);
     }
 
@@ -89,7 +89,7 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
         $from = '/admin/programs?scheduled=yes&cursor=pageTwo&view='.$view;
         $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('alex', 'Alex Rivera'), A::person('signedIn', self::ACCOUNT_NAME)], 'peopleNext'));
 
-        $html = (string) $this->get('/admin/listViews/people?'.http_build_query([ListUrl::FIELD => $from, 'field' => 'instructorId', 'search' => 'al']))->assertOk()->getContent();
+        $html = (string) $this->get('/admin/list-views/people?'.http_build_query([ListUrl::FIELD => $from, 'field' => 'instructorId', 'search' => 'al']))->assertOk()->getContent();
 
         $this->assertSame([['search' => 'al', 'limit' => '10', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/people'), 'query'));
         $set = 'http://localhost/admin/programs?scheduled=yes&amp;instructorId=';
@@ -108,7 +108,7 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
             [ListUrl::FIELD => '/admin/programs', 'field' => 'nothing'],
         ];
         foreach ($asked as $query) {
-            $this->get('/admin/listViews/people?'.http_build_query($query))->assertNotFound()->assertSee('This list was not found.');
+            $this->get('/admin/list-views/people?'.http_build_query($query))->assertNotFound()->assertSee('This list was not found.');
         }
     }
 
@@ -116,7 +116,7 @@ final class ListBarPersonFilterTest extends AdminScreenTestCase
     {
         $this->signInHolding(['events.program.view', 'members.person.identify', 'members.personList.view']);
 
-        $this->get('/admin/listViews/people?'.http_build_query([ListUrl::FIELD => '/admin/programs', 'field' => 'instructorId', 'search' => 'al']))->assertNotFound();
+        $this->get('/admin/list-views/people?'.http_build_query([ListUrl::FIELD => '/admin/programs', 'field' => 'instructorId', 'search' => 'al']))->assertNotFound();
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'));
     }
 

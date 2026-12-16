@@ -220,7 +220,7 @@ final class IfMatchCheckTest extends TestCase
      */
     private static function readRecord(string $title): object
     {
-        return new readonly class(PublicId::fromBits(str_repeat("\7", 16)), $title)
+        return new readonly class(PublicId::fromBytes(str_repeat("\7", 16)), $title)
         {
             /**
              * @param  PublicId  $id  The record.
@@ -237,7 +237,7 @@ final class IfMatchCheckTest extends TestCase
      */
     private static function rowRecord(string $title): object
     {
-        return new readonly class(PublicId::fromBits(str_repeat("\7", 16)), $title)
+        return new readonly class(PublicId::fromBytes(str_repeat("\7", 16)), $title)
         {
             /**
              * @param  PublicId  $id  The record.
@@ -254,7 +254,7 @@ final class IfMatchCheckTest extends TestCase
      */
     private static function otherRecord(string $title): object
     {
-        return new readonly class(PublicId::fromBits(str_repeat("\7", 16)), $title)
+        return new readonly class(PublicId::fromBytes(str_repeat("\7", 16)), $title)
         {
             /**
              * @param  PublicId  $id  The record.
@@ -336,7 +336,7 @@ final class IfMatchCheckTest extends TestCase
         $request = Request::create('/api/v1/tools/x/ageLines', 'PUT');
         $route = new Route(['PUT'], 'api/v1/tools/{toolId}/ageLines', ['uses' => 'App\Http\Controllers\Api\Tools\SetToolAgeLines@__invoke']);
         $request->setRouteResolver(static fn (): Route => $route);
-        (new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]))->keepOn($request);
+        (new Caller(CredentialType::Token, PublicId::fromBytes(str_repeat("\1", 16)), PublicId::fromBytes(str_repeat("\2", 16)), [TokenScope::Everything]))->keepOn($request);
         (new ResolvedPath([], []))->keepOn($request);
         (new IfMatchTag('thing', $sent))->keepOn($request);
 

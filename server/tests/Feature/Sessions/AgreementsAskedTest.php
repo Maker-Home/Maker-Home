@@ -20,7 +20,7 @@ final class AgreementsAskedTest extends SessionsTestCase
     {
         [, $programs] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramEdit, Permission::EventsProgramView]);
         [, $reader] = $this->signedIn(self::everyPermissionOf([Area::Events]));
-        $key = fn (): array => [...$programs, 'Idempotency-Key' => 'asked-'.$this->unknownId()->value];
+        $key = fn (): array => [...$programs, 'Idempotency-Key' => 'asked-'.self::idempotencyKey()];
 
         $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Asks nothing', 'agreementsAsked' => false], $key())->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $class = $this->ground->twoPriceProgram($this->money(0), $this->money(0), $this->money(0));

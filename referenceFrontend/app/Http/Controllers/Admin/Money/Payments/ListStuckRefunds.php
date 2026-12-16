@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/refundOrders/stuck`: the Stuck refunds page (docs/design.md PAY-10, PAY-16, ADM-1,
+ * `GET /admin/refund-orders/stuck`: the Stuck refunds page (docs/design.md PAY-10, PAY-16, ADM-1,
  * listRefundOrders with `stuck=true`): each refund sent or pending at its payment company past the age the
  * server counts, the newest first, a page of the API's list at a time, as the list declares itself
  * ({@see StuckRefundList}). Each leads to its own page with the list's address, so that page steps through

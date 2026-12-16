@@ -31,7 +31,7 @@ final class ClientAddCommandTest extends SignInTestCase
     {
         $admin = $this->people->withSignIn();
         $this->app->make(SystemAdmins::class)->grant($admin);
-        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
+        $returnUrl = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/sign-in/return';
 
         [$exit, $output] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Development frontend', '--return-address' => [$returnUrl]]);
 
@@ -79,7 +79,7 @@ final class ClientAddCommandTest extends SignInTestCase
         $runs = [
             'no --for' => $this->runCommand('mh:client:add', $good),
             'a member' => $this->runCommand('mh:client:add', ['--for' => $member->public_id, ...$good]),
-            'nobody' => $this->runCommand('mh:client:add', ['--for' => 'NoSuchPerson0000000001', ...$good]),
+            'nobody' => $this->runCommand('mh:client:add', ['--for' => 'NoSuchPe', ...$good]),
             'no name' => $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--return-address' => ['https://refused.example.org/back']]),
             'no address' => $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Refused']),
             'plain http' => $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Refused', '--return-address' => ['http://refused.example.org/back']]),

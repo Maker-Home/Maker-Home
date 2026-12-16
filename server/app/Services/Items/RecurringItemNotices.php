@@ -85,7 +85,7 @@ final readonly class RecurringItemNotices
     public const string STOP_LEAD = 'You can stop it at any time';
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = [self::STOP => self::STOP_LEAD.' by signing in at https://members.example.org'.RecurringItemStopSentences::STORE_PATH.'.', 'name' => 'Sample Person', 'organization' => 'Organization name', 'service' => 'Sample service, by the year', 'unit' => 'T-12', 'location' => 'the tote rack', 'paidThrough' => 'the last day paid for', 'includedWith' => 'Sample plan', 'graceEndsOn' => 'the last day of its grace', 'clearBy' => 'the day to clear it by', 'recurringItemId' => 'h4Tq9ZsLw2RxK7nVb5McJp'];
+    private const array SAMPLES = [self::STOP => self::STOP_LEAD.' by signing in at https://members.example.org'.RecurringItemStopSentences::STORE_PATH.'.', 'name' => 'Sample Person', 'organization' => 'Organization name', 'service' => 'Sample service, by the year', 'unit' => 'T-12', 'location' => 'the tote rack', 'paidThrough' => 'the last day paid for', 'includedWith' => 'Sample plan', 'graceEndsOn' => 'the last day of its grace', 'clearBy' => 'the day to clear it by', 'recurringItemId' => 'h4Tq9ZsL'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -225,7 +225,7 @@ final readonly class RecurringItemNotices
             everywhere: false,
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
-            samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample service, by the year, unit T-12 (h4Tq9ZsLw2RxK7nVb5McJp)'],
+            samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample service, by the year, unit T-12 (h4Tq9ZsL)'],
             startingRoleKeys: [StartingRoles::keyOf(TaskListKey::ExpiredItems->startingRole()) ?? throw new \LogicException('The role that works the list of expired items is a starting role with a key.')],
             namesRecord: 'recurringItemId',
             // A donation that expires holds no unit to find empty.

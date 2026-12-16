@@ -197,7 +197,7 @@ final class InstructorAuthorizationEndsTest extends AttendanceTestCase
         ];
         if ($instructorsOwn) {
             $operations = [...$operations, ...[
-                'createWalkInCode' => [fn (array $as): TestResponse => $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/walkInCodes', null, [...$as, 'Idempotency-Key' => 'walk-in-'.$this->unknownId()->value]), 201],
+                'createWalkInCode' => [fn (array $as): TestResponse => $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/walkInCodes', null, [...$as, 'Idempotency-Key' => 'walk-in-'.self::idempotencyKey()]), 201],
                 'listWalkInCodes' => [fn (array $as): TestResponse => $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/walkInCodes', headers: $as), 200],
             ]];
             $operations['startTimeEntry'] = [fn (array $as): TestResponse => $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/timeEntries/'.$teacher->public_id.'/start', ['allowEarly' => true], $as), 422];
@@ -230,7 +230,7 @@ final class InstructorAuthorizationEndsTest extends AttendanceTestCase
      */
     private function submit(Session $session, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: [...$as, 'Idempotency-Key' => 'submit-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: [...$as, 'Idempotency-Key' => 'submit-'.self::idempotencyKey()]);
     }
 
     /**

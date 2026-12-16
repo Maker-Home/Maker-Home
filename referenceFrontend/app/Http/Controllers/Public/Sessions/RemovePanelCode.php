@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Sessions;
 
 use App\Services\Admin\FormOutcome;
-use Illuminate\Contracts\Routing\UrlGenerator;
+use App\Support\Addresses\Addresses;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /sessions/{sessionId}/discountCode`: "Remove" under the discount code applied on the member's side of
+ * `DELETE /sessions/{sessionId}/discount-code`: "Remove" under the discount code applied on the member's side of
  * a session's panel (docs/design.md PAY-17): the code kept for the session is forgotten ({@see PanelChoices}),
  * and the side is drawn again from a fresh quote without it, for the people the form carries back. It asks
  * the server nothing, since nothing was claimed. It acts in place, as Apply does ({@see ShowSession::YOURS}).
@@ -20,12 +20,12 @@ final readonly class RemovePanelCode
     /**
      * @param  PanelChoices  $choices  The code kept for the session.
      * @param  FormOutcome  $outcome  Back to the session's page.
-     * @param  UrlGenerator  $urls  The session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private PanelChoices $choices,
         private FormOutcome $outcome,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -38,6 +38,6 @@ final readonly class RemovePanelCode
     {
         $this->choices->forgetCode($sessionId);
 
-        return $this->outcome->shown($request, $this->urls->route('sessions.show', ['sessionId' => $sessionId]), ShowSession::YOURS, $request->only(['who']));
+        return $this->outcome->shown($request, $this->addresses->sessionById($sessionId), ShowSession::YOURS, $request->only(['who']));
     }
 }

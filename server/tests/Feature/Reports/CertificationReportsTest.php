@@ -148,7 +148,7 @@ final class CertificationReportsTest extends CertificationReportsTestCase
         $this->realNotifier();
         $role = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::CertificationsCertificationHoldingView]);
         [, $maker] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::CertificationsCertificationHoldingView]);
-        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'toolCertifiedMembers', 'frequency' => 'daily', 'roleId' => $role->public_id], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'toolCertifiedMembers', 'frequency' => 'daily', 'roleId' => $role->public_id], [...$maker, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201);
         $holder = $this->people->withSignIn();
         $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system())));
         $this->travel(1)->days();

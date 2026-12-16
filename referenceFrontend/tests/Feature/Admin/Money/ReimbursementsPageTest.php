@@ -133,7 +133,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
             ['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'person' => ['id' => A::id('teacher'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Teacher'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$pay]],
         ]]);
 
-        $page = $this->get('/admin/reimbursements/toPay');
+        $page = $this->get('/admin/reimbursements/to-pay');
 
         self::assertAdminPage($page);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="toPayCard"'), 'A person owed pay alone has no card here.');
@@ -149,8 +149,8 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
             'recordedAt' => A::MOMENT, 'recordedBy' => A::personSummary('treasurer', 'Sample Treasurer'), 'recordedByIntegrationKey' => null, 'void' => null,
         ]);
 
-        $this->post('/admin/instructorPay/instructors/'.A::id('member').'/payments', ['earningIds' => [A::id('back')], 'method' => 'check', 'paidOn' => '2030-01-15', 'from' => 'reimbursements', 'idempotencyKey' => str_repeat('p', 32)])
-            ->assertRedirect('/admin/reimbursements/toPay');
+        $this->post('/admin/instructor-pay/instructors/'.A::id('member').'/payments', ['earningIds' => [A::id('back')], 'method' => 'check', 'paidOn' => '2030-01-15', 'from' => 'reimbursements', 'idempotencyKey' => str_repeat('p', 32)])
+            ->assertRedirect('/admin/reimbursements/to-pay');
 
         $this->assertSame([A::id('back')], $this->api->callsTo('POST', '/api/v1/personPayments')[0]['body']['earningIds'] ?? null);
     }

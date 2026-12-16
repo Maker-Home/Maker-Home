@@ -9,6 +9,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RoleGrantLimit;
 use App\ApiClient\RoleGrantLimitInput;
 use App\Support\Api\ShownRefusal;
+use App\Support\Ids;
 
 /**
  * What a holding of a role is limited to, as the forms that give and change one send it (docs/design.md
@@ -78,7 +79,7 @@ final class LimitChoice
         }
         [$type, $id] = array_pad(explode(':', $sent, 2), 2, '');
         $known = HoldingLimitType::tryFrom($type);
-        if ($known === null || preg_match('/^[A-Za-z0-9]{22,64}$/', $id) !== 1) {
+        if ($known === null || preg_match(Ids::REGEX, $id) !== 1) {
             return self::fault();
         }
 

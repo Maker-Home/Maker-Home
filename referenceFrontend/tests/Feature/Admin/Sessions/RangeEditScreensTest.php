@@ -21,13 +21,13 @@ use Tests\Support\InPlace;
 final class RangeEditScreensTest extends SessionsScreenTestCase
 {
     /** The run's first session. */
-    private const string FIRST = 'FirstFirstFirstFirst01';
+    private const string FIRST = 'FirstFir';
 
     /** The path of the session's instructors in the API. */
     private const string SET = '/api/v1/sessions/'.self::EVENT.'/instructors';
 
     /** A place the session can be posted to. */
-    private const string BOARD = 'PlaceBoardPlaceBoardP01';
+    private const string BOARD = 'PlaceBoa';
 
     /** What a class's edit form sends back as it was drawn. */
     private const array DRAWN = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'programId' => self::PROGRAM,
@@ -168,7 +168,7 @@ final class RangeEditScreensTest extends SessionsScreenTestCase
     public function test_the_search_for_an_instructor_of_a_run_asks_the_choice_once_and_each_person_carries_the_count(): void
     {
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsProgramInstructorView, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
-        $session = self::ofRun(['thisSession' => [1, 0], 'thisAndFollowing' => [2, 0], 'allSessions' => [5, 0]], [], ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening']]);
+        $session = self::ofRun(['thisSession' => [1, 0], 'thisAndFollowing' => [2, 0], 'allSessions' => [5, 0]], [], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening']]);
         $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT, 200, $session);
         $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example'), A::person('dana', 'Dana Example')]));
         $this->api->respond('PUT', self::SET, 200, $session);

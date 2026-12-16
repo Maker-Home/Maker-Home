@@ -89,7 +89,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->assertStringContainsString('action="http://localhost'.$page.'/lines/'.A::id('line').'/adjustments'.e($kept).'"', (string) $this->get($adjust)->assertOk()->getContent(), 'The dialog\'s form passes it on.');
 
         $this->post($page.'/charge'.$kept, ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('b', 32), ChargeInvoice::SHOWN => '0 USD'])->assertRedirect('http://localhost'.$opened);
-        $this->post($page.'/externalPayments'.$kept, ['method' => 'check', 'amount' => '15.00', 'receivedOn' => '2030-01-14', 'currency' => 'USD', 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('http://localhost'.$opened);
+        $this->post($page.'/external-payments'.$kept, ['method' => 'check', 'amount' => '15.00', 'receivedOn' => '2030-01-14', 'currency' => 'USD', 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('http://localhost'.$opened);
         $this->post($page.'/lines/'.A::id('line').'/adjustments'.$kept, ['type' => 'waive', 'amount' => '5', 'reason' => 'Forgiven.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('d', 32)])->assertRedirect('http://localhost'.$opened);
 
         $this->assertSame(str_repeat('b', 32), $this->api->callsTo('POST', '/api/v1/invoices/'.A::id('invoice').'/pay')[0]['headers']['Idempotency-Key']);
@@ -102,14 +102,14 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->signInHolding(self::READER);
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $page = '/admin/invoices/'.A::id('invoice');
-        $order = '/admin/creditPayouts/'.A::id('order');
+        $order = '/admin/credit-payouts/'.A::id('order');
 
         $this->from('http://localhost'.$page)->post($page.'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('a', 32), ChargeInvoice::SHOWN => '1800 USD'])->assertRedirect('http://localhost'.$page);
         $this->assertSame(['form' => ShowInvoice::CHARGE_FORM, 'code' => 'permissionMissing', 'message' => NoPermission::WORDS, 'fields' => []], session(AdminFeedback::REFUSAL));
-        $this->post($page.'/externalPayments', ['method' => 'check', 'amount' => '15.00', 'receivedOn' => '2030-01-14', 'currency' => 'USD', 'idempotencyKey' => str_repeat('b', 32)])->assertRedirect('http://localhost'.$page.'/payment');
+        $this->post($page.'/external-payments', ['method' => 'check', 'amount' => '15.00', 'receivedOn' => '2030-01-14', 'currency' => 'USD', 'idempotencyKey' => str_repeat('b', 32)])->assertRedirect('http://localhost'.$page.'/payment');
         $this->post($page.'/lines/'.A::id('line').'/adjustments', ['type' => 'void', 'amount' => '5', 'reason' => 'Twice.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('http://localhost'.$page.'/lines/'.A::id('line').'/adjust');
         $this->post('/admin/people/'.A::id('payer').'/invoices', ['lines' => [['type' => 'fee', 'words' => 'A blade', 'amount' => '10']], 'reason' => 'Broken.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('d', 32)])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'/invoices/new');
-        $this->post('/admin/people/'.A::id('payer').'/creditPayouts', ['amount' => '20', 'method' => 'check', 'currency' => 'USD', 'idempotencyKey' => str_repeat('e', 32)])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'/creditPayouts/new');
+        $this->post('/admin/people/'.A::id('payer').'/credit-payouts', ['amount' => '20', 'method' => 'check', 'currency' => 'USD', 'idempotencyKey' => str_repeat('e', 32)])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'/credit-payouts/new');
         $this->from('http://localhost'.$order)->post($order.'/confirmation', ['idempotencyKey' => str_repeat('f', 32)])->assertRedirect('http://localhost'.$order);
         $this->assertSame(['form' => ShowPayoutOrder::CONFIRM_FORM, 'code' => 'permissionMissing', 'message' => NoPermission::WORDS, 'fields' => []], session(AdminFeedback::REFUSAL));
 
@@ -124,13 +124,13 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
         $this->api->fallback('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
         $page = '/admin/invoices/'.A::id('invoice');
-        $order = '/admin/creditPayouts/'.A::id('order');
+        $order = '/admin/credit-payouts/'.A::id('order');
 
         $this->from('http://localhost'.$page)->post($page.'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('a', 32), ChargeInvoice::SHOWN => '1800 USD']);
         $invoice = (string) $this->get($page)->getContent();
         $this->from('http://localhost'.$order)->post($order.'/confirmation', ['idempotencyKey' => str_repeat('b', 32)]);
         $payout = (string) $this->get($order)->getContent();
-        $this->post($page.'/externalPayments', ['method' => 'check', 'amount' => '15.00', 'receivedOn' => '2030-01-14', 'currency' => 'USD', 'idempotencyKey' => str_repeat('c', 32)]);
+        $this->post($page.'/external-payments', ['method' => 'check', 'amount' => '15.00', 'receivedOn' => '2030-01-14', 'currency' => 'USD', 'idempotencyKey' => str_repeat('c', 32)]);
         $recordForm = (string) $this->get($page.'/payment')->getContent();
         $this->post($page.'/lines/'.A::id('line').'/adjustments', ['type' => 'void', 'amount' => '5', 'reason' => 'Twice.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('d', 32)]);
         $adjustForm = (string) $this->get($page.'/lines/'.A::id('line').'/adjust')->getContent();
@@ -148,7 +148,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm', 201, M::payoutOrder('order', ['state' => 'confirmed', 'confirmedAt' => A::MOMENT]));
         $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 202, ['charge' => null, 'creditApplied' => M::money(1500)]);
 
-        $this->post('/admin/creditPayouts/'.A::id('order').'/confirmation', ['idempotencyKey' => str_repeat('a', 32)]);
+        $this->post('/admin/credit-payouts/'.A::id('order').'/confirmation', ['idempotencyKey' => str_repeat('a', 32)]);
         $this->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('b', 32), ChargeInvoice::SHOWN => '0 USD']);
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm'), 'Nothing is known of the person\'s permissions, so the server decides.');
@@ -176,12 +176,12 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $account = '/admin/people/'.A::id('payer');
         $kept = ListUrl::FIELD.'='.rawurlencode($account);
 
-        $listed = InPlace::part((string) $this->get('/admin/creditPayouts/'.A::id('order').'?'.$kept)->assertOk()->getContent(), 'payoutHead');
-        $direct = InPlace::part((string) $this->get('/admin/creditPayouts/'.A::id('order'))->assertOk()->getContent(), 'payoutHead');
+        $listed = InPlace::part((string) $this->get('/admin/credit-payouts/'.A::id('order').'?'.$kept)->assertOk()->getContent(), 'payoutHead');
+        $direct = InPlace::part((string) $this->get('/admin/credit-payouts/'.A::id('order'))->assertOk()->getContent(), 'payoutHead');
 
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders/'.A::id('order').'/neighbors'), 'Read once, and not for the page opened directly.');
         $this->assertStringContainsString('href="'.e($account).'#billing" title="Back to Sample Payer" data-testid="back"', $listed, 'Back says where it leads: the Billing tab of the person\'s page, by their name.');
-        $this->assertStringContainsString('href="'.url('/admin/creditPayouts/'.A::id('before')).'?'.$kept.'" rel="prev"', $listed);
+        $this->assertStringContainsString('href="'.url('/admin/credit-payouts/'.A::id('before')).'?'.$kept.'" rel="prev"', $listed);
         $this->assertStringContainsString('Next result: $30.00', $listed);
         $this->assertStringContainsString('data-testid="place">2 of 3</span>', $listed);
         $this->assertStringContainsString('href="http://localhost'.$account.'#billing" title="Back to Sample Payer" data-testid="back"', $direct);
@@ -193,7 +193,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
         $this->api->respond('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm', 422, A::refusal('notEnoughCredit', 'Sample Payer has only $5.00 in credit.'));
-        $page = '/admin/creditPayouts/'.A::id('order');
+        $page = '/admin/credit-payouts/'.A::id('order');
 
         $head = InPlace::part((string) $this->get($page)->getContent(), 'payoutHead');
         $this->from('http://localhost'.$page)->post($page.'/confirmation', ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect('http://localhost'.$page);
@@ -215,7 +215,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->signInHolding(self::READER);
         $this->api->respond('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
 
-        self::assertControlDisabled($this->get('/admin/creditPayouts/'.A::id('order')), 'confirmPayout');
+        self::assertControlDisabled($this->get('/admin/credit-payouts/'.A::id('order')), 'confirmPayout');
     }
 
     public function test_confirming_comes_back_to_the_order_as_it_was_opened(): void
@@ -224,7 +224,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm', 201, M::payoutOrder('order', ['state' => 'confirmed', 'confirmedAt' => A::MOMENT]));
         $this->api->fallback('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders/'.A::id('order').'/neighbors', 200, self::neighbors('$10.00', '$30.00'));
-        $page = '/admin/creditPayouts/'.A::id('order');
+        $page = '/admin/credit-payouts/'.A::id('order');
         $kept = '?'.ListUrl::FIELD.'='.rawurlencode('/admin/people/'.A::id('payer'));
 
         $this->assertStringContainsString('action="http://localhost'.$page.'/confirmation'.e($kept).'"', (string) $this->get($page.$kept)->getContent(), 'The press carries where the page was opened from.');
@@ -241,8 +241,8 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
         $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders/'.A::id('order').'/neighbors', 200, self::neighbors('$10.00', '$30.00'));
 
-        $to = $this->from('http://localhost'.$account)->post('/admin/people/'.A::id('payer').'/creditPayouts', ['amount' => '20', 'method' => 'check', 'currency' => 'USD', 'idempotencyKey' => str_repeat('c', 32)])
-            ->assertRedirect('http://localhost/admin/creditPayouts/'.A::id('order').'?'.ListUrl::FIELD.'='.rawurlencode($account))->headers->get('Location');
+        $to = $this->from('http://localhost'.$account)->post('/admin/people/'.A::id('payer').'/credit-payouts', ['amount' => '20', 'method' => 'check', 'currency' => 'USD', 'idempotencyKey' => str_repeat('c', 32)])
+            ->assertRedirect('http://localhost/admin/credit-payouts/'.A::id('order').'?'.ListUrl::FIELD.'='.rawurlencode($account))->headers->get('Location');
         $html = (string) $this->withHeader('Referer', 'http://localhost'.$account)->get((string) $to)->assertOk()->getContent();
 
         $this->assertStringContainsString(OrderPayout::ORDERED, $html, 'The sentence is drawn on the page the press leads to.');
@@ -254,8 +254,8 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $account = '/admin/people/'.A::id('payer');
 
-        $this->withHeader('Referer', 'http://localhost'.$account)->get('/admin/creditPayouts/'.A::id('order'))
-            ->assertRedirect('http://localhost/admin/creditPayouts/'.A::id('order').'?'.ListUrl::FIELD.'='.urlencode($account));
+        $this->withHeader('Referer', 'http://localhost'.$account)->get('/admin/credit-payouts/'.A::id('order'))
+            ->assertRedirect('http://localhost/admin/credit-payouts/'.A::id('order').'?'.ListUrl::FIELD.'='.urlencode($account));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/creditPayoutOrders/'.A::id('order')), 'Nothing is read before the address carries its way back.');
     }
 
@@ -286,7 +286,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $query = '?'.ListUrl::FIELD.'='.rawurlencode($from);
 
         $invoice = InPlace::part((string) $this->get('/admin/invoices/'.A::id('invoice').$query)->assertOk()->getContent(), 'invoiceHead');
-        $order = InPlace::part((string) $this->get('/admin/creditPayouts/'.A::id('order').$query)->assertOk()->getContent(), 'payoutHead');
+        $order = InPlace::part((string) $this->get('/admin/credit-payouts/'.A::id('order').$query)->assertOk()->getContent(), 'payoutHead');
 
         $this->assertStringContainsString('href="http://localhost/admin/invoices" title="Back to Invoices" data-testid="back"', $invoice);
         $this->assertStringContainsString('href="http://localhost/admin/people/'.A::id('payer').'#billing" title="Back to Sample Payer" data-testid="back"', $order);

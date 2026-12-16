@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/paymentSettings/importedPayments`: Save of one import source's row of the card Refunds of
+ * `POST /admin/payment-settings/imported-payments`: Save of one import source's row of the card Refunds of
  * imported payments (docs/design.md ADM-18, PAY-10): the payment plugin the source's payments are refunded
  * through, or none. The setting is kept by the source's name, so the row's entry alone is sent, by
  * changeSetting, under the version tag the card was drawn with, which asks a reauthentication each time

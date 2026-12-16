@@ -30,21 +30,21 @@ final class ShownWithTest extends TestCase
 {
     public function test_the_field_is_left_out_without_the_permission_and_written_null_or_not_with_it(): void
     {
-        $caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
+        $caller = new Caller(CredentialType::Token, PublicId::fromBytes(str_repeat("\1", 16)), PublicId::fromBytes(str_repeat("\2", 16)), [TokenScope::Everything]);
         $none = new SketchReview('A sketch', null);
         $some = new SketchReview('A sketch', 'The reviewer\'s note.');
         $permissions = new ScriptedAuthorizer;
 
         $this->assertSame(['title' => 'A sketch'], (new ResponseWriter($permissions))->fields($some, $caller));
 
-        $permissions->grant($caller->personId ?? PublicId::fromBits(str_repeat("\2", 16)), Permission::MoneyDisputeView);
+        $permissions->grant($caller->personId ?? PublicId::fromBytes(str_repeat("\2", 16)), Permission::MoneyDisputeView);
         $this->assertSame(['title' => 'A sketch', 'review' => null], (new ResponseWriter($permissions))->fields($none, $caller), 'Null where it has no value, never left out.');
         $this->assertSame(['title' => 'A sketch', 'review' => 'The reviewer\'s note.'], (new ResponseWriter($permissions))->fields($some, $caller));
     }
 
     public function test_a_field_shown_with_several_permissions_is_given_to_a_holder_of_any_one_of_them(): void
     {
-        $caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
+        $caller = new Caller(CredentialType::Token, PublicId::fromBytes(str_repeat("\1", 16)), PublicId::fromBytes(str_repeat("\2", 16)), [TokenScope::Everything]);
         $answer = new readonly class('A sketch')
         {
             /**
@@ -56,7 +56,7 @@ final class ShownWithTest extends TestCase
 
         $this->assertSame([], (new ResponseWriter($permissions))->fields($answer, $caller));
 
-        $permissions->grant($caller->personId ?? PublicId::fromBits(str_repeat("\2", 16)), Permission::EventsProgramEdit);
+        $permissions->grant($caller->personId ?? PublicId::fromBytes(str_repeat("\2", 16)), Permission::EventsProgramEdit);
         $this->assertSame(['review' => 'A sketch'], (new ResponseWriter($permissions))->fields($answer, $caller));
     }
 

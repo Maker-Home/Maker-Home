@@ -18,7 +18,7 @@ use Tests\Support\ScriptedApiTransport;
 
 final class CurrentPersonPagesTest extends TestCase
 {
-    private const string PERSON_ID = 'PersonId00000000000001';
+    private const string PERSON_ID = 'PersonId';
 
     private const string PERMISSIONS_PATH = '/api/v1/people/'.self::PERSON_ID.'/permissions';
 
@@ -81,8 +81,8 @@ final class CurrentPersonPagesTest extends TestCase
     {
         $this->api->respond('GET', '/api/v1/tokens/current', 200, [
             'etag' => '"rad832b8113b22a9ce899ae139637940d"',
-            'person' => ['id' => self::PERSON_ID, 'etag' => '"r8c72afac02d88b70dbc509dc5f40f718"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => $held, 'clientId' => 'ClientId00000000000001', 'personalTokenId' => null, 'scopes' => ['everything'],
-            'issuedAt' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s\Z'), 'expiresAt' => CarbonImmutable::now()->utc()->addMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'signInSessionId' => 'SessionId0000000000001',
+            'person' => ['id' => self::PERSON_ID, 'etag' => '"r8c72afac02d88b70dbc509dc5f40f718"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => $held, 'clientId' => 'ClientId', 'personalTokenId' => null, 'scopes' => ['everything'],
+            'issuedAt' => CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s\Z'), 'expiresAt' => CarbonImmutable::now()->utc()->addMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'signInSessionId' => 'SessionI',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesSessions' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ]);
     }

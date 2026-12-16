@@ -33,7 +33,7 @@ use Tests\Support\ScriptedApiTransport;
  */
 final class ThemeChoiceTest extends TestCase
 {
-    private const string PERSON_ID = 'PersonId00000000000001';
+    private const string PERSON_ID = 'PersonId';
 
     private const string APP_DATA = '/api/v1/people/'.self::PERSON_ID.'/appData/client';
 
@@ -91,7 +91,7 @@ final class ThemeChoiceTest extends TestCase
 
     public function test_a_choice_is_kept_in_the_cookie_and_for_a_person_signed_in_by_a_merge_naming_the_theme_alone(): void
     {
-        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken(self::PERSON_ID, 'SessionId0000000000001'));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken(self::PERSON_ID, 'SessionI'));
         $this->api->respond('PATCH', self::APP_DATA, 200, $this->appData(['theme' => 'auto', 'tours' => ['listBar' => 1]]));
         $choice = $this->choice(signedIn: true, cookie: 'light');
 
@@ -115,7 +115,7 @@ final class ThemeChoiceTest extends TestCase
      */
     private function tokenWith(array $appData): array
     {
-        return ['etag' => '"r685bb8a8a6f75001dc3cdc46f9d72adf"', ...A::currentToken(self::PERSON_ID, 'SessionId0000000000001'), 'included' => ['appData' => $appData], 'includable' => ['appData'], 'includeWaiting' => []];
+        return ['etag' => '"r685bb8a8a6f75001dc3cdc46f9d72adf"', ...A::currentToken(self::PERSON_ID, 'SessionI'), 'included' => ['appData' => $appData], 'includable' => ['appData'], 'includeWaiting' => []];
     }
 
     /**

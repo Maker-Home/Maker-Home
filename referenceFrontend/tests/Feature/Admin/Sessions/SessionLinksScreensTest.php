@@ -60,7 +60,7 @@ final class SessionLinksScreensTest extends SessionsScreenTestCase
     public function test_a_program_with_no_documents_or_links_says_none_of_each(): void
     {
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionEdit);
-        $this->scriptPage(self::withLinks([], true, ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening']));
+        $this->scriptPage(self::withLinks([], true, ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening']));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 

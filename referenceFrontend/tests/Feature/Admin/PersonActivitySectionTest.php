@@ -70,17 +70,17 @@ final class PersonActivitySectionTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->respond('GET', self::ACTIVITY, 200, self::activity([
-            self::line('scan', 'allowed', ['credentialType' => 'badge', 'toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser engraver']),
-            self::line('scan', 'allowed', ['credentialType' => 'badge', 'areaId' => 'AreaAreaAreaAreaArea01', 'area' => 'Wood shop'], 'Wood shop'),
+            self::line('scan', 'allowed', ['credentialType' => 'badge', 'toolId' => 'ToolTool', 'tool' => 'Laser engraver']),
+            self::line('scan', 'allowed', ['credentialType' => 'badge', 'areaId' => 'AreaArea', 'area' => 'Wood shop'], 'Wood shop'),
             self::line('scan', 'refused', ['credentialType' => 'badge', 'reason' => 'membershipLapsed', 'tool' => 'Lathe']),
             self::line('scan', 'refused', ['reason' => 'credentialUnknown']),
-            self::line('scan', 'sessionEnded', ['credentialType' => 'badge', 'toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser engraver', 'seconds' => '4320']),
+            self::line('scan', 'sessionEnded', ['credentialType' => 'badge', 'toolId' => 'ToolTool', 'tool' => 'Laser engraver', 'seconds' => '4320']),
             self::line('message', 'sent', ['notificationKey' => 'events.reminder', 'channel' => 'email', 'status' => 'delivered']),
             self::line('message', 'sent', ['channel' => 'text', 'status' => 'failed', 'test' => 'true']),
             self::line('invoice', 'raised', ['reference' => 'INV-1001', 'invoiceType' => 'membership', 'total' => '5000', 'currency' => 'USD']),
             self::line('payment', 'received', ['reference' => 'PAY-2001', 'amount' => '2500', 'currency' => 'USD', 'method' => 'cash', 'receivedOn' => self::on('-1 day')]),
-            self::line('payment', 'refunded', ['amount' => '1000', 'currency' => 'USD', 'paymentId' => 'PaymentPaymentPayment1', 'paymentReference' => 'PAY-2001']),
-            self::line('membership', 'started', ['membershipId' => 'MembershipMembership01', 'planId' => 'PlanPlanPlanPlanPlan01', 'plan' => 'Standard']),
+            self::line('payment', 'refunded', ['amount' => '1000', 'currency' => 'USD', 'paymentId' => 'Payment1', 'paymentReference' => 'PAY-2001']),
+            self::line('membership', 'started', ['membershipId' => 'Membersh', 'planId' => 'Planan01', 'plan' => 'Standard']),
             self::line('membership', 'planChanged', ['plan' => 'Family', 'fromPlan' => 'Standard', 'toPlan' => 'Family']),
             self::line('membership', 'canceled', ['plan' => 'Family']),
             self::line('membership', 'ended', ['plan' => 'Family']),
@@ -89,19 +89,19 @@ final class PersonActivitySectionTest extends AdminTestCase
             self::line('membership', 'reinstated', []),
             self::line('agreement', 'signed', ['agreement' => 'Shop release', 'version' => '3', 'signer' => 'person', 'place' => 'online']),
             self::line('agreement', 'signed', ['agreement' => 'Shop release', 'version' => '2', 'signer' => 'guardian', 'place' => 'paper', 'voided' => 'true']),
-            self::line('change', 'created', ['fields' => 'displayName,legalName,createdAt,updatedAt', 'byPersonId' => 'ByByByByByByByByByBy01', 'by' => 'Sample Admin']),
-            self::line('change', 'changed', ['fields' => 'postalLine1,postalCity,emergencyContactName,updatedAt', 'byPersonId' => 'ByByByByByByByByByBy01', 'by' => 'Sample Admin']),
-            self::line('change', 'changed', ['fields' => 'displayName,updatedAt'], null, 'KeyKeyKeyKeyKeyKeyKey1'),
-            self::line('change', 'changed', ['fields' => 'updatedAt', 'byPersonId' => 'ByByByByByByByByByBy01', 'by' => 'Sample Admin']),
-            self::line('change', 'merged', ['fields' => 'mergedIntoPersonId', 'byPersonId' => 'ByByByByByByByByByBy02']),
-            self::line('certification', 'granted', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser engraver', 'method' => 'checkout']),
-            self::line('certification', 'renewed', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser engraver']),
-            self::line('certification', 'revoked', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser engraver']),
-            self::line('registration', 'registered', ['sessionId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
-            self::line('registration', 'canceled', ['sessionId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
-            self::line('registration', 'attended', ['sessionId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
-            self::line('registration', 'completed', ['sessionId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
-            self::line('registration', 'missed', ['sessionId' => 'EventEventEventEvent01', 'event' => 'Wood shop basics']),
+            self::line('change', 'created', ['fields' => 'displayName,legalName,createdAt,updatedAt', 'byPersonId' => 'ByByByBy', 'by' => 'Sample Admin']),
+            self::line('change', 'changed', ['fields' => 'postalLine1,postalCity,emergencyContactName,updatedAt', 'byPersonId' => 'ByByByBy', 'by' => 'Sample Admin']),
+            self::line('change', 'changed', ['fields' => 'displayName,updatedAt'], null, 'KeyKKey1'),
+            self::line('change', 'changed', ['fields' => 'updatedAt', 'byPersonId' => 'ByByByBy', 'by' => 'Sample Admin']),
+            self::line('change', 'merged', ['fields' => 'mergedIntoPersonId', 'byPersonId' => 'ByByBy02']),
+            self::line('certification', 'granted', ['certificationId' => 'CertCert', 'certification' => 'Laser engraver', 'method' => 'checkout']),
+            self::line('certification', 'renewed', ['certificationId' => 'CertCert', 'certification' => 'Laser engraver']),
+            self::line('certification', 'revoked', ['certificationId' => 'CertCert', 'certification' => 'Laser engraver']),
+            self::line('registration', 'registered', ['sessionId' => 'EventEve', 'event' => 'Welding basics']),
+            self::line('registration', 'canceled', ['sessionId' => 'EventEve', 'event' => 'Welding basics']),
+            self::line('registration', 'attended', ['sessionId' => 'EventEve', 'event' => 'Welding basics']),
+            self::line('registration', 'completed', ['sessionId' => 'EventEve', 'event' => 'Welding basics']),
+            self::line('registration', 'missed', ['sessionId' => 'EventEve', 'event' => 'Wood shop basics']),
         ]));
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -154,8 +154,8 @@ final class PersonActivitySectionTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersActivityView, PermissionKey::AccessToolView);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->respond('GET', self::ACTIVITY, 200, self::activity([
-            self::line('toolSession', 'open', ['toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser engraver']),
-            self::line('toolSession', 'ended', ['toolId' => 'ToolToolToolToolTool01', 'tool' => 'Laser engraver', 'seconds' => '4320', 'endReason' => 'done']),
+            self::line('toolSession', 'open', ['toolId' => 'ToolTool', 'tool' => 'Laser engraver']),
+            self::line('toolSession', 'ended', ['toolId' => 'ToolTool', 'tool' => 'Laser engraver', 'seconds' => '4320', 'endReason' => 'done']),
             self::line('toolSession', 'ended', ['seconds' => '30', 'endReason' => 'timeUp']),
         ], null, ['scan', 'toolSession']));
 
@@ -163,7 +163,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
         $since = CarbonImmutable::now('UTC')->modify('-1 hour')->setTimezone(new \DateTimeZone(self::ZONE))->format('g:i A');
         $page->assertSeeInOrder(['>Tool sessions</a>', 'Using Laser engraver since '.$since.'.', 'View tool', 'Used Laser engraver for 1 h 12 min.', 'View tool', 'Used a tool for under 1 min.'], false);
-        $page->assertSee('href="http://localhost/admin/tools/ToolToolToolToolTool01" data-testid="activityLink">View tool</a>', false);
+        $page->assertSee('href="http://localhost/admin/tools/ToolTool" data-testid="activityLink">View tool</a>', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="activityLink"'), 'A line naming no tool has no link.');
     }
 
@@ -194,12 +194,12 @@ final class PersonActivitySectionTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
 
         $page->assertSeeInOrder([
-            'href="http://localhost/admin/invoices/InvoiceInvoiceInvoice1" data-testid="activityLink">View invoice</a>',
-            'href="http://localhost/admin/payments/PaymentPaymentPayment1" data-testid="activityLink">View payment</a>',
-            'href="http://localhost/admin/payments/PaymentPaymentPayment1" data-testid="activityLink">View payment</a>',
-            'href="http://localhost/admin/sessions/EventEventEventEvent01" data-testid="activityLink">View session</a>',
-            'href="http://localhost/admin/certifications/CertCertCertCertCert01" data-testid="activityLink">View certification</a>',
-            'href="http://localhost/admin/people/ByByByByByByByByByBy01" data-testid="activityLink">View person</a>',
+            'href="http://localhost/admin/invoices/Invoice1" data-testid="activityLink">View invoice</a>',
+            'href="http://localhost/admin/payments/Payment1" data-testid="activityLink">View payment</a>',
+            'href="http://localhost/admin/payments/Payment1" data-testid="activityLink">View payment</a>',
+            'href="http://localhost/admin/sessions/EventEve" data-testid="activityLink">View session</a>',
+            'href="http://localhost/admin/certifications/CertCert" data-testid="activityLink">View certification</a>',
+            'href="http://localhost/admin/people/ByByByBy" data-testid="activityLink">View person</a>',
         ], false);
         $this->assertSame(6, substr_count((string) $page->getContent(), 'data-testid="activityLink"'), 'A line with no admin page of its own, or whose maker is not named, has no link.');
     }
@@ -216,7 +216,7 @@ final class PersonActivitySectionTest extends AdminTestCase
 
         $html = (string) $page->getContent();
         $this->assertSame(1, preg_match_all('#<a [^>]*data-testid="activityLink">#', $html), 'Only the session, which every admin reads, is linked.');
-        $page->assertSee('href="http://localhost/admin/sessions/EventEventEventEvent01" data-testid="activityLink">View session</a>', false);
+        $page->assertSee('href="http://localhost/admin/sessions/EventEve" data-testid="activityLink">View session</a>', false);
         foreach (['View invoice', 'View payment', 'View certification', 'View person'] as $label) {
             $this->assertMatchesRegularExpression('#<button type="button"[^>]*\sdisabled title="'.preg_quote(NoPermission::WORDS, '#').'" data-testid="activityLink">'.$label.'<span#', $html, $label.' is drawn disabled.');
         }
@@ -401,7 +401,7 @@ final class PersonActivitySectionTest extends AdminTestCase
      * @param  string  $recordId  Its record.
      * @return array<string, mixed>
      */
-    private static function line(string $type, string $what, array $facts, ?string $place = null, ?string $byKey = null, string $recordId = 'RecordRecordRecordRec1'): array
+    private static function line(string $type, string $what, array $facts, ?string $place = null, ?string $byKey = null, string $recordId = 'RecordRe'): array
     {
         return ['etag' => '"r196366b4453b5d482d579b039966fe32"', 'type' => $type, 'what' => $what, 'at' => self::at('-1 hour'), 'recordId' => $recordId, 'details' => $facts === [] ? new \stdClass : $facts, 'place' => $place, 'byKey' => $byKey];
     }
@@ -415,13 +415,13 @@ final class PersonActivitySectionTest extends AdminTestCase
     private static function linkedLines(): array
     {
         return self::activity([
-            self::line('invoice', 'raised', ['reference' => 'INV-1001', 'total' => '5000', 'currency' => 'USD'], null, null, 'InvoiceInvoiceInvoice1'),
-            self::line('payment', 'received', ['reference' => 'PAY-2001', 'amount' => '2500', 'currency' => 'USD', 'method' => 'cash'], null, null, 'PaymentPaymentPayment1'),
-            self::line('payment', 'refunded', ['amount' => '1000', 'currency' => 'USD', 'paymentId' => 'PaymentPaymentPayment1', 'paymentReference' => 'PAY-2001'], null, null, 'RefundRefundRefundRef1'),
-            self::line('registration', 'registered', ['sessionId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
-            self::line('certification', 'granted', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser engraver']),
-            self::line('change', 'changed', ['fields' => 'displayName,updatedAt', 'byPersonId' => 'ByByByByByByByByByBy01', 'by' => 'Sample Admin']),
-            self::line('change', 'changed', ['fields' => 'displayName,updatedAt', 'byPersonId' => 'ByByByByByByByByByBy02']),
+            self::line('invoice', 'raised', ['reference' => 'INV-1001', 'total' => '5000', 'currency' => 'USD'], null, null, 'Invoice1'),
+            self::line('payment', 'received', ['reference' => 'PAY-2001', 'amount' => '2500', 'currency' => 'USD', 'method' => 'cash'], null, null, 'Payment1'),
+            self::line('payment', 'refunded', ['amount' => '1000', 'currency' => 'USD', 'paymentId' => 'Payment1', 'paymentReference' => 'PAY-2001'], null, null, 'RefuRef1'),
+            self::line('registration', 'registered', ['sessionId' => 'EventEve', 'event' => 'Welding basics']),
+            self::line('certification', 'granted', ['certificationId' => 'CertCert', 'certification' => 'Laser engraver']),
+            self::line('change', 'changed', ['fields' => 'displayName,updatedAt', 'byPersonId' => 'ByByByBy', 'by' => 'Sample Admin']),
+            self::line('change', 'changed', ['fields' => 'displayName,updatedAt', 'byPersonId' => 'ByByBy02']),
             self::line('message', 'sent', ['notificationKey' => 'events.reminder', 'channel' => 'email', 'status' => 'delivered']),
         ]);
     }

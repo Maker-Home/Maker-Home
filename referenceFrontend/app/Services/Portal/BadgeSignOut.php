@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Ids;
 use Illuminate\Http\Request;
 
 /**
@@ -43,7 +44,7 @@ final readonly class BadgeSignOut
     public function revokeNamedIn(Request $request): void
     {
         $enrollmentId = $request->request->get(self::FIELD);
-        if (! is_string($enrollmentId) || preg_match('/^[A-Za-z0-9]{22,64}$/', $enrollmentId) !== 1) {
+        if (! is_string($enrollmentId) || preg_match(Ids::REGEX, $enrollmentId) !== 1) {
             return;
         }
         $personId = $this->current->id();

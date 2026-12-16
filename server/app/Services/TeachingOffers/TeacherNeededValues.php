@@ -11,6 +11,8 @@ use App\Services\Demand\Demand;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionRules;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Hooks\HookAnnouncement;
 
 /**
@@ -39,7 +41,7 @@ final readonly class TeacherNeededValues
     public const string LINK = 'link';
 
     /** The path of the Teaching page on the member's side, where an instructor offers to teach what needs a teacher, under the frontend's address. */
-    public const string BOARD_PATH = '/portal/teaching';
+    public const string BOARD_PATH = FrontendPaths::PORTAL_TEACHING;
 
     /** How a day is written in the notice. */
     private const string DAY_WORDS = 'l, F j, Y';
@@ -101,8 +103,8 @@ final readonly class TeacherNeededValues
      */
     private function link(): string
     {
-        $url = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
 
-        return $url === '' ? '' : $url.self::BOARD_PATH;
+        return $frontend->isSet() ? $frontend->to(self::BOARD_PATH) : '';
     }
 }

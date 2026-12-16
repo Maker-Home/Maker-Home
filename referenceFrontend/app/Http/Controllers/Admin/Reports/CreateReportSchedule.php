@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/reportSchedules`: makes a schedule (docs/design.md REP-5, REP-7), by `createReportSchedule`,
+ * `POST /admin/report-schedules`: makes a schedule (docs/design.md REP-5, REP-7), by `createReportSchedule`,
  * which asks the person to confirm it is them where no recent confirmation stands: the browser goes back to
  * the form's page with that dialog, whose one answer sends the form again. It sends the report, the saved
  * view chosen or none, how often, and the role or the chat channel the form's choice names, never both, with

@@ -415,14 +415,14 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
         $empty = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventAccessLog');
         $this->assertStringContainsString(SessionAccessWords::NO_SCANS, $empty);
 
-        $this->api->respond('GET', self::LOG, 200, A::list([self::record('first', '-5 minutes')], 'NextCursorNextCursor01'));
+        $this->api->respond('GET', self::LOG, 200, A::list([self::record('first', '-5 minutes')], 'NextCurs'));
         $this->api->respond('GET', self::LOG, 200, A::list([self::record('second', '-1 day')]));
         $first = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventAccessLog');
-        $next = self::PAGE.'?'.SessionAccessLog::CURSOR.'=NextCursorNextCursor01';
+        $next = self::PAGE.'?'.SessionAccessLog::CURSOR.'=NextCurs';
         $this->assertStringContainsString('href="'.$next.'" rel="next" data-testid="nextPage" data-mh-target="eventAccessLog"', $first);
 
         $second = InPlace::part((string) $this->get($next, InPlace::read('eventAccessLog'))->assertOk()->getContent(), 'eventAccessLog');
-        $this->assertSame(['cursor' => 'NextCursorNextCursor01', 'limit' => '25', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LOG)[2]['query']);
+        $this->assertSame(['cursor' => 'NextCurs', 'limit' => '25', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LOG)[2]['query']);
         $this->assertStringContainsString('data-id="'.A::id('second').'"', $second);
     }
 
@@ -548,7 +548,7 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
     private static function general(array $managed = []): array
     {
         return self::managed(['access' => self::access(), ...$managed],
-            ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening']);
+            ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening']);
     }
 
     /**
@@ -652,7 +652,7 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
      * @param  ?array<string, string>  $area  The area it was at; null for none.
      * @return array<string, mixed>
      */
-    private static function record(string $word, string $ago, bool $allowed = true, ?string $reason = null, ?array $person = ['id' => 'PersonPersonPersonPe01', 'etag' => '"r1b06bce8e58d8d3af975135e2852ad40"', 'name' => 'Greta Sample'], ?array $tool = null, ?array $area = ['id' => 'AreaAreaAreaAreaArea01', 'etag' => '"r583219be29a23f98b9a66ee483107241"', 'name' => 'Main building']): array
+    private static function record(string $word, string $ago, bool $allowed = true, ?string $reason = null, ?array $person = ['id' => 'PersPe01', 'etag' => '"r1b06bce8e58d8d3af975135e2852ad40"', 'name' => 'Greta Sample'], ?array $tool = null, ?array $area = ['id' => 'AreaArea', 'etag' => '"r583219be29a23f98b9a66ee483107241"', 'name' => 'Main building']): array
     {
         return [
             'id' => A::id($word),

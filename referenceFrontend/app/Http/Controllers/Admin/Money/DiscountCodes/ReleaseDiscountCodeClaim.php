@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/discountCodes/{discountCodeId}/claims/{discountCodeClaimId}/release`: free a use of a
+ * `POST /admin/discount-codes/{discountCodeId}/claims/{discountCodeClaimId}/release`: free a use of a
  * discount code that an order holds and will never charge nor end (docs/design.md PAY-17,
  * releaseDiscountCodeClaim). The order is not changed. The API asks a recent reauthentication, so the
  * first answer may draw the dialog that confirms it is you, and its one answer sends the press again.

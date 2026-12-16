@@ -36,7 +36,7 @@ final class CheckInColumnsPendingTest extends AttendanceTestCase
         $this->travelTo($session->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
         $call = ['credential' => $pass];
-        $headers = [...$as, 'Idempotency-Key' => 'scan-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'scan-'.self::idempotencyKey()];
 
         DB::beginTransaction();
         try {

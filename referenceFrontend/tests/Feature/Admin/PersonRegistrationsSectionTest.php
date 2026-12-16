@@ -24,7 +24,7 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
 
     private const string PAGE = '/admin/people/'.self::OTHER;
 
-    private const string EVENT = 'EventEventEventEvent01';
+    private const string EVENT = 'EventEve';
 
     public function test_the_section_stands_between_access_and_messages(): void
     {
@@ -53,11 +53,11 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::EventsRegistrationView, PermissionKey::EventsRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->api->respond('GET', self::PERSON.'/registrations', 200, self::page([
-            self::registration('RegRegRegRegRegRegReg1', 'Laser basics', ['completedAt' => self::at('-1 hour'), 'attendance' => 'attended', 'guestCount' => 2]),
-            self::registration('RegRegRegRegRegRegReg2', 'Welding basics', ['attendance' => 'attended', 'notCompletedAt' => self::at('-1 hour'), 'completionNote' => 'Left before the hands-on part.']),
-            self::registration('RegRegRegRegRegRegReg3', 'Wood shop', ['attendance' => 'noShow']),
-            self::registration('RegRegRegRegRegRegReg4', 'Open house', ['state' => 'awaitingPayment', 'confirmedAt' => null, 'sessionStartsAt' => self::at('+3 days')]),
-            self::registration('RegRegRegRegRegRegReg5', 'Soldering', ['state' => 'canceled', 'canceledAt' => self::at('-3 days')]),
+            self::registration('RegRegRe', 'Laser basics', ['completedAt' => self::at('-1 hour'), 'attendance' => 'attended', 'guestCount' => 2]),
+            self::registration('RegRReg2', 'Welding basics', ['attendance' => 'attended', 'notCompletedAt' => self::at('-1 hour'), 'completionNote' => 'Left before the hands-on part.']),
+            self::registration('RegRReg3', 'Wood shop', ['attendance' => 'noShow']),
+            self::registration('RegRReg4', 'Open house', ['state' => 'awaitingPayment', 'confirmedAt' => null, 'sessionStartsAt' => self::at('+3 days')]),
+            self::registration('RegRReg5', 'Soldering', ['state' => 'canceled', 'canceledAt' => self::at('-3 days')]),
         ]));
         $this->api->respond('GET', self::PERSON.'/noShows', 200, self::page([]));
         $this->api->respond('GET', '/api/v1/registrationBlocks', 200, self::page([]));
@@ -130,7 +130,7 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::EventsRegistrationView, PermissionKey::EventsRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->respond('GET', self::PERSON.'/registrations', 200, ['totalSize' => 31, 'totalSizeIsMore' => false] + self::page([self::registration('RegRegRegRegRegRegReg1', 'Laser basics')], 'registrationsTwo'));
+        $this->api->respond('GET', self::PERSON.'/registrations', 200, ['totalSize' => 31, 'totalSizeIsMore' => false] + self::page([self::registration('RegRegRe', 'Laser basics')], 'registrationsTwo'));
         $this->api->respond('GET', self::PERSON.'/noShows', 200, ['totalSize' => 3, 'totalSizeIsMore' => false] + self::page([self::noShow()]));
         $this->api->respond('GET', '/api/v1/registrationBlocks', 200, self::page([]));
 
@@ -141,7 +141,7 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::EventsRegistrationView, PermissionKey::EventsRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
-        $this->api->respond('GET', self::PERSON.'/registrations', 200, self::page([self::registration('RegRegRegRegRegRegReg1', 'Laser basics')], 'registrationsThree'));
+        $this->api->respond('GET', self::PERSON.'/registrations', 200, self::page([self::registration('RegRegRe', 'Laser basics')], 'registrationsThree'));
         $this->api->respond('GET', self::PERSON.'/noShows', 200, self::page([self::noShow()], 'noShowsThree'));
         $this->api->respond('GET', '/api/v1/registrationBlocks', 200, self::page([]));
 
@@ -205,7 +205,7 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
     {
         return [
             'etag' => '"r61613610e43cd7f80badec4c5e3376b2"',
-            'registration' => ['id' => 'RegRegRegRegRegRegReg9', 'etag' => '"re47f09635c75f3888a7aa9ea5fd5f09b"', 'session' => ['id' => self::EVENT, 'etag' => '"rbeedc563758bc719f91a3ee1c68d2007"', 'name' => 'Wood shop'], 'endsOn' => self::on('-10 days')],
+            'registration' => ['id' => 'RegRReg9', 'etag' => '"re47f09635c75f3888a7aa9ea5fd5f09b"', 'session' => ['id' => self::EVENT, 'etag' => '"rbeedc563758bc719f91a3ee1c68d2007"', 'name' => 'Wood shop'], 'endsOn' => self::on('-10 days')],
             'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null],
             'noShowExcuse' => null, 'block' => null,
         ];

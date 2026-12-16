@@ -34,7 +34,7 @@ final class ProfileMoreTest extends PortalTestCase
     private const string SAVED_TAG = '"r6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a"';
 
     /** The private photo, as the member's record says it was taken. */
-    private const array PRIVATE_PHOTO = ['url' => 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/privatePhoto?v=0123456789abcdef', 'takenAt' => A::MOMENT, 'takenBy' => null];
+    private const array PRIVATE_PHOTO = ['url' => 'https://server.example.org/api/v1/people/Ph0to001/privatePhoto?v=0123456789abcdef', 'takenAt' => A::MOMENT, 'takenBy' => null];
 
     /**
      * The member's path at the API.

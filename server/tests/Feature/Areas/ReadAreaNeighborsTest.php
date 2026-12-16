@@ -83,7 +83,7 @@ final class ReadAreaNeighborsTest extends KeyActsTestCase
         [, $as] = $this->signedIn(self::manages());
         $area = $this->area($as, 'Side room');
 
-        $this->callOperation('GET', $this->path('Kq7mZx2NvR9tLb4WpY8sHd'), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', $this->path('Kq7m8sHd'), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', $this->path($area).'?inService=true&manageable=true', headers: $as)->assertStatus(200)->assertJsonPath('inList', true);
         foreach (['?limit=2', '?cursor=abc', '?inService=maybe', '?sort=name'] as $query) {
             $this->callOperation('GET', $this->path($area).$query, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');

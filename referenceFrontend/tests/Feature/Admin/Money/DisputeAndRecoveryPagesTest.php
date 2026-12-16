@@ -36,7 +36,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
     private const array READER = ['money.dispute.view', 'money.recoveryCase.view', 'members.person.view', 'money.account.view', 'members.membership.view'];
 
     /** The board's Open view, as its address carries it. */
-    private const string BOARD = '/admin/recoveryCases?status=retrying%2CwaitingOnMember%2CwithAdmins&type=membershipTerm&contacted=no&view=built-in-open';
+    private const string BOARD = '/admin/recovery-cases?status=retrying%2CwaitingOnMember%2CwithAdmins&type=membershipTerm&contacted=no&view=built-in-open';
 
     public function test_a_dispute_opened_from_its_list_steps_through_it_with_the_filter_the_list_holds(): void
     {
@@ -74,7 +74,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $this->assertStringContainsString('<h1 class="page-title">Dispute by Sample Payer</h1>', $head);
         $this->assertStringContainsString('data-testid="disputeState"', $head);
         $this->assertStringNotContainsString('data-testid="save"', $head, 'A dispute has no field, so no Save.');
-        $this->assertMatchesRegularExpression('#href="http://localhost/admin/payments/'.A::id('payment').'/externalRefund" data-mh-modal(="")? data-mh-target="disputeHead"[^>]*data-testid="recordChargeback"#', $head);
+        $this->assertMatchesRegularExpression('#href="http://localhost/admin/payments/'.A::id('payment').'/external-refund" data-mh-modal(="")? data-mh-target="disputeHead"[^>]*data-testid="recordChargeback"#', $head);
         $this->assertStringContainsString('href="#disputeSection"', $head);
         $this->assertStringContainsString('href="#disputeNotesSection"', $head);
         $this->assertMatchesRegularExpression('#href="http://localhost/admin/disputes/'.A::id('dispute').'/note" data-mh-modal(="")? data-mh-target="disputeNotes disputeHead"[^>]*data-testid="addNote"#', InPlace::part($html, 'disputeNotes'));
@@ -125,16 +125,16 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case').'/neighbors', 200, self::neighbors('Sample Payer, Sample Plan dues', 'Sample Payer, Cubby'));
         $kept = ListUrl::FIELD.'='.rawurlencode(self::BOARD);
 
-        $html = (string) $this->get('/admin/recoveryCases/'.A::id('case').'?'.$kept)->assertOk()->getContent();
-        $direct = (string) $this->get('/admin/recoveryCases/'.A::id('case'))->assertOk()->getContent();
+        $html = (string) $this->get('/admin/recovery-cases/'.A::id('case').'?'.$kept)->assertOk()->getContent();
+        $direct = (string) $this->get('/admin/recovery-cases/'.A::id('case'))->assertOk()->getContent();
 
         $this->assertSame([['status' => 'retrying,waitingOnMember,withAdmins', 'type' => 'membershipTerm', 'contacted' => 'false']], array_column($this->api->callsTo('GET', '/api/v1/recoveryCases/'.A::id('case').'/neighbors'), 'query'), 'The neighbors are read once, with the board\'s filters.');
         $head = InPlace::part($html, 'caseHead');
         $this->assertStringContainsString('href="'.e(self::BOARD).'" title="Back to the list" data-testid="back"', $head);
-        $this->assertStringContainsString('href="'.url('/admin/recoveryCases/'.A::id('after')).'?'.$kept.'" rel="next"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/recovery-cases/'.A::id('after')).'?'.$kept.'" rel="next"', $head);
         $this->assertStringContainsString('Next result: Sample Payer, Cubby', $head);
         $this->assertStringContainsString('data-testid="place">2 of 3</span>', $head);
-        $this->assertStringContainsString('href="http://localhost/admin/recoveryCases/'.A::id('case').'?'.e($kept).'&amp;messagesCursor=olderMessages"', $html, 'A pager keeps the place the page was opened from.');
+        $this->assertStringContainsString('href="http://localhost/admin/recovery-cases/'.A::id('case').'?'.e($kept).'&amp;messagesCursor=olderMessages"', $html, 'A pager keeps the place the page was opened from.');
         $alone = InPlace::part($direct, 'caseHead');
         $this->assertStringContainsString('href="http://localhost/admin/people/'.A::id('payer').'#billing" title="Back to Sample Payer" data-testid="back"', $alone);
     }
@@ -146,13 +146,13 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case').'/neighbors', 200, self::neighbors('Sample Payer, Sample Plan dues', 'Sample Payer, Cubby'));
         $this->api->fallback('GET', '/api/v1/recoveryCases', 200, A::list([]));
         $boards = [
-            '/admin/recoveryCases?status=withAdmins&type=itemTerm&from=2030-01-01&until=2030-02-07&contacted=yes&held=yes',
-            '/admin/recoveryCases?status=ended&datePreset=last30Days&held=no',
+            '/admin/recovery-cases?status=withAdmins&type=itemTerm&from=2030-01-01&until=2030-02-07&contacted=yes&held=yes',
+            '/admin/recovery-cases?status=ended&datePreset=last30Days&held=no',
         ];
 
         foreach ($boards as $board) {
             $this->get($board)->assertOk();
-            $this->get('/admin/recoveryCases/'.A::id('case').'?'.ListUrl::FIELD.'='.rawurlencode($board))->assertOk();
+            $this->get('/admin/recovery-cases/'.A::id('case').'?'.ListUrl::FIELD.'='.rawurlencode($board))->assertOk();
         }
 
         $listed = array_map(static function (array $call): array {
@@ -173,12 +173,12 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::openCase());
 
-        $html = (string) $this->get('/admin/recoveryCases/'.A::id('case'))->assertOk()->getContent();
+        $html = (string) $this->get('/admin/recovery-cases/'.A::id('case'))->assertOk()->getContent();
 
         $head = InPlace::part($html, 'caseHead');
         $this->assertStringContainsString('<h1 class="page-title">Recovery case: Sample Payer</h1>', $head);
         $this->assertStringNotContainsString('data-testid="save"', $head, 'A case has no field, so no Save.');
-        $this->assertMatchesRegularExpression('#<a class="btn[^"]*" href="http://localhost/admin/recoveryCases/'.A::id('case').'/contact" data-mh-modal(="")? data-mh-target="caseHead caseActs caseSummary messagesList notesList"[^>]*data-testid="logContact"#', $head);
+        $this->assertMatchesRegularExpression('#<a class="btn[^"]*" href="http://localhost/admin/recovery-cases/'.A::id('case').'/contact" data-mh-modal(="")? data-mh-target="caseHead caseActs caseSummary messagesList notesList"[^>]*data-testid="logContact"#', $head);
         $more = (int) strpos($head, 'dropdown-menu');
         foreach (['sendReminder', 'holdCase', 'extendGrace', 'closeCase'] as $act) {
             $this->assertGreaterThan($more, (int) strpos($head, 'data-testid="'.$act.'"'), $act.' stands in More.');
@@ -188,14 +188,14 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         foreach (['caseSection', 'caseMessagesSection', 'caseNotesSection'] as $section) {
             $this->assertStringContainsString('href="#'.$section.'"', $head);
         }
-        $this->assertMatchesRegularExpression('#href="http://localhost/admin/recoveryCases/'.A::id('case').'/note" data-mh-modal(="")? data-mh-target="notesList caseHead caseActs caseSummary messagesList"[^>]*data-testid="addNote"#', InPlace::part($html, 'notesList'));
+        $this->assertMatchesRegularExpression('#href="http://localhost/admin/recovery-cases/'.A::id('case').'/note" data-mh-modal(="")? data-mh-target="notesList caseHead caseActs caseSummary messagesList"[^>]*data-testid="addNote"#', InPlace::part($html, 'notesList'));
         $this->assertStringNotContainsString('name="contact"', $html, 'No form stands open on a card.');
     }
 
     public function test_send_a_reminder_stands_in_more_with_its_key_and_opens_again_refused(): void
     {
         $this->signInHolding(self::TREASURER);
-        $page = '/admin/recoveryCases/'.A::id('case');
+        $page = '/admin/recovery-cases/'.A::id('case');
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::openCase());
         $this->api->respond('POST', '/api/v1/recoveryCases/'.A::id('case').'/sendReminder', 409, A::refusal('caseNotOpen', 'You can\'t send a reminder for a case that is ended.'));
 
@@ -211,7 +211,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
     public function test_each_press_of_a_case_comes_back_to_the_page_as_it_was_opened(): void
     {
         $this->signInHolding(self::TREASURER);
-        $page = '/admin/recoveryCases/'.A::id('case');
+        $page = '/admin/recovery-cases/'.A::id('case');
         $kept = '?'.ListUrl::FIELD.'='.rawurlencode(self::BOARD);
         $opened = 'http://localhost'.$page.$kept;
         $held = self::openCase(['hold' => ['reason' => 'Payday.', 'heldAt' => A::MOMENT, 'heldBy' => null, 'expectedPaymentOn' => null], 'graceEndsOn' => '2030-02-01', 'graceExtension' => ['until' => '2030-02-01', 'reason' => 'Asked.', 'extendedAt' => A::MOMENT, 'extendedBy' => null]]);
@@ -227,9 +227,9 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $presses = [
             ['POST', $page.'/reminders', ['idempotencyKey' => str_repeat('r', 32)]],
             ['DELETE', $page.'/hold', ['etag' => '"rTestTag"']],
-            ['DELETE', $page.'/graceExtension', ['etag' => '"rTestTag"']],
+            ['DELETE', $page.'/grace-extension', ['etag' => '"rTestTag"']],
             ['PUT', $page.'/hold', ['reason' => 'Lost their job.', 'etag' => '"rTestTag"']],
-            ['PUT', $page.'/graceExtension', ['until' => '2030-03-01', 'reason' => 'Asked again.', 'etag' => '"rTestTag"']],
+            ['PUT', $page.'/grace-extension', ['until' => '2030-03-01', 'reason' => 'Asked again.', 'etag' => '"rTestTag"']],
             ['POST', $page.'/closure', ['reason' => 'Paid in person.', 'etag' => '"rTestTag"']],
             ['POST', $page.'/notes', ['form' => ShowRecoveryCase::NOTE_FORM, 'words' => 'Called.', 'idempotencyKey' => str_repeat('n', 32)]],
         ];
@@ -253,7 +253,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
     public function test_a_press_the_person_may_not_make_is_refused_before_anything_is_sent_and_drawn_for_them(): void
     {
         $this->signInHolding(self::READER);
-        $page = '/admin/recoveryCases/'.A::id('case');
+        $page = '/admin/recovery-cases/'.A::id('case');
         $dispute = '/admin/disputes/'.A::id('dispute');
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::openCase());
         $this->api->fallback('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
@@ -262,10 +262,10 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $this->assertSame(['form' => ShowRecoveryCase::REMINDER_FORM, 'code' => 'permissionMissing', 'message' => NoPermission::WORDS, 'fields' => []], session(AdminFeedback::REFUSAL));
         $notice = InPlace::part((string) $this->get($page)->getContent(), 'caseActs');
         $this->from('http://localhost'.$page)->delete($page.'/hold', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost'.$page);
-        $this->from('http://localhost'.$page)->delete($page.'/graceExtension', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost'.$page);
+        $this->from('http://localhost'.$page)->delete($page.'/grace-extension', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost'.$page);
         $this->put($page.'/hold', ['reason' => 'Lost their job.', 'etag' => '"rTestTag"'])->assertRedirect('http://localhost'.$page.'/hold');
         $holdForm = (string) $this->get($page.'/hold')->getContent();
-        $this->put($page.'/graceExtension', ['until' => '2030-03-01', 'reason' => 'Asked.', 'etag' => '"rTestTag"'])->assertRedirect('http://localhost'.$page.'/graceExtension');
+        $this->put($page.'/grace-extension', ['until' => '2030-03-01', 'reason' => 'Asked.', 'etag' => '"rTestTag"'])->assertRedirect('http://localhost'.$page.'/grace-extension');
         $this->post($page.'/closure', ['reason' => 'Paid.', 'etag' => '"rTestTag"'])->assertRedirect('http://localhost'.$page.'/close');
         $this->post($page.'/notes', ['form' => ShowRecoveryCase::NOTE_FORM, 'words' => 'Called.', 'idempotencyKey' => str_repeat('n', 32)])->assertRedirect('http://localhost'.$page.'/note');
         $noteForm = (string) $this->get($page.'/note')->getContent();
@@ -291,7 +291,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/recoveryCases/'.A::id('case').'/sendReminder', 202, self::openCase());
         $this->api->respond('POST', '/api/v1/disputes/'.A::id('dispute').'/notes', 201, M::dispute('dispute'));
 
-        $this->post('/admin/recoveryCases/'.A::id('case').'/reminders', ['idempotencyKey' => str_repeat('a', 32)]);
+        $this->post('/admin/recovery-cases/'.A::id('case').'/reminders', ['idempotencyKey' => str_repeat('a', 32)]);
         $this->post('/admin/disputes/'.A::id('dispute').'/notes', ['words' => 'Sent.', 'idempotencyKey' => str_repeat('b', 32)]);
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/recoveryCases/'.A::id('case').'/sendReminder'), 'Nothing is known of the person\'s permissions, so the server decides.');
@@ -304,7 +304,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::openCase());
 
-        foreach (['/admin/disputes/'.A::id('dispute').'/note', '/admin/recoveryCases/'.A::id('case').'/note'] as $form) {
+        foreach (['/admin/disputes/'.A::id('dispute').'/note', '/admin/recovery-cases/'.A::id('case').'/note'] as $form) {
             self::assertControlDisabled($this->get($form)->assertOk(), 'modalSave');
         }
     }
@@ -316,7 +316,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::openCase());
 
         $dispute = $this->get('/admin/disputes/'.A::id('dispute'));
-        $case = $this->get('/admin/recoveryCases/'.A::id('case'));
+        $case = $this->get('/admin/recovery-cases/'.A::id('case'));
 
         foreach (['recordChargeback', 'addNote'] as $control) {
             self::assertControlDisabled($dispute, $control);

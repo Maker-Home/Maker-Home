@@ -163,7 +163,7 @@ final class TaskListSummariesTest extends TasksTestCase
         $this->assertSame([], $nothing, 'Nothing is posted on a day its summary has nothing to say, whatever the task list holds.');
         $posts = $this->outbox->to($destination);
         $this->assertCount(1, $posts);
-        $this->assertSame('Own words: 7 waiting. https://frontend.example.org/admin/taskLists/guardianMissing', $posts[0]->text);
+        $this->assertSame('Own words: 7 waiting. https://frontend.example.org/admin/task-lists/guardianMissing', $posts[0]->text);
         $this->postAs(TaskListKey::GuardianMissing, TaskListPosting::none());
         $this->swap(TaskListDeclarations::class, $real);
     }
@@ -371,7 +371,7 @@ final class TaskListSummariesTest extends TasksTestCase
 
         $this->runJob();
 
-        $this->assertMatchesRegularExpression('#^Guardian missing: \d+ waiting\. https://members\.example\.org/admin/taskLists/guardianMissing$#', $this->outbox->to($destination)[0]->text ?? '');
+        $this->assertMatchesRegularExpression('#^Guardian missing: \d+ waiting\. https://members\.example\.org/admin/task-lists/guardianMissing$#', $this->outbox->to($destination)[0]->text ?? '');
         $this->app->make(MarkedFrontends::class)->noneOnFile();
         $this->assertSame('', $this->app->make(TaskListSummaries::class)->link(TaskListKey::GuardianMissing), 'No address, no link.');
     }

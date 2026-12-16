@@ -17,7 +17,7 @@ use Tests\Support\InPlace;
 final class MembershipRecordTagsTest extends AdminTestCase
 {
     /** A membership's id. */
-    private const string MEMBERSHIP = 'MemberMemberMember0001';
+    private const string MEMBERSHIP = 'MemberMe';
 
     /** A newer version tag of the membership than the one the page was drawn with. */
     private const string NEWER = '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"';

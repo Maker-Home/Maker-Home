@@ -215,7 +215,7 @@ final class ShownTotalTest extends IncludedUnitsTestCase
         [$member, $holding] = $this->lapsed();
         $this->onDay(25);
         [, $own] = $this->signedIn(person: $member);
-        $headers = [...$own, 'Idempotency-Key' => 'renew-'.$this->unknownId()->value];
+        $headers = [...$own, 'Idempotency-Key' => 'renew-'.self::idempotencyKey()];
         $this->freshKeyForEachWrite = false;
         $cost = $this->cost($holding);
 

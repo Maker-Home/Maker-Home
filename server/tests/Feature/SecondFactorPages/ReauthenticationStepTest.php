@@ -15,6 +15,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Permissions\RoleDefinition;
+use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\SecondPress;
@@ -99,7 +100,7 @@ final class ReauthenticationStepTest extends SecondFactorPagesTestCase
         $this->assertSame($back, $this->pathOf($this->browse('GET', '/signIn/secondFactor/reauthentication/'.$reauthenticationId)));
         $this->assertSame($back, $this->pathOf($this->browse('POST', '/signIn/secondFactor/reauthentication/'.$reauthenticationId.'/code', ['code' => $this->nextCode($made['secret'])])));
         $this->assertNull($this->reauthentication($reauthenticationId)->given_at);
-        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', '/signIn/secondFactor/reauthentication/'.str_repeat('A', 22))), 'A reauthentication that is not known is a link that does not work.');
+        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', '/signIn/secondFactor/reauthentication/'.str_repeat('A', PublicId::LENGTH))), 'A reauthentication that is not known is a link that does not work.');
     }
 
     public function test_a_browser_signed_in_again_to_another_session_gives_nothing_for_the_first_sessions_reauthentication_by_any_form(): void

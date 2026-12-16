@@ -27,7 +27,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
     private const string LIST = '/api/v1/recurringItems';
 
     /** The tab's address. */
-    private const string PAGE = 'http://localhost/admin/billingSwitch/storage';
+    private const string PAGE = 'http://localhost/admin/billing-switch/storage';
 
     /** The permissions of an admin who may switch storage. */
     private const array SWITCHER = ['money.billerSwitch.view', 'money.billerSwitch.recordHandedOverMethods', 'money.billerSwitch.switchBiller', 'members.itemWaitlistEntry.view', 'members.recurringItem.view'];
@@ -42,10 +42,10 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $this->assertSame(['billedBy' => 'importSource', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query']);
         $page->assertSeeInOrder(['Holder', 'Item', 'Unit', 'Paid through', 'Sample Holder', 'Storage bin', '14, Rack B', '31 Jan 2030']);
-        $page->assertSee('href="http://localhost/admin/billingSwitch" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab', false);
+        $page->assertSee('href="http://localhost/admin/billing-switch" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab', false);
         $this->assertMatchesRegularExpression('#id="tab-admin-billingSwitch-storage"\s+aria-current="page"\s*>Storage billed at the store</a>#', (string) $page->getContent());
         $page->assertSee('Switch this storage to billing here. Stop its charge at the store at the same time.');
-        $page->assertSee('href="http://localhost/admin/billingSwitch/storage?cursor=nextRows"', false);
+        $page->assertSee('href="http://localhost/admin/billing-switch/storage?cursor=nextRows"', false);
     }
 
     public function test_switch_sends_the_day_as_typed_with_its_key_in_place_and_the_row_leaves(): void
@@ -56,7 +56,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
         $this->api->respond('GET', self::LIST, 200, A::list([self::atTheStore('shelf', 'Other Holder')]));
         $key = str_repeat('a', 32);
 
-        $this->call('PUT', '/admin/billingSwitch/recurringItems/'.A::id('tote').'/biller', ['paidThrough' => '2030-02-28', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => $key], [], [], InPlace::pressed(ListStorageAtTheStore::ROWS, self::PAGE))
+        $this->call('PUT', '/admin/billing-switch/recurring-items/'.A::id('tote').'/biller', ['paidThrough' => '2030-02-28', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => $key], [], [], InPlace::pressed(ListStorageAtTheStore::ROWS, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ListStorageAtTheStore::ROWS))->assertOk()->getContent();
 
@@ -77,7 +77,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/recurringItems/'.A::id('tote').'/switchBiller', 400, A::refusal('invalidArgument', $message, ['paidThrough' => $message]));
         $this->api->respond('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')]));
 
-        $this->from(self::PAGE)->put('/admin/billingSwitch/recurringItems/'.A::id('tote').'/biller', ['paidThrough' => '2032-06-30', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('b', 32)])->assertRedirect(self::PAGE);
+        $this->from(self::PAGE)->put('/admin/billing-switch/recurring-items/'.A::id('tote').'/biller', ['paidThrough' => '2032-06-30', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('b', 32)])->assertRedirect(self::PAGE);
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $this->assertStringContainsString('data-testid="storageSwitch" open="" data-mh-confirm-action-opens=""', $html);
@@ -95,7 +95,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
         $tagOf = static fn (string $html): string => preg_match('#id="storageSwitch-'.A::id('tote').'".*?name="etag" value="([^"]*)"#s', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
 
         $first = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $this->from(self::PAGE)->put('/admin/billingSwitch/recurringItems/'.A::id('tote').'/biller', ['paidThrough' => '2030-02-28', 'etag' => $drawn, IdempotencyKeys::FIELD => str_repeat('d', 32)])->assertRedirect(self::PAGE);
+        $this->from(self::PAGE)->put('/admin/billing-switch/recurring-items/'.A::id('tote').'/biller', ['paidThrough' => '2030-02-28', 'etag' => $drawn, IdempotencyKeys::FIELD => str_repeat('d', 32)])->assertRedirect(self::PAGE);
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $this->assertSame($drawn, $tagOf($first));
@@ -112,7 +112,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
 
         $again = $this->sendThroughReauthentication(
             'POST', $put, 200, self::atTheStore('tote', 'Sample Holder', ['billedBy' => 'here']),
-            self::PAGE, 'PUT', '/admin/billingSwitch/recurringItems/'.A::id('tote').'/biller',
+            self::PAGE, 'PUT', '/admin/billing-switch/recurring-items/'.A::id('tote').'/biller',
             ['paidThrough' => '2030-02-28', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('c', 32)], 'switchRecurringItemBiller', ['recurringItemId' => A::id('tote')],
         );
 

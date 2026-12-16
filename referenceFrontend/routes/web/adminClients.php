@@ -15,9 +15,10 @@ use App\Http\Controllers\Admin\Clients\RemoveClient;
 use App\Http\Controllers\Admin\Clients\ShowClient;
 use App\Http\Controllers\Admin\Clients\ShowNewClient;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/clients')->middleware(RequireSignIn::ALIAS)->name('admin.clients.')->group(function () use ($id): void {
     Route::get('/', ListClients::class)->name('index');

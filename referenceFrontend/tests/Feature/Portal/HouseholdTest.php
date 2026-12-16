@@ -200,11 +200,11 @@ final class HouseholdTest extends PortalTestCase
         $pages = $this->api->callsTo('GET', '/api/v1/people/'.$child.'/registrations');
         $this->assertSame([
             'GET /api/v1/tokens/current include',
-            'GET /api/v1/people/signedInxxxxxxxxxxxxxx',
+            'GET /api/v1/people/signedIn',
             'GET /api/v1/organization',
-            'GET /api/v1/people/signedInxxxxxxxxxxxxxx/recoveryCases limit,status',
-            'GET /api/v1/people/childxxxxxxxxxxxxxxxxx include',
-            'GET /api/v1/people/childxxxxxxxxxxxxxxxxx/registrations cursor,limit',
+            'GET /api/v1/people/signedIn/recoveryCases limit,status',
+            'GET /api/v1/people/childxxx include',
+            'GET /api/v1/people/childxxx/registrations cursor,limit',
         ], $this->callsMade(), 'What recurs and the first page of the registrations come with the person; the next page is read from the list.');
         $this->assertCount(1, $pages, 'Every page of the registrations is read: the first with the person, the next from the list.');
         $this->assertSame('nextPage', $pages[0]['query']['cursor'] ?? null);

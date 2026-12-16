@@ -213,7 +213,7 @@ final class InstructorPayScreensTest extends SessionsScreenTestCase
     {
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptEvent(null);
-        $this->scriptEvent(self::eventArrangement(self::flat()), [], ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'A general one']);
+        $this->scriptEvent(self::eventArrangement(self::flat()), [], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'A general one']);
 
         $this->get('/admin/sessions/'.self::EVENT)->assertOk()->assertSee('Safety class one')->assertDontSee('data-testid="instructorPay"', false);
         $this->get('/admin/sessions/'.self::EVENT)->assertOk()->assertSee('A general one')->assertDontSee('data-testid="instructorPay"', false);

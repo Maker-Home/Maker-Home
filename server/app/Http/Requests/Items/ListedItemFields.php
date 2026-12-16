@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Items;
 
 use App\Services\Items\ListedItems;
+use App\Support\Api\InputIdNames;
 
 /**
  * The Store items a program lists for every session of it (docs/design.md
@@ -23,7 +24,7 @@ final class ListedItemFields
     public const string ID_WORDS = 'An item\'s id.';
 
     /** What an item's id is. */
-    private const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    private const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /**
      * The rules of the field.

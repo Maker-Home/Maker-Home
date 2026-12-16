@@ -95,7 +95,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
         $registration = $this->owingRegistration($session, $person);
         $cash = $this->outside($person, $registration, LedgerPaymentMethod::Cash);
         [, $as] = $this->signedIn(person: $person);
-        $key = ['Idempotency-Key' => 'cancel-'.$this->unknownId()->value];
+        $key = ['Idempotency-Key' => 'cancel-'.self::idempotencyKey()];
 
         $first = $this->cancel($registration, $as, $key)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('registration.state', 'canceled')
@@ -189,7 +189,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
         $cash = $this->cashFor($person, 1000, [$this->lineOf($registration)]);
         [, $as] = $this->signedIn(person: $person);
         $invoice = $this->stored(Invoice::class)->whereKey($registration->invoice_id)->sole();
-        $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
+        $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(202);
         $this->work();
 
         $this->cancel($registration, $as)->assertStatus(200)->assertJsonPath('givenBack.amount', self::PRICE - 1000)->assertJsonPath('heldAsCredit.amount', 1000);
@@ -353,7 +353,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
         $this->assertSame(0, $this->app->make(LedgerReader::class)->figures([$this->app->make(LedgerReader::class)->linesOf($dues)[0]->id])[$this->app->make(LedgerReader::class)->linesOf($dues)[0]->id]->owed());
         $this->assertSame(self::PRICE - 1000, $this->inCredit($person));
         [, $treasurer] = $this->signedIn([Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $ordered = $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/creditPayoutOrders', ['amount' => ['amount' => self::PRICE - 1000, 'currency' => self::CURRENCY], 'method' => 'cash', 'note' => 'Handed over at the desk.'], [...$treasurer, 'Idempotency-Key' => 'payout-'.$this->unknownId()->value])->assertStatus(201);
+        $ordered = $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/creditPayoutOrders', ['amount' => ['amount' => self::PRICE - 1000, 'currency' => self::CURRENCY], 'method' => 'cash', 'note' => 'Handed over at the desk.'], [...$treasurer, 'Idempotency-Key' => 'payout-'.self::idempotencyKey()])->assertStatus(201);
         $this->callOperationFromRead('POST', '/api/v1/creditPayoutOrders/'.$ordered->json('id').'/confirm', null, $treasurer)->assertStatus(201);
 
         $this->assertSame(0, $this->inCredit($person));
@@ -496,7 +496,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
     private function owingRegistration(Session $session, Person $person): Registration
     {
         [, $admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment');
 
         return $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $person->id)->sole();

@@ -49,7 +49,7 @@ final class SeatHoldsFromOneAddressTest extends SessionPurchasesTestCase
         $session = $this->openClass(seats: 20);
         for ($hold = 0; $hold < 5; $hold++) {
             $started = $this->buy($session, $this->nonmember())->assertStatus(201);
-            $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+            $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(201);
             $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/cancel', ['secret' => (string) $started->json('secret')])->assertStatus(200);
         }
 
@@ -91,7 +91,7 @@ final class SeatHoldsFromOneAddressTest extends SessionPurchasesTestCase
         $session = $this->openClass(seats: 1);
         $started = $this->buy($session, $this->nonmember())->assertStatus(201);
         $id = (string) $started->json('purchase.id');
-        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$id.'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $id)], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+        $begun = $this->callOperation('POST', '/api/v1/purchases/'.$id.'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $id)], ['Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(201);
         $this->completeCheckout((string) $begun->json('checkout.id'), (string) $begun->json('secret'))->assertStatus(202);
         [, $asAdmin] = $this->signedIn([Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::EventsRegistrationCancel, Permission::EventsRosterView]);
 

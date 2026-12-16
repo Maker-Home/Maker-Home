@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/searchEngine/rebuilds`: rebuild the search copy from the records (startSearchRebuild,
+ * `POST /admin/search-engine/rebuilds`: rebuild the search copy from the records (startSearchRebuild,
  * docs/design.md R602), of the type the form names in `group`, or of every type where it names none; a
  * type it does not know is refused here and rebuilds nothing. The
  * API answers at once and the rebuild runs afterwards; a refusal, search not set up or a run already at

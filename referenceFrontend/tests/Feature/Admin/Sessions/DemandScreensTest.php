@@ -32,22 +32,22 @@ final class DemandScreensTest extends SessionsScreenTestCase
     private const string TAG = '"r0000000000000000000000000000a5a5"';
 
     /** A request for the program. */
-    private const string REQUEST = 'RequestRequestRequest01';
+    private const string REQUEST = 'Requst01';
 
     /** A suggestion. */
-    private const string SUGGESTION = 'SuggestionSuggestion01';
+    private const string SUGGESTION = 'Suggesti';
 
     /** An offer to teach the program. */
-    private const string PROGRAM_OFFER = 'OfferOfferOfferOffer01';
+    private const string PROGRAM_OFFER = 'OfferOff';
 
     /** An offer to teach the class. */
-    private const string CLASS_OFFER = 'OfferOfferOfferOffer02';
+    private const string CLASS_OFFER = 'Offeer02';
 
     /** An instructor application for the program. */
-    private const string APPLICATION = 'ApplicationApplicati01';
+    private const string APPLICATION = 'Applicat';
 
     /** The class a new program offer's acceptance makes. */
-    private const string MADE = 'EventEventEventEvent09';
+    private const string MADE = 'Evennt09';
 
     /** Every permission the pages ask for. */
     private const array EVERY = [PermissionKey::EventsDemandView, PermissionKey::EventsProgramView, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit,
@@ -76,7 +76,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
      */
     private static function lastClass(): array
     {
-        return ['id' => 'EventEventEventEvent40', 'etag' => '"r0000000000000000000000000000ff40"', 'title' => 'Sample program', 'startsAt' => self::at('-40 days')];
+        return ['id' => 'Evennt40', 'etag' => '"r0000000000000000000000000000ff40"', 'title' => 'Sample program', 'startsAt' => self::at('-40 days')];
     }
 
     /**
@@ -180,9 +180,9 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $next = ['id' => self::EVENT, 'etag' => '"r5c141daad4a4c378e807588fe13f9e92"', 'title' => 'Safety class one', 'startsAt' => self::at('+2 days')];
         $this->api->respond('GET', '/api/v1/programs', 200, A::list([
             ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::program(self::PROGRAM, 'Sample program'), 'demand' => self::demand(['weekdays' => ['monday' => 1, 'saturday' => 4, 'sunday' => 3]]), 'lastSession' => self::lastClass(), 'nextSession' => $next],
-            ['etag' => '"r832e36e3437ba910fa9ab2a0b25c6f7f"', ...self::program('ProgramProgramProgramCo02', 'Quiet program'), 'needsMoreInstructors' => true,
+            ['etag' => '"r832e36e3437ba910fa9ab2a0b25c6f7f"', ...self::program('ProgCo02', 'Quiet program'), 'needsMoreInstructors' => true,
                 'demand' => self::demand(['requestCount' => 0, 'weekdays' => ['monday' => 0], 'timesOfDay' => ['evening' => 0], 'recentSessionCount' => 0, 'needsTeacher' => false, 'unmetDemand' => false])],
-            ['etag' => '"r832e36e3437ba910fa9ab2a0b25c6f03"', ...self::program('ProgramProgramProgramCo03', 'Open program'),
+            ['etag' => '"r832e36e3437ba910fa9ab2a0b25c6f03"', ...self::program('ProgCo03', 'Open program'),
                 'demand' => self::demand(['requestCount' => 2, 'weekdays' => array_fill_keys(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], 2), 'timesOfDay' => ['morning' => 2, 'afternoon' => 2, 'evening' => 2], 'needsTeacher' => false, 'unmetDemand' => false])],
         ]));
 
@@ -336,7 +336,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
     {
         $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView]);
         $this->api->respond('GET', '/api/v1/programs/'.self::PROGRAM, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::program(self::PROGRAM, 'Sample program'), 'demand' => self::demand(['weekdays' => ['monday' => 2, 'saturday' => 1]])]);
-        $this->api->respond('GET', '/api/v1/sessionRequests', 200, A::list([self::asked(), array_diff_key(self::asked(['id' => 'RequestRequestRequest02', 'etag' => '"rfd4a6a10786506b62a479e146e26f289"', 'weekdays' => [], 'timesOfDay' => []]), ['person' => true])]));
+        $this->api->respond('GET', '/api/v1/sessionRequests', 200, A::list([self::asked(), array_diff_key(self::asked(['id' => 'Requst02', 'etag' => '"rfd4a6a10786506b62a479e146e26f289"', 'weekdays' => [], 'timesOfDay' => []]), ['person' => true])]));
 
         $page = $this->get('/admin/demand/requests?programId='.self::PROGRAM.'&status=open');
 
@@ -667,7 +667,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
             self::item('instructorApplications', 'instructorApplication', self::APPLICATION, ['person' => A::personSummary('applicant', 'Sample Applicant'), 'instructorApplication' => ['programName' => 'Sample program']]),
         ]));
 
-        $this->get('/admin/taskLists/instructorApplications')->assertOk()->assertSeeInOrder(['Instructor applications', 'Sample Applicant',
+        $this->get('/admin/task-lists/instructorApplications')->assertOk()->assertSeeInOrder(['Instructor applications', 'Sample Applicant',
             'data-testid="itemRegistration">Instructor application: Sample program</span>',
             'href="http://localhost/admin/demand/applications#application-'.self::APPLICATION.'" data-testid="itemLeadsTo">The application</a>'], false);
     }
@@ -952,13 +952,13 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT, 200, self::calendarEvent());
         $day = (new \DateTimeImmutable(self::at('+2 days')))->format('l, F j');
 
-        $this->get('/admin/taskLists/demand')->assertOk()->assertSeeInOrder(['Programs with unmet demand',
+        $this->get('/admin/task-lists/demand')->assertOk()->assertSeeInOrder(['Programs with unmet demand',
             'href="http://localhost/admin/demand?unmetDemand=yes" data-testid="itemLeadsTo">A program with unmet demand</a>', 'data-testid="itemRegistration">Sample program</span>'], false);
-        $this->get('/admin/taskLists/needsTeacher')->assertOk()->assertSeeInOrder([
+        $this->get('/admin/task-lists/needsTeacher')->assertOk()->assertSeeInOrder([
             'href="http://localhost/admin/demand?needsTeacher=yes" data-testid="itemLeadsTo">A program that needs a teacher</a>', 'data-testid="itemRegistration">Sample program</span>',
             'href="http://localhost/admin/sessions/'.self::EVENT.'" data-testid="itemLeadsTo">A session that needs a teacher</a>',
             'data-testid="itemRegistration">Safety class one, '.$day.'.</span>'], false);
-        $this->get('/admin/taskLists/teachingOffers')->assertOk()->assertSeeInOrder(['Offers to teach', 'Sample Teacher',
+        $this->get('/admin/task-lists/teachingOffers')->assertOk()->assertSeeInOrder(['Offers to teach', 'Sample Teacher',
             'data-testid="itemRegistration">Offer to teach: Sample program</span>', 'href="http://localhost/admin/demand/offers#offer-'.self::PROGRAM_OFFER.'" data-testid="itemLeadsTo">The offer</a>',
             'data-testid="itemRegistration">Offer to teach: Safety class one, '.$day.'</span>', 'href="http://localhost/admin/demand/offers#offer-'.self::CLASS_OFFER.'" data-testid="itemLeadsTo">The offer</a>'], false);
     }
@@ -973,7 +973,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $page = $this->get('/admin')->assertOk();
 
         $page->assertSeeTextInOrder(['Programs with unmet demand', 'Needs a teacher', 'Offers to teach']);
-        $page->assertSee('href="http://localhost/admin/taskLists/teachingOffers"', false);
+        $page->assertSee('href="http://localhost/admin/task-lists/teachingOffers"', false);
     }
 
     public function test_a_programs_page_shows_its_demand_and_its_interested_fact_leads_to_its_people(): void

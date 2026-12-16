@@ -9,6 +9,7 @@ use App\ApiClient\TaskFirstTerm;
 use App\ApiClient\TaskListKey;
 use App\Support\Admin\TaskListWords;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Admin\ContractAnswers;
 
 final class TaskListWordsTest extends TestCase
 {
@@ -29,7 +30,7 @@ final class TaskListWordsTest extends TestCase
     public function test_a_member_without_access_yet_names_the_plan_the_day_the_term_started_and_the_program_not_completed(): void
     {
         $started = (new \DateTimeImmutable('today'))->modify('-3 days');
-        $firstTerm = new TaskFirstTerm(str_pad('membership', 22, 'x'), new Reference(str_pad('plan', 22, 'x'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), new Reference(str_pad('program', 22, 'x'), '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'Sample orientation'), $started->format('Y-m-d'));
+        $firstTerm = new TaskFirstTerm(ContractAnswers::id('membership'), new Reference(ContractAnswers::id('plan'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), new Reference(ContractAnswers::id('program'), '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'Sample orientation'), $started->format('Y-m-d'));
 
         $this->assertSame('Sample plan. Term started '.$started->format('j M Y').'; Sample orientation not completed', TaskListWords::firstTerm($firstTerm));
         $this->assertSame('Members without access yet', TaskListWords::title(TaskListKey::MembersWithoutAccessYet, 2));

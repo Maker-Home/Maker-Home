@@ -15,6 +15,7 @@ use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
 use App\Support\FirstParty\FirstPartyCall;
 use App\Support\Lists\DatePreset;
+use App\Support\PublicId;
 
 /**
  * The parts of the API contract that are not operations (docs/design.md API-1, D153): the document's
@@ -576,9 +577,9 @@ TEXT;
     public const array SCHEMAS = [
         'id' => [
             'type' => 'string',
-            'pattern' => '^[A-Za-z0-9]{22,64}$',
-            'description' => 'A long random string from the system\'s random source. Never a counter and never a database key (SEC-10).',
-            'examples' => ['Kq7mZx2NvR9tLb4WpY8sHd'],
+            'pattern' => '^[A-Za-z0-9]{'.PublicId::LENGTH.'}$',
+            'description' => 'A string of '.PublicId::LENGTH.' letters and digits drawn from the system\'s random source. Never a counter and never a database key (SEC-10).',
+            'examples' => ['Kq7m8sHd'],
         ],
         'datePreset' => [
             'type' => 'string',

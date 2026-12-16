@@ -53,7 +53,7 @@ final class FrontendRequestIdTest extends TestCase
     private function resolve(string $sentId, bool $vouched): Repository
     {
         $details = $vouched
-            ? new AddressDetails('203.0.113.9', '198.51.100.7', AddressVoucher::FrontendKey, PublicId::fromBits(str_repeat('k', 16)))
+            ? new AddressDetails('203.0.113.9', '198.51.100.7', AddressVoucher::FrontendKey, PublicId::fromBytes(str_repeat('k', 16)))
             : new AddressDetails('203.0.113.9');
         $addresses = new class($details) implements CallerAddress
         {
@@ -89,7 +89,7 @@ final class FrontendRequestIdTest extends TestCase
         $context = new Repository(new Dispatcher);
         $request = Request::create('/api/v1/anything', 'GET', server: ['HTTP_'.strtoupper(str_replace('-', '_', TraceRequest::HEADER)) => $sentId]);
         (new AddressDetails('203.0.113.9'))->keepOn($request);
-        (new Caller(CredentialType::IntegrationKey, integrationKeyId: PublicId::fromBits(str_repeat('k', 16))))->keepOn($request);
+        (new Caller(CredentialType::IntegrationKey, integrationKeyId: PublicId::fromBytes(str_repeat('k', 16))))->keepOn($request);
 
         $origins = new class implements FrontendOrigins
         {

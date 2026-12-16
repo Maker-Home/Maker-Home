@@ -33,7 +33,7 @@ final class CheckInTabletMessagesTest extends CheckInTabletTestCase
         [, $asTeacher] = $this->signedIn(person: $teacher);
         $tablet = $this->hardwareOf();
         $this->point($session, $tablet['hardware']->public_id, $asTeacher)->assertStatus(200);
-        $this->callOperation('POST', '/api/v1/registrations/'.$registration->public_id.'/messages', ['text' => 'A question for the class.'], [...$asTeacher, 'Idempotency-Key' => 'message-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/registrations/'.$registration->public_id.'/messages', ['text' => 'A question for the class.'], [...$asTeacher, 'Idempotency-Key' => 'message-'.self::idempotencyKey()])->assertStatus(201);
         $asTablet = $this->asHardware($tablet);
 
         $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id.'/messages', headers: $asTablet)->assertStatus(403);

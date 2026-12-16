@@ -25,7 +25,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/payments/methodSaves` and `POST /portal/payments/methodReplacements`: save a card for
+ * `POST /portal/payments/method-saves` and `POST /portal/payments/method-replacements`: save a card for
  * renewals, or put a new one in place of the one saved (docs/design.md POR-6, PAY-36, PAY-9). Each starts
  * a checkout that charges nothing, at the plugin chosen of those offered for recurring charges that save a
  * method, or the only one ({@see PaymentChoice}), and the browser goes

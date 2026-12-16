@@ -533,7 +533,7 @@ final readonly class TypeSchemas
             $schema = $this->resourceSchema(new \ReflectionClass(Reference::class), $registry);
             $schema['description'] = 'A person mentioned inside another record\'s answer: their id, their name and the address of their picture.';
             $example = $schema['examples'][0] ?? [];
-            $schema['examples'] = [[...$example, ResponseWriter::PHOTO_URL => 'https://server.example.org/api/v1/people/Kq7mZx2NvR9tLb4WpY8sHd/photo?v=3f9a1c2b7d4e5f60']];
+            $schema['examples'] = [[...$example, ResponseWriter::PHOTO_URL => 'https://server.example.org/api/v1/people/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60']];
             $properties = $schema['properties'];
             $properties[ResponseWriter::PHOTO_URL] = [
                 'type' => ['string', 'null'],

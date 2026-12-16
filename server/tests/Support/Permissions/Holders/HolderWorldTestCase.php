@@ -391,7 +391,7 @@ abstract class HolderWorldTestCase extends ApiTestCase
         return match (true) {
             str_ends_with($parameter, 'Number') => '987654',
             str_ends_with($parameter, 'Version') => '98.76.54',
-            str_ends_with($parameter, 'Id') => PublicId::fromBits(str_repeat("\x5A", 16))->value,
+            str_ends_with($parameter, 'Id') => PublicId::fromBytes(str_repeat("\x5A", 16))->value,
             default => 'noSuchKey',
         };
     }

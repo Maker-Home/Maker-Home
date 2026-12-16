@@ -16,7 +16,7 @@ use App\Support\Kit\NoPermission;
 final class PersonNamesScreenTest extends AdminScreenTestCase
 {
     /** The person whose details are edited. */
-    private const string PERSON = 'PersonPersonPersonPe07';
+    private const string PERSON = 'PersPe07';
 
     /** The person's page, which is their form. */
     private const string FORM = '/admin/people/'.self::PERSON;

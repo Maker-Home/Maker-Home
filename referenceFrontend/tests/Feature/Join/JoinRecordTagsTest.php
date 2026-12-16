@@ -34,7 +34,7 @@ final class JoinRecordTagsTest extends JoinTestCase
         $this->api->respond('GET', $this->purchaseApi(), 200, $withCode);
 
         $before = (string) $this->get($this->purchasePath())->assertOk()->getContent();
-        $this->call('PUT', $this->purchasePath().'/discountCode', ['etag' => $drawn['etag'], 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'SPRING'],
+        $this->call('PUT', $this->purchasePath().'/discount-code', ['etag' => $drawn['etag'], 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'SPRING'],
             [], [], InPlace::pressed(ShowJoining::PRICE, url($this->purchasePath())));
         $parts = InPlace::parts((string) $this->get($this->purchasePath(), InPlace::read(ShowJoining::PRICE))->assertOk()->getContent(), ShowJoining::PRICE);
 

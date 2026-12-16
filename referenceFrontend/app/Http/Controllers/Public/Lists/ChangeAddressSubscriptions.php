@@ -14,6 +14,7 @@ use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
+use App\Support\Ids;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,7 +72,7 @@ final readonly class ChangeAddressSubscriptions
             return $this->outcome->refusedShown($request, $this->refusals->untagged('changeAddressSubscriptions'), ShowAddressSubscriptions::FORM, $page, $request->only([RecordTags::FIELD]));
         }
         $leaveAll = FormInput::ticked($request, self::LEAVE_ALL_FIELD);
-        $lists = $leaveAll ? [] : array_values(array_unique(array_filter(FormInput::values($request, self::LISTS_FIELD), static fn (string $id): bool => preg_match('/^[A-Za-z0-9]{22}$/', $id) === 1)));
+        $lists = $leaveAll ? [] : array_values(array_unique(array_filter(FormInput::values($request, self::LISTS_FIELD), static fn (string $id): bool => preg_match(Ids::REGEX, $id) === 1)));
         $changed = $this->links->client($token)->changeAddressSubscriptions(new ChangeAddressSubscriptionsRequest($lists, $leaveAll ? true : Omitted::Field), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refusedShown($request, $this->refusals->forPerson($changed, 'changeAddressSubscriptions'), ShowAddressSubscriptions::FORM, $page, $request->only([RecordTags::FIELD]));

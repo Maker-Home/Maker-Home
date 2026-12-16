@@ -8,6 +8,8 @@ use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\Memberships\MembershipInvitation;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
 
@@ -23,7 +25,7 @@ use App\Support\SignIn\LinkSubject;
 final readonly class MembershipInvitationLinks
 {
     /** The path of the frontend's page the link opens. */
-    public const string PATH = '/membershipInvitation';
+    public const string PATH = FrontendPaths::MEMBERSHIP_INVITATION;
 
     /** The query's field that carries the link's secret. */
     public const string QUERY = 'link';
@@ -46,13 +48,13 @@ final readonly class MembershipInvitationLinks
      */
     public function link(MembershipInvitation $invitation): ?string
     {
-        $frontend = $this->frontendHome->origin() ?? '';
-        if ($frontend === '') {
+        $frontend = FrontendLinks::of($this->frontendHome);
+        if (! $frontend->isSet()) {
             return null;
         }
         $secret = $this->links->issue(SinglePurposeLinkType::MembershipInvitation, $invitation->public_id);
 
-        return $secret instanceof Refusal ? null : $frontend.self::PATH.'?'.http_build_query([self::QUERY => $secret]);
+        return $secret instanceof Refusal ? null : $frontend->to(self::PATH, [self::QUERY => $secret]);
     }
 
     /**

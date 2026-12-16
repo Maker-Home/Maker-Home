@@ -32,7 +32,7 @@ final class CreateInvoiceAdjustmentTest extends LedgerTestCase
         $invoice = $this->ledgerRows->invoice(amounts: [1000]);
         $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
         $body = ['type' => 'waive', 'lineId' => $line->public_id, 'amount' => ['amount' => 250, 'currency' => self::CURRENCY], 'reason' => 'Goodwill.'];
-        $headers = [...$as, 'Idempotency-Key' => 'adjustment-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'adjustment-'.self::idempotencyKey()];
 
         $first = $this->adjust($invoice->public_id, $body, $headers)->assertStatus(201)
             ->assertJsonPath('invoiceId', $invoice->public_id)->assertJsonPath('lineId', $line->public_id)

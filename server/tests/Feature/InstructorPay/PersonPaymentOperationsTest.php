@@ -116,7 +116,7 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         $teacher = $this->people->withSignIn();
         [, $line] = $this->taughtLine($teacher);
         [, $as] = $this->treasurer();
-        $key = 'pay-'.$this->unknownId()->value;
+        $key = 'pay-'.self::idempotencyKey();
 
         $first = $this->record($teacher, [$line], [...$as, 'Idempotency-Key' => $key], ['method' => 'cash', 'reference' => null])->assertStatus(201)->assertJsonPath('reference', null);
         $again = $this->record($teacher, [$line], [...$as, 'Idempotency-Key' => $key], ['method' => 'cash', 'reference' => null])->assertStatus(201);

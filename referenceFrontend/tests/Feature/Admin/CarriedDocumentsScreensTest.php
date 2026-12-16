@@ -141,11 +141,11 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('<legend class="form-label">Store items</legend>', $line);
         $this->assertMatchesRegularExpression('#name="itemIds\[\]" value="'.A::id('kit').'".*data-mh-pill-name>Starter kit</span>.*name="itemIds\[\]" value="'.A::id('blades').'".*data-mh-pill-name>Spare blades \(not shown in the Store\)</span>#s', $line, 'The program\'s order.');
-        $this->assertStringContainsString('data-mh-combobox-source="http://localhost/admin/picks/storeItems"', $line);
+        $this->assertStringContainsString('data-mh-combobox-source="http://localhost/admin/picks/store-items"', $line);
         $this->assertStringContainsString('>+ Add a store item</button>', $line);
         $this->assertStringContainsString('name="itemIdsListed" value="'.A::id('kit').' '.A::id('blades').'"', $line);
 
-        $found = (string) $this->get('/admin/picks/storeItems?search=s')->assertOk()->getContent();
+        $found = (string) $this->get('/admin/picks/store-items?search=s')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#data-name="Gloves".*data-name="Spare blades \(not shown in the Store\)".*data-name="Starter kit"#s', $found, 'Every item, by name.');
 
         $this->api->respond('PATCH', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program'));

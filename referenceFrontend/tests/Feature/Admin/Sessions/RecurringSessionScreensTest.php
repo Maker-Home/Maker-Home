@@ -22,7 +22,7 @@ final class RecurringSessionScreensTest extends SessionsScreenTestCase
 {
     private const string KEY = '0123456789abcdef0123456789abcdef';
 
-    private const string FIRST = 'FirstFirstFirstFirst01';
+    private const string FIRST = 'FirstFir';
 
     public function test_edit_draws_repeat_under_the_times_with_does_not_repeat_first_and_the_usual_choices(): void
     {

@@ -80,7 +80,7 @@ final class RunLockOrderTest extends SessionsTestCase
     {
         $run = $this->runOf(3);
         [, $as] = $this->admin();
-        $repeat = ['path' => '/api/v1/sessions/'.$run[2]->public_id.'/repeat', 'method' => 'POST', 'body' => ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], 'headers' => [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value], 'address' => '2001:db8:56:ff::2'];
+        $repeat = ['path' => '/api/v1/sessions/'.$run[2]->public_id.'/repeat', 'method' => 'POST', 'body' => ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], 'headers' => [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()], 'address' => '2001:db8:56:ff::2'];
 
         // The move waits first, so that it takes the run's first session first when it is let go.
         [$answers, $written] = $this->together([$this->move($run[1], 1, '2001:db8:56:ff::1'), $repeat], $run[0], true);
@@ -100,7 +100,7 @@ final class RunLockOrderTest extends SessionsTestCase
         $path = '/api/v1/sessions/'.$run[1]->public_id.'/cancel';
         $body = ['reason' => 'The room is closed.', 'range' => 'allSessions'];
         $cancel = ['path' => $path, 'method' => 'POST', 'body' => $body, 'headers' => $this->withTagOfWritten('POST', $path, $body, $as), 'address' => '2001:db8:58:ff::1'];
-        $repeat = ['path' => '/api/v1/sessions/'.$run[2]->public_id.'/repeat', 'method' => 'POST', 'body' => ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], 'headers' => [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value], 'address' => '2001:db8:58:ff::2'];
+        $repeat = ['path' => '/api/v1/sessions/'.$run[2]->public_id.'/repeat', 'method' => 'POST', 'body' => ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], 'headers' => [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()], 'address' => '2001:db8:58:ff::2'];
 
         // The cancel waits first, so that it takes the run's first session first when it is let go.
         [$answers, $written] = $this->together([$cancel, $repeat], $run[0], true);
@@ -282,7 +282,7 @@ final class RunLockOrderTest extends SessionsTestCase
     {
         [, $as] = $this->admin();
         $first = $this->sessions->event('Run lock night', [$this->ground->category()], self::elsewhere(), $this->at(2), ['registration' => SessionRegistration::None]);
-        $this->callOperation('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201);
 
         return [$this->fresh($first), ...$this->stored(Session::class)->where('first_of_run_session_id', $first->id)->orderBy('id')->get()->all()];
     }

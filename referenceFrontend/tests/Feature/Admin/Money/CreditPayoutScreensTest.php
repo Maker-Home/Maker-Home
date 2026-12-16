@@ -42,9 +42,9 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#data-testid="balance".*data-testid="billedThings".*data-testid="payerPayments".*data-testid="recoveryCases".*data-testid="payoutOrders"#s', $billing, 'The Balance card leads the tab; Recovery cases and Credit paid out stand under the invoices and payments.');
         $this->assertStringContainsString('data-testid="owed">$15.00</dd>', $billing);
         $this->assertStringContainsString('data-testid="inCredit">$20.00</dd>', $billing);
-        $this->assertStringContainsString('href="http://localhost'.$page.'/creditPayouts/new"'.$acts.' data-testid="payOut">Pay out credit</a>', $billing);
+        $this->assertStringContainsString('href="http://localhost'.$page.'/credit-payouts/new"'.$acts.' data-testid="payOut">Pay out credit</a>', $billing);
         $this->assertStringContainsString('href="http://localhost'.$page.'/invoices/new"'.$acts.' data-testid="raiseInvoice">Create an invoice</a>', $billing);
-        $this->assertStringContainsString('href="'.url('/admin/creditPayouts/'.A::id('order')).'?'.ListUrl::FIELD.'='.rawurlencode($page.'?'.PayerBillingReader::PAYOUTS_CURSOR.'=here').'"', $billing, 'Each order carries the person\'s page as its list\'s address, its page of orders kept.');
+        $this->assertStringContainsString('href="'.url('/admin/credit-payouts/'.A::id('order')).'?'.ListUrl::FIELD.'='.rawurlencode($page.'?'.PayerBillingReader::PAYOUTS_CURSOR.'=here').'"', $billing, 'Each order carries the person\'s page as its list\'s address, its page of orders kept.');
         $this->assertMatchesRegularExpression('#Credit paid out.*\$20\.00.*Check.*Paid out#s', $billing);
         $this->assertStringContainsString(PayerBillingReader::PAYOUTS_CURSOR.'=nextOrders', $billing, 'The card pages.');
         $this->assertSame('here', $this->api->callsTo('GET', $person.'/creditPayoutOrders')[0]['query']['cursor']);
@@ -82,13 +82,13 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account(2000));
-        $form = $this->get('/admin/people/'.A::id('payer').'/creditPayouts/new');
+        $form = $this->get('/admin/people/'.A::id('payer').'/credit-payouts/new');
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Pay out credit to Sample Payer', 'They have $20.00 in credit.', 'Amount, in USD', 'Payment method', 'Cash', 'Check', 'Bank transfer', 'Note', 'Order the payout'])->assertSee('value="20.00"', false);
 
         $this->api->respond('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 201, M::payoutOrder('order'));
-        $this->post('/admin/people/'.A::id('payer').'/creditPayouts', ['amount' => '20', 'method' => 'check', 'note' => 'Mail it.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('a', 32)])
-            ->assertRedirect('http://localhost/admin/creditPayouts/'.A::id('order').'?from='.urlencode('/admin/people/'.A::id('payer')));
+        $this->post('/admin/people/'.A::id('payer').'/credit-payouts', ['amount' => '20', 'method' => 'check', 'note' => 'Mail it.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('a', 32)])
+            ->assertRedirect('http://localhost/admin/credit-payouts/'.A::id('order').'?from='.urlencode('/admin/people/'.A::id('payer')));
 
         $sent = $this->api->callsTo('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders')[0];
         $this->assertSame(['amount' => ['amount' => 2000, 'currency' => 'USD'], 'method' => 'check', 'note' => 'Mail it.'], $sent['body']);
@@ -96,7 +96,7 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm'), 'Ordering confirms nothing.');
 
         $this->api->respond('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
-        $page = $this->get('/admin/creditPayouts/'.A::id('order'));
+        $page = $this->get('/admin/credit-payouts/'.A::id('order'));
         self::assertAdminPage($page);
         $page->assertSee('Payout of $20.00 to Sample Payer')->assertSee('Hand $20.00 to Sample Payer by check, then confirm it in More.');
         $page->assertSee('Pay $20.00 of credit out to Sample Payer?')->assertSee('Pay out $20.00</button>', false);
@@ -107,20 +107,20 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account(2000));
-        $form = '/admin/people/'.A::id('payer').'/creditPayouts/new';
+        $form = '/admin/people/'.A::id('payer').'/credit-payouts/new';
 
-        $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/creditPayouts', ['amount' => '20', 'currency' => 'USD']), $form, 'Nothing was sent. Correct the fields marked.');
+        $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/credit-payouts', ['amount' => '20', 'currency' => 'USD']), $form, 'Nothing was sent. Correct the fields marked.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders'));
 
         $this->api->respond('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 422, A::refusal('notEnoughCredit', 'They have less in credit than that.', ['amount' => 'At most what they have in credit.']));
-        $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/creditPayouts', ['amount' => '99', 'method' => 'cash', 'currency' => 'USD']), $form, 'They have less in credit than that.', 'payout-amount');
+        $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/credit-payouts', ['amount' => '99', 'method' => 'cash', 'currency' => 'USD']), $form, 'They have less in credit than that.', 'payout-amount');
     }
 
     public function test_a_payout_is_confirmed_only_once_the_reauthentication_is_given(): void
     {
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm';
-        $from = '/admin/creditPayouts/'.A::id('order');
+        $from = '/admin/credit-payouts/'.A::id('order');
 
         $again = $this->sendThroughReauthentication('POST', $path, 201, M::payoutOrder('order', ['state' => 'confirmed', 'confirmedAt' => A::MOMENT]), $from, 'POST', $from.'/confirmation',
             ['idempotencyKey' => str_repeat('b', 32)], 'confirmCreditPayout', ['creditPayoutOrderId' => A::id('order')]);
@@ -134,11 +134,11 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order', ['state' => 'lapsed']));
         $this->api->respond('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
-        $this->get('/admin/creditPayouts/'.A::id('order'))->assertSee('This payout was never confirmed and is now too old to confirm. Nothing was spent.')->assertDontSee('data-testid="confirmPayout"', false);
+        $this->get('/admin/credit-payouts/'.A::id('order'))->assertSee('This payout was never confirmed and is now too old to confirm. Nothing was spent.')->assertDontSee('data-testid="confirmPayout"', false);
 
         $this->api->respond('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm', 422, A::refusal('payoutOrderLapsed', 'This payout waited too long. Order it again.'));
-        $this->from('/admin/creditPayouts/'.A::id('order'))->post('/admin/creditPayouts/'.A::id('order').'/confirmation', ['idempotencyKey' => str_repeat('c', 32)]);
-        $this->get('/admin/creditPayouts/'.A::id('order'))->assertSee('This payout waited too long. Order it again.');
+        $this->from('/admin/credit-payouts/'.A::id('order'))->post('/admin/credit-payouts/'.A::id('order').'/confirmation', ['idempotencyKey' => str_repeat('c', 32)]);
+        $this->get('/admin/credit-payouts/'.A::id('order'))->assertSee('This payout waited too long. Order it again.');
     }
 
     public function test_the_persons_page_holds_their_billing_for_a_role_that_may_see_it(): void

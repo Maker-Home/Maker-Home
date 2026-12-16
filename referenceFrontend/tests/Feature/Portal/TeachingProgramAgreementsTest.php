@@ -101,7 +101,7 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
         $this->assertStringNotContainsString('waitingGroup', $roster);
         $this->assertStringContainsString('Not here yet (1)', $roster);
         $this->assertStringNotContainsString('Show code to sign', $roster);
-        $checkIn = self::card().'/registrations/'.A::id('zed').'/checkIn';
+        $checkIn = self::card().'/registrations/'.A::id('zed').'/check-in';
         $this->assertStringContainsString('<form method="post" action="'.$checkIn.'" class="mh-roster__form" data-testid="rosterRowCheckIn"', $roster);
         $this->assertSame(1, preg_match('#data-testid="rosterRowCheckIn"[^>]*>.*?name="idempotencyKey" value="([0-9a-f]{32})"#s', $roster, $key));
         $this->api->respond('POST', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkIns', 201, [
@@ -434,7 +434,7 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
      */
     private function requestsAt(): string
     {
-        return self::person('zed').'/checkIns/'.A::id('zedC').'/signatureRequests';
+        return self::person('zed').'/check-ins/'.A::id('zedC').'/signature-requests';
     }
 
     /**

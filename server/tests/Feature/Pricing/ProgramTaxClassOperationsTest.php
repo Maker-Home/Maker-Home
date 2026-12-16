@@ -201,7 +201,7 @@ final class ProgramTaxClassOperationsTest extends WalkInsTestCase
         $this->assertSame([[$seatClass->key, 188], [$feeClass->key, 48]], $this->pricedLinesOf($this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $member->id)->sole()), 'the charged invoice keeps each line\'s class and tax');
 
         [, $admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $visitor->public_id, 'reason' => 'Registered at the desk.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $visitor->public_id, 'reason' => 'Registered at the desk.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])->assertStatus(201);
         $this->assertSame([[$seatClass->key, 300], [$feeClass->key, 48]], $this->pricedLinesOf($this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $visitor->id)->sole()), 'an admin\'s registration is invoiced at each line\'s class');
     }
 

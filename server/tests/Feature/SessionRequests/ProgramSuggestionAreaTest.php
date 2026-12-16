@@ -185,7 +185,7 @@ final class ProgramSuggestionAreaTest extends SessionRequestsTestCase
      */
     private function write(string $id, string $text, array $as): TestResponse
     {
-        $response = $this->callOperation('POST', '/api/v1/sessionRequests/'.$id.'/messages', ['text' => $text], [...$as, 'Idempotency-Key' => 'message-'.$this->unknownId()->value]);
+        $response = $this->callOperation('POST', '/api/v1/sessionRequests/'.$id.'/messages', ['text' => $text], [...$as, 'Idempotency-Key' => 'message-'.self::idempotencyKey()]);
         $this->app->forgetInstance(SendSessionRequestMessageRequest::class);
 
         return $response;

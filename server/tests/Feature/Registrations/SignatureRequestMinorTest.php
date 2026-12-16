@@ -112,7 +112,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
         }
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('signed_by_guardian_not_on_record', true)->whereIn('person_id', [$minor->id, $adult->id])->count());
         ['guardian' => $parent, 'minor' => $child] = $this->people->guardianAndMinor(15);
-        $this->callOperation('POST', '/api/v1/people/'.$child->public_id.'/agreementSignatures', ['documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Any Name', 'guardianNotOnRecord' => true], [...$this->signedIn(person: $parent)[1], 'Idempotency-Key' => 'sign-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/people/'.$child->public_id.'/agreementSignatures', ['documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Any Name', 'guardianNotOnRecord' => true], [...$this->signedIn(person: $parent)[1], 'Idempotency-Key' => 'sign-'.self::idempotencyKey()])
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 

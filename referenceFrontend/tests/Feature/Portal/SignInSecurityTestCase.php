@@ -29,7 +29,7 @@ abstract class SignInSecurityTestCase extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->reauthenticationId = A::id('waitingReauthentication');
+        $this->reauthenticationId = A::id('waitingR');
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
     }

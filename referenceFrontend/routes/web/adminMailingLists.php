@@ -16,16 +16,17 @@ use App\Http\Controllers\Admin\MailingLists\SaveMailingList;
 use App\Http\Controllers\Admin\MailingLists\ShowMailingList;
 use App\Http\Controllers\Admin\MailingLists\ShowMailingListForm;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
-Route::prefix('admin/mailingLists')->middleware(RequireSignIn::ALIAS)->name('admin.mailingLists.')->group(function () use ($id): void {
+Route::prefix('admin/mailing-lists')->middleware(RequireSignIn::ALIAS)->name('admin.mailingLists.')->group(function () use ($id): void {
     Route::get('/', ListMailingLists::class)->name('index');
     Route::get('/new', ShowMailingListForm::class)->name('new');
     Route::post('/', SaveMailingList::class)->name('add');
     Route::get('/{mailingListId}', ShowMailingList::class)->where('mailingListId', $id)->name('show');
     Route::patch('/{mailingListId}', ChangeMailingList::class)->where('mailingListId', $id)->name('change');
-    Route::post('/{mailingListId}/takeOver', [ChangeMailingListCharge::class, 'takeOver'])->where('mailingListId', $id)->name('takeOver');
+    Route::post('/{mailingListId}/take-over', [ChangeMailingListCharge::class, 'takeOver'])->where('mailingListId', $id)->name('takeOver');
     Route::post('/{mailingListId}/retire', [ChangeMailingListCharge::class, 'retire'])->where('mailingListId', $id)->name('retire');
 });

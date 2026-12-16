@@ -20,7 +20,7 @@
 @use('App\Http\Controllers\Public\Classes\ShowClasses')
 @use('App\Support\Portal\ClassCatalog')
 @use('App\Support\Admin\SystemWords')
-<x-layouts.public :title="ShowClasses::TITLE" :site-name="$organizationName" :sign-in-return-to="$signInReturnTo">
+<x-layouts.public :title="ShowClasses::TITLE" :site-name="$organizationName" :sign-in-return-to="$signInReturnTo" :canonical="route('public.classes')" :description="'Every class taught at '.$organizationName.', by category, with the dates coming up.'">
     <x-page-header :title="ShowClasses::TITLE">{{ $unavailable === null ? SystemWords::count($count, 'class', 'classes') : '' }}</x-page-header>
     <div id="publicClasses" class="mh-classes" data-mh-part>
         @include('public.classes.bar', ['part' => ShowClasses::LIST])

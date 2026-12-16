@@ -15,6 +15,7 @@ use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
+use App\Support\PublicId;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\TableText;
@@ -81,7 +82,7 @@ final class CameraBarcodeReaderSettingsTest extends HardwareTestCase
         $retired = $this->addReader($manager['headers']);
         $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $manager['headers'])->assertStatus(200);
 
-        foreach (['no such hardware' => str_repeat('A', 22), 'not an id' => 'door', 'no lock' => $display, 'retired' => $retired['id']] as $why => $id) {
+        foreach (['no such hardware' => str_repeat('A', PublicId::LENGTH), 'not an id' => 'door', 'no lock' => $display, 'retired' => $retired['id']] as $why => $id) {
             $answer = $this->setSettings($manager['headers'], $camera['id'], ['address' => '192.0.2.1', 'door' => $id])->assertStatus(400);
             $this->assertSame(['settings.door'], array_keys((array) $answer->json('error.fields')), "A door that is {$why} is refused by its name.");
             $this->assertSame('Choose hardware that holds a lock.', ((array) $answer->json('error.fields'))['settings.door'] ?? null, "A door that is {$why} is refused in the one sentence.");

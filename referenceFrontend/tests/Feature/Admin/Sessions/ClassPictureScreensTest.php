@@ -19,7 +19,7 @@ final class ClassPictureScreensTest extends SessionsScreenTestCase
     private const string LINE = 'Every session of it reads these. Change them on the program.';
 
     /** The id of the program's picture. */
-    private const string PICTURE = 'ProgramPictureProgramPic';
+    private const string PICTURE = 'ProgramP';
 
     /**
      * The program as readProgram answers it, with its picture.

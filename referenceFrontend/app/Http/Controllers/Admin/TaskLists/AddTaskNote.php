@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/taskLists/{taskListKey}/tasks/{taskId}/notes`: add a note to a task (docs/design.md
+ * `POST /admin/task-lists/{taskListKey}/tasks/{taskId}/notes`: add a note to a task (docs/design.md
  * QUE-2, addTaskNote), from the task's notes in the modal ({@see ShowTaskNotes}). The text is sent
  * as it was typed; the API checks it. The form carries the idempotency key its page drew, so a second press
  * adds no second note (API-4, R64). Saved, it goes back to the task list's page, whose rows show the new count;

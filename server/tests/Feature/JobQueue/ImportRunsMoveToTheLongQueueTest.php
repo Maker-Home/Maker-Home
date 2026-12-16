@@ -28,7 +28,7 @@ final class ImportRunsMoveToTheLongQueueTest extends TestCase
         $other = 'staysWhereItIs-'.bin2hex(random_bytes(6));
         $dispatcher = $this->app->make(Dispatcher::class);
         DB::transaction(function () use ($dispatcher, $other): void {
-            $dispatcher->dispatch((new RunImport('h4Tq9ZsLw2RxK7nVb5McJv', 1800))->onConnection('imports')->onQueue('imports'));
+            $dispatcher->dispatch((new RunImport('h4TqMcJv', 1800))->onConnection('imports')->onQueue('imports'));
             $dispatcher->dispatch((new WriteThingJob('stays-'.$other))->onQueue($other));
         });
         $waiting = DB::table('jobs')->where('queue', 'imports')->orderByDesc('id')->first(['id', 'payload']);

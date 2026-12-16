@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\SessionWaitlistEntries;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
@@ -33,7 +34,7 @@ final class JoinSessionWaitlistRequest extends ApiRequest
     {
         return [
             'quantity' => ['sometimes', 'integer:strict', 'min:1', 'max:9'],
-            'pricingLevelId' => ['sometimes', 'string', 'regex:/^[A-Za-z0-9]{22}$/'],
+            'pricingLevelId' => ['sometimes', 'string', 'regex:'.InputIdNames::ID_PATTERN],
             'email' => ['sometimes', 'string', 'email', 'max:254'],
         ];
     }

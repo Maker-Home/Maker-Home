@@ -36,11 +36,11 @@ final class PeopleTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersPlanView, PermissionKey::MembersPersonCreate);
         $this->api->respond('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER, ['displayName' => 'Ada Sample', 'suspended' => true])], 'peopleNext'));
-        $this->api->respond('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01')]));
+        $this->api->respond('GET', '/api/v1/plans', 200, self::page([self::plan('Planan01')]));
 
-        $response = $this->get('/admin/people?search=ada&status=grace&planId=PlanPlanPlanPlanPlan01&suspended=yes&hasSignIn=no&sort=-displayName')->assertOk();
+        $response = $this->get('/admin/people?search=ada&status=grace&planId=Planan01&suspended=yes&hasSignIn=no&sort=-displayName')->assertOk();
 
-        $this->assertSame(['search' => 'ada', 'status' => 'grace', 'planId' => 'PlanPlanPlanPlanPlan01', 'suspended' => 'true', 'hasSignIn' => 'false', 'sort' => '-displayName', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
+        $this->assertSame(['search' => 'ada', 'status' => 'grace', 'planId' => 'Planan01', 'suspended' => 'true', 'hasSignIn' => 'false', 'sort' => '-displayName', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
         $response->assertSee('Ada Sample')->assertSee('Suspended')->assertSee('Sample plan')->assertSee('New person');
         $response->assertSee('cursor=peopleNext', false)->assertSee('search=ada', false);
         self::assertNothingInline($response);
@@ -81,7 +81,7 @@ final class PeopleTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $paidThrough = (new \DateTimeImmutable('today'))->modify('+20 days');
         $this->api->respond('GET', self::PEOPLE, 200, self::page([
-            self::person(self::OTHER, ['displayName' => 'Ada Sample', 'status' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r0fa8ebb926eb7fc0dfcf8403b0b06031"', 'name' => 'Sample plan'], 'paidThrough' => $paidThrough->format('Y-m-d')]),
+            self::person(self::OTHER, ['displayName' => 'Ada Sample', 'status' => 'good', 'plan' => ['id' => 'Planan01', 'etag' => '"r0fa8ebb926eb7fc0dfcf8403b0b06031"', 'name' => 'Sample plan'], 'paidThrough' => $paidThrough->format('Y-m-d')]),
             self::person(self::THIRD, ['displayName' => 'Bo Sample', 'status' => null, 'plan' => null, 'paidThrough' => null]),
         ]));
         $this->api->respond('GET', self::PEOPLE, 200, self::page([self::person(self::THIRD, ['displayName' => 'Bo Sample', 'status' => null, 'plan' => null, 'paidThrough' => null])]));
@@ -423,12 +423,12 @@ final class PeopleTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $person = self::PEOPLE.'/'.self::OTHER;
         $this->api->respond('GET', $person, 200, self::person(self::OTHER, [
-            'householdId' => 'HouseHouseHouseHouse01',
+            'householdId' => 'HouseHou',
             'suspended' => true,
             'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-3 days'), 'suspendedBy' => ['id' => self::ME, 'etag' => '"r3d272cd999f2a4b7e108d67ca07e6228"', 'name' => 'Sample Admin']],
-            'household' => ['id' => 'HouseHouseHouseHouse01', 'etag' => '"ref1ddca45c4cbfc8918b88d485b568e2"', 'payer' => ['id' => self::THIRD, 'etag' => '"rf79ca34e1874e6846b02670dff991fb9"', 'name' => 'The Payer'], 'people' => [['id' => self::OTHER, 'etag' => '"r7f2646f5cebe566c4648782b549daea1"', 'name' => 'Sample Person'], ['id' => self::THIRD, 'etag' => '"rf79ca34e1874e6846b02670dff991fb9"', 'name' => 'The Payer']], 'plan' => null],
+            'household' => ['id' => 'HouseHou', 'etag' => '"ref1ddca45c4cbfc8918b88d485b568e2"', 'payer' => ['id' => self::THIRD, 'etag' => '"rf79ca34e1874e6846b02670dff991fb9"', 'name' => 'The Payer'], 'people' => [['id' => self::OTHER, 'etag' => '"r7f2646f5cebe566c4648782b549daea1"', 'name' => 'Sample Person'], ['id' => self::THIRD, 'etag' => '"rf79ca34e1874e6846b02670dff991fb9"', 'name' => 'The Payer']], 'plan' => null],
             'roles' => [A::roleGrant('holding', 'other', 'Sample Person', 'front', 'Sample front desk role')],
-            'memberships' => [self::membership('MemberMemberMember0001')],
+            'memberships' => [self::membership('MemberMe')],
             'postalAddress' => ['lines' => ['1 Sample Street'], 'city' => 'Sampleton', 'region' => 'SR', 'postalCode' => '00000', 'country' => 'US'],
             'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => 'Sister'],
             'included' => new \stdClass,
@@ -445,7 +445,7 @@ final class PeopleTest extends AdminTestCase
         $page->assertSeeInOrder(['>Date of birth</label>', '>Created</dt>', '>Last updated</dt>', '>Email</label>', 'value="sample@example.org"', '>Phone</label>', 'value="+15555550100"', 'value="1 Sample Street"', 'value="Sampleton"', 'value="SR"', 'value="00000"', 'value="Kin Sample"', 'value="+15555550199"', 'value="Sister"'], false);
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/memberships/new" data-mh-modal data-mh-page data-testid="assignMembership">Assign membership</a>', false);
         $page->assertSee('Show ended memberships');
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/households/HouseHouseHouseHouse01'), 'The household comes with the person\'s record.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/households/HouseHou'), 'The household comes with the person\'s record.');
         $this->assertSame([], $this->api->callsTo('GET', $person.'/memberships'), 'So do the memberships not ended.');
         $this->assertSame([], $this->api->callsTo('GET', $person.'/roleGrants'), 'So do the roles they hold.');
         $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,registrations,noShows'], $this->api->callsTo('GET', $person)[0]['query'], 'The messages come with the person, for the Messages section.');
@@ -613,7 +613,7 @@ final class PeopleTest extends AdminTestCase
         $find = '/admin/people/'.self::OTHER.'/guardians/new';
         $this->api->always('GET', $path, 200, self::person(self::OTHER, ['displayName' => 'Young Sample', 'guardians' => [['id' => self::THIRD, 'etag' => '"rf79ca34e1874e6846b02670dff991fb9"', 'name' => 'Grown Up', 'email' => 'grown@example.org', 'phone' => '+15555550142']]]));
         $this->api->respond('GET', self::PEOPLE, 200, self::page([self::person(self::ME, ['displayName' => 'Found Adult', 'email' => 'found@example.org']), self::person(self::OTHER, ['displayName' => 'Young Sample'])], 'moreFound'));
-        $this->api->respond('GET', self::PEOPLE, 200, self::page([self::person('FoundFoundFoundFound02', ['displayName' => 'Found Adult'])]));
+        $this->api->respond('GET', self::PEOPLE, 200, self::page([self::person('FoundFou', ['displayName' => 'Found Adult'])]));
         $this->api->respond('POST', $path.'/guardians', 204);
         $this->api->respond('POST', $path.'/guardians', 422, self::refusal('guardianNotAdult', 'A guardian is an adult on record.'));
         $this->api->respond('DELETE', $path.'/guardians/'.self::THIRD, 204);
@@ -736,8 +736,8 @@ final class PeopleTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonMergeWithSignIn);
         $merges = self::PEOPLE.'/'.self::OTHER.'/mergeWithSignIn';
         $this->api->respond('POST', $merges, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"rd79695bc44c69469de4dc7163338d8d2"', 'action' => 'Merge two records.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
-        $this->api->respond('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ZqZqZq01', 'etag' => '"rd79695bc44c69469de4dc7163338d8d2"', 'action' => 'Merge two records.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/ZqZqZq01/answers', 204);
         $this->api->respond('POST', $merges, 200, self::person(self::OTHER));
 
         $this->post('/admin/people/'.self::OTHER.'/merges', ['mergedPersonId' => self::THIRD, 'keepSignInOfPersonId' => self::THIRD, 'etag' => self::PERSON_TAG])

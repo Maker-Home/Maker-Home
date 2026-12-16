@@ -12,7 +12,7 @@ use App\Support\Refusal;
  * `mb.v1.<payload>.<signature>`, each part in base64url with no padding. The payload is
  * `personId|enrollmentId|issuedAt`: the person's and the enrollment's public ids and the phone's clock in
  * whole seconds; the signature is the Ed25519 signature of the payload's bytes by the enrollment's key,
- * 64 bytes. A whole code is 168 characters.
+ * 64 bytes. A whole code is 131 characters.
  *
  * It reads a text and says nothing of whether it is signed: that is checked against the enrollment's key.
  * A code is accepted from {@see OLDEST_SECONDS} before the server's clock to {@see AHEAD_SECONDS} after it.

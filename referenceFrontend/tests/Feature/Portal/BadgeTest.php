@@ -56,7 +56,7 @@ final class BadgeTest extends PortalTestCase
         $html = (string) $this->get('/portal/badge')->assertOk()->getContent();
 
         $this->assertStringContainsString('<link rel="manifest" href="/portal/manifest.webmanifest">', $html);
-        $this->assertMatchesRegularExpression('#<script src="/assets/portal/portal\.js\?v=\d+" data-service-worker="/portal/serviceWorker\.js\?v=\d+" data-worker-scope="/portal" data-update-browser="/portal/updateBrowser" defer></script>#', $html);
+        $this->assertMatchesRegularExpression('#<script src="/assets/portal/portal\.js\?v=\d+" data-service-worker="/portal/service-worker\.js\?v=\d+" data-worker-scope="/portal" data-update-browser="/portal/update-browser" defer></script>#', $html);
     }
 
     public function test_the_time_is_the_frontends_clock_in_milliseconds_answered_to_anyone_and_never_stored(): void
@@ -119,7 +119,7 @@ final class BadgeTest extends PortalTestCase
         $response = $this->postJson('/portal/badge/enrollments', ['publicKey' => self::KEY]);
 
         $response->assertRedirect();
-        $this->assertStringContainsString('/signIn', (string) $response->headers->get('Location'));
+        $this->assertStringContainsString('/sign-in', (string) $response->headers->get('Location'));
         $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
 

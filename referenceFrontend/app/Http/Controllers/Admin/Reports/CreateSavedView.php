@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/reports/{reportKey}/savedViews`: saves a view of a report (docs/design.md ADM-1, REP-3), by
+ * `POST /admin/reports/{reportKey}/saved-views`: saves a view of a report (docs/design.md ADM-1, REP-3), by
  * `createSavedView`, with its name, its group and its parameters, and the form's idempotency key, so a
  * second press saves no second view. The browser goes to the report opened with the view.
  */

@@ -11,6 +11,8 @@ use App\Models\People\Person;
 use App\Models\Programs\Program;
 use App\Services\Notifications\NoticeValues;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -35,7 +37,7 @@ final readonly class PersonOfInstructorApplication implements NotificationReceiv
     public const string REASON = 'reason';
 
     /** The path of the Teaching page on the frontend, which holds what a person teaches. */
-    public const string TEACHING_PATH = '/portal/teaching';
+    public const string TEACHING_PATH = FrontendPaths::PORTAL_TEACHING;
 
     /**
      * @param  InstructorApplicationReader  $reader  The application.
@@ -72,7 +74,7 @@ final readonly class PersonOfInstructorApplication implements NotificationReceiv
         }
         $values = [self::PROGRAM => $program->name];
         if ($end === InstructorApplicationEnd::Accepted) {
-            $values[self::LINK] = ($this->frontendHome->origin() ?? '').self::TEACHING_PATH;
+            $values[self::LINK] = FrontendLinks::of($this->frontendHome)->to(self::TEACHING_PATH);
         } else {
             $values[self::REASON] = (string) $application->end_reason;
         }

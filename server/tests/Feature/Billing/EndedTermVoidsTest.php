@@ -77,7 +77,7 @@ final class EndedTermVoidsTest extends CheckoutsTestCase
         $this->assertFalse($terms->hasEndedForGood($this->lineOf($next)), 'The cancel can still be undone.');
         $this->assertFalse($terms->hasEnded($this->lineOf($paid)), 'A term paid in full has not ended.');
         [, $as] = $this->signedIn(person: $holder);
-        $this->payInvoiceFromRead($next->public_id, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->payInvoiceFromRead($next->public_id, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
         $this->runVoids();
         $this->assertSame(LedgerInvoiceState::Open, $this->app->make(LedgerReader::class)->view($next)->state(), 'The job leaves a term a cancel could still give back.');

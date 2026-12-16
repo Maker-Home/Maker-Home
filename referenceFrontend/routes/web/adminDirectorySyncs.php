@@ -15,13 +15,14 @@ use App\Http\Controllers\Admin\DirectorySyncs\RemoveDirectorySync;
 use App\Http\Controllers\Admin\DirectorySyncs\ShowDirectorySync;
 use App\Http\Controllers\Admin\DirectorySyncs\ShowDirectorySyncForm;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('admin/directorySyncs')->middleware(RequireSignIn::ALIAS)->name('admin.directorySyncs.')->group(function (): void {
+Route::prefix('admin/directory-syncs')->middleware(RequireSignIn::ALIAS)->name('admin.directorySyncs.')->group(function (): void {
     Route::get('/', ListDirectorySyncs::class)->name('index');
     Route::get('/new', ShowDirectorySyncForm::class)->name('new');
     Route::post('/new', AddDirectorySync::class)->name('add');
-    Route::get('/{directorySyncId}', ShowDirectorySync::class)->where('directorySyncId', '[A-Za-z0-9]{22,64}')->name('show');
-    Route::patch('/{directorySyncId}', ChangeDirectorySync::class)->where('directorySyncId', '[A-Za-z0-9]{22,64}')->name('change');
-    Route::delete('/{directorySyncId}', RemoveDirectorySync::class)->where('directorySyncId', '[A-Za-z0-9]{22,64}')->name('remove');
+    Route::get('/{directorySyncId}', ShowDirectorySync::class)->where('directorySyncId', Ids::PATTERN)->name('show');
+    Route::patch('/{directorySyncId}', ChangeDirectorySync::class)->where('directorySyncId', Ids::PATTERN)->name('change');
+    Route::delete('/{directorySyncId}', RemoveDirectorySync::class)->where('directorySyncId', Ids::PATTERN)->name('remove');
 });

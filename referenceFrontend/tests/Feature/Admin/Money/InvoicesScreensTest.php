@@ -165,7 +165,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Unpaid and late<', $open);
 
         $this->api->respond('POST', '/api/v1/savedViews', 201, self::savedView('made', ['raisedFrom' => '2030-01-01T05:00:00Z']));
-        $this->post('/admin/listViews', ['name' => 'From the new year', 'shared' => '1', 'from' => '/admin/invoices?raisedFrom=2030-01-01&personId='.A::id('payer'), 'idempotencyKey' => str_repeat('v', 20)])->assertRedirect();
+        $this->post('/admin/list-views', ['name' => 'From the new year', 'shared' => '1', 'from' => '/admin/invoices?raisedFrom=2030-01-01&personId='.A::id('payer'), 'idempotencyKey' => str_repeat('v', 20)])->assertRedirect();
 
         $this->assertSame(['reportKey' => 'invoiceList', 'name' => 'From the new year', 'shared' => true, 'parameters' => ['raisedFrom' => '2030-01-01T05:00:00Z', 'personId' => A::id('payer')]], $this->api->callsTo('POST', '/api/v1/savedViews')[0]['body']);
     }
@@ -595,7 +595,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['Record a payment on invoice I-INVOIC', '$15.00 is owed', 'Cash', 'Check', 'Bank transfer', 'Amount, in USD', 'The day it was received', 'Note', 'Record the payment'])->assertSee('value="15.00"', false);
 
         $path = '/api/v1/invoices/'.A::id('invoice').'/payments';
-        $this->sendThroughReauthentication('POST', $path, 201, M::payment('recorded', ['method' => 'check']), '/admin/invoices/'.A::id('invoice').'/payment', 'POST', '/admin/invoices/'.A::id('invoice').'/externalPayments',
+        $this->sendThroughReauthentication('POST', $path, 201, M::payment('recorded', ['method' => 'check']), '/admin/invoices/'.A::id('invoice').'/payment', 'POST', '/admin/invoices/'.A::id('invoice').'/external-payments',
             ['method' => 'check', 'amount' => '15.00', 'receivedOn' => '2030-01-14', 'note' => 'Check 1042.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('e', 32)], 'recordExternalPayment', ['invoiceId' => A::id('invoice')]);
 
         $this->assertSame(['method' => 'check', 'amount' => ['amount' => 1500, 'currency' => 'USD'], 'receivedOn' => '2030-01-14', 'note' => 'Check 1042.'], $this->api->callsTo('POST', $path)[1]['body']);
@@ -607,7 +607,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
 
-        $this->assertBackWithRefusal($this->post('/admin/invoices/'.A::id('invoice').'/externalPayments', ['amount' => '15', 'currency' => 'USD']), '/admin/invoices/'.A::id('invoice').'/payment',
+        $this->assertBackWithRefusal($this->post('/admin/invoices/'.A::id('invoice').'/external-payments', ['amount' => '15', 'currency' => 'USD']), '/admin/invoices/'.A::id('invoice').'/payment',
             'Nothing was sent. Correct the fields marked.', 'externalPayment-receivedOn');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/invoices/'.A::id('invoice').'/payments'));
     }

@@ -26,7 +26,7 @@ use Illuminate\Validation\Validator;
 #[Describes(RequirementFields::DOCUMENT_WORDS, field: 'requirements.*.documentId', checkedBeyondRules: true)]
 #[Describes(RequirementFields::ACCEPTS_WORDS, field: 'requirements.*.accepts', checkedBeyondRules: true)]
 #[NamedInput('requirements.*', RequirementFields::SCHEMA)]
-#[Example(['certifications' => [['certificationId' => 'Sample0Certification00', 'required' => true]], 'requirements' => [['type' => 'agreement', 'documentId' => 'Sample0Agreement000000'], ['type' => 'identityCheck']]])]
+#[Example(['certifications' => [['certificationId' => 'Sample0C', 'required' => true]], 'requirements' => [['type' => 'agreement', 'documentId' => 'Sample0A'], ['type' => 'identityCheck']]])]
 final class SetAreaRequirementsRequest extends ApiRequest
 {
     /**

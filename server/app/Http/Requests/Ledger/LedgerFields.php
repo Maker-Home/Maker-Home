@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Ledger;
 
+use App\Support\Api\InputIdNames;
 use App\Support\Memberships\Money;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Validator;
@@ -16,7 +17,7 @@ use Illuminate\Validation\Validator;
 final class LedgerFields
 {
     /** What a public id is. */
-    public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    public const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /** What a currency code is. */
     public const string CURRENCY_PATTERN = 'regex:/^[A-Z]{3}$/';

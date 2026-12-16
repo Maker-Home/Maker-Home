@@ -29,7 +29,7 @@ final class KeySignatureRequestTest extends PersonSignatureRequestsTestCase
         $person = $this->people->withSignIn();
         $made = KeysAlone::make($this->app, $this->people, [Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::SystemIntegrationKeyView]);
         $headers = KeysAlone::headers($made);
-        $key = 'key-press-'.$this->unknownId()->value;
+        $key = 'key-press-'.self::idempotencyKey();
 
         $first = $this->pressFor($person, $headers, key: $key)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('status', 'open')
             ->assertJsonPath('createdBy', null)->assertJsonPath('createdByIntegrationKey.id', $made->key->public_id);

@@ -7,8 +7,8 @@ namespace App\Http\Controllers\Public\Sessions;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\RecordTags;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -27,13 +27,13 @@ final readonly class ClearSessionPurchaseDonation
      * @param  ApiClient  $api  The API, with no person's token for a visitor.
      * @param  HeldPurchases  $held  The purchase's secret.
      * @param  FormOutcome  $outcome  Back to the session's page.
-     * @param  UrlGenerator  $urls  The session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private ApiClient $api,
         private HeldPurchases $held,
         private FormOutcome $outcome,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -45,7 +45,7 @@ final readonly class ClearSessionPurchaseDonation
      */
     public function __invoke(Request $request, string $sessionId, string $purchaseId): RedirectResponse
     {
-        $backTo = $this->urls->route('sessions.show', ['sessionId' => $sessionId]);
+        $backTo = $this->addresses->sessionById($sessionId);
         $secret = $this->held->secretOf($sessionId, $purchaseId);
         if ($secret === null) {
             return $this->outcome->shown($request, $backTo, NonmemberSide::PART);

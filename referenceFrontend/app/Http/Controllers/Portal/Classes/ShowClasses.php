@@ -8,6 +8,7 @@ use App\ApiClient\Program;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Addresses\Addresses;
 use App\Support\Portal\ClassCatalog;
 use App\Support\Portal\ProgramCard;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -49,6 +50,7 @@ final readonly class ShowClasses
      * @param  OrganizationTime  $organization  The time zone a day is shown in.
      * @param  RefusalsForPeople  $refusals  A refusal as the page shows it.
      * @param  UrlGenerator  $urls  Each program's page, and the forms.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -56,6 +58,7 @@ final readonly class ShowClasses
         private OrganizationTime $organization,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
+        private Addresses $addresses,
         private Factory $views,
     ) {}
 
@@ -71,7 +74,7 @@ final readonly class ShowClasses
 
         $zone = $this->organization->zone();
         $programs = $this->reader->programs($asked);
-        $cards = is_array($programs) ? array_map(fn (Program $program): ProgramCard => ProgramCard::of($program, $this->urls->route('portal.classes.program', ['programId' => $program->id]), $zone), $programs) : [];
+        $cards = is_array($programs) ? array_map(fn (Program $program): ProgramCard => ProgramCard::of($program, $this->addresses->program($program), $zone), $programs) : [];
         $groups = ClassCatalog::groups($cards, static fn (ProgramCard $card): array => $card->categories);
         $page = $this->urls->route('portal.classes');
 

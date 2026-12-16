@@ -13,7 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/memberships/{membershipId}/planChanges/{planChangeId}/remove`: Cancel change, on the membership's
+ * `POST /portal/memberships/{membershipId}/plan-changes/{planChangeId}/remove`: Cancel change, on the membership's
  * card of Billing, removing the change of plan that waits on the member's own membership (docs/design.md MEM-7,
  * `removeMembershipPlanChange`). Nothing is charged or given back. Back to Billing, which says the plan stays,
  * or shows the API's refusal in the card. A change removed already is answered as it stands, so the same press

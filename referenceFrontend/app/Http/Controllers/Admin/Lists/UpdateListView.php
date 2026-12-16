@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `PATCH /admin/listViews/{savedViewId}/filters`: Save view, at the foot of the Views menu of a list's bar
+ * `PATCH /admin/list-views/{savedViewId}/filters`: Save view, at the foot of the Views menu of a list's bar
  * while the open view is the person's own (docs/design.md ADM-1, REP-3), behind no confirm box. It puts
  * the filters and order of the list's address, which the form carries, in place of what the view held, by
  * `changeSavedView`: the parameters whole, and the order, none for the list's own. The browser goes back

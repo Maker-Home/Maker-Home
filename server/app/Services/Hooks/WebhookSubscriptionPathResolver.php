@@ -6,6 +6,7 @@ namespace App\Services\Hooks;
 
 use App\Contracts\PathRecordResolver;
 use App\Models\Hooks\WebhookSubscription;
+use App\Support\PublicId;
 
 /**
  * Resolves `webhookSubscriptionId` in a path (docs/design.md SEC-10): a subscription that holds, by its
@@ -27,7 +28,7 @@ final readonly class WebhookSubscriptionPathResolver implements PathRecordResolv
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?WebhookSubscription
     {
-        if (preg_match('/^[0-9A-Za-z]{22}$/', $value) !== 1) {
+        if (! PublicId::isWellFormed($value)) {
             return null;
         }
 

@@ -49,7 +49,7 @@ final class ScriptedAccessAgreements implements AccessAgreements
      */
     public function notCurrentInOne(string $title = 'Shop rules'): AgreementNotCurrent
     {
-        $agreement = new AgreementNotCurrent(PublicId::fromBits(random_bytes(16)), $title);
+        $agreement = new AgreementNotCurrent(PublicId::fromStream(random_bytes(...)), $title);
         $this->notCurrent = [$agreement];
 
         return $agreement;

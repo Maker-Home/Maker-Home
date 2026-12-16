@@ -23,7 +23,7 @@ use App\Support\Memberships\Money;
 #[Describes('The amount given once, above nothing, in the currency the organization charges in: given where the price has no amount of its own, and only there, or the call is refused with invalidArgument.', field: 'amount')]
 #[Describes('A count of minor units above nothing.', field: 'amount.amount')]
 #[Describes('An ISO 4217 currency code.', field: 'amount.currency')]
-#[Example(['secret' => 'sample-secret', 'itemPriceId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'amount' => ['amount' => 1000, 'currency' => 'USD']])]
+#[Example(['secret' => 'sample-secret', 'itemPriceId' => 'Kq7m8sHd', 'amount' => ['amount' => 1000, 'currency' => 'USD']])]
 #[PartOf('itemPriceId', 'purchaseId')]
 final class SetPurchaseDonationRequest extends ApiRequest
 {

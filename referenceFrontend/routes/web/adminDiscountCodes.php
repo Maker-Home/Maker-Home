@@ -15,11 +15,12 @@ use App\Http\Controllers\Admin\Money\DiscountCodes\ReleaseDiscountCodeClaim;
 use App\Http\Controllers\Admin\Money\DiscountCodes\ShowCreateDiscountCode;
 use App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
-Route::prefix('admin/discountCodes')->middleware(RequireSignIn::ALIAS)->name('admin.discountCodes.')->group(function () use ($id): void {
+Route::prefix('admin/discount-codes')->middleware(RequireSignIn::ALIAS)->name('admin.discountCodes.')->group(function () use ($id): void {
     Route::get('/', ListDiscountCodes::class)->name('index');
     Route::get('/new', ShowCreateDiscountCode::class)->name('create');
     Route::post('/', CreateDiscountCode::class)->name('store');

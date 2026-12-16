@@ -186,7 +186,7 @@ final class ClientGeneratorTest extends TestCase
             'listAnswer' => ['App\\ApiClient\\BlockedAddressList', 'App\\ApiClient\\BlockedAddress', '203.0.113.0/24', 'DateTimeImmutable', null, 'next'],
             'block' => ['POST', '/api/v1/blockedAddresses', [], ['range' => '203.0.113.0/24', 'reason' => 'Too many tries.']],
             'blockAnswer' => 'App\\ApiClient\\BlockedAddress',
-            'unblock' => ['DELETE', '/api/v1/blockedAddresses/Kq7mZx2NvR9tLb4WpY8sHd', [], null],
+            'unblock' => ['DELETE', '/api/v1/blockedAddresses/Kq7m8sHd', [], null],
             'unblockAnswer' => true,
             'refusal' => ['App\\ApiClient\\Refusal', 'notFound', 'notFound'],
             'knownValues' => ['App\\ApiClient\\Channel', 'App\\ApiClient\\MessageState'],
@@ -397,7 +397,7 @@ use Illuminate\\Http\\Client\\Response;
     }
 };
 \$answer = static fn (int \$status, ?array \$body): Response => new Response(new Psr7Response(\$status, ['Content-Type' => 'application/json'], \$body === null ? '' : json_encode(\$body)));
-\$block = ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"r0123456789abcdef0123456789abcdef"', 'range' => '203.0.113.0/24', 'reason' => 'Too many tries.', 'blockedByPersonId' => 'Kq7mZx2NvR9tLb4WpY8sHe', 'createdAt' => {$moment}, 'endsAt' => null];
+\$block = ['id' => 'Kq7m8sHd', 'etag' => '"r0123456789abcdef0123456789abcdef"', 'range' => '203.0.113.0/24', 'reason' => 'Too many tries.', 'blockedByPersonId' => 'Kq7m8sHe', 'createdAt' => {$moment}, 'endsAt' => null];
 \$client = new ApiClient(\$transport);
 
 \$transport->answers[] = \$answer(200, ['items' => [\$block], 'nextCursor' => 'next', 'previousCursor' => null]);
@@ -405,10 +405,10 @@ use Illuminate\\Http\\Client\\Response;
 \$transport->answers[] = \$answer(201, \$block);
 \$made = \$client->blockAddress(new BlockAddressRequest('203.0.113.0/24', 'Too many tries.'));
 \$transport->answers[] = \$answer(204, null);
-\$lifted = \$client->unblockAddress('Kq7mZx2NvR9tLb4WpY8sHd');
+\$lifted = \$client->unblockAddress('Kq7m8sHd');
 \$transport->answers[] = \$answer(404, ['error' => ['code' => 'notFound', 'message' => 'Not found.', 'devMessage' => 'No such block.', 'fields' => []]]);
-\$refused = \$client->unblockAddress('Kq7mZx2NvR9tLb4WpY8sHd');
-\$message = static fn (string \$channel, string \$state): array => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"r0123456789abcdef0123456789abcdef"', 'person' => ['id' => 'Pq7mZx2NvR9tLb4WpY8sHd', 'etag' => '"r0123456789abcdef0123456789abcdee"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'notificationKey' => null, 'channel' => \$channel, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'sentAt' => null, 'state' => \$state, 'test' => false, 'broadcast' => null, 'registrationId' => null];
+\$refused = \$client->unblockAddress('Kq7m8sHd');
+\$message = static fn (string \$channel, string \$state): array => ['id' => 'Kq7m8sHd', 'etag' => '"r0123456789abcdef0123456789abcdef"', 'person' => ['id' => 'Pq7mZx2N', 'etag' => '"r0123456789abcdef0123456789abcdee"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'notificationKey' => null, 'channel' => \$channel, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'sentAt' => null, 'state' => \$state, 'test' => false, 'broadcast' => null, 'registrationId' => null];
 \$known = App\\ApiClient\\MessageRecord::fromArray(\$message('email', 'sent'));
 \$unknown = App\\ApiClient\\MessageRecord::fromArray(\$message('carrierPigeon', 'lost'));
 \$pool = new App\\ApiClient\\ApiPool(\$transport);

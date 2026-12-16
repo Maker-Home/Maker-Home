@@ -44,7 +44,7 @@ final class RespondToModalTargetTest extends TestCase
      */
     private static function readFor(Store $session, string $page): void
     {
-        $request = Request::create('/admin/people/OtherOtherOtherOther01', 'GET', [], [], [], ['HTTP_MH_TARGET' => 'memberships']);
+        $request = Request::create('/admin/people/OtherOth', 'GET', [], [], [], ['HTTP_MH_TARGET' => 'memberships']);
         $request->setLaravelSession($session);
         (new RespondToModal)->handle($request, static fn (): Response => new Response($page, 200, ['Content-Type' => 'text/html']));
         $session->ageFlashData();

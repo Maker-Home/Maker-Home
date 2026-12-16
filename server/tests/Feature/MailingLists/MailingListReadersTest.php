@@ -150,7 +150,7 @@ final class MailingListReadersTest extends MailingListsTestCase
     public function test_the_sign_up_is_asked_under_the_one_list_and_the_old_paths_are_found_nowhere(): void
     {
         $list = $this->lists->subscribed();
-        $key = ['Idempotency-Key' => 'signUp-'.$this->unknownId()->value];
+        $key = ['Idempotency-Key' => 'signUp-'.self::idempotencyKey()];
 
         $this->callOperationFromRead('POST', "/api/v1/mailingLists/{$list->public_id}/subscribe", ['address' => $this->lists->newAddress()], $key)
             ->assertStatus(202)->assertJsonPath('mailingListId', $list->public_id);

@@ -13,7 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/accountingPostings/{postingId}/retry` and `/repost`: Retry, on a posting that failed or
+ * `POST /admin/accounting-postings/{postingId}/retry` and `/repost`: Retry, on a posting that failed or
  * waits for a person once they mended what it waited for (docs/design.md PAY-15, QBO-5, W-150), by
  * `retryAccountingPosting`; and Post again, on a posting whose object was deleted in the books, by
  * `repostAccountingPosting`, which the server refuses with `alreadyExists` while the books still hold it. Each

@@ -19,7 +19,7 @@ use App\Support\Contract\References;
  * legacy hardware is given the bare answer ({@see bare()}): its answer crosses the building's network in
  * the clear (SEC-68).
  */
-#[Example(['allowed' => true, 'reason' => '', 'line1' => 'Sample Person', 'line2' => 'Go ahead', 'sessionId' => 'Tq3vXm8KpR2nLw6ZcY4sHb', 'seconds' => 14400, 'missingAgreements' => []])]
+#[Example(['allowed' => true, 'reason' => '', 'line1' => 'Sample Person', 'line2' => 'Go ahead', 'sessionId' => 'Tq3vXm8K', 'seconds' => 14400, 'missingAgreements' => []])]
 final readonly class AccessCheckResult
 {
     /**

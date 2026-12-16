@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/mailingLists/{mailingListId}`: one mailing list's page, which is its form (docs/design.md MSG-3,
+ * `GET /admin/mailing-lists/{mailingListId}`: one mailing list's page, which is its form (docs/design.md MSG-3,
  * MSG-4, MIG-25, ADM-1, readMailingList), under its head. Opened from the list of mailing lists, whose address
  * its link carries ({@see MailingListList}), it steps through that list (readMailingListNeighbors); opened from
  * another page of the admin screens, Back alone leads there ({@see OpenedFrom}); opened any other way, Back

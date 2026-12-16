@@ -12,14 +12,14 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\Services\Admin\FormOutcome;
 use App\Services\SignIn\SignedInSession;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /sessions/{sessionId}/waitlistEntries`: "Join the waiting list" on a full session's panel (docs/design.md
+ * `POST /sessions/{sessionId}/waitlist-entries`: "Join the waiting list" on a full session's panel (docs/design.md
  * EVT-6, EVT-31, `joinSessionWaitlist`). Nothing is paid to join. At a session that waits by pricing level the
  * press names the sold-out level whose list it joins, which is sent as its `pricingLevelId`. A person signed in joins as themselves
  * and sends nothing more; the panel then reads their place from the server. A visitor joins with the
@@ -36,13 +36,13 @@ final readonly class JoinSessionWaitlist
      * @param  ApiClient  $api  The API, with the person's token where one is signed in.
      * @param  SignedInSession  $session  Whether a person is signed in here.
      * @param  FormOutcome  $outcome  Back to the session's page.
-     * @param  UrlGenerator  $urls  The session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private ApiClient $api,
         private SignedInSession $session,
         private FormOutcome $outcome,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -53,7 +53,7 @@ final readonly class JoinSessionWaitlist
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
     {
-        $backTo = $this->urls->route('sessions.show', ['sessionId' => $sessionId]);
+        $backTo = $this->addresses->sessionById($sessionId);
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
         $level = FormInput::text($request, WaitlistWords::LEVEL_FIELD);
         $level = $level === '' ? Omitted::Field : $level;

@@ -6,6 +6,7 @@ namespace App\Http\Requests\Roles;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PermissionListFields;
+use App\Support\Api\InputIdNames;
 use App\Support\Permissions\PermissionSetRules;
 use Illuminate\Validation\Validator;
 
@@ -62,7 +63,7 @@ trait ReadsRole
     {
         return [
             'needsCertifications' => [$presence, 'list', 'max:50'],
-            'needsCertifications.*' => ['string', 'distinct', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'needsCertifications.*' => ['string', 'distinct', 'regex:'.InputIdNames::ID_PATTERN],
         ];
     }
 

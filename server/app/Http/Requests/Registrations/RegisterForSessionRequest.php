@@ -8,6 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\ExpectedTotalField;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Http\Requests\Memberships\PlanFields;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
@@ -23,7 +24,7 @@ use App\Support\Sessions\GuestRule;
  */
 #[Describes('The session to register for.', field: 'sessionId')]
 #[Describes('The other people on record registered along with the person the path names, in the same call, each taking a seat on the same invoice at their own price: anyone the caller may register, the people of the caller\'s household and the children the caller is guardian of, at most 8, each once. A child whose age comes with a guardian is registered with a guardian on record in the same call. Left out for none.', field: 'attendeeIds')]
-#[Example(['sessionId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'attendeeIds' => ['Bn3vXc8LmQ2wRt6YpK9sJf']])]
+#[Example(['sessionId' => 'Kq7m8sHd', 'attendeeIds' => ['Bn3vXc8L']])]
 #[Describes('How many guests the person brings, 0 to 8, where the session takes them: each takes a seat, and none is named. Left out for none.', field: 'guestCount')]
 #[NamedInput(WalkInCodeFields::FIELD, WalkInCodeFields::SCHEMA)]
 #[Describes(WalkInCodeFields::WORDS, field: WalkInCodeFields::FIELD)]
@@ -82,7 +83,7 @@ final class RegisterForSessionRequest extends ApiRequest
             'attendeeIds.*' => ['string', PlanFields::ID_PATTERN, 'distinct'],
             'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
             'pricingLevelIds' => ['sometimes', 'list', 'max:'.GuestRule::MOST_SEATS_A_CALL],
-            'pricingLevelIds.*' => ['string', 'regex:/^[A-Za-z0-9]{22}$/'],
+            'pricingLevelIds.*' => ['string', 'regex:'.InputIdNames::ID_PATTERN],
             ...WalkInCodeFields::rules(),
             ...ExpectedTotalField::rules(false),
             self::CODE => ['sometimes', 'string', 'min:1', 'max:'.self::CODE_MOST_CHARACTERS],

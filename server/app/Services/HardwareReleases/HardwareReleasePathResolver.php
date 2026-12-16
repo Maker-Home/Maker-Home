@@ -6,6 +6,7 @@ namespace App\Services\HardwareReleases;
 
 use App\Contracts\PathRecordResolver;
 use App\Models\HardwareReleases\HardwareRelease;
+use App\Support\PublicId;
 
 /**
  * Resolves `hardwareReleaseId` in a path (docs/design.md HW-15): a release by its public id. An id that
@@ -27,7 +28,7 @@ final readonly class HardwareReleasePathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?HardwareRelease
     {
-        return preg_match('/^[0-9A-Za-z]{22}$/', $value) === 1 ? $this->releases->find($value) : null;
+        return PublicId::isWellFormed($value) ? $this->releases->find($value) : null;
     }
 
     /**

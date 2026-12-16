@@ -33,7 +33,7 @@ use Tests\Support\ScriptedApi;
 
 final class AdminSupportTest extends TestCase
 {
-    private const string ME = 'MeMeMeMeMeMeMeMeMeMe01';
+    private const string ME = 'MeMeMeMe';
 
     public function test_the_menu_offers_an_entry_with_no_permission_to_all_and_one_with_permissions_to_a_holder_of_any(): void
     {

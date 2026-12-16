@@ -43,7 +43,7 @@ final class WriteGuardTest extends TestCase
     public function test_the_query_builder_cannot_insert_update_or_delete_a_record(): void
     {
         $attempts = [
-            'insert' => fn (): bool => DB::table('audit_test_things')->insert(['public_id' => 'Sm4ggled00000000000001', 'name' => 'smuggled']),
+            'insert' => fn (): bool => DB::table('audit_test_things')->insert(['public_id' => 'Sm4ggled', 'name' => 'smuggled']),
             'update' => fn (): int => DB::table('audit_test_things')->where('id', $this->thing->id)->update(['name' => 'changed']),
             'delete' => fn (): int => DB::table('audit_test_things')->where('id', $this->thing->id)->delete(),
         ];
@@ -96,7 +96,7 @@ final class WriteGuardTest extends TestCase
             'mass update' => fn (): int => (new AuditedThing)->newQuery()->where('id', $this->thing->id)->update(['name' => 'changed']),
             'mass delete' => fn (): mixed => (new AuditedThing)->newQuery()->where('id', $this->thing->id)->delete(),
             'increment' => fn (): int|false => $this->thing->increment('id', 0),
-            'insert' => fn (): bool => (new AuditedThing)->newQuery()->insert(['public_id' => 'Sm4ggled00000000000002', 'name' => 'smuggled']),
+            'insert' => fn (): bool => (new AuditedThing)->newQuery()->insert(['public_id' => 'Sm4g0002', 'name' => 'smuggled']),
         ];
         foreach ($attempts as $way => $attempt) {
             $this->assertRefused(fn (): mixed => DB::transaction($attempt), $way);
@@ -114,7 +114,7 @@ final class WriteGuardTest extends TestCase
     {
         $this->assertRefused(fn (): int => DB::table('audit_entries')->where('record_public_id', $this->thing->public_id)->update(['action' => 'deleted']), 'update');
         $this->assertRefused(fn (): int => DB::table('audit_entries')->where('record_public_id', $this->thing->public_id)->delete(), 'delete');
-        $this->assertRefused(fn (): bool => DB::table('audit_entries')->insert(['public_id' => 'F0rged0000000000000001']), 'insert');
+        $this->assertRefused(fn (): bool => DB::table('audit_entries')->insert(['public_id' => 'F0rged00']), 'insert');
         $this->assertRefused(fn (): int => DB::table('audit_sensitive_values')->where('record_public_id', $this->thing->public_id)->delete(), 'kept-apart delete');
 
         // Even past the application's guard, on the connection's own handle, the database refuses.

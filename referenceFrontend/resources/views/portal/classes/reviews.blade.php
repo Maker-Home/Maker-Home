@@ -1,5 +1,5 @@
 {{--
-    The card Reviews on a program's page in the portal (App\Http\Controllers\Portal\Classes\ShowProgram,
+    The card Reviews on a program's page in the portal (App\Http\Controllers\Public\Classes\ShowProgram,
     EVT-47), drawn only for a person the summary of the program's reviews is given to: $summary. First the
     program's figures, counting only the classes at the minimum: each scale question's mean out of 5 and each
     Yes or No question's share of Yes, with how many answered (App\Support\Portal\SessionReviewSummaryWords).

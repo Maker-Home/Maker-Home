@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/directorySyncs/{directorySyncId}`: one directory sync's page, which is its form (docs/design.md
+ * `GET /admin/directory-syncs/{directorySyncId}`: one directory sync's page, which is its form (docs/design.md
  * SLK-4, ADM-1, D317, readDirectorySync), under its head. Opened from the Directory sync page, whose address
  * its link carries ({@see DirectorySyncList}), it steps through that list (readDirectorySyncNeighbors); opened
  * from another page of the admin screens, as a program's, Back alone leads there ({@see OpenedFrom}); opened any

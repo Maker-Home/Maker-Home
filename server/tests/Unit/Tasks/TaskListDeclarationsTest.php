@@ -108,8 +108,8 @@ final class TaskListDeclarationsTest extends TestCase
 
     public function test_a_reader_added_to_a_task_list_before_or_after_it_is_declared_gives_its_items_beside_the_task_list_s_own(): void
     {
-        $ownId = PublicId::fromText(str_repeat('a', 22));
-        $addedId = PublicId::fromText(str_repeat('b', 22));
+        $ownId = PublicId::fromText(str_repeat('a', PublicId::LENGTH));
+        $addedId = PublicId::fromText(str_repeat('b', PublicId::LENGTH));
         $this->assertInstanceOf(PublicId::class, $ownId);
         $this->assertInstanceOf(PublicId::class, $addedId);
         $own = new TaskDetails(TaskRecordType::Payment, $ownId, null, new \DateTimeImmutable('@1800000000'));

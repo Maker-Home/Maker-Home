@@ -22,15 +22,15 @@ final class PersonMessagesCardTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MessagesMessageView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, self::given([
-            self::message('MessageMessageMessag01', ['source' => 'admin', 'sender' => 'The admins', 'notificationKey' => 'person.messageFromAdmin', 'subject' => 'The admins wrote to you']),
-            self::message('MessageMessageMessag02', ['source' => 'instructor', 'from' => ['id' => self::ME, 'etag' => '"r31bf57d709879d129fd52a9d829b0685"', 'name' => 'Sample Teacher'], 'notificationKey' => 'registration.messageFromInstructor', 'channel' => 'chatDirectMessage', 'subject' => null]),
+            self::message('MessageM', ['source' => 'admin', 'sender' => 'The admins', 'notificationKey' => 'person.messageFromAdmin', 'subject' => 'The admins wrote to you']),
+            self::message('Messag02', ['source' => 'instructor', 'from' => ['id' => self::ME, 'etag' => '"r31bf57d709879d129fd52a9d829b0685"', 'name' => 'Sample Teacher'], 'notificationKey' => 'registration.messageFromInstructor', 'channel' => 'chatDirectMessage', 'subject' => null]),
         ])));
 
         $page = $this->get(self::PAGE)->assertOk();
 
         $page->assertSee('data-testid="listBar"', false)->assertSeeInOrder(['Source', 'Channel', 'Status', 'When'], false);
         $page->assertSeeInOrder(['The admins', 'The admins wrote to you', 'Email', 'Sample Teacher', 'Message from an instructor', 'Chat message'], false);
-        $page->assertSee('href="http://localhost/admin/messages/MessageMessageMessag01" data-mh-modal="" data-mh-page="" data-testid="openMessage"', false);
+        $page->assertSee('href="http://localhost/admin/messages/MessageM" data-mh-modal="" data-mh-page="" data-testid="openMessage"', false);
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/messages'), 'The first page is the read\'s include.');
     }
 
@@ -38,7 +38,7 @@ final class PersonMessagesCardTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MessagesMessageView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, self::given([])));
-        $this->api->respond('GET', self::PERSON.'/messages', 200, self::page([self::message('MessageMessageMessag03', ['source' => 'admin', 'sender' => 'The admins'])], 'nextOne'));
+        $this->api->respond('GET', self::PERSON.'/messages', 200, self::page([self::message('Messag03', ['source' => 'admin', 'sender' => 'The admins'])], 'nextOne'));
 
         $page = $this->get(self::PAGE.'?source=admin&registrationsCursor=regTwo')->assertOk();
 

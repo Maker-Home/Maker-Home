@@ -10,6 +10,7 @@
 // The frontend's own tests hold what each press sends (tests/Feature/Admin/Money/PaymentPagesTest.php).
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
+import { ID, idPattern } from '../../helpers/ids.js';
 import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 import { signInAsAdmin } from '../adminSession.js';
@@ -27,7 +28,7 @@ for (const width of [null, NARROWEST]) {
         test.skip(await rows.count() < 2, 'Needs two payments in the list.');
 
         await rows.first().click();
-        await expect(page).toHaveURL(/\/admin\/payments\/[A-Za-z0-9]{22,64}\?from=%2Fadmin%2Fpayments/);
+        await expect(page).toHaveURL(idPattern('\\/admin\\/payments\\/', ID, '\\?from=%2Fadmin%2Fpayments'));
         await expect(page.getByTestId('place')).toHaveText(/^1 of \d+/);
         await expect(page.getByTestId('save')).toHaveCount(0);
         await expect(page.getByTestId('sectionLinks').getByRole('tab')).toHaveText(['Payment', 'Refunds']);
@@ -64,7 +65,7 @@ test('a payment opened from its payer\'s billing goes back to that tab alone', a
     await expect(page).toHaveURL(new RegExp(`${person}#billing$`));
 });
 
-for (const [list, testid, settle] of [['/admin/refundOrders/stuck', 'refundOrderLink', 'settleRefund'], ['/admin/charges/stuck', 'chargeLink', 'settleCharge']]) {
+for (const [list, testid, settle] of [['/admin/refund-orders/stuck', 'refundOrderLink', 'settleRefund'], ['/admin/charges/stuck', 'chargeLink', 'settleCharge']]) {
     test(`a page opened from ${list} steps through it, with Settle manually in More`, async ({ page, request }) => {
         await signInAsAdmin(page, request, { ...AS_ADMIN, path: list });
         const first = page.getByTestId(testid).first();

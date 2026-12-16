@@ -46,7 +46,7 @@ final class MemberSearchTest extends PortalTestCase
         $this->assertCount(1, $calls);
         $this->assertSame(['search' => 'lathe', 'groups' => 'programs,documents', 'resultLimit' => '8'], $calls[0]['query']);
         $page->assertSeeInOrder(['>Programs<', '>Documents<'], false)->assertDontSee('>Sessions<', false);
-        $page->assertSee('href="http://localhost/portal/classes/'.A::id('lathe').'" data-mh-combobox-option data-testid="searchResult"', false);
+        $page->assertSee('href="http://localhost/programs/'.A::id('lathe').'" data-mh-combobox-option data-testid="searchResult"', false);
         $page->assertSee('<mark>Lathe</mark> basics', false);
         $page->assertSee('<div class="list-group-item mh-search__line" data-mh-combobox-line data-testid="searchResult" >', false)->assertDontSee(A::id('rules'));
         $page->assertSee('href="http://localhost/portal/search/programs?search=lathe" data-mh-combobox-option data-testid="searchSeeAll"', false)->assertSee('See all programs');
@@ -98,7 +98,7 @@ final class MemberSearchTest extends PortalTestCase
         $programs = $this->get('/portal/search/programs?search=lathe');
 
         $programs->assertOk();
-        $programs->assertSee('href="http://localhost/portal/classes/'.A::id('lathe').'"', false);
+        $programs->assertSee('href="http://localhost/programs/'.A::id('lathe').'"', false);
         $this->get('/portal/search/people?search=lathe')->assertNotFound();
         $this->get('/portal/search/sessions?search=lathe')->assertNotFound();
         $this->assertSame([], $this->api->callsTo('GET', self::GROUPS.'/people/results'));

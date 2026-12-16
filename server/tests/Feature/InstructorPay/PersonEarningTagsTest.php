@@ -62,7 +62,7 @@ final class PersonEarningTagsTest extends PersonPaymentsTestCase
 
         return [
             'approvePersonEarning' => ['record' => $waiting, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/approve', headers: $headers), 'meanwhile' => $this->corrected(...), 'stored' => $this->storedOf(...), 'row' => $row],
-            'correctPersonEarning' => ['record' => $waiting, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/correct', ['amount' => $this->amount(4000), 'reason' => 'The second hour was cut short.'], [...$headers, 'Idempotency-Key' => 'change-'.$this->unknownId()->value]), 'meanwhile' => $this->approved(...), 'stored' => $this->storedOf(...), 'row' => $row, 'answersOther' => true],
+            'correctPersonEarning' => ['record' => $waiting, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/correct', ['amount' => $this->amount(4000), 'reason' => 'The second hour was cut short.'], [...$headers, 'Idempotency-Key' => 'change-'.self::idempotencyKey()]), 'meanwhile' => $this->approved(...), 'stored' => $this->storedOf(...), 'row' => $row, 'answersOther' => true],
         ];
     }
 
@@ -93,7 +93,7 @@ final class PersonEarningTagsTest extends PersonPaymentsTestCase
      */
     private function corrected(string $read): void
     {
-        $this->callOperationFromRead('POST', $read.'/correct', ['amount' => $this->amount(3000), 'reason' => 'The class ran short.'], [...$this->treasurer()[1], 'Idempotency-Key' => 'meanwhile-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', $read.'/correct', ['amount' => $this->amount(3000), 'reason' => 'The class ran short.'], [...$this->treasurer()[1], 'Idempotency-Key' => 'meanwhile-'.self::idempotencyKey()])->assertStatus(201);
     }
 
     /**

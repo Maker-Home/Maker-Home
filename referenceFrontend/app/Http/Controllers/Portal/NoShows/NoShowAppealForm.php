@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\NoShows;
 
+use App\Support\Addresses\Addresses;
+use App\Support\Ids;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
@@ -39,7 +41,7 @@ final readonly class NoShowAppealForm
     public const string PERSON = 'personId';
 
     /** What an id is made of, as the server writes one. */
-    private const string ID_PATTERN = '/^[A-Za-z0-9]{22,64}$/';
+    private const string ID_PATTERN = Ids::REGEX;
 
     /** The longest reason the server takes (appealNoShow). */
     public const int REASON_MAX = 1000;
@@ -107,12 +109,13 @@ final readonly class NoShowAppealForm
      *
      * @param  Request  $request  The page's request, or its form's.
      * @param  UrlGenerator  $urls  The routes.
+     * @param  Addresses  $addresses  The session's page, by its id.
      */
-    public static function backTo(Request $request, UrlGenerator $urls): string
+    public static function backTo(Request $request, UrlGenerator $urls, Addresses $addresses): string
     {
         $sessionId = self::fromEvent($request);
         if ($sessionId !== null) {
-            return $urls->route('sessions.show', ['sessionId' => $sessionId]);
+            return $addresses->sessionById($sessionId);
         }
         $childId = self::fromChild($request);
         if ($childId !== null) {

@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/taskLists/{taskListKey}/tasks/{taskId}/notes`: a task's notes (docs/design.md QUE-2), the
+ * `GET /admin/task-lists/{taskListKey}/tasks/{taskId}/notes`: a task's notes (docs/design.md QUE-2), the
  * form's own page that the count of a row's notes and Add note open in the kit's modal: the notes, oldest
  * first, with who wrote each where the API names them, and under them the form that adds one
  * ({@see AddTaskNote}). The task is read from the page of the list it was shown on ({@see TaskOfPage}),

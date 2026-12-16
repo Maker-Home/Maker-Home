@@ -34,25 +34,25 @@ use Tests\Support\PricingLevelAnswers;
 final class NoShowsScreensTest extends SessionsScreenTestCase
 {
     /** The block the tests open. */
-    private const string BLOCK = 'BlockBlockBlockBlock01';
+    private const string BLOCK = 'BlockBlo';
 
     /** An older block of the same person. */
-    private const string OLDER = 'BlockBlockBlockBlock02';
+    private const string OLDER = 'Blocck02';
 
     /** An appeal of the no-show. */
-    private const string APPEAL_ID = 'AppealAppealAppealAp01';
+    private const string APPEAL_ID = 'AppealAp';
 
     /** The no-show that called for the block. */
-    private const string NO_SHOW = 'RegistrationRegistra01';
+    private const string NO_SHOW = 'Registra';
 
     /** The no-show that called for the older block. */
-    private const string OLDER_NO_SHOW = 'RegistrationRegistra02';
+    private const string OLDER_NO_SHOW = 'Regira02';
 
     /** The person blocked. */
-    private const string PERSON = 'PersonPersonPersonPe01';
+    private const string PERSON = 'PersPe01';
 
     /** The page of the block. */
-    private const string PAGE = '/admin/noShows/'.self::BLOCK;
+    private const string PAGE = '/admin/no-shows/'.self::BLOCK;
 
     /** The block at the API. */
     private const string API_BLOCK = '/api/v1/registrationBlocks/'.self::BLOCK;
@@ -185,14 +185,14 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
             self::block('active', ['decidedBy' => A::personSummary('board', 'Sample Board'), 'noShowCount' => 3]), self::older(),
         ]));
 
-        $page = $this->get('/admin/noShows');
+        $page = $this->get('/admin/no-shows');
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'No-shows');
         $page->assertSeeInOrder(['Sample Blocked', 'Laser basics, '.(new \DateTimeImmutable(self::day('-3 days')))->format('l, F j'), '>3<', 'Active', self::shownDay(self::at('+30 days')), 'Sample Board',
             'Welding basics', 'Declined'], false);
         $page->assertSee('href="http://localhost/admin/people/'.self::PERSON.'"', false);
-        $page->assertSee('href="http://localhost/admin/noShows/'.self::BLOCK.'?from=%2Fadmin%2FnoShows" data-testid="blockLink"', false);
+        $page->assertSee('href="http://localhost/admin/no-shows/'.self::BLOCK.'?from=%2Fadmin%2Fno-shows" data-testid="blockLink"', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="blockRow"'));
     }
 
@@ -201,7 +201,7 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->respond('GET', '/api/v1/registrationBlocks', 200, A::list([]));
 
-        $this->get('/admin/noShows')->assertOk()->assertSee('data-testid="noBlocks"', false)->assertSeeText('No blocks');
+        $this->get('/admin/no-shows')->assertOk()->assertSee('data-testid="noBlocks"', false)->assertSeeText('No blocks');
     }
 
     public function test_the_status_filter_is_asked_of_the_api_and_the_built_in_views_set_it(): void
@@ -209,10 +209,10 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->respond('GET', '/api/v1/registrationBlocks', 200, A::list([self::block()]));
 
-        $page = $this->get('/admin/noShows?status=pending')->assertOk();
+        $page = $this->get('/admin/no-shows?status=pending')->assertOk();
 
         $this->assertSame(['status' => 'pending', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/registrationBlocks')[0]['query']);
-        $page->assertSee('href="http://localhost/admin/noShows?status=pending&amp;view=built-in-waiting"', false)->assertSee('href="http://localhost/admin/noShows?status=active&amp;view=built-in-active"', false);
+        $page->assertSee('href="http://localhost/admin/no-shows?status=pending&amp;view=built-in-waiting"', false)->assertSee('href="http://localhost/admin/no-shows?status=active&amp;view=built-in-active"', false);
         $page->assertSeeInOrder(['Waiting', 'Active'])->assertSee('name="status"', false);
     }
 
@@ -337,8 +337,8 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->respond('POST', '/api/v1/registrations/'.self::NO_SHOW.'/excuseNoShow', 200, self::registration());
 
-        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Their car broke down.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
-        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Their car broke down.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'#registrations');
+        $this->put('/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Their car broke down.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+        $this->put('/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Their car broke down.', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'#registrations');
 
         $this->assertSame(['reason' => 'Their car broke down.'], $this->api->callsTo('POST', '/api/v1/registrations/'.self::NO_SHOW.'/excuseNoShow')[0]['body']);
         $this->scriptBlock(self::block('withdrawn', ['noShowCount' => null]), null, [self::noShow(noShow: ['counts' => false, 'step' => null, 'excusedAt' => self::at('-1 hour')], excuse: ['reason' => 'Their car broke down.', 'excusedBy' => null])]);
@@ -352,7 +352,7 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $this->api->respond('POST', '/api/v1/registrations/'.self::NO_SHOW.'/excuseNoShow', 200, self::registration());
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => self::noShow()['etag'], 'reason' => 'Their car broke down.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+        $this->put('/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => self::noShow()['etag'], 'reason' => 'Their car broke down.', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
 
         $this->assertMatchesRegularExpression('#id="excuse-[^"]*-'.self::NO_SHOW.'".*?<input type="hidden" name="etag" value="'.preg_quote(e(self::noShow()['etag']), '#').'">#s', $html, 'Excuse carries the row\'s own tag, not the registration\'s.');
         $this->assertMatchesRegularExpression('#id="clearExcuse-[^"]*-'.self::OLDER_NO_SHOW.'".*?<input type="hidden" name="etag" value="'.preg_quote(e(self::excusedNoShow()['etag']), '#').'">#s', $html, 'Clear excuse carries the row\'s own tag.');
@@ -367,8 +367,8 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $this->scriptBlock(self::block());
 
         $this->get(self::PAGE)->assertOk()->assertSee('Clear the excuse?');
-        $this->delete('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
-        $this->delete('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'#registrations');
+        $this->delete('/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'registrationBlockId' => self::BLOCK])->assertRedirect('http://localhost'.self::PAGE);
+        $this->delete('/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'personId' => self::PERSON])->assertRedirect('http://localhost/admin/people/'.self::PERSON.'#registrations');
 
         $this->assertCount(2, $this->api->callsTo('POST', '/api/v1/registrations/'.self::NO_SHOW.'/clearNoShowExcuse'));
         $this->api->forgetResponses();
@@ -383,9 +383,9 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $acknowledged = self::at('-20 days');
         $this->scriptBlock(self::block(), null, [
             self::noShow(noShow: ['step' => 3]),
-            self::noShow('RegistrationRegistra03', 'Drill basics', self::day('-10 days'), [], ['id' => self::OLDER, 'etag' => '"r0621a548e7befa3f25aefbfe3a5473fd"', 'status' => 'declined']),
-            self::noShow('RegistrationRegistra04', 'Lathe basics', self::day('-30 days'), ['step' => 1, 'acknowledgedAt' => $acknowledged], null),
-            self::noShow('RegistrationRegistra05', 'Router basics', self::day('-60 days'), ['step' => 1], null),
+            self::noShow('Regira03', 'Drill basics', self::day('-10 days'), [], ['id' => self::OLDER, 'etag' => '"r0621a548e7befa3f25aefbfe3a5473fd"', 'status' => 'declined']),
+            self::noShow('Regira04', 'Lathe basics', self::day('-30 days'), ['step' => 1, 'acknowledgedAt' => $acknowledged], null),
+            self::noShow('Regira05', 'Router basics', self::day('-60 days'), ['step' => 1], null),
             self::excusedNoShow(),
         ]);
 
@@ -399,7 +399,7 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
             'Router basics', 'No-show 1', 'Warning',
             'Welding basics', (new \DateTimeImmutable(self::day('-90 days')))->format('l, F j'), 'Does not count', 'Excused', 'By Sample Board on '.self::shownDay(self::at('-80 days')), 'Their car broke down.']);
         $this->assertSame(1, substr_count($html, 'data-testid="noShowRow" class="table-active" aria-current="true"'));
-        $page->assertSee('href="http://localhost/admin/noShows/'.self::OLDER.'" data-testid="noShowBlock">Declined</a>', false);
+        $page->assertSee('href="http://localhost/admin/no-shows/'.self::OLDER.'" data-testid="noShowBlock">Declined</a>', false);
         $this->assertSame(1, substr_count($html, 'data-testid="noShowBlock"'), 'The block\'s own row names its status without a link.');
         $this->assertSame(4, substr_count($html, '<details class="mh-confirm-action" id="excuse-block-'));
         $this->assertSame(1, substr_count($html, '<details class="mh-confirm-action" id="clearExcuse-block-'.self::OLDER_NO_SHOW.'"'));
@@ -486,9 +486,9 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         ]));
         $this->api->respond('GET', '/api/v1/taskLists', 200, A::list([['key' => 'noShows', 'etag' => '"r9e906e8f27ae31e1de4c7e1b02a16d5b"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false]]));
 
-        $this->get('/admin/taskLists/noShows')->assertOk()->assertSeeInOrder(['No-shows to confirm',
-            'href="http://localhost/admin/noShows/'.self::OLDER.'" data-testid="itemLeadsTo">A block to approve</a>', 'Sample Blocked',
-            'href="http://localhost/admin/noShows/'.self::BLOCK.'" data-testid="itemLeadsTo">The block</a>'], false);
+        $this->get('/admin/task-lists/noShows')->assertOk()->assertSeeInOrder(['No-shows to confirm',
+            'href="http://localhost/admin/no-shows/'.self::OLDER.'" data-testid="itemLeadsTo">A block to approve</a>', 'Sample Blocked',
+            'href="http://localhost/admin/no-shows/'.self::BLOCK.'" data-testid="itemLeadsTo">The block</a>'], false);
         $this->get('/admin')->assertOk()->assertSeeText('No-shows to confirm');
     }
 
@@ -545,7 +545,7 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $page = $this->get('/admin')->assertOk();
 
         self::assertMenuDisables($page, 'No-shows');
-        $page->assertDontSee('href="http://localhost/admin/noShows"', false);
+        $page->assertDontSee('href="http://localhost/admin/no-shows"', false);
     }
 
     public function test_approve_and_decline_act_in_place_redrawing_the_head_the_facts_and_the_history_with_a_refusal_under_the_head(): void
@@ -607,10 +607,10 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $this->api->respond('POST', self::API_BLOCK.'/end', 409, self::refused('registrationBlockDecided', 'This block has already ended.'));
         $this->scriptPerson([self::block('active')], [self::noShow(block: null)]);
 
-        $this->call('PUT', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Their car broke down.', 'personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))
+        $this->call('PUT', '/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Their car broke down.', 'personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $person.'#registrations');
         $excused = (string) $this->get($person, InPlace::read(NoShowHistory::PART))->assertOk()->getContent();
-        $this->call('DELETE', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))
+        $this->call('DELETE', '/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $person.'#registrations');
         $cleared = (string) $this->get($person, InPlace::read(NoShowHistory::PART))->assertOk()->getContent();
         $this->call('PUT', self::PAGE.'/end', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Again.', 'personId' => self::PERSON], [], [], InPlace::pressed(NoShowHistory::PART, $person))->assertRedirect($person.'#registrations');
@@ -642,7 +642,7 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $this->api->fallback('GET', self::API_NO_SHOWS, 200, A::list([self::noShow()], 'noShowsPageTwo'));
         $this->api->fallback('GET', '/api/v1/registrationBlocks', 200, A::list([self::block(), self::older()]));
         $this->api->respond('GET', self::API_BLOCK.'/neighbors', 200, self::neighbors('Sample Earlier, Laser basics', 'Sample Later, Welding basics'));
-        $list = '/admin/noShows?status=pending';
+        $list = '/admin/no-shows?status=pending';
         $kept = ListUrl::FIELD.'='.rawurlencode($list);
 
         $this->get($list)->assertOk();
@@ -654,13 +654,13 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $this->assertSame($listed[0]['status'], $this->api->callsTo('GET', self::API_BLOCK.'/neighbors')[0]['query']['status'], 'The list and the neighbors take the filter from one place.');
         $head = InPlace::part($html, 'blockHead');
         $this->assertStringContainsString('href="'.e($list).'" title="Back to the list" data-testid="back"', $head);
-        $this->assertStringContainsString('href="'.url('/admin/noShows/'.A::id('before')).'?'.$kept.'" rel="prev"', $head);
-        $this->assertStringContainsString('href="'.url('/admin/noShows/'.A::id('after')).'?'.$kept.'" rel="next"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/no-shows/'.A::id('before')).'?'.$kept.'" rel="prev"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/no-shows/'.A::id('after')).'?'.$kept.'" rel="next"', $head);
         $this->assertStringContainsString('Previous result: Sample Earlier, Laser basics', $head);
         $this->assertStringContainsString('data-testid="place">2 of 3</span>', $head);
         $this->assertStringContainsString(e(ListUrl::FIELD.'='.rawurlencode($list)), InPlace::part($html, NoShowHistory::PART), 'The no-shows\' pager keeps the place the page was opened from.');
         $alone = InPlace::part($direct, 'blockHead');
-        $this->assertStringContainsString('href="http://localhost/admin/noShows" title="Back to No-shows" data-testid="back"', $alone);
+        $this->assertStringContainsString('href="http://localhost/admin/no-shows" title="Back to No-shows" data-testid="back"', $alone);
         $this->assertStringNotContainsString('data-testid="place"', $alone);
     }
 
@@ -670,9 +670,9 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $this->scriptBlock(self::block());
         $this->api->respond('GET', self::API_BLOCK.'/neighbors', 503, self::refused('unavailable', 'Try again in a moment.'));
 
-        $html = (string) $this->get(self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/noShows'))->assertOk()->getContent();
+        $html = (string) $this->get(self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/no-shows'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('href="/admin/noShows" title="Back to No-shows" data-testid="back"', InPlace::part($html, 'blockHead'));
+        $this->assertStringContainsString('href="/admin/no-shows" title="Back to No-shows" data-testid="back"', InPlace::part($html, 'blockHead'));
         $this->assertStringContainsString('data-testid="blockFacts"', $html);
         $this->assertStringContainsString('data-testid="noShowRow"', InPlace::part($html, NoShowHistory::PART));
     }
@@ -727,7 +727,7 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
     public function test_each_press_of_a_block_comes_back_to_the_page_as_it_was_opened(): void
     {
         $this->holding(...self::EVERY);
-        $opened = 'http://localhost'.self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/noShows?status=pending');
+        $opened = 'http://localhost'.self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/no-shows?status=pending');
         $this->api->fallback('POST', self::API_BLOCK.'/approve', 200, self::block('active'));
         $this->api->fallback('POST', self::API_BLOCK.'/decline', 200, self::block('declined'));
         $this->api->fallback('POST', self::API_BLOCK.'/end', 200, self::block('ended'));
@@ -739,8 +739,8 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
             ['POST', self::PAGE.'/approval', [...$tag, 'idempotencyKey' => str_repeat('a', 32)]],
             ['POST', self::PAGE.'/decline', [...$tag, 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'Called ahead.']],
             ['PUT', self::PAGE.'/end', [...$tag, 'reason' => 'Talked it over.']],
-            ['PUT', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', [...$tag, 'reason' => 'Their car broke down.']],
-            ['DELETE', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', $tag],
+            ['PUT', '/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', [...$tag, 'reason' => 'Their car broke down.']],
+            ['DELETE', '/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', $tag],
         ];
         foreach ($presses as [$method, $path, $body]) {
             $response = $this->from($opened)->{strtolower($method)}($path, $body);
@@ -773,8 +773,8 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
             'approve' => ['POST', self::PAGE.'/approval', [...$tag, 'idempotencyKey' => str_repeat('a', 32)], 'blockActs'],
             'decline' => ['POST', self::PAGE.'/decline', [...$tag, 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'Late.'], 'blockActs'],
             'end' => ['PUT', self::PAGE.'/end', [...$tag, 'reason' => 'Talked.'], 'blockActs'],
-            'excuse' => ['PUT', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', [...$tag, 'reason' => 'Car.'], NoShowHistory::PART],
-            'clear' => ['DELETE', '/admin/noShows/registrations/'.self::OLDER_NO_SHOW.'/excuse', $tag, NoShowHistory::PART],
+            'excuse' => ['PUT', '/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', [...$tag, 'reason' => 'Car.'], NoShowHistory::PART],
+            'clear' => ['DELETE', '/admin/no-shows/registrations/'.self::OLDER_NO_SHOW.'/excuse', $tag, NoShowHistory::PART],
         ] as $press => [$method, $path, $body, $part]) {
             $this->from($page)->{strtolower($method)}($path, $body)->assertRedirect($page);
             $drawn[$press] = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), $part);
@@ -806,9 +806,9 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $this->post(self::PAGE.'/approval', [...$tag, 'idempotencyKey' => str_repeat('a', 32)]);
         $this->post(self::PAGE.'/decline', [...$tag, 'idempotencyKey' => str_repeat('d', 32), 'reason' => 'Late.']);
         $this->put(self::PAGE.'/end', [...$tag, 'reason' => 'Talked.']);
-        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', [...$tag, 'reason' => 'Car.']);
-        $this->delete('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', $tag);
-        $this->post('/admin/noShows/appeals/'.self::APPEAL_ID.'/decline', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('e', 32), 'reason' => 'Late.']);
+        $this->put('/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', [...$tag, 'reason' => 'Car.']);
+        $this->delete('/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', $tag);
+        $this->post('/admin/no-shows/appeals/'.self::APPEAL_ID.'/decline', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('e', 32), 'reason' => 'Late.']);
 
         foreach ([self::API_BLOCK.'/approve', self::API_BLOCK.'/decline', self::API_BLOCK.'/end', '/api/v1/registrations/'.self::NO_SHOW.'/excuseNoShow', '/api/v1/registrations/'.self::NO_SHOW.'/clearNoShowExcuse', '/api/v1/noShowAppeals/'.self::APPEAL_ID.'/decline'] as $sent) {
             $this->assertCount(1, $this->api->callsTo('POST', $sent), "{$sent}: nothing is known of the person's permissions, so the server decides.");

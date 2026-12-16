@@ -8,6 +8,7 @@ use App\ApiClient\AnnouncementWebsiteVisibility;
 use App\ApiClient\ClosureSessionAction;
 use App\Http\Controllers\Admin\Announcements\AnnouncementInput;
 use App\Support\Admin\FormInput;
+use App\Support\Ids;
 use Illuminate\Http\Request;
 
 /**
@@ -57,7 +58,7 @@ final readonly class ClosureDraft
     {
         $choices = [];
         foreach (FormInput::named($request, self::CHOICES) as $sessionId => $choice) {
-            if (preg_match('/^[A-Za-z0-9]{22,64}$/', $sessionId) === 1) {
+            if (preg_match(Ids::REGEX, $sessionId) === 1) {
                 $choices[$sessionId] = self::choice($choice);
             }
         }

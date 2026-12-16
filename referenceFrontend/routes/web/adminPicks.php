@@ -36,13 +36,13 @@ Route::prefix('admin/picks')->middleware(RequireSignIn::ALIAS)->name('admin.pick
     Route::match(['GET', 'POST'], '/agreements', SearchAgreements::class)->name('agreements');
     Route::match(['GET', 'POST'], '/places', SearchPlaces::class)->name('places');
     Route::match(['GET', 'POST'], '/programs', SearchPrograms::class)->name('programs');
-    Route::match(['GET', 'POST'], '/programFields', SearchProgramFields::class)->name('programFields');
-    Route::match(['GET', 'POST'], '/storeItems', SearchStoreItems::class)->name('storeItems');
-    Route::match(['GET', 'POST'], '/mailingLists', SearchMailingLists::class)->name('mailingLists');
+    Route::match(['GET', 'POST'], '/program-fields', SearchProgramFields::class)->name('programFields');
+    Route::match(['GET', 'POST'], '/store-items', SearchStoreItems::class)->name('storeItems');
+    Route::match(['GET', 'POST'], '/mailing-lists', SearchMailingLists::class)->name('mailingLists');
     Route::match(['GET', 'POST'], '/roles', SearchRoles::class)->name('roles');
     Route::match(['GET', 'POST'], '/areas', SearchAreas::class)->name('areas');
-    Route::match(['GET', 'POST'], '/globalAdmins', SearchGlobalAdmins::class)->name('globalAdmins');
+    Route::match(['GET', 'POST'], '/global-admins', SearchGlobalAdmins::class)->name('globalAdmins');
     Route::match(['GET', 'POST'], '/people', SearchPeople::class)->name('people');
-    Route::match(['GET', 'POST'], '/programInstructors', SearchProgramInstructors::class)->name('programInstructors');
+    Route::match(['GET', 'POST'], '/program-instructors', SearchProgramInstructors::class)->name('programInstructors');
     Route::get('/add', AddPick::class)->name('add');
 });

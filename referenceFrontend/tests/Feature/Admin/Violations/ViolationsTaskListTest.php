@@ -27,7 +27,7 @@ final class ViolationsTaskListTest extends AdminTestCase
         ]));
         $this->api->respond('GET', '/api/v1/taskLists', 200, A::list([['key' => 'violationsToReview', 'etag' => '"r9e906e8f27ae31e1de4c7e1b02a16d5b"', 'count' => 1, 'oldestSince' => null, 'resolvable' => false]]));
 
-        $this->get('/admin/taskLists/violationsToReview')->assertOk()->assertSeeInOrder([
+        $this->get('/admin/task-lists/violationsToReview')->assertOk()->assertSeeInOrder([
             'Violations to review', 'Jordan Ellis', '2 points, at the suspension threshold. Newest: Unsafe tool use',
             'href="http://localhost/admin/violations/'.A::id('saw').'" data-testid="itemLeadsTo">The violation</a>',
         ], false);

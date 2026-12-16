@@ -15,14 +15,15 @@ use App\Http\Controllers\Admin\People\RecordPaperSignature;
 use App\Http\Controllers\Admin\People\ShowAttachScan;
 use App\Http\Controllers\Admin\People\ShowRecordPaperSignature;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/people/{personId}')->middleware(RequireSignIn::ALIAS)->where(['personId' => $id])->name('admin.people.')->group(function () use ($id): void {
-    Route::get('/paperSignatures/new', ShowRecordPaperSignature::class)->name('paperSignatures.create');
-    Route::post('/paperSignatures', RecordPaperSignature::class)->name('paperSignatures.store');
-    Route::get('/agreementSignatures/{agreementSignatureId}/scan/new', ShowAttachScan::class)->where('agreementSignatureId', $id)->name('signatureScan.create');
-    Route::put('/agreementSignatures/{agreementSignatureId}/scan', AttachScan::class)->where('agreementSignatureId', $id)->name('signatureScan.set');
-    Route::get('/agreementSignatures/{agreementSignatureId}/scan', DownloadScan::class)->where('agreementSignatureId', $id)->name('signatureScan');
+    Route::get('/paper-signatures/new', ShowRecordPaperSignature::class)->name('paperSignatures.create');
+    Route::post('/paper-signatures', RecordPaperSignature::class)->name('paperSignatures.store');
+    Route::get('/agreement-signatures/{agreementSignatureId}/scan/new', ShowAttachScan::class)->where('agreementSignatureId', $id)->name('signatureScan.create');
+    Route::put('/agreement-signatures/{agreementSignatureId}/scan', AttachScan::class)->where('agreementSignatureId', $id)->name('signatureScan.set');
+    Route::get('/agreement-signatures/{agreementSignatureId}/scan', DownloadScan::class)->where('agreementSignatureId', $id)->name('signatureScan');
 });

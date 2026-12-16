@@ -6,6 +6,7 @@
 // the one pressed.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
+import { ID, idPattern } from '../../helpers/ids.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { NARROWEST, checkNoSidewaysScroll, openPage, topMenuLink } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
@@ -28,12 +29,12 @@ test('a visitor gives monthly from Donate and is thanked', async ({ page, reques
     await expect(entry.getByTestId('donateMonthly')).toHaveText('Charged on this day each month until you stop it. Stop it at any time by signing in. With no sign-in yet, a separate email lets you set one up.');
     await entry.getByRole('button', { name: 'Give $13.37 monthly' }).click();
 
-    await expect(page).toHaveURL(/\/checkout\/[A-Za-z0-9]{22,64}$/);
+    await expect(page).toHaveURL(idPattern('\\/checkout\\/', ID, '$'));
     await page.getByLabel('Test outcome').selectOption('succeeded');
     await page.getByTestId('checkoutPay').click();
 
     await expect(page.getByTestId('donationDone')).toHaveText('Thank you. Your receipt is on its way.');
-    expect(new URL(page.url()).pathname).toMatch(/^\/donate\/[A-Za-z0-9]{22}$/);
+    expect(new URL(page.url()).pathname).toMatch(idPattern('^\\/donate\\/', ID, '$'));
 });
 
 test('each button of a donation with three amounts given once buys its own amount', async ({ page, request }) => {
@@ -47,6 +48,6 @@ test('each button of a donation with three amounts given once buys its own amoun
     await page.getByLabel('Email address').fill(`giver.${Date.now()}.${Math.floor(Math.random() * 1e6)}@example.org`);
     await entry.getByRole('button', { name: 'Give $1.22' }).click();
 
-    await expect(page).toHaveURL(/\/checkout\/[A-Za-z0-9]{22,64}$/);
+    await expect(page).toHaveURL(idPattern('\\/checkout\\/', ID, '$'));
     await expect(page.getByTestId('checkoutAmount')).toHaveText('$1.22');
 });

@@ -149,7 +149,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         ['person' => $person, 'membership' => $membership] = $this->member();
         [, $as] = $this->signedIn([Permission::MoneyLegacySubscriptionCreate, Permission::MoneyLegacySubscriptionEdit, Permission::MoneyLegacySubscriptionEnd, Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         $body = ['pluginId' => $this->plugin->id->value, 'membershipId' => $membership->public_id, 'providerReference' => 'I-SUB-MADE', 'payerEmail' => 'other-'.$this->ids->next()->value.'@example.org', 'amount' => ['amount' => 2000, 'currency' => self::CURRENCY], 'intervalMonths' => 1];
-        $headers = [...$as, 'Idempotency-Key' => 'make-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'make-'.self::idempotencyKey()];
 
         $made = $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', $body, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('linkedBy', 'admin')->assertJsonPath('person.id', $person->public_id)->assertJsonPath('amount.amount', 2000)->assertJsonPath('status', 'active');
@@ -250,7 +250,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
             ->assertJsonPath('amount.amount', 2500)->assertJsonPath('assignment', null)->assertJsonPath('givenBackAt', null);
         $this->callOperation('GET', '/api/v1/heldPayments/'.$this->unknownId()->value, headers: $viewer)->assertStatus(404);
         $this->callOperationFromRead('POST', $path.'/assign', ['membershipId' => $membership->public_id], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'money.heldPayment.assign');
-        $headers = [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'assign-'.self::idempotencyKey()];
 
         $assigned = $this->callOperationFromRead('POST', $path.'/assign', ['membershipId' => $membership->public_id], $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('assignment.membershipId', $membership->public_id);

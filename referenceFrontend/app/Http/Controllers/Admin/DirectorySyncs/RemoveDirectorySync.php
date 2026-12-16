@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/directorySyncs/{directorySyncId}`: stop a directory sync (docs/design.md SLK-4,
+ * `DELETE /admin/directory-syncs/{directorySyncId}`: stop a directory sync (docs/design.md SLK-4,
  * removeDirectorySync), sent from Stop syncing's confirm on its row, and go back to the Directory sync
  * page, or to the program's page the confirm was drawn on ({@see DirectorySyncInput::backTo()}), whose list
  * the confirm redraws in place, saying "Stopped syncing {channel}." by the channel's name the confirm

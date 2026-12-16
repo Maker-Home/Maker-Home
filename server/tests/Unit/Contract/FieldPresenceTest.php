@@ -53,10 +53,10 @@ final class FieldPresenceTest extends TestCase
         $this->app->make(TypeSchemas::class)->resource(SketchCredit::class, $registry);
         $schemas = $registry->all();
         // A link's token: a caller not signed in, who is given a person only where it sees something of them.
-        $caller = new Caller(CredentialType::Link, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::PayLink]);
-        $drawer = PublicId::fromBits(str_repeat("\3", 16));
-        $reviewer = PublicId::fromBits(str_repeat("\4", 16));
-        $helper = PublicId::fromBits(str_repeat("\5", 16));
+        $caller = new Caller(CredentialType::Link, PublicId::fromBytes(str_repeat("\1", 16)), PublicId::fromBytes(str_repeat("\2", 16)), [TokenScope::PayLink]);
+        $drawer = PublicId::fromBytes(str_repeat("\3", 16));
+        $reviewer = PublicId::fromBytes(str_repeat("\4", 16));
+        $helper = PublicId::fromBytes(str_repeat("\5", 16));
         $credit = new SketchCredit('Title', new SketchOwner($drawer, 'Drawer', 'drawer@example.org'), new SketchOwner($reviewer, 'Reviewer', null), new SketchOwner($helper, 'Helper', null));
 
         $this->assertSame(['title', 'drawer', 'reviewer'], $schemas['sketchCredit']['required'], 'A field of a resource that is not a person\'s is required, a nullable one too, but for one that may be left out.');

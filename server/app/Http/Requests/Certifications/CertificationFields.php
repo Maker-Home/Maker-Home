@@ -6,6 +6,7 @@ namespace App\Http\Requests\Certifications;
 
 use App\Enums\Certifications\RenewalMethod;
 use App\Http\Requests\Requirements\RequirementFields;
+use App\Support\Api\InputIdNames;
 use Illuminate\Validation\Rule;
 
 /**
@@ -16,7 +17,7 @@ use Illuminate\Validation\Rule;
 final class CertificationFields
 {
     /** The shape of a record's id. */
-    public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22}$/';
+    public const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /** The most days any of the figures may be: a hundred years. */
     public const int MOST_DAYS = 36500;

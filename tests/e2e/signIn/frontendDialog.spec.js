@@ -7,7 +7,7 @@
 // opened again once it is given; a member with no second factor, with the password; and a person with no
 // password, by an emailed link that lands on the frontend, works in the browser that asked and in no
 // other; a reload draws the dialog again while the form waits; Cancel drops the kept form; and a browser whose sign-in the server no longer knows is signed in
-// again and offered the kept form at /confirm/again. The browser never leaves the frontend. The powers are lapsed by the fixture that goes through the
+// again and offered the kept form at /confirm. The browser never leaves the frontend. The powers are lapsed by the fixture that goes through the
 // same service as `mh dev lapse-role-powers`, so nothing waits out the timers.
 
 import {
@@ -164,7 +164,7 @@ test('a member with no second factor confirms with the password', async ({ page,
 test('a person with no password confirms by an emailed link, which works in the browser that asked and in no other', async ({ page, request, newContext }) => {
     const made = await runFixture(request, 'signInPages', 'withoutPassword');
     await page.goto('/portal/security');
-    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/sign-in')));
     await page.goto(await runFixture(request, 'signInPages', 'link', { address: made.address, type: 'signIn', onFrontend: true }));
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(startsWith(frontendUrl('/')));
@@ -183,13 +183,13 @@ test('a person with no password confirms by an emailed link, which works in the 
 
     const elsewhere = await (await newContext()).newPage();
     // Opened where nobody is signed in, the landing says so and answers with its status.
-    expectErrorStatus(elsewhere, '/confirm/linkOpened', 409);
+    expectErrorStatus(elsewhere, '/confirm/link', 409);
     await elsewhere.goto(link);
     await expect(elsewhere.getByTestId('confirmLinkElsewhere')).toBeVisible();
     await expect(elsewhere.getByRole('button', { name: 'Confirm' })).toHaveCount(0);
 
     await page.goto(link);
-    await expect(page).toHaveURL(frontendUrl('/confirm/linkOpened'));
+    await expect(page).toHaveURL(frontendUrl('/confirm/link'));
     expect(page.url(), 'no secret is left in the address').not.toContain('secret');
     await expect(page.getByTestId('reauthentication-action')).toContainText(MAKE_A_TOKEN);
     await checkAccessibility(page);
@@ -240,15 +240,15 @@ test('a browser whose sign-in the server no longer knows signs in again, and the
 
     await askForAToken(page, name);
 
-    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
-    const form = page.locator('form[action$="/signIn/password"]');
+    await expect(page).toHaveURL(startsWith(frontendUrl('/sign-in')));
+    const form = page.locator('form[action$="/sign-in/password"]');
     await form.getByLabel('Email address').fill(admin.address);
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn/secondFactor')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/sign-in/second-factor')));
     await giveSecondFactor(page, admin);
 
-    // Signed in again, the browser comes back by /confirm/again to the page the form was sent from, with
+    // Signed in again, the browser comes back by /confirm to the page the form was sent from, with
     // the dialog asked anew over it; its one answer sends the form as it was typed.
     await expect(page).toHaveURL(startsWith(frontendUrl('/portal/security')));
     await expect(page.getByTestId('confirmDialog').getByTestId('reauthentication-action')).toContainText(MAKE_A_TOKEN);

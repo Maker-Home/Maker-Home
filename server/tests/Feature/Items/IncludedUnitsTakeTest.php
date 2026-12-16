@@ -39,7 +39,7 @@ final class IncludedUnitsTakeTest extends IncludedUnitsTestCase
         $row = $this->stored(ItemIncludedUnit::class)->where('item_id', $item->id)->sole();
         [, $as] = $this->signedIn(person: $member);
 
-        $first = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $this->shownTake($member->public_id, ['itemPriceId' => $this->yearly($item)->public_id], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
+        $first = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/recurringItems/take', $this->shownTake($member->public_id, ['itemPriceId' => $this->yearly($item)->public_id], [...$as, 'Idempotency-Key' => 'take-'.self::idempotencyKey()]), [...$as, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])
             ->assertStatus(202)->assertJsonPath('charge', null)->assertJsonPath('recurringItem.includedWith.type', 'plan')->assertJsonPath('recurringItem.includedWith.plan.id', $plan->public_id)
             ->assertJsonPath('recurringItem.paidThrough', $this->dayOf(20))->assertJsonPath('recurringItem.graceEndsOn', $this->dayOf(34));
         $second = $this->take($member, $item);
@@ -125,7 +125,7 @@ final class IncludedUnitsTakeTest extends IncludedUnitsTestCase
         [$member] = $this->onPlan($plan);
         [$admin, $as] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
 
-        $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/recurringItems', $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], [...$as, 'Idempotency-Key' => 'assign-'.self::idempotencyKey()]), [...$as, 'Idempotency-Key' => 'assign-'.self::idempotencyKey()])
             ->assertStatus(202)->assertJsonPath('charge', null)->assertJsonPath('recurringItem.includedWith.plan.id', $plan->public_id);
         $given = $this->writer()->take(new ItemTake($member, $this->yearly($item), $admin, RecurringItemFixture::shown($this->writer(), $member, $this->yearly($item), true, true), true, true, 'A gift.'));
 

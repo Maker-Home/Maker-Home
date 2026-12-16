@@ -10,6 +10,7 @@ use App\ApiClient\PersonReference;
 use App\ApiClient\Reference;
 use App\Support\Portal\StatusWords;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\Admin\ContractAnswers;
 
 final class StatusWordsTest extends TestCase
 {
@@ -58,6 +59,6 @@ final class StatusWordsTest extends TestCase
     {
         $moment = new \DateTimeImmutable('now');
 
-        return new Membership(str_pad($word, 22, 'x'), '"r6f96ca44544be5941c670d54a1eaaf04"', new PersonReference(str_pad('person', 22, 'x'), '"r83d65b779d0aaf8d69b301dc102bcbd6"', 'Sample Member', null), new Reference(str_pad('plan', 22, 'x'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), null, null, null, null, null, null, null, $standing, false, null, null, null, false, null, null, null, 0, null, null, null, $moment, $moment, null, null);
+        return new Membership(ContractAnswers::id($word), '"r6f96ca44544be5941c670d54a1eaaf04"', new PersonReference(ContractAnswers::id('person'), '"r83d65b779d0aaf8d69b301dc102bcbd6"', 'Sample Member', null), new Reference(ContractAnswers::id('plan'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), null, null, null, null, null, null, null, $standing, false, null, null, null, false, null, null, null, 0, null, null, null, $moment, $moment, null, null);
     }
 }

@@ -16,9 +16,10 @@ use App\Http\Controllers\Portal\Reviews\ShowAddSessionReviewPicture;
 use App\Http\Controllers\Portal\Reviews\ShowSessionReview;
 use App\Http\Controllers\Portal\Reviews\WithdrawQuotePermission;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$ids = ['registrationId' => '[A-Za-z0-9]{22,64}', 'sessionReviewId' => '[A-Za-z0-9]{22,64}', 'sessionReviewPictureId' => '[A-Za-z0-9]{22,64}'];
+$ids = ['registrationId' => Ids::PATTERN, 'sessionReviewId' => Ids::PATTERN, 'sessionReviewPictureId' => Ids::PATTERN];
 
 Route::prefix('portal/registrations/{registrationId}/review')->middleware(RequireSignIn::ALIAS)->name('portal.sessionReview.')->group(function () use ($ids): void {
     Route::get('/', ShowSessionReview::class)->where($ids)->name('show');

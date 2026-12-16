@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/instructorPay/payments/{personPaymentId}/void`: Void's save (docs/design.md INS-6,
+ * `POST /admin/instructor-pay/payments/{personPaymentId}/void`: Void's save (docs/design.md INS-6,
  * voidPersonPayment): the reason, with the key the form carries, and back to the Paid tab at the
  * filter and the page it was opened from, where the payment then reads as voided and its lines are owed
  * again. No reason is marked and nothing is sent. The API asks a recent reauthentication, so the dialog

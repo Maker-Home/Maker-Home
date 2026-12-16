@@ -101,7 +101,7 @@ final class ReauthenticatingTest extends FlowsTestCase
         $this->cookie = null;
 
         $elsewhere = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->byPassword($request, $reauthentication->public_id, self::PASSWORD));
-        $unknown = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->waiting($request, 'Nev3rAsked00000000000a'));
+        $unknown = $this->firstParty(fn (Request $request): ReauthenticationOutcome => $this->reauthenticating()->waiting($request, 'Nev3rAsk'));
 
         $this->assertInstanceOf(Refusal::class, $elsewhere->result);
         $this->assertSame(RefusalCode::SignInNeeded, $elsewhere->result->code);

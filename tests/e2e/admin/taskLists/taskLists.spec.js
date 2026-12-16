@@ -17,7 +17,7 @@ test('an item is assigned, given a note and unassigned', async ({ page, request 
 
     const notLoaded = () => page.evaluate(() => window.mhNotLoaded === true);
     const row = () => page.getByTestId('task').filter({ hasText: name });
-    await openPage(page, '/admin/taskLists/guardianMissing?sort=-since');
+    await openPage(page, '/admin/task-lists/guardianMissing?sort=-since');
     await page.evaluate(() => {
         window.mhNotLoaded = true;
     });

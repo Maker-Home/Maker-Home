@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/tools/{toolId}/outOfService` and `DELETE /admin/tools/{toolId}`, and the same for areas:
+ * `DELETE /admin/tools/{toolId}/out-of-service` and `DELETE /admin/tools/{toolId}`, and the same for areas:
  * return it to service, or retire it (docs/design.md ACC-12, ACC-29), each sent from its "are you sure"
  * box, and go back to the place's page, which draws it deleted or back in service, keeping the list it was
  * opened from. The route says which by its default `act`. A refusal, such as hardware still located there, is

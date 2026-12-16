@@ -6,6 +6,7 @@ namespace App\Services\Scheduling;
 
 use App\Contracts\PathRecordResolver;
 use App\Models\Scheduling\ScheduledJob;
+use App\Support\PublicId;
 
 /**
  * Resolves `scheduledJobId` in a path (docs/design.md SEC-10): a row of `scheduled_jobs`, by its public
@@ -27,7 +28,7 @@ final readonly class ScheduledJobPathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?ScheduledJob
     {
-        if (preg_match('/^[0-9A-Za-z]{22}$/', $value) !== 1) {
+        if (! PublicId::isWellFormed($value)) {
             return null;
         }
 

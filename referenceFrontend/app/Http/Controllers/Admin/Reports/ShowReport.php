@@ -20,7 +20,7 @@ use Illuminate\Http\Response;
 
 /**
  * A report's page (docs/design.md REP-1, REP-2, REP-3, REP-8, REP-9, ADM-1): `GET /admin/reports/{reportKey}`,
- * and the same page for one of the caller's saved views of it (`/savedViews/{savedViewId}`), for a run of
+ * and the same page for one of the caller's saved views of it (`/saved-views/{savedViewId}`), for a run of
  * it (`/runs/{reportRunId}`), and for a run asked from a view. It reads the report (`readReport`), with
  * its definitions, its parameters and its columns; the caller's saved views of it (`listSavedViews`),
  * which every person who may open the report keeps; and the run the address names (`readReportRun`). The form is filled from that

@@ -47,7 +47,7 @@ final class ItemPriceTakenOffTest extends RecurringItemsTestCase
         [, $as] = $this->signedIn(person: $new);
         $price = $this->callOperation('GET', '/api/v1/items/'.$item->public_id)->assertStatus(200)->json('prices.0');
         $this->assertSame(['monthly', 600], [$price['term'], $price['price']['amount']]);
-        $taken = $this->callOperation('POST', '/api/v1/people/'.$new->public_id.'/recurringItems/take', $this->shownTake($new->public_id, ['itemPriceId' => $price['id']], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]), [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])->assertStatus(202);
+        $taken = $this->callOperation('POST', '/api/v1/people/'.$new->public_id.'/recurringItems/take', $this->shownTake($new->public_id, ['itemPriceId' => $price['id']], [...$as, 'Idempotency-Key' => 'take-'.self::idempotencyKey()]), [...$as, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])->assertStatus(202);
         $this->work();
         $this->assertSame([600], $this->stored(InvoiceLine::class)->where('for_record', (string) $taken->json('recurringItem.id'))->pluck('amount')->all(), 'A new buyer pays the price offered now.');
     }

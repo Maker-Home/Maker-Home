@@ -679,7 +679,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $expired = S::holding('holding', 'member', 'Sample Member', ['state' => 'expired', 'nextDueOn' => null, 'paidThrough' => S::day('-20 days')]);
         $this->api->respond('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r6bf6de548ef2c04eb7badeb68a57611f"', 'unit' => S::unit('unit', 'tote', ['state' => 'toClear', 'clearBy' => S::day('+25 days'), 'holder' => A::personSummary('member', 'Sample Member')]), 'holding' => $expired]);
         $this->api->respond('GET', '/api/v1/recurringItems/'.A::id('holding').'/messages', 200, ['items' => [
-            ['id' => A::id('message'), 'etag' => '"r6bf6de548ef2c04eb7badeb68a57611f"', 'person' => ['id' => 'PersonPersonPersonPe01', 'etag' => '"r01b2c3d4e5f60718293a4b5c6d7e8f90"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'registrationId' => null, 'notificationKey' => 'item.unitToClear', 'channel' => 'email', 'sentAt' => A::MOMENT, 'state' => 'delivered', 'test' => false, 'broadcast' => null],
+            ['id' => A::id('message'), 'etag' => '"r6bf6de548ef2c04eb7badeb68a57611f"', 'person' => ['id' => 'PersPe01', 'etag' => '"r01b2c3d4e5f60718293a4b5c6d7e8f90"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'registrationId' => null, 'notificationKey' => 'item.unitToClear', 'channel' => 'email', 'sentAt' => A::MOMENT, 'state' => 'delivered', 'test' => false, 'broadcast' => null],
         ], 'nextCursor' => null, 'previousCursor' => null]);
 
         $page = $this->get('/admin/store/units/'.$unitId);
@@ -841,7 +841,7 @@ final class StoreScreensTest extends AdminScreenTestCase
             S::item('locker', 'Retired locker', ['offered' => false]),
         ]));
 
-        $form = $this->get('/admin/people/'.$personId.'/recurringItems/new');
+        $form = $this->get('/admin/people/'.$personId.'/recurring-items/new');
 
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Assign item', 'For Sample Member', 'Item', 'Storage bin', '$5.00 a month', '$50.00 a year', 'Pallet bay', 'Every unit of this item is taken.',
@@ -855,8 +855,8 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('member');
-        $form = '/admin/people/'.$personId.'/recurringItems/new';
-        $action = '/admin/people/'.$personId.'/recurringItems';
+        $form = '/admin/people/'.$personId.'/recurring-items/new';
+        $action = '/admin/people/'.$personId.'/recurring-items';
         $key = str_repeat('ef', 16);
         $reason = 'Keeps the class materials for the shop.';
         $words = 'Assign Storage bin to Sample Member without charge.';
@@ -897,7 +897,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $personId = A::id('member');
         $this->api->respond('POST', '/api/v1/recurringItems', 202, ['recurringItem' => S::holding('holding', 'member', 'Sample Member'), 'charge' => S::charge('ordered', 'member')]);
 
-        $this->post('/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'reason' => 'Left over', 'shownTotal' => '500 USD', 'idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/admin/people/'.$personId);
+        $this->post('/admin/people/'.$personId.'/recurring-items', ['itemPriceId' => A::id('toteM'), 'reason' => 'Left over', 'shownTotal' => '500 USD', 'idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('/admin/people/'.$personId);
         $this->assertSame(['personId' => $personId, 'itemPriceId' => A::id('toteM'), 'expectedTotal' => ['amount' => 500, 'currency' => 'USD'], 'withoutCharge' => false], $this->api->callsTo('POST', '/api/v1/recurringItems')[0]['body']);
         $this->assertSame('Item assigned and charged', session('admin.done'));
     }
@@ -909,16 +909,16 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/recurringItems', 409, A::refusal('noUnitFree', 'Every unit of this item is taken.'));
         $this->api->respond('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
         $this->api->respond('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage bin')]));
-        $this->assertBackWithRefusal($this->post('/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'shownTotal' => '500 USD', 'idempotencyKey' => str_repeat('cd', 16)]),
-            '/admin/people/'.$personId.'/recurringItems/new', 'Every unit of this item is taken.');
+        $this->assertBackWithRefusal($this->post('/admin/people/'.$personId.'/recurring-items', ['itemPriceId' => A::id('toteM'), 'shownTotal' => '500 USD', 'idempotencyKey' => str_repeat('cd', 16)]),
+            '/admin/people/'.$personId.'/recurring-items/new', 'Every unit of this item is taken.');
     }
 
     public function test_assign_draws_the_confirm_from_the_preview_and_confirm_sends_the_amount_it_showed(): void
     {
         $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('member');
-        $form = '/admin/people/'.$personId.'/recurringItems/new';
-        $action = '/admin/people/'.$personId.'/recurringItems';
+        $form = '/admin/people/'.$personId.'/recurring-items/new';
+        $action = '/admin/people/'.$personId.'/recurring-items';
         $key = str_repeat('ab', 16);
         $this->api->fallback('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage bin', ['prices' => [S::term('toteM', 'monthly', 500)]])]));
@@ -943,9 +943,9 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('member');
-        $form = '/admin/people/'.$personId.'/recurringItems/new';
+        $form = '/admin/people/'.$personId.'/recurring-items/new';
 
-        $this->call('POST', '/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::fromModal(url('/admin/people/'.$personId)))
+        $this->call('POST', '/admin/people/'.$personId.'/recurring-items', ['itemPriceId' => A::id('toteM'), 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::fromModal(url('/admin/people/'.$personId)))
             ->assertRedirect($form);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/recurringItems'));
     }
@@ -954,12 +954,12 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('member');
-        $form = '/admin/people/'.$personId.'/recurringItems/new';
+        $form = '/admin/people/'.$personId.'/recurring-items/new';
         $this->api->fallback('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage bin', ['prices' => [S::term('toteM', 'monthly', 500)]])]));
         $this->api->respond('POST', '/api/v1/recurringItems/preview', 200, S::preview(0, 0));
 
-        $this->from($form)->post('/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'withoutCharge' => '1', 'reason' => 'For the class.', 'idempotencyKey' => str_repeat('ab', 16)]);
+        $this->from($form)->post('/admin/people/'.$personId.'/recurring-items', ['itemPriceId' => A::id('toteM'), 'withoutCharge' => '1', 'reason' => 'For the class.', 'idempotencyKey' => str_repeat('ab', 16)]);
         $confirm = $this->get($form)->assertOk();
 
         $this->assertSame(['personId' => $personId, 'itemPriceId' => A::id('toteM'), 'withoutCharge' => true], $this->api->callsTo('POST', '/api/v1/recurringItems/preview')[0]['body']);
@@ -972,13 +972,13 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('member');
-        $form = '/admin/people/'.$personId.'/recurringItems/new';
+        $form = '/admin/people/'.$personId.'/recurring-items/new';
         $this->api->fallback('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage bin', ['prices' => [S::term('toteM', 'monthly', 500)]])]));
         $this->api->respond('POST', '/api/v1/recurringItems', 409, A::refusal('priceChanged', 'This costs $6.00. Check the amount and try again.'));
         $this->api->respond('POST', '/api/v1/recurringItems/preview', 200, S::preview(600));
 
-        $this->from($form)->post('/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'shownTotal' => '500 USD', 'idempotencyKey' => str_repeat('ab', 16)])->assertRedirect($form);
+        $this->from($form)->post('/admin/people/'.$personId.'/recurring-items', ['itemPriceId' => A::id('toteM'), 'shownTotal' => '500 USD', 'idempotencyKey' => str_repeat('ab', 16)])->assertRedirect($form);
         $again = $this->get($form)->assertOk();
 
         $again->assertSeeInOrder(['This costs $6.00. Check the amount and try again.', 'Storage bin, $5.00 a month', '$6.00', 'Confirm']);
@@ -990,8 +990,8 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.recurringItem.create', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('member');
-        $form = '/admin/people/'.$personId.'/recurringItems/new';
-        $action = '/admin/people/'.$personId.'/recurringItems';
+        $form = '/admin/people/'.$personId.'/recurring-items/new';
+        $action = '/admin/people/'.$personId.'/recurring-items';
         $this->api->fallback('GET', '/api/v1/people/'.$personId, 200, A::person('member', 'Sample Member'));
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage bin', ['prices' => [S::term('toteM', 'monthly', 500), S::term('toteY', 'yearly', 5000)]])]));
         $this->api->fallback('POST', '/api/v1/recurringItems/preview', 200, S::preview(500));
@@ -1382,7 +1382,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/people/'.$personId.'/recurringItems', 200, A::list([S::holding('holding', 'member', 'Sample Member')]));
 
         $before = InPlace::part((string) $this->get($page)->assertOk()->getContent(), 'personRecurring');
-        $this->call('POST', '/admin/people/'.$personId.'/recurringItems', ['itemPriceId' => A::id('toteM'), 'shownTotal' => '500 USD', 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::fromModal($page))
+        $this->call('POST', '/admin/people/'.$personId.'/recurring-items', ['itemPriceId' => A::id('toteM'), 'shownTotal' => '500 USD', 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read('personRecurring'))->getContent();
 

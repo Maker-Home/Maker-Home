@@ -6,6 +6,7 @@ namespace App\Support\Portal;
 
 use App\Support\Admin\FormFaults;
 use App\Support\Api\ShownRefusal;
+use App\Support\Ids;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
@@ -24,7 +25,7 @@ final readonly class PlanPeoplePages
     public const string INVITATION_FIELD = 'invitation';
 
     /** What an invitation's id looks like, as the form carries it. */
-    private const string ID = '/^[A-Za-z0-9]{22,64}$/';
+    private const string ID = Ids::REGEX;
 
     /** The part every press of the card redraws, on either page: the card, with its count, its rows, Add a person and the refusal of a press. */
     public const string PART = 'planPeople';

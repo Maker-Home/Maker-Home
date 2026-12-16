@@ -17,7 +17,7 @@ import {
 } from './frontendSignInPages.js';
 
 /** How you sign in, the page that lists a person's second factors and adds and removes them. */
-const SECOND_FACTORS = '/portal/security/signIn';
+const SECOND_FACTORS = '/portal/security/sign-in';
 
 /**
  * The recovery codes shown on the page in hand.
@@ -33,8 +33,8 @@ async function shownRecoveryCodes(page) {
 
 test('the password is changed with the password in use and the second factor, and then only the new one signs in', async ({ page, request }) => {
     const admin = await makeAdmin(request, 'securityScreens', 'systemAdmin');
-    await signIn(page, admin, '/portal/security/signIn');
-    await openPage(page, '/portal/security/signIn');
+    await signIn(page, admin, '/portal/security/sign-in');
+    await openPage(page, '/portal/security/sign-in');
     await expect(page.getByTestId('signInSecurity')).toBeVisible();
     const newPassword = `a changed password of its own ${Date.now()}`;
 
@@ -50,19 +50,19 @@ test('the password is changed with the password in use and the second factor, an
     expect(await page.content()).not.toContain(PASSWORD);
     await page.goto('/portal');
     await signOutOfThePortal(page);
-    expectErrorStatus(page, '/signIn/password', 422);
+    expectErrorStatus(page, '/sign-in/password', 422);
     await signInWithPassword(page, admin.address, PASSWORD);
     await expect(page.getByTestId('signInError')).toBeVisible();
     await givePassword(page, admin.address, newPassword);
-    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn/secondFactor')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/sign-in/second-factor')));
 });
 
 test('a change of the sign-in address is refused while the undo of the last one can still be pressed', async ({ page, request }) => {
     const made = await runFixture(request, 'signInPages', 'withOwnAddressChanged', { password: PASSWORD });
-    await signInWithPassword(page, made.address, PASSWORD, '/portal/security/signInAddress');
-    await expect(page).toHaveURL(frontendUrl('/portal/security/signInAddress'));
+    await signInWithPassword(page, made.address, PASSWORD, '/portal/security/sign-in-address');
+    await expect(page).toHaveURL(frontendUrl('/portal/security/sign-in-address'));
 
-    await openPage(page, '/portal/security/signInAddress');
+    await openPage(page, '/portal/security/sign-in-address');
 
     // The server refuses a change while the undo runs, so the page says until when and offers no form.
     await expect(page.getByTestId('undoPending')).toContainText('can still be undone');
@@ -142,7 +142,7 @@ test('new recovery codes are made through the dialog and shown once, and the old
     await mayBeRefusedInPlace(page, step, 422);
     await step.getByLabel('Recovery code', { exact: true }).fill(admin.recoveryCodes[admin.recoveryCodes.length - 1]);
     await step.getByRole('button', { name: 'Continue' }).click();
-    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn/secondFactor')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/sign-in/second-factor')));
     await step.getByLabel('Recovery code', { exact: true }).fill(codes[0]);
     await step.getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(frontendUrl('/portal'));

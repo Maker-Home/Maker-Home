@@ -94,7 +94,8 @@ final readonly class ShowSignatureRequest
      * @param  AdminFeedback  $feedback  What the press that signed left for the page.
      * @param  OrganizationTime  $time  The class's day on the person's own phone, in the organization's time zone.
      * @param  Session  $sessionStore  What the last press left.
-     * @param  UrlGenerator  $urls  The form's address, and the page that says it no longer works.
+     * @param  UrlGenerator  $urls  The form's address.
+     * @param  ShowSigningNotWorking  $notWorkingPage  The page that says it no longer works, drawn at the request's address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -105,6 +106,7 @@ final readonly class ShowSignatureRequest
         private OrganizationTime $time,
         private Session $sessionStore,
         private UrlGenerator $urls,
+        private ShowSigningNotWorking $notWorkingPage,
         private Factory $views,
     ) {}
 
@@ -304,13 +306,14 @@ final readonly class ShowSignatureRequest
     }
 
     /**
-     * Where a code or link that no longer works leads: on the phone, the page that says so.
+     * What a code or link that no longer works is answered with: on the phone, the page that says so, at
+     * the request's own address; elsewhere, where that place leads.
      *
      * @param  SigningPlace  $place  Where it is signed.
      */
-    private function notWorking(SigningPlace $place): RedirectResponse
+    private function notWorking(SigningPlace $place): Response|RedirectResponse
     {
-        return new RedirectResponse($place->notWorking, 303);
+        return $place->notWorking === null ? ($this->notWorkingPage)() : new RedirectResponse($place->notWorking, 303);
     }
 
     /**

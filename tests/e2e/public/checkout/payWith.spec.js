@@ -5,6 +5,7 @@
 // (`secondPlugin`).
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
+import { ID, idPattern } from '../../helpers/ids.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { expect, test } from '../../helpers/watch.js';
 
@@ -25,7 +26,7 @@ test('on a phone a member picks the second of two ways to pay and reaches its ch
     await expect(ways.first()).toBeChecked();
 
     await ways.nth(1).check();
-    const answer = page.waitForResponse((response) => /\/checkout\/[A-Za-z0-9]{22}$/.test(new URL(response.url()).pathname));
+    const answer = page.waitForResponse((response) => idPattern('\\/checkout\\/', ID, '$').test(new URL(response.url()).pathname));
     await form.getByRole('button', { name: /Pay with a new card/ }).click();
     await answer;
 

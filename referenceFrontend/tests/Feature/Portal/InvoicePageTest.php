@@ -95,7 +95,7 @@ final class InvoicePageTest extends CheckoutTestCase
         $this->signInAsMember();
         $this->api->respond('POST', '/api/v1/invoices/'.A::id('invoice').'/pay', 409, A::refusal('nothingOwed', 'This invoice is paid in full.'));
 
-        $this->post(self::page().'/savedMethodCharges', ['etag' => '"rTestTag"', PayWithSavedMethod::SHOWN => '1500 USD', PaymentForms::FROM_INVOICE => '1'])->assertRedirect(self::page());
+        $this->post(self::page().'/saved-method-charges', ['etag' => '"rTestTag"', PayWithSavedMethod::SHOWN => '1500 USD', PaymentForms::FROM_INVOICE => '1'])->assertRedirect(self::page());
         $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, $this->invoice());
         $this->scriptAccount();
 

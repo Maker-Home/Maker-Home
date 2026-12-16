@@ -105,18 +105,16 @@ final class ListLinksTest extends AdminScreenTestCase
     {
         $this->api->respond('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
 
-        $this->get('/lists/confirm?secret='.self::LINK_SECRET)->assertRedirect('/lists/notWorking');
-
-        $this->get('/lists/notWorking')->assertOk()->assertSeeText('This link does not work any more.')->assertSee('Sign in');
+        $this->get('/lists/confirm?secret='.self::LINK_SECRET)->assertOk()->assertSee('data-testid="listLinkNotWorking"', false)->assertSeeText('This link does not work any more.')->assertSee('Sign in');
         $this->assertNull(session(LinkTokens::SESSION));
     }
 
-    public function test_a_link_of_the_other_type_and_a_landing_with_no_secret_lead_to_the_same_page(): void
+    public function test_a_link_of_the_other_type_and_a_landing_with_no_secret_draw_the_same_page(): void
     {
         $this->api->respond('POST', '/api/v1/linkSessions', 201, self::exchanged('manageSubscriptions', $this->addressId));
 
-        $this->get('/lists/confirm?secret='.self::LINK_SECRET)->assertRedirect('/lists/notWorking');
-        $this->get('/lists/manage')->assertRedirect('/lists/notWorking');
+        $this->get('/lists/confirm?secret='.self::LINK_SECRET)->assertOk()->assertSee('data-testid="listLinkNotWorking"', false);
+        $this->get('/lists/manage')->assertOk()->assertSee('data-testid="listLinkNotWorking"', false);
         $this->assertNull(session(LinkTokens::SESSION));
     }
 

@@ -12,7 +12,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/reports/{reportKey}/savedViews`: the caller's saved views of a report (docs/design.md
+ * `GET /admin/reports/{reportKey}/saved-views`: the caller's saved views of a report (docs/design.md
  * ADM-1, REP-3), as `listSavedViews` answers them by the report's key, each a link that opens the report
  * with it. The page asking opens it in a modal; with script off it is a page of its own.
  */

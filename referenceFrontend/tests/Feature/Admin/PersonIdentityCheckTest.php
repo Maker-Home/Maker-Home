@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\ShowPerson;
 use App\Http\Middleware\RespondToModal;
+use App\Support\Ids;
 use App\Support\Kit\NoPermission;
 use Tests\Support\InPlace;
 
@@ -24,9 +25,9 @@ final class PersonIdentityCheckTest extends AdminTestCase
 
     private const string PAGE = '/admin/people/'.self::OTHER;
 
-    private const string FORM = self::PAGE.'/identityChecks/new';
+    private const string FORM = self::PAGE.'/identity-checks/new';
 
-    private const string CHECKER = 'CheckerCheckerChecke01';
+    private const string CHECKER = 'CheckerC';
 
     private const string LOCKED_HINT = 'An earlier ID check accepted this name. An admin who may correct names changes it.';
 
@@ -36,7 +37,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
         $this->api->respond('POST', self::PERSON.'/identityChecks', 201, self::check('drivingLicense', '-1 minute'));
         $this->api->respond('GET', self::PERSON, 200, self::withChecks([self::check('drivingLicense', '-1 minute')], ['legalName' => 'Samira Sample', 'legalNameLocked' => true]));
 
-        $this->call('POST', self::PAGE.'/identityChecks', ['documentType' => 'drivingLicense', 'legalName' => 'Samira Sample', 'drawn' => ['legalName' => 'Samira Sample'], 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+        $this->call('POST', self::PAGE.'/identity-checks', ['documentType' => 'drivingLicense', 'legalName' => 'Samira Sample', 'drawn' => ['legalName' => 'Samira Sample'], 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::IDENTITY))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPerson::IDENTITY);
@@ -91,7 +92,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
     private static function check(string $type, string $relative, string $checker = 'Sample Checker'): array
     {
         return [
-            'id' => substr('Check'.md5($type.$relative), 0, 22),
+            'id' => substr('Check'.md5($type.$relative), 0, Ids::LENGTH),
             'etag' => '"r2829bdf15c43f83d237ba36e9d60c846"',
             'personId' => self::OTHER,
             'documentType' => $type,
@@ -234,7 +235,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
         $this->api->respond('POST', self::PERSON.'/identityChecks', 201, self::check('drivingLicense', '-1 minute'));
         $key = str_repeat('a', 32);
 
-        $this->post(self::PAGE.'/identityChecks', ['documentType' => 'drivingLicense', 'legalName' => 'Samira Sample', 'drawn' => ['legalName' => 'Samira Sample'], 'idempotencyKey' => $key])
+        $this->post(self::PAGE.'/identity-checks', ['documentType' => 'drivingLicense', 'legalName' => 'Samira Sample', 'drawn' => ['legalName' => 'Samira Sample'], 'idempotencyKey' => $key])
             ->assertRedirect('http://localhost'.self::PAGE)->assertSessionMissing('admin.done');
 
         $sent = $this->api->callsTo('POST', self::PERSON.'/identityChecks');
@@ -248,8 +249,8 @@ final class PersonIdentityCheckTest extends AdminTestCase
         $this->api->respond('POST', self::PERSON.'/identityChecks', 201, self::check('passport', '-1 minute'));
         $this->api->respond('POST', self::PERSON.'/identityChecks', 201, self::check('proofOfAddress', '-1 minute'));
 
-        $this->post(self::PAGE.'/identityChecks', ['documentType' => 'passport', 'legalName' => 'Samira Q Sample', 'drawn' => ['legalName' => 'Samira Sample']])->assertRedirect('http://localhost'.self::PAGE);
-        $this->post(self::PAGE.'/identityChecks', ['documentType' => 'proofOfAddress', 'legalName' => 'Samira Q Sample', 'drawn' => ['legalName' => 'Samira Sample']])->assertRedirect('http://localhost'.self::PAGE);
+        $this->post(self::PAGE.'/identity-checks', ['documentType' => 'passport', 'legalName' => 'Samira Q Sample', 'drawn' => ['legalName' => 'Samira Sample']])->assertRedirect('http://localhost'.self::PAGE);
+        $this->post(self::PAGE.'/identity-checks', ['documentType' => 'proofOfAddress', 'legalName' => 'Samira Q Sample', 'drawn' => ['legalName' => 'Samira Sample']])->assertRedirect('http://localhost'.self::PAGE);
 
         $this->assertSame([
             ['documentType' => 'passport', 'legalName' => 'Samira Q Sample'],
@@ -264,7 +265,7 @@ final class PersonIdentityCheckTest extends AdminTestCase
         $this->api->respond('POST', self::PERSON.'/identityChecks', 422, self::refusal('legalNameLocked', $words, ['legalName' => $words]));
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['legalName' => 'Samira Sample', 'legalNameLocked' => false]));
 
-        $this->post(self::PAGE.'/identityChecks', ['documentType' => 'idCard', 'legalName' => 'Samira Q Sample', 'drawn' => ['legalName' => 'Samira Sample']])
+        $this->post(self::PAGE.'/identity-checks', ['documentType' => 'idCard', 'legalName' => 'Samira Q Sample', 'drawn' => ['legalName' => 'Samira Sample']])
             ->assertRedirect('http://localhost'.self::FORM);
         $form = $this->get(self::FORM)->assertOk();
 

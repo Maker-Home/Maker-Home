@@ -25,7 +25,7 @@ use Tests\Support\SessionReviewAnswers as R;
 final class SessionReviewTest extends PortalTestCase
 {
     /** The registration the review is of. */
-    private const string REGISTRATION = 'RegistrationReviewed001';
+    private const string REGISTRATION = 'Regid001';
 
     /** The review's page. */
     private const string PAGE = '/portal/registrations/'.self::REGISTRATION.'/review';
@@ -43,16 +43,16 @@ final class SessionReviewTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/registrations', 200, A::list([
-            self::registration('RegistrationReviewed001', 'An open review', R::onRegistration()),
-            self::registration('RegistrationReviewed002', 'A sent review', R::onRegistration('answered', true)),
-            self::registration('RegistrationReviewed003', 'A closed review', R::onRegistration('closed')),
+            self::registration('Regid001', 'An open review', R::onRegistration()),
+            self::registration('Regid002', 'A sent review', R::onRegistration('answered', true)),
+            self::registration('Regid003', 'A closed review', R::onRegistration('closed')),
         ]));
 
         $part = InPlace::part((string) $this->get('/portal/registrations')->assertOk()->getContent(), ShowRegistrations::EARLIER);
 
-        $this->assertStringContainsString('href="http://localhost/portal/registrations/RegistrationReviewed001/review" data-testid="writeReview">Write a review</a>', $part);
+        $this->assertStringContainsString('href="http://localhost/portal/registrations/Regid001/review" data-testid="writeReview">Write a review</a>', $part);
         $this->assertStringContainsString('data-testid="reviewCloses">closes Tuesday, January 29</span>', $part);
-        $this->assertStringContainsString('href="http://localhost/portal/registrations/RegistrationReviewed002/review" data-testid="yourReview">Your review</a>', $part);
+        $this->assertStringContainsString('href="http://localhost/portal/registrations/Regid002/review" data-testid="yourReview">Your review</a>', $part);
         $this->assertSame(1, substr_count($part, 'Write a review'), 'A closed review offers nothing.');
         $this->assertSame(1, substr_count($part, 'Your review'));
     }

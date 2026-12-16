@@ -52,7 +52,7 @@ final class RegistrationLinkTokenTest extends TestCase
                     'etag' => '"r8703b739bb601a49b823a927c81df38a"', 'session' => ['id' => $sessionId, 'etag' => '"rb1951d91a54907d079d1828aef62007f"', 'name' => 'Sample class'], 'person' => A::personSummary('visitor', 'Sample Visitor'),
                     'registeredBy' => null, 'registeredByIntegrationKey' => null, 'state' => 'confirmed', 'priceFor' => 'nonmember', 'price' => C::money(3500), 'invoiceId' => null, 'withoutCharge' => false,
                     'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'sessionStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'sessionReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null]),
-                str_ends_with($path, '/registrations/'.$this->registrationId.'/addressConfirmation') => Http::response(['confirmedAt' => A::MOMENT, 'account' => 'created'], 200),
+                str_ends_with($path, '/registrations/'.$this->registrationId.'/address-confirmation') => Http::response(['confirmedAt' => A::MOMENT, 'account' => 'created'], 200),
                 str_ends_with($path, '/sessions/'.$sessionId) => Http::response(C::session('event', 'Sample class', new \DateTimeImmutable('+7 days'))),
                 str_ends_with($path, '/tokens/current') => Http::response(A::currentToken($personId, A::id('thisBrowser'), [], 'Sample Member')),
                 str_ends_with($path, '/organization') => Http::response(A::organization('UTC')),
@@ -65,8 +65,8 @@ final class RegistrationLinkTokenTest extends TestCase
     {
         $this->get('/registrations/manage?secret=aManageLinkSecretOfAtLeastOneHundredTwentyEightBits0')->assertRedirect('/registrations/'.$this->registrationId);
         $this->get('/registrations/'.$this->registrationId)->assertOk()->assertSee('Sample Visitor');
-        $this->get('/registrations/confirmAddress?secret=aConfirmLinkSecretOfAtLeastOneHundredTwentyEightBits')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
-        $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
+        $this->get('/registrations/confirm-address?secret=aConfirmLinkSecretOfAtLeastOneHundredTwentyEightBits')->assertRedirect('/registrations/'.$this->registrationId.'/address-confirmation');
+        $this->post('/registrations/'.$this->registrationId.'/address-confirmation')->assertRedirect('/registrations/'.$this->registrationId.'/address-confirmation');
 
         Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkSessions') && ! $sent->hasHeader('Authorization'));
         Http::assertSent(fn (SentRequest $sent): bool => str_ends_with((string) parse_url($sent->url(), PHP_URL_PATH), '/registrations/'.$this->registrationId) && $sent->header('Authorization') === ['Bearer '.self::MANAGE_TOKEN]);

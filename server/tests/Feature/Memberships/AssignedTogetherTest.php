@@ -32,7 +32,7 @@ final class AssignedTogetherTest extends MembershipsTestCase
         [, $as] = $this->signedIn([Permission::MembersMembershipCreate, Permission::MembersMembershipView, Permission::MembersPersonView]);
         $holder = $this->people->person();
         $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'withoutCharge' => true, 'reason' => 'Helps every week.'];
-        $headers = [...$as, 'Idempotency-Key' => 'together-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'together-'.self::idempotencyKey()];
 
         $answers = $this->sendTogether([[$body, $headers], [$body, $headers]]);
 
@@ -59,7 +59,7 @@ final class AssignedTogetherTest extends MembershipsTestCase
         $holder = $this->people->person();
         $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'withoutCharge' => false];
 
-        $answers = $this->sendTogether([[$body, [...$as, 'Idempotency-Key' => 'first-'.$this->unknownId()->value]], [$body, [...$as, 'Idempotency-Key' => 'second-'.$this->unknownId()->value]]]);
+        $answers = $this->sendTogether([[$body, [...$as, 'Idempotency-Key' => 'first-'.self::idempotencyKey()]], [$body, [...$as, 'Idempotency-Key' => 'second-'.self::idempotencyKey()]]]);
 
         $this->assertSame(1, $this->stored(Membership::class)->where('person_id', $holder->id)->count(), 'The person holds one membership.');
         $this->assertSame(1, $this->stored(Invoice::class)->where('payer_person_id', $holder->id)->count(), 'One first term is invoiced.');
@@ -73,7 +73,7 @@ final class AssignedTogetherTest extends MembershipsTestCase
         $plan = $this->fixture->plan(4)->public_id;
         $call = fn (Person $person, bool $free): array => [
             ['personId' => $person->public_id, 'planId' => $plan, 'withoutCharge' => $free, ...($free ? ['reason' => 'Sponsored family.'] : [])],
-            [...$as, 'Idempotency-Key' => 'household-'.$this->unknownId()->value],
+            [...$as, 'Idempotency-Key' => 'household-'.self::idempotencyKey()],
         ];
 
         foreach ([false, true] as $free) {

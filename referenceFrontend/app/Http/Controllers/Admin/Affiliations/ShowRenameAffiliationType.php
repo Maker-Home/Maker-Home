@@ -12,7 +12,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/affiliationTypes/{affiliationTypeId}/rename`: the form that renames an affiliation type for a lower price
+ * `GET /admin/affiliation-types/{affiliationTypeId}/rename`: the form that renames an affiliation type for a lower price
  * (docs/design.md MEM-23), with the name it has now, as readAffiliationType answers it. The list opens it in a
  * modal, and it is a page of its own with script off.
  */

@@ -27,7 +27,7 @@
     @else
         @php($refused = $faults->refusalFor(ShowWaitlistPlace::FORM))
         <x-card :title="$entry->session->name" id="waitlistPlaceTitle" testid="waitlistPlace" part="waitlistPlace"
-                :href="route('sessions.show', ['sessionId' => $entry->session->id])" more="See the session">
+                :href="app(\App\Support\Addresses\Addresses::class)->sessionById($entry->session->id)" more="See the session">
             @if ($refused !== null)
                 <div data-testid="waitlistRefused"><x-refusal :refusal="$refused" notice /></div>
             @endif

@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/recoveryCases`: the payments board (docs/design.md PAY-35, ADM-12, PAY-26, ADM-1,
+ * `GET /admin/recovery-cases`: the payments board (docs/design.md PAY-35, ADM-12, PAY-26, ADM-1,
  * listRecoveryCases): everyone who is behind on anything, membership or service, the oldest first, a page
  * of the API's list at a time. It is drawn from what the list declares ({@see RecoveryCaseList}): its
  * address is read by the list's reader, and the API is asked with that, paged by its cursor. The bare

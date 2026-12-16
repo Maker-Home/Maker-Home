@@ -20,7 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/charges/{chargeId}/handSettlement`: settle a stuck charge by hand (docs/design.md PAY-16,
+ * `POST /admin/charges/{chargeId}/hand-settlement`: settle a stuck charge by hand (docs/design.md PAY-16,
  * settleChargeByHand), from its form. Taken sends the company's id for the charge and the day; not taken
  * sends neither, whatever was typed. A choice not made, or a day that is not one, is marked and nothing
  * is sent. The API asks a recent reauthentication, so the dialog may be drawn over the form's page.

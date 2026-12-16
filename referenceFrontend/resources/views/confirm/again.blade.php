@@ -1,5 +1,5 @@
 {{--
-    /confirm/again with nothing to carry on (App\Http\Controllers\Reauthentication\ResumeAfterSignIn): nothing
+    GET /confirm with nothing to carry on (App\Http\Controllers\Reauthentication\ResumeAfterSignIn): nothing
     was kept across the new sign-in for this person, or the API refused to begin the reauthentication again, in its
     own words. It is drawn in the face the kept form belonged to, with that face's way home.
 --}}

@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/recurringItems`: give the person the path names an item (docs/design.md
+ * `POST /admin/people/{personId}/recurring-items`: give the person the path names an item (docs/design.md
  * SVC-2, assignItem), on the term chosen, charged to the saved card of the person who pays for them or
  * with its first term given without charge, with the reason. The API asks for a recent reauthentication, so
  * the first answer may draw the dialog that confirms it is you over the page, and its one answer sends

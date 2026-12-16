@@ -320,7 +320,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $html = (string) $this->tab()->getContent();
 
         $this->assertSame(1, substr_count($html, 'data-testid="billByInvoice"'));
-        $this->assertStringContainsString('action="http://localhost/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice" data-mh-target="'.PayerBillingReader::BILLED.'"', $html);
+        $this->assertStringContainsString('action="http://localhost/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/by-invoice" data-mh-target="'.PayerBillingReader::BILLED.'"', $html);
         $this->assertSame(0, preg_match_all('#<form(?![^>]*id="'.SignOut::FORM_ID.'")[^>]*>#', self::after(PersonPageAnswers::section($html, PersonSections::BILLING), 'data-testid="payerRecurring"')), 'The new cards have no press.');
     }
 
@@ -382,7 +382,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
             'recurringItems' => 'Storage bin',
             'invoices' => 'I-INVOIC',
             'payments' => 'P-PAYMEN',
-            default => 'href="http://localhost/admin/recoveryCases/'.A::id('case').'"',
+            default => 'href="http://localhost/admin/recovery-cases/'.A::id('case').'"',
         };
     }
 

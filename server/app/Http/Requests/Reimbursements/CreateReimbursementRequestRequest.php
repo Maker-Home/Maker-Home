@@ -29,7 +29,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The session it is asked on, which must name the person as an instructor, canceled or not and its attendance submitted or not. Left out for none. A session that is not there or does not name the person is refused with unknownReference.', field: 'sessionId')]
 #[Describes('The receipt: one to three pictures of it, a photo or a screenshot, each the bytes of a PNG, JPEG or WebP picture of at most 5 MB and 8,192 pixels on a side, in base64, the standard alphabet, padded.', field: 'receiptsBase64')]
 #[Describes('One picture of the receipt, in base64. Its type is decided from its bytes; another type, a larger file or an empty one is refused with fileRefused, naming it.', field: 'receiptsBase64.*', checkedBeyondRules: true)]
-#[Example(['amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and wood glue for the students', 'method' => 'paidOut', 'sessionId' => 'h4Tq9ZsLw2RxK7nVb5McJp', 'receiptsBase64' => ['iVBORw0KGgo=']])]
+#[Example(['amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and wood glue for the students', 'method' => 'paidOut', 'sessionId' => 'h4Tq9ZsL', 'receiptsBase64' => ['iVBORw0KGgo=']])]
 final class CreateReimbursementRequestRequest extends ApiRequest
 {
     /** The most characters of what it was for. */

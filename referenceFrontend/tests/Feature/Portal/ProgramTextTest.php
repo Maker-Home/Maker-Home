@@ -22,10 +22,10 @@ final class ProgramTextTest extends PortalTestCase
     private const string BYTES = "\x89PNG\r\n\x1a\nsample";
 
     /** The program's path at the API. */
-    private const string AT_THE_API = '/api/v1/programs/programxxxxxxxxxxxxxxx';
+    private const string AT_THE_API = '/api/v1/programs/programx';
 
     /** The page. */
-    private const string PAGE = 'http://localhost/portal/teaching/programs/programxxxxxxxxxxxxxxx/text';
+    private const string PAGE = 'http://localhost/portal/teaching/programs/programx/text';
 
     /**
      * The calls that change something, in the order they were sent.

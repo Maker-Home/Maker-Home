@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/billingSwitch/memberships/{membershipId}/biller`: switch one membership to billing here, or
+ * `PUT /admin/billing-switch/memberships/{membershipId}/biller`: switch one membership to billing here, or
  * hand it back to the source (docs/design.md MIG-14, W-78 step 5, W-86, switchMembershipBiller), from its
  * row's "are you sure" on the Billing switch page. The form says which (`billedBy`: `here` or
  * `importSource`) and carries the reason as typed, which is sent where it is not empty, its own

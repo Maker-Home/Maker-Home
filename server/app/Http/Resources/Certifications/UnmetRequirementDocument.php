@@ -11,7 +11,7 @@ use App\Support\PublicId;
  * The agreement of a requirement a grant was made past (docs/design.md CERT-15): its id, and its title as it
  * stood when the grant was made.
  */
-#[Example(['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'title' => 'Shop safety agreement'])]
+#[Example(['id' => 'Kq7m8sHd', 'title' => 'Shop safety agreement'])]
 final readonly class UnmetRequirementDocument
 {
     /**

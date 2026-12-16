@@ -155,7 +155,7 @@ final readonly class Checkouts
      */
     public function find(string $publicId): ?Checkout
     {
-        return preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1 ? Checkout::query()->where('public_id', $publicId)->first() : null;
+        return PublicId::isWellFormed($publicId) ? Checkout::query()->where('public_id', $publicId)->first() : null;
     }
 
     /**

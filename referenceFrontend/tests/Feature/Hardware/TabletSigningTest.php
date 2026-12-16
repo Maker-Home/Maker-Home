@@ -70,7 +70,7 @@ final class TabletSigningTest extends SigningTestCase
 
     public function test_a_link_in_the_documents_text_is_drawn_as_its_text_alone_at_the_tablet_and_as_a_link_on_the_phone(): void
     {
-        $agreement = ['documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample agreement', 'body' => "Read the [shop rules](https://example.org/rules) first.\n", 'bodyFormat' => 'marks', 'pdf' => null, 'files' => []];
+        $agreement = ['documentId' => 'agr5ba32', 'versionNumber' => 2, 'title' => 'Sample agreement', 'body' => "Read the [shop rules](https://example.org/rules) first.\n", 'bodyFormat' => 'marks', 'pdf' => null, 'files' => []];
         $this->scriptRequest('open', 'person', ['agreement' => $agreement]);
 
         $tablet = $this->get(self::page())->assertOk();
@@ -175,7 +175,7 @@ final class TabletSigningTest extends SigningTestCase
         $this->get('/hardware/sign/'.$other, ['MH-Read-Again' => TabletSigningPlace::WAIT, 'Accept' => 'text/html'])->assertRedirect('/hardware/tablet');
         $this->withSession([HardwareKeys::SESSION => null]);
         $this->mark()->assertNoContent();
-        $this->read()->assertRedirect('/hardware/setUp');
+        $this->read()->assertRedirect('/hardware/set-up');
         $this->withSession([HardwareKeys::SESSION => CheckInTabletTest::kept()]);
         $this->assertSame($this->now->getTimestamp() + TabletSigning::WAIT_SECONDS, $this->until(), 'Nothing kept the code longer.');
 
@@ -254,7 +254,7 @@ final class TabletSigningTest extends SigningTestCase
         $this->assertStringContainsString(TabletWords::toSign('Sample Person', 'Shop rules'), $answer);
         $this->assertStringNotContainsString(TabletWords::SIGNED, $answer);
         $this->assertStringContainsString(TabletWords::sign('Shop rules'), $page);
-        $this->assertStringContainsString('/checkIns/'.A::id('checkIn').'/signatureRequests', $page, 'Sign makes a request for the same check-in.');
+        $this->assertStringContainsString('/check-ins/'.A::id('checkIn').'/signature-requests', $page, 'Sign makes a request for the same check-in.');
     }
 
     public function test_the_last_part_of_a_scan_to_sign_with_nothing_left_says_thank_you_on_the_tablets_own_page_and_forgets_the_code(): void
@@ -377,7 +377,7 @@ final class TabletSigningTest extends SigningTestCase
     {
         $this->scriptRequest('open');
 
-        $this->get('/sign/'.$this->requestId)->assertRedirect('/sign/notWorking');
+        $this->get('/sign/'.$this->requestId)->assertOk()->assertSee('data-testid="signingNotWorking"', false);
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/signatureRequests/'.$this->requestId));
     }
@@ -386,8 +386,8 @@ final class TabletSigningTest extends SigningTestCase
     {
         $this->withSession([HardwareKeys::SESSION => null]);
 
-        $this->get(self::page())->assertRedirect('/hardware/setUp');
-        $this->post(self::page().'/signature', self::press())->assertRedirect('/hardware/setUp');
+        $this->get(self::page())->assertRedirect('/hardware/set-up');
+        $this->post(self::page().'/signature', self::press())->assertRedirect('/hardware/set-up');
     }
 
     /**

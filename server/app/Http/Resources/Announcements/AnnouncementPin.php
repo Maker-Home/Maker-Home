@@ -16,7 +16,7 @@ use App\Support\PublicId;
  * plugin listed for it when the announcement was posted, and where the announcement stands there, worked
  * out at each read. What the destination held before and what it holds are other people's text, and never given.
  */
-#[Example(['pluginId' => 'Tb4WpY8sHdKq7mZx2NvR9t', 'destination' => 'C0PLACEHOLD', 'name' => 'placeholder-channel', 'state' => 'shown', 'waitingFor' => null, 'failureReason' => null, 'changedInBetween' => false])]
+#[Example(['pluginId' => 'Tb4WpY8s', 'destination' => 'C0PLACEHOLD', 'name' => 'placeholder-channel', 'state' => 'shown', 'waitingFor' => null, 'failureReason' => null, 'changedInBetween' => false])]
 final readonly class AnnouncementPin
 {
     /**

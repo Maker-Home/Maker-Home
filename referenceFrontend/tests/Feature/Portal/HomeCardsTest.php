@@ -89,7 +89,7 @@ final class HomeCardsTest extends PortalTestCase
 
         self::assertPortalPage($response);
         $response->assertSee('To finish')->assertSee('Confirm your address for messages, ada@example.org, with the link sent to it.');
-        $this->assertSame(1, preg_match('#data-testid="confirmEmail">.*?<form method="post" action="http://localhost/portal/emailConfirmationLinks" data-mh-target="homeToFinish">.*?name="_token".*?name="idempotencyKey" value="[0-9a-f]{32}".*?Send the link again#s', (string) $response->getContent()));
+        $this->assertSame(1, preg_match('#data-testid="confirmEmail">.*?<form method="post" action="http://localhost/portal/email-confirmation-links" data-mh-target="homeToFinish">.*?name="_token".*?name="idempotencyKey" value="[0-9a-f]{32}".*?Send the link again#s', (string) $response->getContent()));
     }
 
     public function test_the_link_is_sent_again_and_a_press_after_an_unsure_answer_repeats_the_first_sending(): void
@@ -101,9 +101,9 @@ final class HomeCardsTest extends PortalTestCase
         $page = $this->get('/portal')->assertOk();
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $page->getContent(), $found));
         $key = $found[1] ?? '';
-        $this->post('/portal/emailConfirmationLinks', ['idempotencyKey' => $key])->assertStatus(303)->assertRedirect('http://localhost/portal');
+        $this->post('/portal/email-confirmation-links', ['idempotencyKey' => $key])->assertStatus(303)->assertRedirect('http://localhost/portal');
         $again = $this->get('/portal')->assertOk();
-        $this->post('/portal/emailConfirmationLinks', ['idempotencyKey' => $key])
+        $this->post('/portal/email-confirmation-links', ['idempotencyKey' => $key])
             ->assertRedirect('http://localhost/portal')
             ->assertSessionHas(AdminFeedback::DONE, SendEmailConfirmationLink::DONE);
         $done = $this->get('/portal')->assertOk();
@@ -119,7 +119,7 @@ final class HomeCardsTest extends PortalTestCase
         $this->signInAsMember(['emailConfirmed' => false]);
         $this->api->respond('POST', $this->path('sendEmailConfirmationLink'), 202);
 
-        $this->call('POST', '/portal/emailConfirmationLinks', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))
+        $this->call('POST', '/portal/email-confirmation-links', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal'));
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
 
@@ -132,7 +132,7 @@ final class HomeCardsTest extends PortalTestCase
         $this->signInAsMember(['emailConfirmed' => false]);
         $this->api->respond('POST', $this->path('sendEmailConfirmationLink'), 429, A::refusal('overLimit', 'You have asked for that link too often today.'));
 
-        $this->post('/portal/emailConfirmationLinks', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('http://localhost/portal');
+        $this->post('/portal/email-confirmation-links', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('http://localhost/portal');
         $response = $this->get('/portal');
 
         self::assertPortalPage($response);
@@ -142,7 +142,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_sending_the_link_with_nobody_signed_in_goes_to_sign_in_and_asks_nothing(): void
     {
-        $this->post('/portal/emailConfirmationLinks', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('http://localhost/signIn?returnTo=%2Fportal');
+        $this->post('/portal/email-confirmation-links', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect('http://localhost/sign-in?returnTo=%2Fportal');
 
         $this->assertSame([], $this->api->calls);
     }
@@ -155,7 +155,7 @@ final class HomeCardsTest extends PortalTestCase
         $response = $this->get('/portal');
 
         self::assertPortalPage($response);
-        $response->assertSeeInOrder(['data-testid="setUpSecondFactor"', 'You have a role, and a role works only once you sign in with a second factor.', 'href="http://localhost/portal/security/signIn"', 'Set up a second factor'], false);
+        $response->assertSeeInOrder(['data-testid="setUpSecondFactor"', 'You have a role, and a role works only once you sign in with a second factor.', 'href="http://localhost/portal/security/sign-in"', 'Set up a second factor'], false);
     }
 
     public function test_a_second_factor_is_not_asked_again_of_a_person_who_has_one(): void
@@ -176,8 +176,8 @@ final class HomeCardsTest extends PortalTestCase
     public function test_only_an_agreement_the_person_is_not_current_in_is_left_to_finish(): void
     {
         $this->signInAsMember(self::agreementsIncluded([
-            self::agreementResponse('liabilityWaiverxxxxxxx', 'the liability waiver', true),
-            self::agreementResponse('codeOfConductxxxxxxxxx', 'the code of conduct', false),
+            self::agreementResponse('liabc48a', 'the liability waiver', true),
+            self::agreementResponse('cod0c1df', 'the code of conduct', false),
         ]));
 
         $response = $this->get('/portal');
@@ -191,31 +191,31 @@ final class HomeCardsTest extends PortalTestCase
     public function test_each_agreement_left_to_sign_leads_to_its_signing_page_which_comes_back_home(): void
     {
         $this->signInAsMember(self::agreementsIncluded([
-            [...self::agreementResponse('liabilityWaiverxxxxxxx', 'the liability waiver', false), 'currentVersionNumber' => 4],
-            self::agreementResponse('codeOfConductxxxxxxxxx', 'the code of conduct', false),
+            [...self::agreementResponse('liabc48a', 'the liability waiver', false), 'currentVersionNumber' => 4],
+            self::agreementResponse('cod0c1df', 'the code of conduct', false),
         ]));
 
         $response = $this->get('/portal');
 
         $response->assertOk()->assertSeeInOrder([
-            'You have not signed the current version of the liability waiver.', 'href="http://localhost/portal/agreements/liabilityWaiverxxxxxxx/versions/4?from=home"', 'Sign now',
-            'You have not signed the current version of the code of conduct.', 'href="http://localhost/portal/agreements/codeOfConductxxxxxxxxx/versions/', '?from=home"', 'Sign now',
+            'You have not signed the current version of the liability waiver.', 'href="http://localhost/portal/agreements/liabc48a/versions/4?from=home"', 'Sign now',
+            'You have not signed the current version of the code of conduct.', 'href="http://localhost/portal/agreements/cod0c1df/versions/', '?from=home"', 'Sign now',
         ], false);
     }
 
     public function test_sign_now_opens_the_signing_page_in_the_modal_and_signing_closes_it_into_to_finish_redrawn(): void
     {
-        $this->signInAsMember(self::agreementsIncluded([self::agreementResponse('codeOfConductxxxxxxxxx', 'the code of conduct', false)]));
+        $this->signInAsMember(self::agreementsIncluded([self::agreementResponse('cod0c1df', 'the code of conduct', false)]));
         $home = (string) $this->get('/portal')->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="agreementDueSign"', InPlace::part($home, ShowHome::TO_FINISH));
         $this->assertStringContainsString('?from=home" data-mh-modal data-mh-target="'.ShowHome::TO_FINISH.'" data-testid="agreementDueSign">Sign now</a>', $home);
-        $page = '/portal/agreements/codeOfConductxxxxxxxxx/versions/1';
-        $this->api->respond('POST', $this->path('agreementSignatures'), 201, ['id' => A::id('signature'), 'etag' => '"r6febe8b3312a3b2d2368116792301914"', 'personId' => $this->personId, 'documentId' => 'codeOfConductxxxxxxxxx', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true]);
+        $page = '/portal/agreements/cod0c1df/versions/1';
+        $this->api->respond('POST', $this->path('agreementSignatures'), 201, ['id' => A::id('signature'), 'etag' => '"r6febe8b3312a3b2d2368116792301914"', 'personId' => $this->personId, 'documentId' => 'cod0c1df', 'versionNumber' => 1, 'guardianPersonId' => null, 'signer' => 'person', 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => 'Sample Member', 'signedAt' => A::MOMENT, 'voided' => false, 'hasScan' => false, 'counts' => true]);
 
         $this->call('POST', $page.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member', 'from' => 'home'], [], [], InPlace::fromModal(url('/portal')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal'));
         $this->drawAfresh();
-        $this->signInAsMember(self::agreementsIncluded([self::agreementResponse('codeOfConductxxxxxxxxx', 'the code of conduct', true)]));
+        $this->signInAsMember(self::agreementsIncluded([self::agreementResponse('cod0c1df', 'the code of conduct', true)]));
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
 
         $this->assertSame('', trim(strip_tags(InPlace::part($html, ShowHome::TO_FINISH))), 'Nothing is left to finish, and the part is drawn empty.');

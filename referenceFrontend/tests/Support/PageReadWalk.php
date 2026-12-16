@@ -35,7 +35,7 @@ trait PageReadWalk
     private const string WHO_IS_CALLING = 'readCurrentToken';
 
     /** A sample id for a route's parameter: 22 letters and digits. */
-    private const string ROUTE_ID = 'RouteRouteRouteRoute01';
+    private const string ROUTE_ID = 'RouteRou';
 
     /**
      * Read every page, and give what each made.

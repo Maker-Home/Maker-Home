@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public\Sessions;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\RefererPage;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -14,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /sessions/{sessionId}/waitlistEntries/{sessionWaitlistEntryId}`: the person signed in leaves an
+ * `DELETE /sessions/{sessionId}/waitlist-entries/{sessionWaitlistEntryId}`: the person signed in leaves an
  * session's waiting list (docs/design.md EVT-31, `leaveSessionWaitlist`), from the session's panel or from their
  * page of registrations, behind an "are you sure" box. With a seat offered this declines it, and the
  * server passes it on at once. The browser goes back to the page the press was made on: the page of
@@ -30,11 +31,13 @@ final readonly class LeaveSessionWaitlist
      * @param  ApiClient  $api  The API, with the person's token.
      * @param  FormOutcome  $outcome  Back to the page the press was made on.
      * @param  UrlGenerator  $urls  The session's page and the page of registrations.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -71,6 +74,6 @@ final readonly class LeaveSessionWaitlist
 
         return RefererPage::at($request, $registrations) !== null
             ? $registrations
-            : $this->urls->route('sessions.show', ['sessionId' => $sessionId]);
+            : $this->addresses->sessionById($sessionId);
     }
 }

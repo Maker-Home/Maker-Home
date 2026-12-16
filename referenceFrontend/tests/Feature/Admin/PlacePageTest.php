@@ -68,7 +68,7 @@ final class PlacePageTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['href="#placeDetailsSection"', 'href="#placeRequiresSection"', 'href="#placeInsideSection"', 'href="#placeHardwareSection"'], false);
         $head = InPlace::part((string) $page->getContent(), ShowPlace::HEAD);
         $this->assertStringContainsString('href="http://localhost/admin/areas/'.A::id('wood').'/delete" data-mh-modal="" data-mh-target="'.ShowPlace::WHOLE.'"', $head);
-        $this->assertStringContainsString('href="http://localhost/admin/areas/'.A::id('wood').'/outOfService" data-mh-modal="" data-mh-target="'.ShowPlace::WHOLE.'"', $head);
+        $this->assertStringContainsString('href="http://localhost/admin/areas/'.A::id('wood').'/out-of-service" data-mh-modal="" data-mh-target="'.ShowPlace::WHOLE.'"', $head);
     }
 
     public function test_the_tools_rows_lead_to_the_page_which_steps_through_the_list_as_it_was_filtered_and_every_address_keeps_it(): void
@@ -103,7 +103,7 @@ final class PlacePageTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="'.url('/admin/tools/'.A::id('planer')).'?'.$kept.'" rel="next"', $head);
         $this->assertSame(['areaId' => A::id('room'), 'inService' => 'true'], $this->api->callsTo('GET', '/api/v1/tools/'.A::id('saw').'/neighbors')[0]['query'], 'The neighbors are read with the list\'s filters.');
         $this->assertStringContainsString('action="'.$page.'?'.$kept.'"', $html, 'The form keeps where the page was opened from.');
-        foreach (['/outOfService', ''] as $act) {
+        foreach (['/out-of-service', ''] as $act) {
             $this->assertStringContainsString($page.$act.'?'.$kept, $head, 'So does each act in More.');
         }
         $this->assertStringContainsString('/requirements/new?'.$kept, $html, 'So does the certifications\' Add.');

@@ -50,7 +50,7 @@ final class MaterialsFeeKeptTest extends WalkInsTestCase
     {
         [, $manager] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramEdit, Permission::EventsProgramView]);
         $level = ['name' => 'Regular', 'memberPrice' => ['amount' => 2000, 'currency' => self::CURRENCY], 'nonmemberPrice' => ['amount' => 3000, 'currency' => self::CURRENCY], 'materialsFee' => ['amount' => 500, 'currency' => self::CURRENCY]];
-        $this->callOperation('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Sample fee program '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level], 'keepsMaterialsFee' => true], [...$manager, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Sample fee program '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level], 'keepsMaterialsFee' => true], [...$manager, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('keepsMaterialsFee', true);
 
         [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
@@ -65,7 +65,7 @@ final class MaterialsFeeKeptTest extends WalkInsTestCase
         [, $as] = $this->signedIn([Permission::EventsSessionView]);
         $this->settings->set(SessionTermsSettings::KEEPS_MATERIALS_FEE, true);
         $level = ['name' => 'Regular', 'memberPrice' => ['amount' => 2000, 'currency' => self::CURRENCY], 'nonmemberPrice' => ['amount' => 3000, 'currency' => self::CURRENCY], 'materialsFee' => ['amount' => 500, 'currency' => self::CURRENCY]];
-        $made = $this->callOperation('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Sample fee program '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level]], [...$manager, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])
+        $made = $this->callOperation('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Sample fee program '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level]], [...$manager, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])
             ->assertStatus(201);
         $this->assertArrayNotHasKey('keepsMaterialsFee', (array) $made->json(), 'A program sent none states none.');
         $this->assertNull($this->stored(Program::class)->where('public_id', $made->json('id'))->sole()->keeps_materials_fee);
@@ -140,7 +140,7 @@ final class MaterialsFeeKeptTest extends WalkInsTestCase
         $ids = $this->levelIds($session);
         $member = $this->member();
         [, $admin] = $this->signedIn([Permission::EventsRegistrationCreate, Permission::MembersPersonView]);
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'At the desk.', 'withoutCharge' => false, 'pricingLevelId' => $ids['Regular']], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'At the desk.', 'withoutCharge' => false, 'pricingLevelId' => $ids['Regular']], [...$admin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])->assertStatus(201);
         $registration = $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $member->id)->sole();
         $cash = DB::transaction(fn (): Payment|Refusal => $this->app->make(Ledger::class)->recordPayment(new NewPayment($member, new Money(2500, self::CURRENCY), LedgerPaymentMethod::Cash, 'cash.'.$this->unknownId()->value, $this->ledgerRows->day(0), $this->app->make(RegistrationReader::class)->linesOf($registration), recordedBy: $this->people->person())));
         $this->assertInstanceOf(Payment::class, $cash);
@@ -173,7 +173,7 @@ final class MaterialsFeeKeptTest extends WalkInsTestCase
         $session = $this->keeping(20 * 24);
         $member = $this->member();
         [, $admin] = $this->signedIn([Permission::EventsRegistrationCreate, Permission::EventsRegistrationView, Permission::MembersPersonView]);
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'A helper.', 'withoutCharge' => true, 'pricingLevelId' => $this->levelIds($session)['Regular']], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'A helper.', 'withoutCharge' => true, 'pricingLevelId' => $this->levelIds($session)['Regular']], [...$admin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])->assertStatus(201);
         $registration = $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $member->id)->sole();
 
         $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('materialsFeeKeptFrom', null);

@@ -78,7 +78,7 @@ final class WiringTest extends TestCase
         $this->app->instance(ApiTransport::class, $api);
         $api->always('POST', '/api/v1/frontendSignIns/passwords', 422, ['error' => ['code' => 'signInRefused', 'message' => 'That address and password do not go together.', 'devMessage' => 'Refused.', 'fields' => new \stdClass]]);
         $api->always('POST', '/api/v1/frontendSignIns/passkeyChallenges', 200, A::passkeySignInChallenge());
-        $this->get('/signIn')->assertOk();
+        $this->get('/sign-in')->assertOk();
         $session = $this->app->make('session.store');
         $sessionId = $session->getId();
         $secret = $session->token();
@@ -87,14 +87,14 @@ final class WiringTest extends TestCase
 
         foreach (['same-site', 'cross-site', 'none', null] as $site) {
             $headers = $site === null ? [] : ['Sec-Fetch-Site' => $site];
-            $this->withCookie((string) config('session.cookie'), $sessionId)->post('/signIn/password', $form, $headers)
+            $this->withCookie((string) config('session.cookie'), $sessionId)->post('/sign-in/password', $form, $headers)
                 ->assertStatus(419)->assertSee('data-testid="errorPage"', false);
             $this->assertSame([], $api->callsTo('POST', '/api/v1/frontendSignIns/passwords'), 'Refused before any call, marked '.($site ?? 'nothing').'.');
         }
 
-        $this->withCookie((string) config('session.cookie'), $sessionId)->post('/signIn/password', [...$form, '_token' => $secret], ['Sec-Fetch-Site' => 'same-site'])->assertStatus(422);
+        $this->withCookie((string) config('session.cookie'), $sessionId)->post('/sign-in/password', [...$form, '_token' => $secret], ['Sec-Fetch-Site' => 'same-site'])->assertStatus(422);
         $this->assertCount(1, $api->callsTo('POST', '/api/v1/frontendSignIns/passwords'), 'The secret of the browser\'s session passes it.');
-        $this->withCookie((string) config('session.cookie'), $sessionId)->post('/signIn/password', $form, ['Sec-Fetch-Site' => 'same-origin'])->assertStatus(422);
+        $this->withCookie((string) config('session.cookie'), $sessionId)->post('/sign-in/password', $form, ['Sec-Fetch-Site' => 'same-origin'])->assertStatus(422);
         $this->assertCount(2, $api->callsTo('POST', '/api/v1/frontendSignIns/passwords'), 'A post the browser marks as from the same origin passes it.');
     }
 

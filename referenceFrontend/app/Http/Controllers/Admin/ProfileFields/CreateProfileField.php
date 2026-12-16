@@ -24,7 +24,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/profileFields/new`: the Create of New profile field ({@see ShowCreateProfileField}): make a
+ * `POST /admin/profile-fields/new`: the Create of New profile field ({@see ShowCreateProfileField}): make a
  * profile field (docs/design.md MEM-13, createProfileField) from its name, key, type, who sees a person's
  * value and the website directory's tick, with its choices, one per line, each trimmed and an empty line left
  * out, for a choice type alone, and go on to the new field's page. The form carries the idempotency key its

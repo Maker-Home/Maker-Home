@@ -177,7 +177,7 @@ final class ListReportsTest extends ReportsTestCase
     public function test_saved_views_are_listed_for_one_report_by_its_key(): void
     {
         [, $owner] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MoneyInvoiceView, Permission::MoneyAccountView, Permission::MembersPersonView]);
-        $save = fn (string $report, string $name): string => (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $report, 'name' => $name], [...$owner, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+        $save = fn (string $report, string $name): string => (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $report, 'name' => $name], [...$owner, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201)->json('id');
         $people = $save('peopleList', 'Everyone');
         $invoices = $save('invoiceList', 'Open invoices');
 

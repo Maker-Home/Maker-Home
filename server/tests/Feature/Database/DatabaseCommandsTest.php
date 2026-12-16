@@ -193,12 +193,12 @@ final class DatabaseCommandsTest extends TestCase
             $this->assertSame([0, 0, 0], [$localExitCode, $addressExitCode, $loopbackExitCode], $localOutput.$addressOutput.$loopbackOutput);
             $this->assertStringNotContainsString('MH_DEV_ADDRESS', $localOutput);
             $this->assertSame(1, substr_count($addressOutput, 'The development site is reached from other machines (MH_DEV_ADDRESS is 192.0.2.1), and the sample admin\'s password is known to everyone.'));
-            $this->assertStringContainsString('https://192.0.2.1:8191/signIn/return', $addressOutput);
+            $this->assertStringContainsString('https://192.0.2.1:8191/sign-in/return', $addressOutput);
             $this->assertStringContainsString('Loaded the sample data.', $addressOutput);
             $this->assertSame(0, $bothExitCode, $bothOutput);
             $this->assertSame(1, substr_count($bothOutput, 'The development site is reached from other machines (MH_DEV_ADDRESS is 192.0.2.1 and MH_DEV_SECOND_ADDRESS is 192.0.2.1), and the sample admin\'s password is known to everyone.'));
-            $this->assertStringContainsString('https://192.0.2.1:8191/signIn/return', $bothOutput);
-            $this->assertStringContainsString('https://192.0.2.1:8191/signIn/return', $bothOutput);
+            $this->assertStringContainsString('https://192.0.2.1:8191/sign-in/return', $bothOutput);
+            $this->assertStringContainsString('https://192.0.2.1:8191/sign-in/return', $bothOutput);
             $this->assertStringNotContainsString('192.0.2.1', $addressOutput);
             $this->assertSame(1, substr_count($loopbackOutput, 'MH_DEV_ADDRESS is 127.0.0.1, a loopback address, which cannot be used for signing in.'));
             $this->assertStringNotContainsString('https://127.0.0.1', $loopbackOutput);

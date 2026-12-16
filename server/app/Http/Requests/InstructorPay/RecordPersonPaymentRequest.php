@@ -23,7 +23,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The check\'s number or the transfer\'s reference: needed for a check and a transfer, and optional for cash.', field: 'reference', checkedBeyondRules: true)]
 #[Describes('The day it was paid, in the organization\'s time zone: today or earlier.', field: 'paidOn', checkedBeyondRules: true)]
 #[Describes('A note.', field: 'note')]
-#[Example(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'earningIds' => ['Ie7mZx2NvR9tLb4WpY8sHd'], 'method' => 'check', 'reference' => '1042', 'paidOn' => '2030-01-15', 'note' => 'Handed over at the shop.'])]
+#[Example(['personId' => 'Kq7m8sHd', 'earningIds' => ['Ie7mZx2N'], 'method' => 'check', 'reference' => '1042', 'paidOn' => '2030-01-15', 'note' => 'Handed over at the shop.'])]
 final class RecordPersonPaymentRequest extends ApiRequest
 {
     /** The most lines one payment covers. */

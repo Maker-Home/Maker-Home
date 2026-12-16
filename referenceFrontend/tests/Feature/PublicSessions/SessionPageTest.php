@@ -38,7 +38,8 @@ final class SessionPageTest extends PortalTestCase
     {
         $this->scriptEvent(['pricingLevels' => PricingLevelAnswers::one(self::money(2000), self::money(3500), self::money(1500))]);
 
-        $response = $this->get($this->path());
+        $here = $this->sessionPage($this->path());
+        $response = $this->get($here);
         $html = self::assertPublicEventPage($response);
         $panel = self::part($html, 'eventPanel');
 
@@ -57,9 +58,9 @@ final class SessionPageTest extends PortalTestCase
             '<p>Three hours at the bench.</p>', '<p>Bring closed shoes.</p>',
         ]);
         $this->assertStringNotContainsString('data-mh-modal', $panel, 'The session\'s page is a page of its own, never a modal\'s.');
-        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/signIn/password" data-testid="eventSignIn">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="returnTo" value="'.preg_quote($this->path(), '#').'">#', $panel);
-        $this->assertStringContainsString('href="/signIn/linkRequest?returnTo='.rawurlencode($this->path()).'"', $panel);
-        $this->assertStringContainsString('href="http://localhost/signIn?returnTo='.rawurlencode($this->path()).'"', $html, 'The header\'s sign-in comes back here too.');
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/sign-in/password" data-testid="eventSignIn">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="returnTo" value="'.preg_quote($here, '#').'">#', $panel);
+        $this->assertStringContainsString('href="/sign-in/link-request?returnTo='.rawurlencode($here).'"', $panel);
+        $this->assertStringContainsString('href="http://localhost/sign-in?returnTo='.rawurlencode($here).'"', $html, 'The header\'s sign-in comes back here too.');
         $this->assertStringNotContainsString('guest', strtolower(strip_tags($panel)), 'The nonmember\'s side never says guest.');
         $this->assertStringNotContainsString('type="checkbox"', $panel, 'No tick anywhere.');
         $this->assertStringNotContainsString('You leave with', $panel);
@@ -75,7 +76,7 @@ final class SessionPageTest extends PortalTestCase
     {
         $this->scriptEvent();
 
-        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventRegister');
+        $panel = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventRegister');
 
         $this->assertMatchesRegularExpression('#mh-register__price mh-register__price--good" data-testid="price">\s*Free\s*<small>for members</small>#', $panel);
         $this->assertMatchesRegularExpression('#<p class="mh-register__price" data-testid="price">\s*\$40\.00\s*</p>#', $panel);
@@ -86,7 +87,7 @@ final class SessionPageTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(self::money(16000), self::money(22000), null)]);
 
-        $response = $this->get($this->path());
+        $response = $this->get($this->sessionPage($this->path()));
         self::assertPortalPage($response);
         $panel = self::part((string) $response->getContent(), 'eventPanel');
 
@@ -97,7 +98,7 @@ final class SessionPageTest extends PortalTestCase
         $this->assertStringNotContainsString('mh-register__rule', $panel);
         $this->assertStringNotContainsString('I am a member', $panel);
         $this->assertStringNotContainsString('type="password"', $panel);
-        $this->assertStringNotContainsString('/signIn/password', $panel);
+        $this->assertStringNotContainsString('/sign-in/password', $panel);
         $this->assertNothingToRegisterWith($panel);
     }
 
@@ -106,7 +107,7 @@ final class SessionPageTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent();
 
-        $panel = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegister');
+        $panel = self::part((string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent(), 'eventRegister');
 
         $this->assertMatchesRegularExpression('#<p class="mh-register__price" data-testid="price">\s*\$40\.00\s*</p>#', $panel);
         $this->assertStringNotContainsString('member price', $panel);
@@ -121,7 +122,7 @@ final class SessionPageTest extends PortalTestCase
         ];
         $this->scriptEvent([...self::times($starts, $starts->addHours(3)), 'areas' => [$area('area', 'Area one', $starts, $starts->addHour()), $area('shop', 'Wood shop', $starts->addHour(), $starts->addHours(3))]]);
 
-        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+        $panel = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventPanel');
 
         $this->assertStringContainsString('<p class="mh-session-page__line" data-testid="eventAreas">Area one 2:00–3:00 pm, then Wood shop 3:00–5:00 pm</p>', $panel);
     }
@@ -130,12 +131,12 @@ final class SessionPageTest extends PortalTestCase
     {
         $this->scriptEvent([
             'etag' => '"ra1b0236748347f1587b02ac1df1e04b0"',
-            'type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open night',
+            'type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open night',
             'registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'status' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => PricingLevelAnswers::one(self::money(0), self::money(0), null),
         ]);
 
-        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+        $panel = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventPanel');
 
         $this->assertSeeInOrder($panel, ['badge bg-success-lt">Drop-in</span>', 'badge bg-secondary-lt">Sample category</span>', '<p class="card-body mb-0" data-testid="eventWay">No sign-up needed. Just come.</p>', 'Seats', 'No sign-up needed']);
         $this->assertStringNotContainsString('data-testid="eventRegister"', $panel);
@@ -148,13 +149,13 @@ final class SessionPageTest extends PortalTestCase
     {
         $this->scriptEvent([
             'etag' => '"ra1b0236748347f1587b02ac1df1e04b0"',
-            'type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'],
+            'type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'],
             'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The <b>parking</b> lot'],
             'registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'status' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => PricingLevelAnswers::one(self::money(0), self::money(0), null),
         ]);
 
-        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+        $panel = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventPanel');
 
         $this->assertStringContainsString('The &lt;b&gt;parking&lt;/b&gt; lot', $panel);
         $this->assertStringContainsString('<p class="card-body mb-0" data-testid="eventWay">No sign-up needed. Just come.</p>', $panel);
@@ -166,7 +167,7 @@ final class SessionPageTest extends PortalTestCase
     {
         $this->scriptEvent(['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null], 'seats' => ['limit' => null, 'left' => null, 'status' => 'noLimit', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
 
-        $details = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+        $details = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventPanel');
 
         $this->assertMatchesRegularExpression('#Location</dt>\s*<dd class="mh-fact__value">\s*<span class="mh-fact__line">Online</span>#', $details);
         $this->assertStringNotContainsString('Seats', $details);
@@ -175,21 +176,21 @@ final class SessionPageTest extends PortalTestCase
     public function test_few_seats_left_are_drawn_amber(): void
     {
         $this->scriptEvent(['seats' => ['limit' => 8, 'left' => 3, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
-        $few = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventFacts');
+        $few = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventFacts');
         $this->assertMatchesRegularExpression('#mh-fact__value mh-fact__value--attention">\s*<span class="mh-fact__line">3 of 8 left</span>#', $few);
     }
 
     public function test_a_full_class_says_full(): void
     {
         $this->scriptEvent(['seats' => ['limit' => 8, 'left' => 0, 'status' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
-        $full = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventFacts');
+        $full = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventFacts');
         $this->assertMatchesRegularExpression('#mh-fact__value mh-fact__value--attention">\s*<span class="mh-fact__line">Full</span>#', $full);
     }
 
     public function test_a_class_with_one_instructor_names_them_as_a_fact_that_is_no_link(): void
     {
         $this->scriptEvent(['instructors' => [['id' => A::id('avery'), 'etag' => '"rf4476588f3e67d276e966f3bf88b6570"', 'name' => 'Avery Example', 'photoUrl' => null]]]);
-        $one = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventFacts');
+        $one = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventFacts');
         $this->assertMatchesRegularExpression('#Location</dt>.*Instructor</dt>\s*<dd class="mh-fact__value">\s*<span class="mh-fact__line mh-instructor" data-testid="eventInstructor">\s*<span>Avery Example</span>#s', $one);
         $this->assertStringNotContainsString('<a ', $one);
         $this->assertStringNotContainsString('<img', $one, 'An instructor who gave no photo is named alone.');
@@ -198,7 +199,7 @@ final class SessionPageTest extends PortalTestCase
     public function test_a_class_with_no_instructor_has_no_such_fact(): void
     {
         $this->scriptEvent(['instructors' => []]);
-        $none = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventFacts');
+        $none = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventFacts');
         $this->assertStringNotContainsString('Instructor', $none);
     }
 
@@ -207,7 +208,7 @@ final class SessionPageTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['priceFor' => 'member', 'instructors' => [['id' => A::id('blake'), 'etag' => '"rc5ac0e12db84d3db7672d27d29737f76"', 'name' => 'Blake Example', 'photoUrl' => 'https://server.example.org/api/v1/sessions/'.A::id('event').'/instructors/'.A::id('blake').'/photo?v=0123456789abcdef'], ['id' => A::id('avery'), 'etag' => '"rf4476588f3e67d276e966f3bf88b6570"', 'name' => 'Avery Example', 'photoUrl' => null]]]);
 
-        $response = $this->get($this->path());
+        $response = $this->get($this->sessionPage($this->path()));
         self::assertPortalPage($response);
         $details = self::part((string) $response->getContent(), 'eventFacts');
 
@@ -224,7 +225,7 @@ final class SessionPageTest extends PortalTestCase
         $until = (new \DateTimeImmutable('now +1 day', new \DateTimeZone('UTC')))->setTime(15, 30);
         $this->scriptEvent(['seats' => ['limit' => 8, 'left' => 1, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => $until->format('Y-m-d\TH:i:s\Z')]]);
 
-        $page = self::assertPublicEventPage($this->get($this->path()));
+        $page = self::assertPublicEventPage($this->get($this->sessionPage($this->path())));
 
         $this->assertStringContainsString('data-testid="eventWaitlist"', $page);
         $this->assertStringContainsString('A seat is open for the waiting list until ', $page);
@@ -237,7 +238,7 @@ final class SessionPageTest extends PortalTestCase
             'move' => ['movedAt' => A::MOMENT, 'reason' => 'The room is being painted.'],
         ]);
 
-        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+        $panel = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventPanel');
 
         $this->assertSeeInOrder($panel, [
             NonmemberSide::TITLE,
@@ -250,7 +251,7 @@ final class SessionPageTest extends PortalTestCase
     {
         $this->scriptEvent(['requiredCertifications' => [['id' => A::id('laser'), 'etag' => '"rd0dd2ff8707ec7d1fad1ad247fde7783"', 'name' => 'Laser engraver safety'], ['id' => A::id('shop'), 'etag' => '"r2b933e5f8427ca776c6a806755b4298b"', 'name' => 'Shop safety']]]);
 
-        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+        $panel = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventPanel');
 
         $this->assertSeeInOrder($panel, ['data-testid="eventFacts"', '<p class="mh-session-page__line" data-testid="eventRequires">Requires: Laser engraver safety, Shop safety.</p>']);
     }
@@ -262,7 +263,7 @@ final class SessionPageTest extends PortalTestCase
             'grantedCertifications' => [['id' => A::id('router'), 'etag' => '"r7355b044e52eec799bbb2bcdfd2798c2"', 'name' => 'CNC router'], ['id' => A::id('saw'), 'etag' => '"r53579aa8c13513f50c857f7a1b1fd17b"', 'name' => 'Track saw']],
         ]);
 
-        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+        $panel = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventPanel');
 
         $this->assertSeeInOrder($panel, ['data-testid="eventRequires">Requires: Shop safety.</p>', '<p class="mh-session-page__line" data-testid="eventGrants">Grants: CNC router, Track saw.</p>']);
     }
@@ -271,7 +272,7 @@ final class SessionPageTest extends PortalTestCase
     {
         $this->scriptEvent(['cancellation' => ['canceledAt' => A::MOMENT, 'reason' => 'Snow.']]);
 
-        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+        $panel = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventPanel');
 
         $this->assertStringContainsString('data-testid="eventPanelNotice">Canceled: Snow.</p>', $panel);
         $this->assertStringNotContainsString('mh-modal__sides', $panel);
@@ -282,7 +283,7 @@ final class SessionPageTest extends PortalTestCase
     {
         $this->scriptEvent(['over' => true]);
 
-        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+        $panel = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventPanel');
 
         $this->assertStringContainsString('data-testid="eventPanelNotice">This session is over.</p>', $panel);
         $this->assertStringNotContainsString('mh-modal__sides', $panel);
@@ -293,7 +294,8 @@ final class SessionPageTest extends PortalTestCase
         $this->scriptMembersEvent();
         $this->scriptPlans();
 
-        $response = $this->get($this->path());
+        $here = $this->sessionPage($this->path());
+        $response = $this->get($here);
         $html = self::assertPublicEventPage($response);
         $panel = self::part($html, 'eventPanel');
 
@@ -308,7 +310,7 @@ final class SessionPageTest extends PortalTestCase
             'data-testid="eventPanelNotice">This is for members.</p>',
         ]);
         $this->assertSame(1, substr_count(strip_tags($panel), SessionPanel::FOR_MEMBERS), 'Who can come does not say "For members" again beside the mark.');
-        $this->assertStringContainsString('name="returnTo" value="'.$this->path().'"', $panel, 'The sign-in comes back to this session.');
+        $this->assertStringContainsString('name="returnTo" value="'.$here.'"', $panel, 'The sign-in comes back to this session.');
         foreach (['Location', 'Seats', NonmemberSide::TITLE, 'Sample approved plan', 'Sample desk plan', 'eventJoinReasons'] as $absent) {
             $this->assertStringNotContainsString($absent, $panel);
         }
@@ -321,7 +323,7 @@ final class SessionPageTest extends PortalTestCase
         $this->scriptMembersEvent();
         $this->scriptPlans();
 
-        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+        $panel = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventPanel');
 
         $this->assertSeeInOrder($panel, [
             JoinSide::TITLE, JoinSide::LINE,
@@ -336,7 +338,7 @@ final class SessionPageTest extends PortalTestCase
         $this->scriptMembersEvent();
         $this->api->respond('GET', '/api/v1/plans', 503, A::refusal('unavailable', 'This is not available just now.'));
 
-        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+        $panel = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventPanel');
 
         $this->assertSeeInOrder($panel, [JoinSide::TITLE, JoinSide::BUTTON, 'I am a member']);
         $this->assertStringNotContainsString('data-testid="eventJoinPlans"', $panel);
@@ -347,7 +349,7 @@ final class SessionPageTest extends PortalTestCase
         $this->scriptMembersEvent(['canceledAt' => CarbonImmutable::now('UTC')->format('Y-m-d\TH:i:s\Z'), 'reason' => 'The room is flooded.']);
         $this->scriptPlans();
 
-        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
+        $panel = self::part(self::assertPublicEventPage($this->get($this->sessionPage($this->path()))), 'eventPanel');
 
         $this->assertStringContainsString('data-testid="eventPanelNotice">Canceled: The room is flooded. This is for members.</p>', $panel);
     }
@@ -358,7 +360,7 @@ final class SessionPageTest extends PortalTestCase
         $this->scriptMembersEvent();
         $this->scriptPlans();
 
-        $response = $this->get($this->path());
+        $response = $this->get($this->sessionPage($this->path()));
         self::assertPortalPage($response);
         $panel = self::part((string) $response->getContent(), 'eventPanel');
 
@@ -375,11 +377,11 @@ final class SessionPageTest extends PortalTestCase
             $this->sessionId = A::id($word);
             $this->api->respond('GET', '/api/v1/sessions/'.$this->sessionId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'events.session.view'));
 
-            $response = $this->get($this->path());
+            $response = $this->get($this->sessionPage($this->path()));
 
             $html = self::assertPublicEventPage($response, 403);
             $response->assertSee('data-code="permissionMissing"', false)->assertSeeText('You can\'t do that, or it doesn\'t exist.');
-            $this->assertStringContainsString('href="http://localhost/signIn?returnTo='.rawurlencode($this->path()).'"', $html, 'The sign-in comes back to the session.');
+            $this->assertStringContainsString('href="http://localhost/sign-in?returnTo='.rawurlencode($this->path()).'"', $html, 'The sign-in comes back to the session.');
             $response->assertDontSee('data-mh-modal-body', false);
         }
     }
@@ -390,7 +392,7 @@ final class SessionPageTest extends PortalTestCase
         $this->sessionId = A::id('draftEvent');
         $this->api->respond('GET', '/api/v1/sessions/'.$this->sessionId, 403, A::refusal('permissionMissing', 'You can\'t do that, or it doesn\'t exist.', [], 'events.session.view'));
 
-        $response = $this->get($this->path());
+        $response = $this->get($this->sessionPage($this->path()));
 
         self::assertPortalPage($response, 403);
         $response->assertSee('data-code="permissionMissing"', false)->assertSeeText('You can\'t do that, or it doesn\'t exist.');
@@ -401,7 +403,7 @@ final class SessionPageTest extends PortalTestCase
         $this->sessionId = A::id('nobodysEvent');
         $this->api->respond('GET', '/api/v1/sessions/'.$this->sessionId, 404, A::refusal('notFound', 'There is no such session.'));
 
-        $response = $this->get($this->path());
+        $response = $this->get($this->sessionPage($this->path()));
 
         $response->assertNotFound();
         $response->assertDontSee('data-mh-modal-body', false);
@@ -420,7 +422,7 @@ final class SessionPageTest extends PortalTestCase
         $this->sessionId = A::id('busyEvent');
         $this->api->respond('GET', '/api/v1/sessions/'.$this->sessionId, 503, A::refusal('unavailable', 'The member system cannot answer now. Try again in a minute.'));
 
-        $response = $this->get($this->path());
+        $response = $this->get($this->sessionPage($this->path()));
 
         self::assertPublicEventPage($response, 503);
         $response->assertSee('data-code="unavailable"', false);
@@ -432,7 +434,7 @@ final class SessionPageTest extends PortalTestCase
     {
         $this->scriptEvent();
 
-        $html = self::assertPublicEventPage($this->get($this->path()));
+        $html = self::assertPublicEventPage($this->get($this->sessionPage($this->path())));
 
         $this->assertStringNotContainsString('data-mh-modal-body', $html, 'The page is never a modal\'s body.');
         $this->assertStringNotContainsString('data-mh-modal-close', $html);

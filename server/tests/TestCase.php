@@ -404,4 +404,12 @@ abstract class TestCase extends LaravelTestCase
     {
         return str_starts_with(static::class, 'Tests\\Feature\\');
     }
+
+    /**
+     * A new idempotency key of a length the API takes: random, so each call is a call of its own.
+     */
+    protected static function idempotencyKey(): string
+    {
+        return bin2hex(random_bytes(11));
+    }
 }

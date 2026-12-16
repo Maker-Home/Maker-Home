@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/directorySyncs/{directorySyncId}`: save a directory sync's page (docs/design.md SLK-4,
+ * `PATCH /admin/directory-syncs/{directorySyncId}`: save a directory sync's page (docs/design.md SLK-4,
  * changeDirectorySync), the part of the directory it follows, with the version tag the page was drawn with. A
  * form sent as it was drawn sends nothing. The API asks for a recent reauthentication: the form is sent as a
  * page to the page's own address, so the one dialog that confirms it is you is drawn over the page, and its one

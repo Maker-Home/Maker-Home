@@ -17,11 +17,12 @@ use App\Http\Controllers\Portal\Badge\ShowBadge;
 use App\Http\Controllers\Portal\Badge\ShowEnrollment;
 use App\Http\Controllers\Portal\Badge\ShowTime;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('portal')->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class])->group(function (): void {
     Route::get('/badge', ShowBadge::class)->name('portal.badge');
@@ -31,5 +32,5 @@ Route::prefix('portal')->withoutMiddleware([StartSession::class, ShareErrorsFrom
 Route::prefix('portal')->middleware(RequireSignIn::ALIAS)->group(function () use ($id): void {
     Route::post('/badge/enrollments', EnrollPhone::class)->name('portal.badge.enroll');
     Route::get('/badge/enrollments/{badgeEnrollmentId}', ShowEnrollment::class)->where('badgeEnrollmentId', $id)->name('portal.badge.enrollment');
-    Route::delete('/security/badgeEnrollments/{badgeEnrollmentId}', RevokeEnrollment::class)->where('badgeEnrollmentId', $id)->name('portal.security.revokeBadgeEnrollment');
+    Route::delete('/security/badge-enrollments/{badgeEnrollmentId}', RevokeEnrollment::class)->where('badgeEnrollmentId', $id)->name('portal.security.revokeBadgeEnrollment');
 });

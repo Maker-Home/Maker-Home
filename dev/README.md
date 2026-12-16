@@ -74,6 +74,10 @@ MH_DEV_SECOND_ADDRESS=192.0.2.1
 
 The site then answers at both addresses, the certificate covers both, and you can sign in at either. Links to the server's own pages use the first. `MH_DEV_SECOND_ADDRESS` works only beside `MH_DEV_ADDRESS`: set alone, the web server does not start and the commands say why. Every address you publish makes the sample admin's known password reachable from that network.
 
+### Another client id
+
+The frontend signs in as the client `devFront`, which the sample data registers. A database that holds another client id, such as a copy of another site's, needs `MH_DEV_CLIENT_ID=<its id>` in the same `.env`.
+
 ## Plugins that reach the outside
 
 A development site uses no plugin that reaches a real outside system, unless the plugin has a dev mode. A payment company's plugin then reaches only its company's test account, its sandbox: put the test account's keys in its settings, switch it on, and its page says "Dev mode".

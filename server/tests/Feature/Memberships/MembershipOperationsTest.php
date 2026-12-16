@@ -278,6 +278,6 @@ final class MembershipOperationsTest extends MembershipsTestCase
      */
     private function keyed(array $as): array
     {
-        return [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value];
+        return [...$as, 'Idempotency-Key' => 'assign-'.self::idempotencyKey()];
     }
 }

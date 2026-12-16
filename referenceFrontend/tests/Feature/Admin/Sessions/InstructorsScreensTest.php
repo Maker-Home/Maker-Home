@@ -93,7 +93,7 @@ final class InstructorsScreensTest extends SessionsScreenTestCase
     public function test_a_session_of_an_event_program_finds_a_person_and_adds_the_one_chosen(): void
     {
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsProgramInstructorView, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
-        $this->scriptEvent([], ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening']]);
+        $this->scriptEvent([], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening']]);
         $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
 
         $page = $this->get('/admin/sessions/'.self::EVENT)->assertOk();
@@ -104,7 +104,7 @@ final class InstructorsScreensTest extends SessionsScreenTestCase
         $found->assertSee('Casey Example')->assertSee('name="'.AddSessionInstructor::PERSON.'" value="'.A::id('casey').'"', false);
         $this->assertSame('casey', $this->api->callsTo('GET', '/api/v1/people')[0]['query']['search']);
 
-        $this->api->respond('PUT', self::SET, 200, self::managed([], ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'instructors' => [self::named('casey', 'Casey Example')]]));
+        $this->api->respond('PUT', self::SET, 200, self::managed([], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'instructors' => [self::named('casey', 'Casey Example')]]));
         $this->post('/admin/sessions/'.self::EVENT.'/instructors', ['etag' => self::EVENT_TAG, AddSessionInstructor::PERSON => A::id('casey')])->assertRedirect('http://localhost/admin/sessions/'.self::EVENT);
         $this->assertSame(['personIds' => [A::id('casey')]], $this->api->callsTo('PUT', self::SET)[0]['body']);
     }
@@ -114,9 +114,9 @@ final class InstructorsScreensTest extends SessionsScreenTestCase
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsProgramInstructorView, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $page = 'http://localhost/admin/sessions/'.self::EVENT;
         $this->api->respond('GET', '/api/v1/people', 200, A::list([A::person('casey', 'Casey Example')]));
-        $this->scriptEvent([], ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening']]);
-        $this->api->respond('PUT', self::SET, 200, self::managed([], ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'instructors' => [self::named('casey', 'Casey Example')]]));
-        $this->scriptEvent([self::named('casey', 'Casey Example')], ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening']]);
+        $this->scriptEvent([], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening']]);
+        $this->api->respond('PUT', self::SET, 200, self::managed([], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'instructors' => [self::named('casey', 'Casey Example')]]));
+        $this->scriptEvent([self::named('casey', 'Casey Example')], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening']]);
 
         $search = $this->get('/admin/sessions/'.self::EVENT.'/instructors/new?search=casey', InPlace::fromModal($page))->assertOk();
         $this->call('POST', $page.'/instructors', ['etag' => self::EVENT_TAG, AddSessionInstructor::PERSON => A::id('casey')], [], [], InPlace::fromModal($page))
@@ -217,7 +217,7 @@ final class InstructorsScreensTest extends SessionsScreenTestCase
     public function test_add_an_instructor_of_a_session_of_an_event_program_is_drawn_disabled_for_who_may_not_set_its_instructors(): void
     {
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::MembersPersonListView, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
-        $this->scriptEvent([], ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening']]);
+        $this->scriptEvent([], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening']]);
 
         $page = $this->get('/admin/sessions/'.self::EVENT)->assertOk();
 
@@ -227,7 +227,7 @@ final class InstructorsScreensTest extends SessionsScreenTestCase
 
     public function test_the_card_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
     {
-        foreach ([[], ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening']]] as $session) {
+        foreach ([[], ['type' => 'event', 'program' => ['id' => 'EventPro', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening']]] as $session) {
             $this->assertControlsDisabledNotLeftOut('/admin/sessions/'.self::EVENT, [PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionPurchaseView, PermissionKey::EventsRegistrationView, PermissionKey::EventsRosterView, PermissionKey::EventsSessionWaitlistEntryView], function () use ($session): void {
                 $this->scriptEvent([self::named('avery', 'Avery Example')], $session);
                 $this->api->fallback('GET', self::PROGRAM_LIST, 200, A::list([['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));

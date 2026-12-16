@@ -16,17 +16,17 @@ use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
 use App\Services\Portal\PortalPerson;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RespondsWith;
 use App\Support\Payments\AmountShown;
 use App\Support\Sessions\PricingLevelChoices;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /sessions/{sessionId}/waitlistEntries/{sessionWaitlistEntryId}/purchases`: "Take the seat" offered to
+ * `POST /sessions/{sessionId}/waitlist-entries/{sessionWaitlistEntryId}/purchases`: "Take the seat" offered to
  * the person signed in on a session's waiting list (docs/design.md EVT-31, `acceptWaitlistOffer`). The
  * server opens a purchase of the seat for them, which holds it, and from there it goes on as registering
  * with another card does ({@see RegisterForSession}): the purchase is kept in this browser's session
@@ -52,7 +52,7 @@ final readonly class TakeWaitlistSeat
     /**
      * @param  ApiClient  $api  The API, with the person's token.
      * @param  FormOutcome  $outcome  Back to the session's page.
-     * @param  UrlGenerator  $urls  The session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  HeldPurchases  $held  Where the purchase is kept.
      * @param  PayForSessionPurchase  $pay  The checkout of the seat.
      * @param  CheckoutStarts  $starts  The check of the plugin chosen.
@@ -61,7 +61,7 @@ final readonly class TakeWaitlistSeat
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
         private HeldPurchases $held,
         private PayForSessionPurchase $pay,
         private CheckoutStarts $starts,
@@ -77,7 +77,7 @@ final readonly class TakeWaitlistSeat
      */
     public function __invoke(Request $request, string $sessionId, string $sessionWaitlistEntryId): RedirectResponse
     {
-        $backTo = $this->urls->route('sessions.show', ['sessionId' => $sessionId]);
+        $backTo = $this->addresses->sessionById($sessionId);
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
         $offered = $this->starts->offered($this->api);
         $choice = $this->starts->checkChoice($offered, $request);
@@ -103,7 +103,7 @@ final readonly class TakeWaitlistSeat
         $this->held->keep($sessionId, $purchase->id, $started->secret, count($attendeeIds), null);
         // What is due once the buyer's credit comes off: above nothing it is paid, and otherwise completed (PAY-32).
         if ($purchase->amountDue->amount > 0) {
-            $checkout = $this->pay->pay($request, $purchase->id, $started->secret, AmountShown::answered($purchase->amountDue), $this->urls->route('sessions.show', ['sessionId' => $sessionId], false), self::keyFor($key, 'checkout'), $offered);
+            $checkout = $this->pay->pay($request, $purchase->id, $started->secret, AmountShown::answered($purchase->amountDue), $this->addresses->sessionById($sessionId, false), self::keyFor($key, 'checkout'), $offered);
 
             return is_string($checkout)
                 ? new RedirectResponse($checkout, 303)

@@ -1,5 +1,5 @@
 // The portal's service worker, of the project's own (docs/design.md POR-3, ACC-28; docs/codingStandards.md,
-// JavaScript). /portal/serviceWorker.js answers this file, and the portal's script registers it with the
+// JavaScript). /portal/service-worker.js answers this file, and the portal's script registers it with the
 // scope /portal.
 //
 // What it keeps: one generic page, the badge page, and the files it loads, and nothing else. It fetches

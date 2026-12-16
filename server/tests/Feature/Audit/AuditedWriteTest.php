@@ -90,9 +90,9 @@ final class AuditedWriteTest extends TestCase
         $this->assertSame('created', $entry->action);
         $this->assertSame('change', $entry->type);
         $this->assertSame('auditedThing', $entry->record_type);
-        $this->assertSame('P3rsonActing000000000a', $entry->actor_person_id);
+        $this->assertSame('P3rsonAc', $entry->actor_person_id);
         $this->assertSame('token', $entry->credential_type);
-        $this->assertSame('R3questId0000000000001', $entry->request_id);
+        $this->assertSame('R3questI', $entry->request_id);
         $this->assertSame('203.0.113.7', $entry->stated_address);
         $this->assertSame('192.0.2.1', $entry->connection_address);
         $this->assertSame('frontendKey', $entry->address_vouched_by);
@@ -236,7 +236,7 @@ final class AuditedWriteTest extends TestCase
     public function test_removing_sensitive_values_outside_a_transaction_is_refused(): void
     {
         $this->expectException(AuditPathViolation::class);
-        $this->app->make(AuditPath::class)->removeSensitiveValues('auditedThing', 'N0SuchThing00000000000');
+        $this->app->make(AuditPath::class)->removeSensitiveValues('auditedThing', 'N0SuchTh');
     }
 
     public function test_a_column_with_no_audit_class_is_refused_at_the_save(): void
@@ -253,7 +253,7 @@ final class AuditedWriteTest extends TestCase
         $thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'from the shell']));
 
         $entry = $this->entriesOf($thing)[0];
-        $this->assertSame(['commandLine', 'commandLine', 'P3rsonFor000000000001a', 'server-host', 'operator'],
+        $this->assertSame(['commandLine', 'commandLine', 'P3rsonFo', 'server-host', 'operator'],
             [$entry->actor_origin, $entry->actor_type, $entry->for_person_id, $entry->host, $entry->system_account]);
     }
 

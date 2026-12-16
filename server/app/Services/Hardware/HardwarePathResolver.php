@@ -8,6 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Hardware\Hardware;
 use App\Models\Sessions\Session;
 use App\Support\Hardware\HardwareAtSession;
+use App\Support\PublicId;
 
 /**
  * Resolves `hardwareId` in a path (docs/design.md SEC-10, D38, HW-11): a piece of hardware by its public id,
@@ -32,7 +33,7 @@ final readonly class HardwarePathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): Hardware|HardwareAtSession|null
     {
-        if (preg_match('/^[0-9A-Za-z]{22}$/', $value) !== 1) {
+        if (! PublicId::isWellFormed($value)) {
             return null;
         }
         $piece = $this->hardware->find($value);

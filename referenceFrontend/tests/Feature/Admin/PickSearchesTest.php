@@ -90,7 +90,7 @@ final class PickSearchesTest extends AdminScreenTestCase
         $this->signInHolding([PermissionKey::MessagesBroadcastView->value, PermissionKey::MessagesMailingListView->value]);
         $this->api->respond('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('makers', 'Makers', 40), self::mailingList('members', 'Members', 412), self::mailingList('imported', 'Imported makers', 9, 'source')]));
 
-        $html = (string) $this->get('/admin/picks/mailingLists?search=MAKER')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/picks/mailing-lists?search=MAKER')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-id="'.A::id('makers').'" data-name="Makers"\s+data-type="40 recipients"#', $html);
         $this->assertStringNotContainsString('data-name="Members"', $html);
@@ -126,7 +126,7 @@ final class PickSearchesTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([['etag' => '"rb40a305994ee80a0eab54576f134527f"', 'person' => A::personSummary('first', 'Dana Example'), 'roles' => [], 'certifications' => [], 'limitedTo' => []]], 'pageTwo'));
         $this->api->respond('GET', '/api/v1/permissions/system.globalAdmin/holders', 200, A::list([['etag' => '"r1171bd101080fc784c41b86d550f50f1"', 'person' => A::personSummary('second', 'Sam Example'), 'roles' => [], 'certifications' => [], 'limitedTo' => []]]));
 
-        $html = (string) $this->get('/admin/picks/globalAdmins?search=sam')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/picks/global-admins?search=sam')->assertOk()->getContent();
 
         $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/permissions/system.globalAdmin/holders'), 'Every page of the holders is read.');
         $this->assertStringContainsString('data-id="'.A::id('second').'" data-name="Sam Example"', $html);
@@ -154,12 +154,12 @@ final class PickSearchesTest extends AdminScreenTestCase
         ]));
         $this->api->respond('GET', '/api/v1/programs/'.A::id('empty').'/instructors', 200, A::list([]));
 
-        $html = (string) $this->get('/admin/picks/programInstructors?within='.A::id('program').'&search=blake')->assertOk()->getContent();
-        $none = (string) $this->get('/admin/picks/programInstructors?within='.A::id('empty'))->assertOk()->getContent();
+        $html = (string) $this->get('/admin/picks/program-instructors?within='.A::id('program').'&search=blake')->assertOk()->getContent();
+        $none = (string) $this->get('/admin/picks/program-instructors?within='.A::id('empty'))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-id="'.A::id('blake').'" data-name="Blake Example"', $html);
         $this->assertStringNotContainsString('Dana Example', $html);
-        $this->assertStringContainsString('data-mh-combobox-source="http://localhost/admin/picks/programInstructors?within='.A::id('program').'"', $html, 'The box asks the same program\'s instructors.');
+        $this->assertStringContainsString('data-mh-combobox-source="http://localhost/admin/picks/program-instructors?within='.A::id('program').'"', $html, 'The box asks the same program\'s instructors.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'), 'Nobody but the program\'s instructors is searched.');
         $this->assertStringContainsString(SearchProgramInstructors::NONE, $none);
     }

@@ -15,9 +15,9 @@ use App\Http\Controllers\Admin\Money\PaymentSettings\ShowPaymentSettings;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('admin/paymentSettings')->middleware(RequireSignIn::ALIAS)->name('admin.paymentSettings.')->group(function (): void {
+Route::prefix('admin/payment-settings')->middleware(RequireSignIn::ALIAS)->name('admin.paymentSettings.')->group(function (): void {
     Route::get('/', ShowPaymentSettings::class)->name('index');
     Route::post('/uses', SetPluginUse::class)->name('uses');
     Route::post('/priorities', SetPluginPriorities::class)->name('priorities');
-    Route::post('/importedPayments', SetImportedPaymentsPlugin::class)->name('importedPayments');
+    Route::post('/imported-payments', SetImportedPaymentsPlugin::class)->name('importedPayments');
 });

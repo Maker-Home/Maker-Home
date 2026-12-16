@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /hardware/setUp`: check the key pasted or scanned on this browser and keep it (docs/design.md
+ * `POST /hardware/set-up`: check the key pasted or scanned on this browser and keep it (docs/design.md
  * HW-4, HW-13). What was sent may be the key alone or, as the Hardware page's QR code holds it, the key,
  * one space and the server's address: the part before the first space is the key ({@see keyOf()}), and
  * the address is ignored, since the frontend has its own. The key is checked with

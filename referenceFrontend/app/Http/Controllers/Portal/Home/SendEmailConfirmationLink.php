@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/emailConfirmationLinks`: send the person, again, the link that confirms their address for
+ * `POST /portal/email-confirmation-links`: send the person, again, the link that confirms their address for
  * messages is theirs (docs/design.md SEC-14, sendEmailConfirmationLink), from the home's card of what is
  * left to finish. The API answers the same whether or not a link went, so the home says only that one
  * goes where it can. The form carries the idempotency key its page drew, so a press repeated after an

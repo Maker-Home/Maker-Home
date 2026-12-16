@@ -27,11 +27,12 @@ use App\Http\Controllers\Public\Join\ShowPlan;
 use App\Http\Controllers\Public\Join\ShowPlans;
 use App\Http\Controllers\Public\Join\SignJoiningAgreement;
 use App\Http\Controllers\Public\Join\StartJoining;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$plan = ['planId' => '[A-Za-z0-9]{22}'];
-$purchase = ['purchaseId' => '[A-Za-z0-9]{22}'];
-$agreement = [...$purchase, 'documentId' => '[A-Za-z0-9]{22,64}', 'versionNumber' => '[1-9][0-9]{0,8}'];
+$plan = ['planId' => Ids::PATTERN];
+$purchase = ['purchaseId' => Ids::PATTERN];
+$agreement = [...$purchase, 'documentId' => Ids::PATTERN, 'versionNumber' => '[1-9][0-9]{0,8}'];
 
 Route::prefix('join')->name('join')->group(function () use ($plan, $purchase, $agreement): void {
     Route::get('/', ShowPlans::class);
@@ -47,8 +48,8 @@ Route::prefix('join')->name('join')->group(function () use ($plan, $purchase, $a
     Route::post('/purchases/{purchaseId}/cancellation', CancelJoining::class)->where($purchase)->name('.cancellation');
     Route::post('/purchases/{purchaseId}/address', ChangeJoiningAddress::class)->where($purchase)->name('.address');
     Route::post('/purchases/{purchaseId}/done', FinishWithJoining::class)->where($purchase)->name('.done');
-    Route::put('/purchases/{purchaseId}/discountCode', ApplyJoiningCode::class)->where($purchase)->name('.discountCode');
-    Route::delete('/purchases/{purchaseId}/discountCode', RemoveJoiningCode::class)->where($purchase)->name('.discountCodeRemove');
+    Route::put('/purchases/{purchaseId}/discount-code', ApplyJoiningCode::class)->where($purchase)->name('.discountCode');
+    Route::delete('/purchases/{purchaseId}/discount-code', RemoveJoiningCode::class)->where($purchase)->name('.discountCodeRemove');
     Route::put('/purchases/{purchaseId}/donation', SetJoiningDonation::class)->where($purchase)->name('.donation');
     Route::delete('/purchases/{purchaseId}/donation', ClearJoiningDonation::class)->where($purchase)->name('.donationRemove');
 });

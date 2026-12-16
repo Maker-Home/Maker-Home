@@ -95,7 +95,7 @@ final class PricingLevelChangeTest extends WalkInsTestCase
     public function test_a_cheaper_level_gives_the_difference_back_to_the_card_once_however_often_it_is_sent(): void
     {
         [, $ids, $member, $registration, $as] = $this->registered();
-        $key = ['Idempotency-Key' => 'change-'.$this->unknownId()->value];
+        $key = ['Idempotency-Key' => 'change-'.self::idempotencyKey()];
 
         $first = $this->change($registration, $ids['Basic'], $as, $key)->assertStatus(200)
             ->assertJsonPath('registration.pricingLevel.name', 'Basic')->assertJsonPath('givenBack.amount', 500)->assertJsonPath('heldAsCredit', null);
@@ -115,7 +115,7 @@ final class PricingLevelChangeTest extends WalkInsTestCase
         $ids = $this->levelIds($session);
         $member = $this->member();
         [, $admin] = $this->signedIn([Permission::EventsRegistrationCreate, Permission::MembersPersonView]);
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'At the desk.', 'withoutCharge' => false, 'pricingLevelId' => $ids['Regular']], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'At the desk.', 'withoutCharge' => false, 'pricingLevelId' => $ids['Regular']], [...$admin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])->assertStatus(201);
         $registration = $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $member->id)->sole();
         $cash = DB::transaction(fn (): Payment|Refusal => $this->app->make(Ledger::class)->recordPayment(new NewPayment($member, new Money(2500, self::CURRENCY), LedgerPaymentMethod::Cash, 'cash.'.$this->unknownId()->value, $this->ledgerRows->day(0), $this->app->make(RegistrationReader::class)->linesOf($registration), recordedBy: $this->people->person())));
         $this->assertInstanceOf(Payment::class, $cash);
@@ -252,9 +252,9 @@ final class PricingLevelChangeTest extends WalkInsTestCase
         [, $manager] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramEdit, Permission::EventsProgramView]);
         $level = fn (string $name): array => ['name' => $name, 'memberPrice' => ['amount' => 2000, 'currency' => self::CURRENCY]];
         $body = ['type' => 'class', 'name' => 'Sample kit program '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level('Regular'), $level('Twin')], 'pricingLevelChangeAllowed' => false];
-        $this->callOperation('POST', '/api/v1/programs', [...$body, 'pricingLevelChangeHoursBefore' => 48], [...$manager, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/programs', [...$body, 'pricingLevelChangeHoursBefore' => 48], [...$manager, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['pricingLevelChangeHoursBefore']]]);
-        $made = $this->callOperation('POST', '/api/v1/programs', $body, [...$manager, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])
+        $made = $this->callOperation('POST', '/api/v1/programs', $body, [...$manager, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('pricingLevelChangeAllowed', false)->assertJsonMissingPath('pricingLevelChangeHoursBefore');
 
         $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$made->json('id'), ['pricingLevelChangeHoursBefore' => 12], $manager)
@@ -265,7 +265,7 @@ final class PricingLevelChangeTest extends WalkInsTestCase
     {
         [, $manager] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramEdit, Permission::EventsProgramView]);
         $level = fn (string $name, int $fee): array => ['name' => $name, 'memberPrice' => ['amount' => 2000, 'currency' => self::CURRENCY], 'nonmemberPrice' => ['amount' => 3000, 'currency' => self::CURRENCY], 'materialsFee' => ['amount' => $fee, 'currency' => self::CURRENCY]];
-        $made = $this->callOperation('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Sample kit program '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level('Regular', 500), $level('Twin', 500)], 'pricingLevelChangeHoursBefore' => 48], [...$manager, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])
+        $made = $this->callOperation('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Sample kit program '.bin2hex(random_bytes(3)), 'pricingLevels' => [$level('Regular', 500), $level('Twin', 500)], 'pricingLevelChangeHoursBefore' => 48], [...$manager, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('pricingLevelChangeHoursBefore', 48);
         $programId = (string) $made->json('id');
         $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$programId, ['pricingLevelChangeHoursBefore' => null], $manager)->assertStatus(200)->assertJsonPath('pricingLevelChangeHoursBefore', null);
@@ -333,8 +333,8 @@ final class PricingLevelChangeTest extends WalkInsTestCase
         $stranger = $this->member();
         $as = $this->signedIn(person: $stranger)[1];
 
-        $refused = $this->callOperation('POST', '/api/v1/registrations/'.$registration->public_id.self::VERB, ['pricingLevelId' => $ids['Twin']], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value, 'If-Match' => '"x"']);
-        $nobody = $this->callOperation('POST', '/api/v1/registrations/'.$this->unknownId()->value.self::VERB, ['pricingLevelId' => $ids['Twin']], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value, 'If-Match' => '"x"']);
+        $refused = $this->callOperation('POST', '/api/v1/registrations/'.$registration->public_id.self::VERB, ['pricingLevelId' => $ids['Twin']], [...$as, 'Idempotency-Key' => 'change-'.self::idempotencyKey(), 'If-Match' => '"x"']);
+        $nobody = $this->callOperation('POST', '/api/v1/registrations/'.$this->unknownId()->value.self::VERB, ['pricingLevelId' => $ids['Twin']], [...$as, 'Idempotency-Key' => 'change-'.self::idempotencyKey(), 'If-Match' => '"x"']);
 
         $this->assertSame([$nobody->getStatusCode(), $nobody->json('error.code')], [$refused->getStatusCode(), $refused->json('error.code')]);
     }
@@ -344,7 +344,7 @@ final class PricingLevelChangeTest extends WalkInsTestCase
         [$session, $ids, $member, $registration, $as] = $this->registered(kitSeats: 1);
         $options = array_column((array) $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as)->json('pricingLevelChanges'), null, 'pricingLevelId');
         $this->assertSame(2000, $options[$ids['Kit']]['amountDue']['amount'], 'What the saved method is charged, said before the press.');
-        $key = ['Idempotency-Key' => 'saved-'.$this->unknownId()->value];
+        $key = ['Idempotency-Key' => 'saved-'.self::idempotencyKey()];
 
         $first = $this->changeWith($registration, $ids['Kit'], $as, 2000, $key)->assertStatus(200)
             ->assertJsonPath('registration.pricingLevel.name', 'Regular')->assertJsonPath('purchase', null)->assertJsonPath('charge.amount.amount', 2000);
@@ -371,7 +371,7 @@ final class PricingLevelChangeTest extends WalkInsTestCase
         $ids = $this->levelIds($session);
         $member = $this->member('declined');
         [, $admin] = $this->signedIn([Permission::EventsRegistrationCreate, Permission::MembersPersonView]);
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'At the desk.', 'withoutCharge' => false, 'pricingLevelId' => $ids['Regular']], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'At the desk.', 'withoutCharge' => false, 'pricingLevelId' => $ids['Regular']], [...$admin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])->assertStatus(201);
         $registration = $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $member->id)->sole();
         DB::transaction(fn (): Payment|Refusal => $this->app->make(Ledger::class)->recordPayment(new NewPayment($member, new Money(2500, self::CURRENCY), LedgerPaymentMethod::Cash, 'cash.'.$this->unknownId()->value, $this->ledgerRows->day(0), $this->app->make(RegistrationReader::class)->linesOf($registration), recordedBy: $this->people->person())));
         $as = $this->signedIn(person: $member)[1];
@@ -391,7 +391,7 @@ final class PricingLevelChangeTest extends WalkInsTestCase
         $ids = $this->levelIds($session);
         $member = $this->member('declined');
         [, $admin] = $this->signedIn([Permission::EventsRegistrationCreate, Permission::MembersPersonView]);
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'At the desk.', 'withoutCharge' => false, 'pricingLevelId' => $ids['Regular']], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'At the desk.', 'withoutCharge' => false, 'pricingLevelId' => $ids['Regular']], [...$admin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])->assertStatus(201);
         $registration = $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $member->id)->sole();
         DB::transaction(fn (): Payment|Refusal => $this->app->make(Ledger::class)->recordPayment(new NewPayment($member, new Money(2500, self::CURRENCY), LedgerPaymentMethod::Cash, 'cash.'.$this->unknownId()->value, $this->ledgerRows->day(0), $this->app->make(RegistrationReader::class)->linesOf($registration), recordedBy: $this->people->person())));
         $as = $this->signedIn(person: $member)[1];
@@ -506,7 +506,7 @@ final class PricingLevelChangeTest extends WalkInsTestCase
      */
     private function change(Registration $registration, string $levelId, array $as, array $key = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.self::VERB, ['pricingLevelId' => $levelId], [...$as, ...($key === [] ? ['Idempotency-Key' => 'change-'.$this->unknownId()->value] : $key)]);
+        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.self::VERB, ['pricingLevelId' => $levelId], [...$as, ...($key === [] ? ['Idempotency-Key' => 'change-'.self::idempotencyKey()] : $key)]);
     }
 
     /**
@@ -521,7 +521,7 @@ final class PricingLevelChangeTest extends WalkInsTestCase
      */
     private function changeWith(Registration $registration, string $levelId, array $as, ?int $shown = null, array $key = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.self::VERB, ['pricingLevelId' => $levelId, ...($shown === null ? [] : ['expectedTotal' => ['amount' => $shown, 'currency' => self::CURRENCY]])], [...$as, ...($key === [] ? ['Idempotency-Key' => 'change-'.$this->unknownId()->value] : $key)]);
+        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.self::VERB, ['pricingLevelId' => $levelId, ...($shown === null ? [] : ['expectedTotal' => ['amount' => $shown, 'currency' => self::CURRENCY]])], [...$as, ...($key === [] ? ['Idempotency-Key' => 'change-'.self::idempotencyKey()] : $key)]);
     }
 
     /**

@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/onboarding/{personId}/paperSignatures`: record an agreement the person signed on paper, at
+ * `POST /portal/onboarding/{personId}/paper-signatures`: record an agreement the person signed on paper, at
  * onboarding (docs/design.md MEM-22, AGR-5, AGR-7, recordPaperSignature): the agreement chosen, at the
  * version the form offered it at, which is its current one; the day it was signed; and the name as it is
  * written on the paper. For a person under 18 (the form says so with the field `minor`) the paper's two

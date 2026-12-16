@@ -6,6 +6,7 @@ namespace App\Http\Requests\Documents;
 
 use App\Http\Requests\ApiRequest;
 use App\Services\Documents\AttachedDocuments;
+use App\Support\Api\InputIdNames;
 
 /**
  * The list of the documents a program or a certification carries, as a change of either sends it (docs/design.md
@@ -15,7 +16,7 @@ use App\Services\Documents\AttachedDocuments;
 final class AttachedDocumentFields
 {
     /** What a public id is. */
-    private const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    private const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /**
      * The rules of the list, which may be left out.

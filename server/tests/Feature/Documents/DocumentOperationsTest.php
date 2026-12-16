@@ -21,6 +21,7 @@ use App\Support\ActedBy;
 use App\Support\Certifications\CertificationDetails;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\RoleDefinition;
+use App\Support\PublicId;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Documents\CountingAuthorizer;
@@ -37,7 +38,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
     {
         [$admin, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
 
-        $response = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Workshop rules', 'body' => "# Before you start\r\n\r\n- Sign in.", 'audience' => ['set' => 'goodStanding']], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value]);
+        $response = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Workshop rules', 'body' => "# Before you start\r\n\r\n- Sign in.", 'audience' => ['set' => 'goodStanding']], [...$as, 'Idempotency-Key' => 'document-'.self::idempotencyKey()]);
 
         $response->assertStatus(201);
         $this->assertSame(['id', 'etag', 'title', 'description', 'version', 'changedAt', 'audience', 'inMenu', 'signing', 'retiredAt', 'yours', 'audienceInUse', 'linkUrl', 'bodyFormat', 'body', 'pdf', 'files', 'programs', 'certifications'], array_keys((array) $response->json()));
@@ -55,7 +56,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $body = ['title' => 'Once '.$this->unknownId()->value, 'body' => 'Text.', 'audience' => null];
-        $headers = [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'document-'.self::idempotencyKey()];
 
         $this->callOperation('POST', '/api/v1/documents', $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $first = $this->callOperation('POST', '/api/v1/documents', $body, $headers)->assertStatus(201);
@@ -90,7 +91,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $certification = DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationDetails('Certification '.$this->unknownId()->value, '', null, null, 0, 0, [RenewalMethod::Grant], null, null)));
         $body = ['title' => 'For holders', 'body' => 'Text.'];
-        $made = fn (array $audience): TestResponse => $this->callOperation('POST', '/api/v1/documents', [...$body, 'audience' => $audience], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value]);
+        $made = fn (array $audience): TestResponse => $this->callOperation('POST', '/api/v1/documents', [...$body, 'audience' => $audience], [...$as, 'Idempotency-Key' => 'document-'.self::idempotencyKey()]);
         $unknown = $made(['set' => 'nobodyAtAll'])->assertStatus(400);
 
         foreach (['sessionRegistrants' => ['set' => 'sessionRegistrants', 'recordId' => $this->unknownId()->value], 'instructors' => ['set' => 'instructors'], 'completedProgram' => ['set' => 'completedProgram', 'recordId' => $this->unknownId()->value]] as $set => $audience) {
@@ -104,7 +105,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
     public function test_an_input_the_document_does_not_take_is_refused_and_changes_nothing(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
-        $headers = [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'document-'.self::idempotencyKey()];
         $body = ['title' => 'Refused', 'body' => 'Text.', 'audience' => null];
         $document = $this->documents->document();
         $before = DB::table('documents')->count();
@@ -198,7 +199,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->callOperation('GET', $path)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/files/'.$otherFile->public_id, headers: $good)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
-        $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', $file->public_id, 'The address holds a random id, never a count or the name.');
+        $this->assertMatchesRegularExpression(PublicId::PATTERN, $file->public_id, 'The address holds a random id, never a count or the name.');
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id, headers: $good)->assertStatus(200)
             ->assertJsonPath('files.0.id', $file->public_id)->assertJsonPath('files.0.name', 'plan.png')->assertJsonPath('files.0.type', 'png')->assertJsonPath('files.0.sizeBytes', strlen($bytes));
     }
@@ -303,7 +304,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         [, $member] = $this->signedIn();
         $create = ['title' => 'Taken over', 'body' => '', 'audience' => null];
 
-        $this->callOperation('POST', '/api/v1/documents', $create, [...$member, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/documents', $create, [...$member, 'Idempotency-Key' => 'document-'.self::idempotencyKey()])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PATCH', '/api/v1/documents/'.$document->public_id, ['inMenu' => false], $this->withTagOf('/api/v1/documents/'.$document->public_id, $member))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('DELETE', '/api/v1/documents/'.$document->public_id, headers: $this->withTagOf('/api/v1/documents/'.$document->public_id, $member))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/documents/'.$document->public_id.'/versions', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
@@ -396,7 +397,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
 
-        $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Only files', 'body' => '', 'audience' => null], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])
+        $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Only files', 'body' => '', 'audience' => null], [...$as, 'Idempotency-Key' => 'document-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('body', '');
         $path = '/api/v1/documents/'.$made->json('id');
         $this->publish($path, ['title' => 'Only files', 'body' => "Some words.\n"], $as)->assertStatus(201)->assertJsonPath('version', 2);
@@ -408,7 +409,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
     public function test_a_title_that_ends_in_a_line_feed_or_holds_a_control_of_direction_is_refused_through_the_operation(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
-        $headers = [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'document-'.self::idempotencyKey()];
         $before = DB::table('documents')->count();
 
         foreach (["Title\n", "Pay \u{202E}fdp.exe", "Next \u{85}line"] as $title) {

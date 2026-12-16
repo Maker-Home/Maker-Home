@@ -58,7 +58,7 @@ abstract class FrontendSignInLinksTestCase extends SecondFactorPagesTestCase
     protected string $statedAddress;
 
     /** The opening a press names where the test knows of none: of the right shape, and held by no browser. */
-    protected const string NO_OPENING = '0000000000000000000000';
+    protected const string NO_OPENING = '00000000';
 
     /** The operations that press a link the browser opened, each naming the opening its page showed. */
     protected const array PRESSES = ['linkPresses', 'newPasswords', 'signInAddressConfirmations', 'signInAddressUndos', 'messageAddressConfirmations'];
@@ -161,7 +161,7 @@ abstract class FrontendSignInLinksTestCase extends SecondFactorPagesTestCase
         $this->assertNotSame([], $sent, "A {$notice} went to the address.");
         $link = $sent[count($sent) - 1]->secrets['link'] ?? null;
         $this->assertIsString($link);
-        $this->assertStringStartsWith($this->frontend->origin.'/signIn/link?secret=', $link, 'The link lands on the frontend that asked.');
+        $this->assertStringStartsWith($this->frontend->origin.'/sign-in/link?secret=', $link, 'The link lands on the frontend that asked.');
 
         return self::secretOf($link);
     }

@@ -50,7 +50,7 @@ final readonly class RecoveryCaseReceivers implements SequenceReceivers
                 return [];
             }
 
-            return [$this->targets->withoutLink($case, $this->reader->payerOf($case), ['address' => $this->targets->frontend().RecoveryNotices::COME_BACK_PATH])];
+            return [$this->targets->withoutLink($case, $this->reader->payerOf($case), ['address' => $this->targets->frontend()->to(RecoveryNotices::COME_BACK_PATH)])];
         }
         if (! RecoveryNotices::carriesLink($sequence->key) || ! $this->reader->isFollowedUp($case)) {
             return [];

@@ -24,7 +24,7 @@ final class SetTemporaryPasswordTest extends AdminScreenTestCase
         $page = '/admin/people/'.$personId;
         $this->api->respond('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sam Sample'));
 
-        $response = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/setTemporaryPassword', 200, ['password' => self::PASSWORD, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 7 * 86_400)], $page, 'POST', '/admin/signInSessions/temporaryPasswords/'.$personId, [], 'setTemporaryPassword', ['personId' => $personId]);
+        $response = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/setTemporaryPassword', 200, ['password' => self::PASSWORD, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 7 * 86_400)], $page, 'POST', '/admin/sign-in-sessions/temporary-passwords/'.$personId, [], 'setTemporaryPassword', ['personId' => $personId]);
 
         $response->assertOk()->assertSee('Temporary password')->assertSee('Sam Sample')->assertSee('It is shown this once and never again.')
             ->assertSee('value="'.self::PASSWORD.'"', false)->assertSee('data-testid="passwordEnds"', false)->assertSee('Back to the person');
@@ -39,7 +39,7 @@ final class SetTemporaryPasswordTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/people/'.$personId.'/setTemporaryPassword', 403, A::refusal('roleHolder', 'This person has admin permissions, so a system admin sets their temporary password.'));
         $page = '/admin/people/'.$personId;
 
-        $this->from($page)->post('/admin/signInSessions/temporaryPasswords/'.$personId)->assertRedirect($page)->assertSessionHas(AdminFeedback::REFUSAL);
+        $this->from($page)->post('/admin/sign-in-sessions/temporary-passwords/'.$personId)->assertRedirect($page)->assertSessionHas(AdminFeedback::REFUSAL);
         $this->assertSame('This person has admin permissions, so a system admin sets their temporary password.', session(AdminFeedback::REFUSAL.'.message'));
     }
 }

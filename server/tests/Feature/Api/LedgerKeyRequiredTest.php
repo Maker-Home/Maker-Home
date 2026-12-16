@@ -43,7 +43,7 @@ final class LedgerKeyRequiredTest extends LedgerTestCase
         $this->refusedTwice(fn (): TestResponse => $this->callOperation('POST', '/api/v1/invoices', $body, $as));
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $payer->id)->count());
 
-        $key = ['Idempotency-Key' => 'raise-'.$this->unknownId()->value];
+        $key = ['Idempotency-Key' => 'raise-'.self::idempotencyKey()];
         $this->callOperation('POST', '/api/v1/invoices', $body, [...$as, ...$key])->assertStatus(201);
         $this->callOperation('POST', '/api/v1/invoices', $body, [...$as, ...$key])->assertStatus(201);
         $this->assertSame(1, $this->stored(Invoice::class)->where('payer_person_id', $payer->id)->count());

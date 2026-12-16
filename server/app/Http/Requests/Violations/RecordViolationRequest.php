@@ -24,7 +24,7 @@ use App\Support\Contract\Example;
 #[Describes('Where it happened, an area. Not sent with toolId.', field: 'areaId')]
 #[Describes('Where it happened, a tool. Not sent with areaId.', field: 'toolId')]
 #[Describes('Up to ten links to evidence, each an https address.', field: 'links')]
-#[Example(['violationTypeId' => 'Ab3dEf6hIj9kLm2nOp5qRs', 'occurredAt' => '2026-05-04T18:30:00Z', 'happened' => 'Used the lathe without eye protection after a reminder.', 'wordsForPerson' => 'Please wear eye protection at the lathe.', 'links' => ['https://files.example.org/photo.jpg']])]
+#[Example(['violationTypeId' => 'Ab3dEf6h', 'occurredAt' => '2026-05-04T18:30:00Z', 'happened' => 'Used the lathe without eye protection after a reminder.', 'wordsForPerson' => 'Please wear eye protection at the lathe.', 'links' => ['https://files.example.org/photo.jpg']])]
 final class RecordViolationRequest extends ApiRequest
 {
     use ViolationTextRules;

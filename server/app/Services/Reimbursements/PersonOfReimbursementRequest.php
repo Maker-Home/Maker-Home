@@ -11,6 +11,8 @@ use App\Enums\Reimbursements\ReimbursementRequestEnd;
 use App\Models\People\Person;
 use App\Services\Notifications\NoticeValues;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Notifications\NotificationEntry;
@@ -41,7 +43,7 @@ final readonly class PersonOfReimbursementRequest implements NotificationReceive
     public const string REASON = 'reason';
 
     /** The path of Billing on the frontend. */
-    public const string BILLING_PATH = '/portal/payments';
+    public const string BILLING_PATH = FrontendPaths::PORTAL_PAYMENTS;
 
     /**
      * @param  ReimbursementRequestReader  $reader  The request, the line that voids its line and the void of its credit.
@@ -89,7 +91,7 @@ final readonly class PersonOfReimbursementRequest implements NotificationReceive
             $values[self::WAY] = $request->approvedMethod() === ReimbursementMethod::Credit
                 ? 'It is credit on your account, taken off your next purchase or dues.'
                 : 'It will be paid to you by check, cash or transfer.';
-            $values[self::LINK] = ($this->frontendHome->origin() ?? '').self::BILLING_PATH;
+            $values[self::LINK] = FrontendLinks::of($this->frontendHome)->to(self::BILLING_PATH);
         } else {
             $values[self::REASON] = (string) ($lineVoid->reason ?? $creditVoid->reason ?? $request->end_reason);
         }

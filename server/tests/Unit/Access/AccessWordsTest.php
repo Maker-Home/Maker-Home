@@ -61,7 +61,7 @@ final class AccessWordsTest extends TestCase
             // A certification reason comes with what lacks, whose lines its own test holds, and a rule's with its rule; here, none is known.
             $lines = in_array($refusal, [AccessReason::CertificationMissing, AccessReason::CertificationExpired, AccessReason::RuleDenied, AccessReason::RuleFailed], true)
                 ? AccessWords::refusal($refusal)
-                : AccessWords::of($refusal === AccessReason::AgreementMissing ? AccessResult::agreementsMissing([new AgreementNotCurrent(PublicId::fromBits(random_bytes(16)), 'Shop rules')]) : AccessResult::refused($refusal), 'Sample Member One');
+                : AccessWords::of($refusal === AccessReason::AgreementMissing ? AccessResult::agreementsMissing([new AgreementNotCurrent(PublicId::fromStream(random_bytes(...)), 'Shop rules')]) : AccessResult::refused($refusal), 'Sample Member One');
 
             $this->assertSame([$line1, $line2], [$lines->line1, $lines->line2]);
             $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($lines->line1));

@@ -11,6 +11,8 @@ use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionRepository;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Refusal;
 use App\Support\Registrations\SessionPassText;
 use App\Support\SignIn\LinkSubject;
@@ -34,13 +36,13 @@ use App\Support\SignIn\LinkSubject;
 final readonly class RegistrationLinks
 {
     /** The path of the frontend's page the link that manages a registration opens. */
-    public const string MANAGE_PATH = '/registrations/manage';
+    public const string MANAGE_PATH = FrontendPaths::REGISTRATION_MANAGE;
 
     /** The path of the frontend's page the link that proves a registration's address opens. */
-    public const string CONFIRM_ADDRESS_PATH = '/registrations/confirmAddress';
+    public const string CONFIRM_ADDRESS_PATH = FrontendPaths::REGISTRATION_CONFIRM_ADDRESS;
 
     /** The path of the frontend's page that shows a session pass. */
-    public const string PASS_PATH = '/registrations/pass';
+    public const string PASS_PATH = FrontendPaths::REGISTRATION_PASS;
 
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the links.
@@ -87,13 +89,13 @@ final readonly class RegistrationLinks
      */
     public function passLink(Registration $registration, SessionPassText $pass): ?string
     {
-        $frontend = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
         $sessionId = Session::query()->whereKey($registration->session_id)->value('public_id');
-        if ($frontend === '' || ! is_string($sessionId)) {
+        if (! $frontend->isSet() || ! is_string($sessionId)) {
             return null;
         }
 
-        return $frontend.self::PASS_PATH.'?event='.rawurlencode($sessionId).'#'.$pass->text();
+        return $frontend->to(self::PASS_PATH, ['event' => $sessionId]).'#'.$pass->text();
     }
 
     /**
@@ -101,7 +103,7 @@ final readonly class RegistrationLinks
      */
     public function passPageLinked(): bool
     {
-        return $this->frontendHome->origin() !== null;
+        return FrontendLinks::of($this->frontendHome)->isSet();
     }
 
     /**
@@ -167,12 +169,12 @@ final readonly class RegistrationLinks
      */
     private function link(SinglePurposeLinkType $type, Registration $registration, string $path): ?string
     {
-        $frontend = $this->frontendHome->origin() ?? '';
-        if ($frontend === '') {
+        $frontend = FrontendLinks::of($this->frontendHome);
+        if (! $frontend->isSet()) {
             return null;
         }
         $secret = $this->links->issue($type, $registration->public_id);
 
-        return $secret instanceof Refusal ? null : $frontend.$path.'?secret='.rawurlencode($secret);
+        return $secret instanceof Refusal ? null : $frontend->to($path, ['secret' => $secret]);
     }
 }

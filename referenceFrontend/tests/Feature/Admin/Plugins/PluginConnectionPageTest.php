@@ -21,7 +21,7 @@ use Tests\Support\PluginAnswers;
  */
 final class PluginConnectionPageTest extends IntegrationScreenTestCase
 {
-    private const string PLUGIN_ID = 'PluginId0000000000000Q';
+    private const string PLUGIN_ID = 'Plug000Q';
 
     private const string PLUGIN_PATH = '/api/v1/plugins/'.self::PLUGIN_ID;
 
@@ -49,7 +49,7 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
         $this->assertSeeInOrderOf($html, ['data-testid="sectionManifest"', 'data-testid="sectionConnection"', 'id="'.ShowPlugin::FORM_ID.'"', 'data-testid="sectionPostings"', 'data-testid="sectionBalances"', 'data-testid="sectionFaults"']);
         $postings = $this->part($html, 'sectionPostings');
         $this->assertStringContainsString('2 postings to mend.', $postings, 'The count of the list Accounting postings, in its words.');
-        $this->assertStringContainsString('href="'.url('/admin/accountingPostings').'"', $postings, 'Open the posting log leads to the page.');
+        $this->assertStringContainsString('href="'.url('/admin/accounting-postings').'"', $postings, 'Open the posting log leads to the page.');
         $form = InPlace::part($html, ShowPlugin::FORM_PART);
         $this->assertStringContainsString('name="picks[creditAccount]" value="Acct9"', $form, 'A pick holds its id.');
         $this->assertStringContainsString('name="pickNames[creditAccount]" value="Members\' credit"', $form, 'and shows its name.');
@@ -147,7 +147,7 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
         $this->assertMatchesRegularExpression('#disabled(="")? title="'.preg_quote(NoPermission::WORDS, '#').'" data-testid="connectForm"#', $connection);
         $this->assertMatchesRegularExpression('#name="pickNames\[creditAccount\]"[^>]*disabled#', $html, 'The lists hold the company\'s customers and vendors: a picker asks the permission to connect.');
         $postings = $this->part($html, 'sectionPostings');
-        $this->assertStringNotContainsString('href="'.url('/admin/accountingPostings').'"', $postings);
+        $this->assertStringNotContainsString('href="'.url('/admin/accounting-postings').'"', $postings);
         $this->assertMatchesRegularExpression('#disabled[^>]*data-testid="openPostingLog"|data-testid="openPostingLog"[^>]*disabled#', $postings, 'Open the posting log is drawn disabled without the permission to list the postings.');
         $this->assertStringNotContainsString('data-testid="postingsToMend"', $postings, 'A person who works no list Accounting postings is given no count.');
     }

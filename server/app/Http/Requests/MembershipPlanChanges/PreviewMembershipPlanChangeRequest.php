@@ -15,7 +15,7 @@ use App\Support\Contract\Example;
  * `unknownReference`.
  */
 #[Describes('The plan to move to: one sold online, or any plan for a caller who may assign memberships.', field: 'planId')]
-#[Example(['planId' => 'Kq7mZx2NvR9tLb4WpY8sHd'])]
+#[Example(['planId' => 'Kq7m8sHd'])]
 final class PreviewMembershipPlanChangeRequest extends ApiRequest
 {
     /**

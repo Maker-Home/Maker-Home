@@ -6,6 +6,7 @@ namespace App\Http\Requests\SignIn;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
@@ -20,7 +21,7 @@ final class ListAllPersonalTokensRequest extends ApiRequest
     use PagedRequest;
 
     /** How an id is written. */
-    private const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    private const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /**
      * The filter, then the page.

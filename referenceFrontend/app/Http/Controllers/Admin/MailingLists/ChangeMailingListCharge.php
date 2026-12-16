@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/mailingLists/{mailingListId}/takeOver` and `POST /admin/mailingLists/{mailingListId}/retire`,
+ * `POST /admin/mailing-lists/{mailingListId}/take-over` and `POST /admin/mailing-lists/{mailingListId}/retire`,
  * each behind its "are you sure" box in More on the list's page (`changeMailingList`, docs/design.md MSG-3,
  * MSG-4, MIG-25): take a list from the import into this system's charge, once and for good, or retire
  * it, so nothing more is sent to it; a retired list stays in the list of lists, so its page stays its way

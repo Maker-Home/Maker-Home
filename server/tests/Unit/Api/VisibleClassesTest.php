@@ -19,8 +19,8 @@ final class VisibleClassesTest extends TestCase
 {
     public function test_each_person_is_asked_once_for_a_caller_and_asked_again_for_another_and_after_it_is_forgotten(): void
     {
-        $one = PublicId::fromBits(str_repeat("\1", 16));
-        $two = PublicId::fromBits(str_repeat("\2", 16));
+        $one = PublicId::fromBytes(str_repeat("\1", 16));
+        $two = PublicId::fromBytes(str_repeat("\2", 16));
         $caller = Caller::nobody();
         $other = Caller::nobody();
         $seen = new VisibleClasses;

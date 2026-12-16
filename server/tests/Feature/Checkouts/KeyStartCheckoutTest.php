@@ -83,7 +83,7 @@ final class KeyStartCheckoutTest extends CheckoutsTestCase
         $own = $this->ledgerRows->invoice($payer, [800]);
         $other = $this->ledgerRows->invoice($this->people->person(), [900]);
         $given = FrontendCredentials::fresh();
-        $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
+        $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/sign-in/return');
         [$admin, $as] = $this->signedIn(self::PAYS);
 
         $byToken = (string) $this->start($own, $plugin, $token)->assertStatus(201)->json('checkout.id');

@@ -1,6 +1,6 @@
 {{--
     The frontend's own sign-in form with a password (App\Http\Controllers\SignIn\SignInWithPassword): the
-    email address, the password and Sign in, posted to /signIn/password as an ordinary form. The sign-in
+    email address, the password and Sign in, posted to /sign-in/password as an ordinary form. The sign-in
     page draws it, and so does the member's side of the registration panel (<x-feature::sessions.register.sign-in>). The
     password field is always drawn empty: nothing typed is kept, and public/assets/modal.js never sends a
     form that holds one.

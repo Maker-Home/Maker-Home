@@ -46,7 +46,7 @@ final class SessionCheckInTabletsScreensTest extends SessionsScreenTestCase
         $this->assertNull($rows[2]->querySelector('[data-testid="checkInTabletWhere"]'), 'Where the server gives no location and status, none is drawn.');
         $point = $rows[0]->querySelector('form[data-testid="pointTabletForm"]');
         $this->assertNotNull($point);
-        $this->assertSame(self::PAGE.'/checkInTablets/'.A::id('free'), $point->getAttribute('action'));
+        $this->assertSame(self::PAGE.'/check-in-tablets/'.A::id('free'), $point->getAttribute('action'));
         $this->assertSame(CheckInTabletsCard::PART, $point->getAttribute('data-mh-target'));
         $this->assertSame('PUT', $point->querySelector('input[name="_method"]')?->getAttribute('value'));
         $this->assertSame(TabletWords::POINT, trim((string) $point->querySelector('button')?->textContent));
@@ -56,7 +56,7 @@ final class SessionCheckInTabletsScreensTest extends SessionsScreenTestCase
         $this->assertStringContainsString(TabletWords::RELEASE_WORDS, (string) $rows[1]->querySelector('[data-testid="releaseTablet"]')?->textContent);
         $this->assertStringContainsString(TabletWords::RELEASE_TITLE, (string) $rows[1]->querySelector('[data-testid="releaseTablet"]')?->textContent);
         $this->assertSame(CheckInTabletsCard::PART, $release->getAttribute('data-mh-target'));
-        $this->assertSame(self::PAGE.'/checkInTablets/'.A::id('here'), $release->getAttribute('action'));
+        $this->assertSame(self::PAGE.'/check-in-tablets/'.A::id('here'), $release->getAttribute('action'));
         $this->assertSame(TabletWords::IN_USE, trim((string) $rows[2]->querySelector('[data-testid="checkInTabletInUse"]')?->textContent));
         $this->assertNull($rows[2]->querySelector('form'), 'A tablet in use at another class offers no press.');
     }
@@ -91,10 +91,10 @@ final class SessionCheckInTabletsScreensTest extends SessionsScreenTestCase
         $this->api->fallback('POST', self::TABLETS, 200, self::tablet('free', 'Front door tablet', pointedHere: true));
         $this->api->respond('GET', self::TABLETS, 200, ['items' => [self::tablet('free', 'Front door tablet', pointedHere: true)]]);
 
-        $this->call('PUT', self::PAGE.'/checkInTablets/'.A::id('free'), [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::PAGE))
+        $this->call('PUT', self::PAGE.'/check-in-tablets/'.A::id('free'), [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $read = (string) $this->get(self::PAGE, InPlace::read(CheckInTabletsCard::PART))->assertOk()->getContent();
-        $this->put(self::PAGE.'/checkInTablets/'.A::id('free'))->assertStatus(303)->assertRedirect(self::PAGE);
+        $this->put(self::PAGE.'/check-in-tablets/'.A::id('free'))->assertStatus(303)->assertRedirect(self::PAGE);
 
         $this->assertStringContainsString(TabletWords::POINTED_HERE, InPlace::part($read, CheckInTabletsCard::PART));
         $this->assertStringNotContainsString('data-testid="done"', $read);
@@ -108,10 +108,10 @@ final class SessionCheckInTabletsScreensTest extends SessionsScreenTestCase
         $this->api->fallback('DELETE', self::TABLETS.'/'.A::id('here'), 204);
         $this->api->respond('GET', self::TABLETS, 200, ['items' => [self::tablet('here', 'Shop tablet', available: true)]]);
 
-        $this->call('DELETE', self::PAGE.'/checkInTablets/'.A::id('here'), [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::PAGE))
+        $this->call('DELETE', self::PAGE.'/check-in-tablets/'.A::id('here'), [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $read = (string) $this->get(self::PAGE, InPlace::read(CheckInTabletsCard::PART))->assertOk()->getContent();
-        $this->delete(self::PAGE.'/checkInTablets/'.A::id('here'))->assertStatus(303)->assertRedirect(self::PAGE);
+        $this->delete(self::PAGE.'/check-in-tablets/'.A::id('here'))->assertStatus(303)->assertRedirect(self::PAGE);
 
         $this->assertStringContainsString(TabletWords::POINT, InPlace::part($read, CheckInTabletsCard::PART));
         $this->assertStringNotContainsString('data-testid="done"', $read);
@@ -125,7 +125,7 @@ final class SessionCheckInTabletsScreensTest extends SessionsScreenTestCase
         $this->api->respond('POST', self::TABLETS, 409, A::refusal('takenByAnother', 'Another class took this tablet a moment ago.'));
         $this->api->respond('GET', self::TABLETS, 200, ['items' => [self::tablet('free', 'Front door tablet', available: true)]]);
 
-        $this->call('PUT', self::PAGE.'/checkInTablets/'.A::id('free'), [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::PAGE))->assertRedirect(self::PAGE);
+        $this->call('PUT', self::PAGE.'/check-in-tablets/'.A::id('free'), [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::PAGE))->assertRedirect(self::PAGE);
         $card = InPlace::part((string) $this->get(self::PAGE, InPlace::read(CheckInTabletsCard::PART))->assertOk()->getContent(), CheckInTabletsCard::PART);
 
         $this->assertStringContainsString('Another class took this tablet a moment ago.', (string) self::rows($card)[0]->querySelector('[data-testid="checkInTabletRefused"]')?->textContent);

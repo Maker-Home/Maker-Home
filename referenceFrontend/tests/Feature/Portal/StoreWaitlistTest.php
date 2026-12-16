@@ -155,7 +155,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
 
         self::assertSaysNoNeverShownWord($html);
         $this->assertStringContainsString('data-testid="storeNoneFree">Sold out<', $part);
-        $this->assertStringContainsString('action="'.url('/portal/store/'.A::id('pallet').'/waitlistEntries').'" data-mh-target="'.ShowStoreItem::WAITLIST.'"', $part);
+        $this->assertStringContainsString('action="'.url('/portal/store/'.A::id('pallet').'/waitlist-entries').'" data-mh-target="'.ShowStoreItem::WAITLIST.'"', $part);
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[0-9a-f]{32}"/', $part);
         $this->assertStringContainsString('>Join the waitlist</button>', $part);
         $this->assertStringNotContainsString('data-testid="storeBuy"', $part);
@@ -172,7 +172,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         self::assertSaysNoNeverShownWord($html);
         $this->assertStringContainsString('You are number 3 on the waitlist.', $part);
         $this->assertStringContainsString('data-mh-target="'.ShowStoreItem::WAITLIST.'"', $part);
-        $this->assertMatchesRegularExpression('#Leave the waitlist</summary>.*?Leave the waitlist\?.*?action="'.preg_quote(url('/portal/store/waitlistEntries/'.A::id('wait')), '#').'".*?name="_method" value="DELETE".*?name="from" value="'.A::id('pallet').'".*?You lose your place in line\..*?Leave the waitlist</button>#s', $part);
+        $this->assertMatchesRegularExpression('#Leave the waitlist</summary>.*?Leave the waitlist\?.*?action="'.preg_quote(url('/portal/store/waitlist-entries/'.A::id('wait')), '#').'".*?name="_method" value="DELETE".*?name="from" value="'.A::id('pallet').'".*?You lose your place in line\..*?Leave the waitlist</button>#s', $part);
         $this->assertStringNotContainsString('Join the waitlist', $part);
         $this->assertStringNotContainsString('turnedDown', $part);
     }
@@ -200,7 +200,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $key = str_repeat('ab', 16);
         $this->api->respond('POST', $this->person().'/itemWaitlistEntries', 201, $this->entry('wait', 'waiting'));
 
-        $this->call('POST', self::palletPage().'/waitlistEntries', ['idempotencyKey' => $key], [], [], InPlace::pressed(ShowStoreItem::WAITLIST, url(self::palletPage())))
+        $this->call('POST', self::palletPage().'/waitlist-entries', ['idempotencyKey' => $key], [], [], InPlace::pressed(ShowStoreItem::WAITLIST, url(self::palletPage())))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::palletPage());
         $sent = $this->api->callsTo('POST', $this->person().'/itemWaitlistEntries')[0];
         $this->assertSame(['itemId' => A::id('pallet')], $sent['body']);
@@ -218,7 +218,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $this->signIn();
         $this->api->respond('POST', $this->person().'/itemWaitlistEntries', 201, $this->entry('wait', 'waiting'));
 
-        $this->post(self::palletPage().'/waitlistEntries', ['idempotencyKey' => str_repeat('cd', 16)])->assertStatus(303)->assertRedirect(self::palletPage());
+        $this->post(self::palletPage().'/waitlist-entries', ['idempotencyKey' => str_repeat('cd', 16)])->assertStatus(303)->assertRedirect(self::palletPage());
         $this->assertNull(session('admin.done'));
     }
 
@@ -230,7 +230,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $this->api->respond('DELETE', '/api/v1/itemWaitlistEntries/'.$id, 200, $this->entry('wait', 'left'));
         $form = ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id, 'idempotencyKey' => str_repeat('ef', 16), 'etag' => self::TAG];
 
-        $this->call('DELETE', '/portal/store/waitlistEntries/'.$id, $form, [], [], InPlace::pressed(ShowStoreItem::WAITLIST, url(self::palletPage())))
+        $this->call('DELETE', '/portal/store/waitlist-entries/'.$id, $form, [], [], InPlace::pressed(ShowStoreItem::WAITLIST, url(self::palletPage())))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::palletPage());
         $this->scriptPallet([$this->entry('wait', 'left')]);
         $html = (string) $this->get(self::palletPage(), InPlace::read(ShowStoreItem::WAITLIST))->assertOk()->getContent();
@@ -238,7 +238,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $this->assertStringContainsString('Join the waitlist', self::waitlist($html));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Waitlist left', $html);
 
-        $this->delete('/portal/store/waitlistEntries/'.$id, $form)->assertStatus(303)->assertRedirect(self::palletPage());
+        $this->delete('/portal/store/waitlist-entries/'.$id, $form)->assertStatus(303)->assertRedirect(self::palletPage());
         $this->assertCount(2, $this->api->callsTo('DELETE', '/api/v1/itemWaitlistEntries/'.$id));
     }
 
@@ -250,7 +250,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $this->api->respond('DELETE', '/api/v1/itemWaitlistEntries/'.$id, 200, $this->entry('offer', 'left'));
         $form = ['from' => 'store', 'itemWaitlistEntryId' => $id, 'turnedDown' => '1', 'idempotencyKey' => str_repeat('ef', 16), 'etag' => self::TAG];
 
-        $this->call('DELETE', '/portal/store/waitlistEntries/'.$id, $form, [], [], InPlace::pressed(ShowStore::OFFERS, url('/portal/store')))
+        $this->call('DELETE', '/portal/store/waitlist-entries/'.$id, $form, [], [], InPlace::pressed(ShowStore::OFFERS, url('/portal/store')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/portal/store');
         $this->scriptStore([$this->entry('offer', 'left')]);
         $html = (string) $this->get('/portal/store', InPlace::read(ShowStore::OFFERS))->assertOk()->getContent();
@@ -258,7 +258,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $this->assertStringNotContainsString('Offered to you', InPlace::part($html, ShowStore::OFFERS));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Unit declined', $html);
 
-        $this->delete('/portal/store/waitlistEntries/'.$id, $form)->assertStatus(303)->assertRedirect('/portal/store');
+        $this->delete('/portal/store/waitlist-entries/'.$id, $form)->assertStatus(303)->assertRedirect('/portal/store');
         $this->assertSame('Unit declined', session('admin.done'));
         $this->assertCount(2, $this->api->callsTo('DELETE', '/api/v1/itemWaitlistEntries/'.$id));
     }
@@ -269,7 +269,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $id = A::id('offer');
         $this->api->respond('DELETE', '/api/v1/itemWaitlistEntries/'.$id, 200, $this->entry('offer', 'left'));
 
-        $this->delete('/portal/store/waitlistEntries/'.$id, ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id, 'turnedDown' => '1', 'etag' => self::TAG])->assertRedirect(self::palletPage());
+        $this->delete('/portal/store/waitlist-entries/'.$id, ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id, 'turnedDown' => '1', 'etag' => self::TAG])->assertRedirect(self::palletPage());
         $this->assertSame('Unit declined', session('admin.done'));
     }
 
@@ -310,7 +310,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $this->signIn();
         $this->api->respond('POST', $this->person().'/itemWaitlistEntries', 409, A::refusal('itemNotFull', 'A unit of this item is free. Buy it instead.'));
 
-        $this->call('POST', self::palletPage().'/waitlistEntries', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowStoreItem::WAITLIST, url(self::palletPage())))
+        $this->call('POST', self::palletPage().'/waitlist-entries', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowStoreItem::WAITLIST, url(self::palletPage())))
             ->assertRedirect(self::palletPage());
         $this->api->respond('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet bay', ['freeUnits' => 1]));
         $part = self::waitlist((string) $this->get(self::palletPage())->assertOk()->getContent());
@@ -326,7 +326,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
             $this->drawAfresh();
             $this->signIn();
             $this->api->respond('POST', $this->person().'/itemWaitlistEntries', 422, A::refusal($code, $words));
-            $this->post(self::palletPage().'/waitlistEntries', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect(self::palletPage());
+            $this->post(self::palletPage().'/waitlist-entries', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect(self::palletPage());
             $this->scriptPallet([]);
 
             $part = self::waitlist((string) $this->get(self::palletPage())->assertOk()->getContent());
@@ -354,11 +354,11 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $this->api->respond('DELETE', '/api/v1/itemWaitlistEntries/'.$id, 404, A::refusal('notFound', 'There is no such waitlist entry.'));
         $this->api->respond('DELETE', '/api/v1/itemWaitlistEntries/'.$id, 404, A::refusal('notFound', 'There is no such waitlist entry.'));
 
-        $this->delete('/portal/store/waitlistEntries/'.$id, ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id, 'etag' => self::TAG])->assertRedirect(self::palletPage());
+        $this->delete('/portal/store/waitlist-entries/'.$id, ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id, 'etag' => self::TAG])->assertRedirect(self::palletPage());
         $this->scriptPallet([$this->entry('offer', 'offered')]);
         $this->assertStringContainsString('There is no such waitlist entry.', self::waitlist((string) $this->get(self::palletPage())->getContent()));
 
-        $this->call('DELETE', '/portal/store/waitlistEntries/'.$id, ['from' => 'store', 'itemWaitlistEntryId' => $id, 'turnedDown' => '1', 'etag' => self::TAG], [], [], InPlace::pressed(ShowStore::OFFERS, url('/portal/store')))
+        $this->call('DELETE', '/portal/store/waitlist-entries/'.$id, ['from' => 'store', 'itemWaitlistEntryId' => $id, 'turnedDown' => '1', 'etag' => self::TAG], [], [], InPlace::pressed(ShowStore::OFFERS, url('/portal/store')))
             ->assertRedirect('/portal/store');
         $this->scriptStore([$this->entry('offer2', 'offered', 'tote', 'Storage bin'), $this->entry('offer', 'offered')]);
         $card = InPlace::part((string) $this->get('/portal/store')->getContent(), ShowStore::OFFERS);
@@ -373,7 +373,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
         $entry = ['etag' => '"r0000000000000000000000000000cafe"'] + $this->entry('waiting', 'waiting');
         $this->api->respond('DELETE', '/api/v1/itemWaitlistEntries/'.$id, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
 
-        $this->call('DELETE', '/portal/store/waitlistEntries/'.$id, ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id, 'etag' => $entry['etag']], [], [], InPlace::pressed(ShowStoreItem::WAITLIST, url(self::palletPage())))
+        $this->call('DELETE', '/portal/store/waitlist-entries/'.$id, ['from' => A::id('pallet'), 'itemWaitlistEntryId' => $id, 'etag' => $entry['etag']], [], [], InPlace::pressed(ShowStoreItem::WAITLIST, url(self::palletPage())))
             ->assertRedirect(self::palletPage());
         $this->scriptPallet([['etag' => '"r0000000000000000000000000000beef"'] + $this->entry('waiting', 'offered')]);
         $part = self::waitlist((string) $this->get(self::palletPage())->getContent());

@@ -282,7 +282,7 @@ final class ItemAssignmentPreviewTest extends IncludedUnitsTestCase
      */
     private function assign(array $body, array $headers): TestResponse
     {
-        return $this->callOperation('POST', self::ASSIGN, $body, [...$headers, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', self::ASSIGN, $body, [...$headers, 'Idempotency-Key' => 'assign-'.self::idempotencyKey()]);
     }
 
     /**

@@ -34,7 +34,7 @@ use Tests\Support\InPlace;
  */
 final class AnnouncementsScreensTest extends AdminScreenTestCase
 {
-    private const string NOTICE = 'NoticeNoticeNoticeNot01';
+    private const string NOTICE = 'NoticeNo';
 
     private const string API = '/api/v1/announcements/'.self::NOTICE;
 

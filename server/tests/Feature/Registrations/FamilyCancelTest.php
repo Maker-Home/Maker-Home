@@ -149,7 +149,7 @@ final class FamilyCancelTest extends OnItsWayTestCase
         $total = (int) $quote->json('total.amount');
         $expected = ['amount' => max(0, $total - $this->app->make(LedgerReader::class)->creditApplied($caller, $total)), 'currency' => self::CURRENCY];
 
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, 'expectedTotal' => $expected], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, 'expectedTotal' => $expected], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
     }
 
     /**
@@ -166,6 +166,6 @@ final class FamilyCancelTest extends OnItsWayTestCase
         $read = $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as);
         $tag = $read->getStatusCode() === 200 ? (string) $read->json('etag') : 'none';
 
-        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', $body, [...$as, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value, 'If-Match' => $tag]);
+        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', $body, [...$as, 'Idempotency-Key' => 'cancel-'.self::idempotencyKey(), 'If-Match' => $tag]);
     }
 }

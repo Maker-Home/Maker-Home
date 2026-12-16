@@ -19,6 +19,7 @@ use App\Support\Hooks\HookSecretOfKey;
 use App\Support\Hooks\OutboundResponse;
 use App\Support\Hooks\WebhookSignature;
 use App\Support\IntegrationKeys\KeyText;
+use App\Support\PublicId;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -108,7 +109,7 @@ final class HardwareHookTest extends HardwareTestCase
 
         $listed = $this->callOperation('GET', '/api/v1/webhookDeliveries?limit=5&webhookSubscriptionId='.$id, headers: $as)->assertStatus(200);
         $this->assertSame([$mine], array_column((array) $listed->json('items'), 'id'));
-        $none = $this->callOperation('GET', '/api/v1/webhookDeliveries?limit=5&webhookSubscriptionId='.str_repeat('x', 22), headers: $as)->assertStatus(200);
+        $none = $this->callOperation('GET', '/api/v1/webhookDeliveries?limit=5&webhookSubscriptionId='.str_repeat('x', PublicId::LENGTH), headers: $as)->assertStatus(200);
         $this->assertSame([], $none->json('items'), 'An id that names no subscription answers an empty page.');
     }
 

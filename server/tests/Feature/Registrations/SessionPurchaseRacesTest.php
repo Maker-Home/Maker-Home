@@ -105,7 +105,7 @@ final class SessionPurchaseRacesTest extends SessionPurchasesTestCase
         $holding = $this->buy($session, $this->nonmember(['pricingLevelIds' => [$vip]]))->assertStatus(201);
         $tail = bin2hex(random_bytes(4));
         foreach (['first', 'second'] as $who) {
-            $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/waitlistEntries', ['email' => "{$who}-{$tail}@example.org", 'pricingLevelId' => $vip], ['Idempotency-Key' => 'join-'.$this->unknownId()->value])->assertStatus(201);
+            $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/waitlistEntries', ['email' => "{$who}-{$tail}@example.org", 'pricingLevelId' => $vip], ['Idempotency-Key' => 'join-'.self::idempotencyKey()])->assertStatus(201);
         }
         $this->callOperationFromRead('POST', '/api/v1/purchases/'.$holding->json('purchase.id').'/cancel', ['secret' => (string) $holding->json('secret')])->assertStatus(200);
         $this->app->make(Waitlists::class)->runAll();
@@ -150,7 +150,7 @@ final class SessionPurchaseRacesTest extends SessionPurchasesTestCase
         foreach ([$first, $second] as $guardian) {
             [, $as] = $this->signedIn(person: $guardian);
             $started = $this->buy($session, ['attends' => false, 'attendeeIds' => [$child->public_id]], $as)->assertStatus(201);
-            $begun = $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+            $begun = $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(201);
             $checkouts[] = (string) $begun->json('checkout.id');
         }
         $gate = 'test.gate:twoCheckouts-'.bin2hex(random_bytes(4));
@@ -168,7 +168,7 @@ final class SessionPurchaseRacesTest extends SessionPurchasesTestCase
         $session = $this->openClass(seats: 4, nonmember: 0, member: 0);
         $started = $this->buy($session, $this->nonmember())->assertStatus(201);
         $id = (string) $started->json('purchase.id');
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => (string) $started->json('secret')], ['Idempotency-Key' => 'complete-'.self::idempotencyKey()])->assertStatus(200);
         $purchase = $this->stored(Purchase::class)->where('public_id', $id)->sole();
         $registration = $this->stored(Registration::class)->where('purchase_id', $purchase->id)->sole();
         $gate = 'test.gate:twoPresses-'.bin2hex(random_bytes(4));

@@ -8,7 +8,7 @@ use App\Services\Portal\TeachingWalkIns;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * `DELETE /portal/teaching/{sessionId}/walkInCode`: Close on a class's card
+ * `DELETE /portal/teaching/{sessionId}/walk-in-code`: Close on a class's card
  * (docs/design.md EVT-40, POR-12): forgets the session walk-in code kept for the card's panel, and goes
  * back to the card ({@see TeachingWalkIns::close()}). It calls nothing: the code runs out
  * by itself.

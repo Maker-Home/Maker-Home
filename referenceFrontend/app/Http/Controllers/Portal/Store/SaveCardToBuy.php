@@ -26,7 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/store/{itemId}/prices/{itemPriceId}/methodSaves`: save a card, for a member with none
+ * `POST /portal/store/{itemId}/prices/{itemPriceId}/method-saves`: save a card, for a member with none
  * saved, before buying an item (docs/design.md POR-20, PAY-36, `savePaymentMethod`), by the path the
  * member's Billing page saves one: a checkout that charges nothing, at the plugin chosen of those offered
  * for recurring charges that save a method ({@see PaymentChoice}), on the checkout page, which comes back

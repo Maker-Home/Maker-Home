@@ -128,7 +128,7 @@ final class CheckInTabletTest extends TestCase
     {
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 401, A::refusal('noCredential', 'This key is not one the system takes.'));
 
-        $this->get(self::screen())->assertRedirect('/hardware/setUp');
+        $this->get(self::screen())->assertRedirect('/hardware/set-up');
 
         $this->assertNull(session(HardwareKeys::SESSION));
     }
@@ -157,7 +157,7 @@ final class CheckInTabletTest extends TestCase
         $forms = iterator_to_array($document->querySelectorAll('#'.ShowTabletSession::MATCHES.' form'));
         $this->assertCount(2, $forms);
         $this->assertSame(['Amy Arrived', 'Arlo Arrives'], array_map(static fn (Element $form): string => trim((string) $form->textContent), $forms), 'Each holds the name alone.');
-        $this->assertSame(self::screen().'/registrations/'.A::id('amy').'/checkIn', $forms[0]->getAttribute('action'));
+        $this->assertSame(self::screen().'/registrations/'.A::id('amy').'/check-in', $forms[0]->getAttribute('action'));
         $this->assertSame(ShowTabletSession::ANSWERED, $forms[0]->getAttribute('data-mh-target'));
         $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', (string) $forms[0]->querySelector('input[name="idempotencyKey"]')?->getAttribute('value'));
         $this->assertNotSame($forms[0]->querySelector('input[name="idempotencyKey"]')?->getAttribute('value'), $forms[1]->querySelector('input[name="idempotencyKey"]')?->getAttribute('value'), 'Each press carries its own key.');
@@ -194,7 +194,7 @@ final class CheckInTabletTest extends TestCase
         $this->scriptClass();
         $this->api->respond('POST', self::path('checkIns'), 201, self::checkInResponse());
 
-        $this->post(self::screen().'/registrations/'.A::id('amy').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::screen());
+        $this->post(self::screen().'/registrations/'.A::id('amy').'/check-in', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::screen());
 
         $call = $this->api->callsTo('POST', self::path('checkIns'))[0];
         $this->assertSame(['registrationId' => A::id('amy')], $call['body']);
@@ -207,7 +207,7 @@ final class CheckInTabletTest extends TestCase
         $this->api->respond('POST', self::path('checkIns'), 201, self::checkInResponse());
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
 
-        $this->call('POST', self::screen().'/registrations/'.A::id('amy').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowTabletSession::ANSWERED, self::screen()))
+        $this->call('POST', self::screen().'/registrations/'.A::id('amy').'/check-in', ['idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowTabletSession::ANSWERED, self::screen()))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::screen());
         $html = (string) $this->get(self::screen(), InPlace::read(ShowTabletSession::ANSWERED))->assertOk()->getContent();
 
@@ -259,7 +259,7 @@ final class CheckInTabletTest extends TestCase
         $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 404, A::refusal('notFound', 'There is no such session.'));
         $this->api->respond('POST', self::path('checkIns'), 201, self::checkInResponse());
 
-        $this->post(self::screen().'/registrations/'.A::id('amy').'/checkIn', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect(self::screen());
+        $this->post(self::screen().'/registrations/'.A::id('amy').'/check-in', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect(self::screen());
         $answer = InPlace::part((string) $this->get(self::screen())->assertOk()->getContent(), ShowTabletSession::ANSWER);
 
         $this->assertStringContainsString(TabletWords::checkedIn('Amy Arrived'), $answer);
@@ -335,7 +335,7 @@ final class CheckInTabletTest extends TestCase
         $form = $document->querySelector('[data-testid="tabletSignForm"]');
         $this->assertNotNull($form);
         $this->assertTrue($form->hasAttribute('data-mh-page'), 'The signing page is a page of its own.');
-        $this->assertSame(self::screen().'/checkIns/'.A::id('amyC').'/signatureRequests', $form->getAttribute('action'));
+        $this->assertSame(self::screen().'/check-ins/'.A::id('amyC').'/signature-requests', $form->getAttribute('action'));
         $this->assertSame('Sign Liability agreement', trim((string) $form->querySelector('button')?->textContent));
 
         $key = (string) $form->querySelector('input[name="idempotencyKey"]')?->getAttribute('value');

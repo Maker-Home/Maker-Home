@@ -72,18 +72,18 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $free = $this->membersClass(seats: 3, price: 0);
 
         foreach ([[TokenScope::EventsChange], [TokenScope::EventsChange, TokenScope::MoneyRead]] as $chosen) {
-            $this->callOperation('POST', $path, ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$this->tokenOf($member, $chosen), 'Idempotency-Key' => 'register-'.$this->unknownId()->value])
+            $this->callOperation('POST', $path, ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$this->tokenOf($member, $chosen), 'Idempotency-Key' => 'register-'.self::idempotencyKey()])
                 ->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes')
                 ->assertJsonPath('error.message', 'This token was not given Money: read and change. Make a new token that includes it.');
         }
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $member->id)->count(), 'A refused registration leaves nothing.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count());
         $sessions = $this->tokenOf($member, [TokenScope::EventsChange]);
-        $this->callOperation('POST', $path, ['sessionId' => $free->public_id], [...$sessions, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', $path, ['sessionId' => $free->public_id], [...$sessions, 'Idempotency-Key' => 'register-'.self::idempotencyKey()])->assertStatus(201);
         $this->callOperation('GET', $path, headers: $sessions)->assertStatus(200)->assertJsonCount(1, 'items');
 
         $paying = $this->tokenOf($member, [TokenScope::MoneyChange, TokenScope::EventsChange]);
-        $this->callOperation('POST', $path, ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$paying, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])
+        $this->callOperation('POST', $path, ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$paying, 'Idempotency-Key' => 'register-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('charge.amount.amount', 2500);
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
     }
@@ -98,7 +98,7 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $session = $this->membersClass(seats: 3, price: 2500);
 
         $this->callOperation('PATCH', '/api/v1/people/'.$member->public_id, ['phone' => '+1 555 020 0103'], $this->withTagOf('/api/v1/people/'.$member->public_id, $whole))->assertStatus(200);
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$whole, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$whole, 'Idempotency-Key' => 'register-'.self::idempotencyKey()])->assertStatus(201);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $whole)->assertStatus(200)->assertJsonPath('scopes', ['everything']);
         $this->assertSame(['everything'], json_decode((string) DB::table('sign_in_sessions')->where('public_id', $made->json('personalToken.id'))->value('scopes'), true));
     }

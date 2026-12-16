@@ -40,7 +40,7 @@ use Tests\TestCase;
 final class DevBarCallsTest extends TestCase
 {
     /** The path every call of these tests is made to. */
-    private const string PATH = '/api/v1/people/PersonId00000000000001/notes';
+    private const string PATH = '/api/v1/people/PersonId/notes';
 
     /** The address of the token address, faked. */
     private const string TOKEN_URL = 'https://api.mh.test/oauth/token';
@@ -253,7 +253,7 @@ final class DevBarCallsTest extends TestCase
     {
         Http::fake([self::TOKEN_URL => Http::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => $this->secrets['token'], 'refresh_token' => $this->secrets['key']])]);
         Route::middleware('web')->get('/aTokenFetched', function (): string {
-            $grant = $this->app->make(AuthorizationServer::class)->exchange('theCode', 'theVerifierOfTheSignInThatIsLongEnough', 'http://localhost/signIn/return');
+            $grant = $this->app->make(AuthorizationServer::class)->exchange('theCode', 'theVerifierOfTheSignInThatIsLongEnough', 'http://localhost/sign-in/return');
 
             return ($grant instanceof TokenGrant ? 'fetched' : 'refused').Blade::render('<x-feature::shell.dev-bar />');
         });

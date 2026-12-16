@@ -26,6 +26,7 @@ use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\GrantLimitRecords;
 use App\Support\Permissions\RoleGrantView;
 use App\Support\Permissions\StartingRoles;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -289,7 +290,7 @@ final readonly class RoleGrantService implements SystemAdmins
      */
     public function findCurrent(Person $person, string $publicId): ?RoleGrant
     {
-        if (preg_match('/^[0-9A-Za-z]{22}$/', $publicId) !== 1) {
+        if (! PublicId::isWellFormed($publicId)) {
             return null;
         }
 

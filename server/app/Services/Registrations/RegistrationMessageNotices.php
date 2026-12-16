@@ -17,6 +17,8 @@ use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -45,17 +47,17 @@ final readonly class RegistrationMessageNotices
     /** A message from an instructor, to the person's side. */
     public const string FROM_INSTRUCTOR = 'registration.messageFromInstructor';
 
-    /** The path of the thread under Teaching, before the session's id. */
-    public const string TEACHING_PATH = '/portal/teaching/';
+    /** The path of the thread under Teaching, with the session's id and the registration's. */
+    public const string TEACHING_PATH = FrontendPaths::PORTAL_TEACHING_REGISTRATION_MESSAGES;
 
-    /** The path of the thread under the portal's registrations, before the registration's id. */
-    public const string REGISTRATION_PATH = '/portal/registrations/';
+    /** The path of the thread under the portal's registrations, with the registration's id. */
+    public const string REGISTRATION_PATH = FrontendPaths::PORTAL_REGISTRATION_MESSAGES;
 
     /** The secret link that manages a registration a purchase made. */
     private const string MANAGE = 'manage';
 
     /** The made-up values the previews are filled with. */
-    private const array SAMPLES = ['name' => 'Sample Instructor', 'sender' => 'Sample Person', 'person' => 'Sample Person', 'class' => 'Sample class', 'when' => 'Saturday 4 May at 6:00 pm', 'message' => 'Do I need to bring my own safety glasses?', 'link' => 'https://members.example.org/portal/registrations/Pn7Ks2RvXb4LqW9cTm3HzJ/messages', self::MANAGE => ''];
+    private const array SAMPLES = ['name' => 'Sample Instructor', 'sender' => 'Sample Person', 'person' => 'Sample Person', 'class' => 'Sample class', 'when' => 'Saturday 4 May at 6:00 pm', 'message' => 'Do I need to bring my own safety glasses?', 'link' => 'https://members.example.org/portal/registrations/Pn7Ks2Rv/messages', self::MANAGE => ''];
 
     /**
      * @param  Notifier  $notifier  Sends each notice.
@@ -126,7 +128,7 @@ final readonly class RegistrationMessageNotices
                     'class' => $details['event'],
                     'when' => $details['when'],
                     'message' => $message->text,
-                    'link' => $this->link(self::TEACHING_PATH.$session->public_id.'/registrations/'.$registration->public_id.'/messages'),
+                    'link' => $this->link(FrontendPaths::with(self::TEACHING_PATH, ['sessionId' => $session->public_id, 'registrationId' => $registration->public_id])),
                 ]), $message->public_id);
                 $told = true;
             }
@@ -143,7 +145,7 @@ final readonly class RegistrationMessageNotices
                     'class' => $details['event'],
                     'when' => $details['when'],
                     'message' => $message->text,
-                    'link' => $byLink ? '' : $this->link(self::REGISTRATION_PATH.$registration->public_id.'/messages'),
+                    'link' => $byLink ? '' : $this->link(FrontendPaths::with(self::REGISTRATION_PATH, ['registrationId' => $registration->public_id])),
                 ], [self::MANAGE => $byLink ? (string) $this->links->manageLink($registration) : '']), $message->public_id);
                 $told = true;
             }
@@ -182,9 +184,9 @@ final readonly class RegistrationMessageNotices
      */
     private function link(string $path): string
     {
-        $frontend = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
 
-        return $frontend === '' ? '' : $frontend.$path;
+        return $frontend->isSet() ? $frontend->to($path) : '';
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Support\Calendar;
 
 use App\Enums\CalendarShow;
 use App\Enums\CalendarView;
+use App\Support\Ids;
 
 /**
  * What the calendar's address asks: the view (`view`), the month (`month`, as `Y-m`), the filter's
@@ -18,7 +19,7 @@ use App\Enums\CalendarView;
 final readonly class CalendarQuery
 {
     /** How an id the API gives is written, which a category in the address must be to be passed on. */
-    private const string ID = '/^[A-Za-z0-9]{22,64}$/';
+    private const string ID = Ids::REGEX;
 
     /** @var list<CalendarShow> The filter's words, in the order the chips stand. */
     public array $show;

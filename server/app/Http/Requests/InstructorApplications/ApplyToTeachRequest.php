@@ -17,7 +17,7 @@ use App\Support\Documents\PlainDocumentText;
  */
 #[Describes('The program applied for: in use, needing more instructors, and one the person is not an instructor of.', field: 'programId')]
 #[Describes('What the person knows of the program, in a few words, for the admins who evaluate them.', field: 'note')]
-#[Example(['programId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'note' => 'I have run the laser cutter at my last job for three years.'])]
+#[Example(['programId' => 'Kq7m8sHd', 'note' => 'I have run the laser cutter at my last job for three years.'])]
 final class ApplyToTeachRequest extends ApiRequest
 {
     /**

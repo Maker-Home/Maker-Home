@@ -52,7 +52,7 @@ final class HasPublicIdTest extends TestCase
 
         $thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'fixed']));
 
-        $this->assertSame(PublicId::fromBits($bits)->value, $thing->public_id);
+        $this->assertSame(PublicId::fromBytes($bits)->value, $thing->public_id);
     }
 
     public function test_a_record_keeps_the_public_id_it_was_made_with(): void
@@ -61,7 +61,7 @@ final class HasPublicIdTest extends TestCase
 
         $this->expectException(AuditPathViolation::class);
         DB::transaction(function () use ($thing): void {
-            $thing->public_id = 'An0therId0000000000000';
+            $thing->public_id = 'An0therI';
             $thing->save();
         });
     }

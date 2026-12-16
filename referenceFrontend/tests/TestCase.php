@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Session;
 use App\Services\Admin\CurrentPerson;
 use App\Services\AppData\FrontendAppData;
 use App\Services\SignIn\SignedInSession;
+use App\Support\Addresses\Addresses;
 use App\Support\FrontendWiring;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
@@ -17,6 +19,8 @@ use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeApiTransport;
+use Tests\Support\RoutedApiTransport;
+use Tests\Support\ScriptedApi;
 
 /**
  * The base of every test that boots the frontend's application. Each test gets a freshly booted
@@ -35,6 +39,68 @@ abstract class TestCase extends LaravelTestCase
 {
     /** The answer of a member system that is away, which every test's read of the app data is given. */
     private const string AWAY = '{"error":{"code":"unavailable","message":"Later.","devMessage":"Away.","fields":{}}}';
+
+    /**
+     * The address of a session's page with its words (docs/design.md POR-24), which the page draws at: the
+     * address by the id alone is answered with a permanent redirect to it. The words come from the session
+     * the test scripted the API to answer, so a test opens the page in one request, as a browser lands on it.
+     * Any other address is given back as it is.
+     *
+     * @param  string  $path  The page's address, as `/sessions/{id}`.
+     */
+    protected function sessionPage(string $path): string
+    {
+        if (preg_match('#^(https?://[^/]+)?/sessions/([A-Za-z0-9]+)$#', $path, $found) !== 1) {
+            return $path;
+        }
+        $session = $this->scriptedTransport()?->scriptedSession($found[2]);
+        if ($session === null) {
+            return $path;
+        }
+
+        return $found[1].$this->app->make(Addresses::class)->session(Session::fromArray($session), false);
+    }
+
+    /**
+     * The path of a program's page with the words of its name (docs/design.md POR-24), from the program the
+     * test scripted readProgram to answer; the path by the id alone where none is scripted, which the page
+     * answers with a permanent redirect.
+     *
+     * @param  string  $programId  The program's id.
+     */
+    protected function programAddress(string $programId): string
+    {
+        $name = $this->scriptedTransport()?->scriptedProgramName($programId);
+
+        return $name === null
+            ? $this->app->make(Addresses::class)->programById($programId, false)
+            : $this->app->make(Addresses::class)->programNamed($programId, $name, false);
+    }
+
+    /**
+     * The transport the test scripts, kept in its `api`, whether its class keeps it private or not; null
+     * where it scripts none of these.
+     */
+    private function scriptedTransport(): ScriptedApi|RoutedApiTransport|null
+    {
+        if (! property_exists($this, 'api')) {
+            return null;
+        }
+        $api = (new \ReflectionProperty($this, 'api'))->getValue($this);
+
+        return $api instanceof ScriptedApi || $api instanceof RoutedApiTransport ? $api : null;
+    }
+
+    /**
+     * The address of a session's page with its words, from the session's answer as the API gives it.
+     *
+     * @param  array<string, mixed>  $answer  The session's answer.
+     * @param  bool  $absolute  Whether the address is whole, or the path alone.
+     */
+    protected function sessionAddress(array $answer, bool $absolute = true): string
+    {
+        return $this->app->make(Addresses::class)->session(Session::fromArray($answer), $absolute);
+    }
 
     /**
      * Boot the application.

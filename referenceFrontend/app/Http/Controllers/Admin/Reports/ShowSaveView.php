@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/reports/{reportKey}/savedViews/new`: the form that saves a view of a report (docs/design.md
+ * `GET /admin/reports/{reportKey}/saved-views/new`: the form that saves a view of a report (docs/design.md
  * ADM-1, REP-3), a form's own page that the report's page opens in a modal. Its address carries the group
  * and the parameters the report's page was showing ({@see ReportChoices::query()}), which the form keeps
  * and lists, so the person names what they see. It reads the report, to say each in its words.

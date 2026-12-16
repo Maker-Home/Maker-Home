@@ -22,16 +22,16 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
     /** The version tag a form sends back, as the record's read answers it. */
     private const string TAG = '"r0000000000000000000000000000a5a5"';
 
-    private const string PLUGIN_PATH = '/api/v1/plugins/PluginId00000000000001/disable';
+    private const string PLUGIN_PATH = '/api/v1/plugins/PluginId/disable';
 
-    private const string FORM = '/admin/plugins/PluginId00000000000001/disable';
+    private const string FORM = '/admin/plugins/PluginId/disable';
 
     private const string ANSWERS = '/api/v1/frontendReauthentications/'.self::REAUTHENTICATION_ID.'/answers';
 
     private const string END_SESSION = '/api/v1/frontendSignIns/signOuts';
 
     /** The sign-in session the admin's token belongs to, which signing out here ends first. */
-    private const string TOKENS_SESSION = '/api/v1/people/AdminPersonId000000001/signInSessions/SignInSessionId0000001';
+    private const string TOKENS_SESSION = '/api/v1/people/AdminPer/signInSessions/SignInSe';
 
     public function test_a_reauthentication_that_has_run_out_is_not_found_and_sends_nothing(): void
     {
@@ -69,7 +69,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable);
         $this->api->respond('POST', self::PLUGIN_PATH, 403, self::reauthenticationNeeded());
         $this->reauthenticationBegunAndRefusedForANewSignIn();
-        $this->from('/admin/plugins/PluginId00000000000001')->post(self::FORM, ['etag' => self::TAG]);
+        $this->from('/admin/plugins/PluginId')->post(self::FORM, ['etag' => self::TAG]);
         $state = $this->askedState();
         $this->api->respond('DELETE', self::TOKENS_SESSION, 204, null);
         $this->api->respond('POST', self::END_SESSION, 204, null);
@@ -77,7 +77,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
         $back = $this->post(self::FORM, $this->answered($state));
 
         $back->assertStatus(303);
-        $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', (string) parse_url((string) $back->headers->get('Location'), PHP_URL_PATH).'?'.parse_url((string) $back->headers->get('Location'), PHP_URL_QUERY));
+        $this->assertSame('/sign-in?returnTo=%2Fconfirm', (string) parse_url((string) $back->headers->get('Location'), PHP_URL_PATH).'?'.parse_url((string) $back->headers->get('Location'), PHP_URL_QUERY));
         $this->get('/admin')->assertRedirect();
         $this->assertCount(1, $this->api->callsTo('POST', self::PLUGIN_PATH), 'Nothing was sent.');
         $this->assertCount(1, $this->api->callsTo('POST', self::END_SESSION), 'The frontend\'s sign-in was ended at the API.');
@@ -85,17 +85,17 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('newToken', 'newRenewal', time() + 600))->toArray()]);
         $this->reauthenticationAddressAnswered();
         $this->api->respond('POST', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be disabled.'));
-        $again = $this->get('/confirm/again');
+        $again = $this->get('/confirm');
 
-        $again->assertRedirect('/admin/plugins/PluginId00000000000001');
+        $again->assertRedirect('/admin/plugins/PluginId');
         $begun = $this->api->callsTo('POST', '/api/v1/frontendReauthentications');
         $this->assertCount(2, $begun);
-        $this->assertSame(['operationId' => 'disablePlugin', 'pathParameters' => ['pluginId' => 'PluginId00000000000001']], $begun[1]['body']);
+        $this->assertSame(['operationId' => 'disablePlugin', 'pathParameters' => ['pluginId' => 'PluginId']], $begun[1]['body']);
         $newState = $this->askedState();
         $this->assertNotSame($state, $newState);
         $this->sendAgainAfterTheReauthentication('POST', self::FORM);
         $this->assertCount(2, $this->api->callsTo('POST', self::PLUGIN_PATH), 'The form is sent again after the new sign-in.');
-        $this->get('/confirm/again')->assertNotFound()->assertSee('data-testid="confirmAgain"', false);
+        $this->get('/confirm')->assertNotFound()->assertSee('data-testid="confirmAgain"', false);
     }
 
     public function test_a_reauthentication_the_server_will_not_begin_for_want_of_a_sign_in_ends_this_one_keeps_the_form_and_asks_the_reauthentication_once_the_person_is_back(): void
@@ -106,10 +106,10 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
         $this->api->respond('DELETE', self::TOKENS_SESSION, 204, null);
         $this->api->respond('POST', self::END_SESSION, 204, null);
 
-        $sent = $this->from('/admin/plugins/PluginId00000000000001')->post(self::FORM, ['etag' => self::TAG]);
+        $sent = $this->from('/admin/plugins/PluginId')->post(self::FORM, ['etag' => self::TAG]);
 
         $sent->assertStatus(303);
-        $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', (string) parse_url((string) $sent->headers->get('Location'), PHP_URL_PATH).'?'.parse_url((string) $sent->headers->get('Location'), PHP_URL_QUERY));
+        $this->assertSame('/sign-in?returnTo=%2Fconfirm', (string) parse_url((string) $sent->headers->get('Location'), PHP_URL_PATH).'?'.parse_url((string) $sent->headers->get('Location'), PHP_URL_QUERY));
         $this->assertNull(session(Reauthentications::DIALOG_KEY), 'No dialog is drawn for a reauthentication that was not begun.');
         $this->assertSame([], session(Reauthentications::AFTER_SIGN_IN_KEY.'.input'), 'The session entry holds none of the fields.');
         $this->assertSame(['etag' => self::TAG], app(KeptFields::class)->read((string) session(Reauthentications::AFTER_SIGN_IN_KEY.'.fieldsAt')), 'They are kept apart, for the form\'s own life.');
@@ -119,11 +119,11 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('newToken', 'newRenewal', time() + 600))->toArray()]);
         $this->reauthenticationAddressAnswered();
         $this->api->respond('POST', self::PLUGIN_PATH, 409, self::refusal('stillDependedOn', 'This plugin is in use and cannot be disabled.'));
-        $this->get('/confirm/again')->assertRedirect('/admin/plugins/PluginId00000000000001');
+        $this->get('/confirm')->assertRedirect('/admin/plugins/PluginId');
 
         $begun = $this->api->callsTo('POST', '/api/v1/frontendReauthentications');
         $this->assertCount(2, $begun);
-        $this->assertSame(['operationId' => 'disablePlugin', 'pathParameters' => ['pluginId' => 'PluginId00000000000001']], $begun[1]['body']);
+        $this->assertSame(['operationId' => 'disablePlugin', 'pathParameters' => ['pluginId' => 'PluginId']], $begun[1]['body']);
         $this->sendAgainAfterTheReauthentication('POST', self::FORM);
         $this->assertCount(2, $this->api->callsTo('POST', self::PLUGIN_PATH), 'The form is sent again after the new sign-in.');
     }
@@ -140,7 +140,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
 
         $this->someoneElseSignsIn();
 
-        $this->get('/confirm/again')->assertNotFound()->assertSee('data-testid="confirmAgain"', false);
+        $this->get('/confirm')->assertNotFound()->assertSee('data-testid="confirmAgain"', false);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendReauthentications'));
     }
 
@@ -225,7 +225,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
 
         $again = $this->sendAgainAfterTheReauthentication('POST', self::FORM);
 
-        $again->assertRedirect('http://localhost/admin/plugins/PluginId00000000000001');
+        $again->assertRedirect('http://localhost/admin/plugins/PluginId');
         $again->assertSessionHas('admin.refusal.code', 'stillDependedOn')->assertSessionHas('admin.refusal.message', 'This plugin is in use and cannot be disabled.');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendReauthentications'));
     }
@@ -236,7 +236,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
 
         $this->post('/confirm', [Reauthentications::STATE_FIELD => '../../admin', Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])->assertNotFound();
         $this->post('/confirm')->assertNotFound();
-        $this->get('/confirm/again')->assertNotFound();
+        $this->get('/confirm')->assertNotFound();
     }
 
     /**
@@ -272,8 +272,8 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('anotherToken', 'anotherRenewal', time() + 600))->toArray()]);
         $this->api->always('GET', '/api/v1/tokens/current', 200, [
             'etag' => '"rf14f31df95ff391b68c026fc536107b1"',
-            'person' => ['id' => 'SomeoneElseEntirely001', 'etag' => '"r98612a7870e2f38536495c44ab6d709a"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [], 'clientId' => 'FrontendClientId000001', 'personalTokenId' => null, 'scopes' => ['everything'],
-            'issuedAt' => self::at('-1 minute'), 'expiresAt' => self::at('+9 minutes'), 'signInSessionId' => 'SignInSessionId0000002',
+            'person' => ['id' => 'SomeoneE', 'etag' => '"r98612a7870e2f38536495c44ab6d709a"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [], 'clientId' => 'Frontend', 'personalTokenId' => null, 'scopes' => ['everything'],
+            'issuedAt' => self::at('-1 minute'), 'expiresAt' => self::at('+9 minutes'), 'signInSessionId' => 'Sign0002',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesSessions' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ]);
         // Each request to a real frontend is a process of its own; here the application, and the

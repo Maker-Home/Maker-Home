@@ -35,7 +35,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [1500]);
         $this->reauthentications->given = false;
-        $headers = [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()];
 
         $response = $this->payInvoiceFromRead($invoice->public_id, $headers)->assertStatus(202)
             ->assertJsonPath('charge.state', 'ordered')->assertJsonPath('charge.amount.amount', 1500)->assertJsonPath('charge.payer.id', $payer->public_id)
@@ -87,7 +87,7 @@ final class PaymentOperationsTest extends PaymentsTestCase
         $this->assertInstanceOf(PaymentMethod::class, $method);
         $jobs = $this->waiting();
 
-        $this->payInvoiceFromRead($invoice->public_id, [...$other, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(403);
+        $this->payInvoiceFromRead($invoice->public_id, [...$other, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(403);
         $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $other)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/paymentMethods', headers: $other)->assertStatus(403);
         $this->callOperationFromRead('DELETE', '/api/v1/people/'.$payer->public_id.'/paymentMethods/'.$method->public_id, headers: $other)->assertStatus(403);

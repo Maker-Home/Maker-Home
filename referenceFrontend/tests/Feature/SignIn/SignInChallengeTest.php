@@ -32,7 +32,7 @@ final class SignInChallengeTest extends TestCase
     {
         $this->script(false);
 
-        foreach (['/signIn', '/signIn/linkRequest', '/signIn/reset'] as $path) {
+        foreach (['/sign-in', '/sign-in/link-request', '/sign-in/reset'] as $path) {
             $page = $this->get($path)->assertOk();
 
             $page->assertDontSee('data-testid="challenge"', false);
@@ -45,7 +45,7 @@ final class SignInChallengeTest extends TestCase
     {
         $this->script(true);
 
-        foreach (['/signIn' => 'Sign in', '/signIn/linkRequest' => 'Send me a sign-in link', '/signIn/reset' => 'Send me a reset link'] as $path => $press) {
+        foreach (['/sign-in' => 'Sign in', '/sign-in/link-request' => 'Send me a sign-in link', '/sign-in/reset' => 'Send me a reset link'] as $path => $press) {
             $page = $this->get($path)->assertOk();
 
             $html = (string) $page->getContent();
@@ -63,7 +63,7 @@ final class SignInChallengeTest extends TestCase
         $this->script(true);
         $this->api->respond('POST', '/api/v1/frontendSignIns/linkRequests', 202);
 
-        $this->post('/signIn/linkRequest', ['address' => 'someone@example.org', 'challengeAnswer' => self::CHALLENGE_ID.'.aToken'])->assertRedirect('/signIn/linkSent');
+        $this->post('/sign-in/link-request', ['address' => 'someone@example.org', 'challengeAnswer' => self::CHALLENGE_ID.'.aToken'])->assertRedirect('/sign-in/link-request');
 
         $this->assertSame(self::CHALLENGE_ID.'.aToken', $this->api->callsTo('POST', '/api/v1/frontendSignIns/linkRequests')[0]['body']['challengeAnswer'] ?? null);
     }
@@ -75,7 +75,7 @@ final class SignInChallengeTest extends TestCase
             ->always('GET', self::CHALLENGE, 503, ['error' => ['code' => 'unavailable', 'message' => 'No check can be shown just now.', 'devMessage' => 'No challenge plugin.', 'fields' => new \stdClass]]);
         $this->app->instance(ApiTransport::class, $this->api);
 
-        $page = $this->get('/signIn/reset')->assertOk();
+        $page = $this->get('/sign-in/reset')->assertOk();
 
         $page->assertSee('data-testid="challengeUnavailable"', false)->assertDontSee('data-testid="challengeWidget"', false);
         $this->assertMatchesRegularExpression('#disabled[^>]*>\s*Send me a reset link\s*</button>#', (string) $page->getContent());

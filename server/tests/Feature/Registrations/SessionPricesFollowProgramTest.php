@@ -73,7 +73,7 @@ final class SessionPricesFollowProgramTest extends WaitlistTestCase
 
         $this->changeProgram($session, nonmemberPrice: $this->money(5000), materialsFee: null);
 
-        $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('purchase.price.total.amount', 5000);
     }
 

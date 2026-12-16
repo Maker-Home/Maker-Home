@@ -11,6 +11,7 @@ use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\PersonSections;
 use App\Support\Admin\RefererPage;
+use App\Support\Ids;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
@@ -45,7 +46,7 @@ final readonly class NoShowForms
     public const string DECLINE_APPEAL = 'declineNoShowAppeal';
 
     /** What an id in a form looks like, as the routes take one. */
-    private const string ID = '/^[A-Za-z0-9]{22,64}$/';
+    private const string ID = Ids::REGEX;
 
     /**
      * @param  UrlGenerator  $urls  The pages' addresses.

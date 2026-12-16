@@ -73,8 +73,8 @@ final class WalkInSecretTest extends PortalTestCase
         $this->scriptCode('open');
 
         $landed = $this->land()->assertRedirect('/sessions/'.$this->sessionId)->assertHeader('Referrer-Policy', 'no-referrer');
-        $page = $this->get('/sessions/'.$this->sessionId)->assertOk()->assertSee(ShowSession::WALK_IN_LINE);
-        $modal = $this->get('/sessions/'.$this->sessionId, ['MH-Modal' => '1'])->assertOk();
+        $page = $this->get($this->sessionPage('/sessions/'.$this->sessionId))->assertOk()->assertSee(ShowSession::WALK_IN_LINE);
+        $modal = $this->get($this->sessionPage('/sessions/'.$this->sessionId), ['MH-Modal' => '1'])->assertOk();
 
         $this->assertKeptNowhere($landed, $page, $modal);
         $this->assertSame(self::SECRET, session(WalkInCodes::SESSION)[$this->sessionId]['secret'] ?? null, 'The secret is kept for the calls that register.');
@@ -84,10 +84,9 @@ final class WalkInSecretTest extends PortalTestCase
     {
         $this->scriptCode('used');
 
-        $landed = $this->land()->assertRedirect('/walkIn/notWorking')->assertHeader('Referrer-Policy', 'no-referrer');
-        $page = $this->get('/walkIn/notWorking')->assertOk();
+        $landed = $this->get('/walk-in?code='.$this->codeId.'&secret='.self::SECRET)->assertOk()->assertSee('data-testid="walkInNotWorking"', false)->assertHeader('Referrer-Policy', 'no-referrer');
 
-        $this->assertKeptNowhere($landed, $page);
+        $this->assertKeptNowhere($landed);
         $this->assertNull(session(WalkInCodes::SESSION));
     }
 
@@ -101,7 +100,7 @@ final class WalkInSecretTest extends PortalTestCase
         $pressed = $this->post('/sessions/'.$this->sessionId.'/registrations', ['idempotencyKey' => str_repeat('d', 32), 'walkInAmount' => '0 USD'])->assertStatus(303);
         $this->registered();
         $this->scriptCode('used', ['yours' => ['mayRegister' => false, 'missing' => ['code' => 'alreadyRegistered', 'words' => 'You are registered already.'], 'toSign' => [], 'others' => []]]);
-        $page = $this->get('/sessions/'.$this->sessionId)->assertOk()->assertSee(ShowSession::ON_ROSTER);
+        $page = $this->get($this->sessionPage('/sessions/'.$this->sessionId))->assertOk()->assertSee(ShowSession::ON_ROSTER);
 
         $this->assertKeptNowhere($landed, $pressed, $page);
         $this->assertSame([], session(WalkInCodes::SESSION));
@@ -114,7 +113,7 @@ final class WalkInSecretTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/sessions/'.$this->sessionId.'/purchases', 422, A::refusal('walkInCodeRefused', 'This code no longer works. Ask the instructor for a new one.'));
 
         $pressed = $this->post('/sessions/'.$this->sessionId.'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Person', 'email' => 'person@example.org', 'emailConfirmation' => 'person@example.org'])->assertStatus(303);
-        $page = $this->get('/sessions/'.$this->sessionId)->assertOk()->assertSee('Ask the instructor for a new one.');
+        $page = $this->get($this->sessionPage('/sessions/'.$this->sessionId))->assertOk()->assertSee('Ask the instructor for a new one.');
 
         $this->assertSame(['id' => $this->codeId, 'secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/sessions/'.$this->sessionId.'/purchases')[0]['body']['walkInCode'] ?? null);
         $this->assertKeptNowhere($landed, $pressed, $page);
@@ -129,13 +128,13 @@ final class WalkInSecretTest extends PortalTestCase
         $this->api->respondWithHeaders('POST', '/api/v1/frontendSignIns/passwords', 200, ['state' => 'signedIn'], ['MH-Browser-Session' => 'aNewBrowserHandleOfFortyLettersAndDig456']);
         $this->api->respond('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => 'theCode', 'secondFactorSetUpDue' => false]);
 
-        $signedIn = $this->post('/signIn/password', ['address' => 'member@example.org', 'password' => 'aPasswordTyped', 'returnTo' => '/sessions/'.$this->sessionId])
+        $signedIn = $this->post('/sign-in/password', ['address' => 'member@example.org', 'password' => 'aPasswordTyped', 'returnTo' => '/sessions/'.$this->sessionId])
             ->assertStatus(303)->assertRedirect('/sessions/'.$this->sessionId);
         $this->assertNotNull($this->app->make(SessionSignInStore::class)->grant());
         $this->assertSame(['id' => $this->codeId, 'secret' => self::SECRET], array_intersect_key(session(WalkInCodes::SESSION)[$this->sessionId] ?? [], ['id' => 1, 'etag' => '"r074728cf518334af5e17d3b9aa60d181"', 'secret' => 1]), 'The code is kept across the sign-in.');
         $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->signInSessionId));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, self::agreementsIncluded([])));
-        $page = $this->get('/sessions/'.$this->sessionId)->assertOk()->assertSee(ShowSession::WALK_IN_LINE);
+        $page = $this->get($this->sessionPage('/sessions/'.$this->sessionId))->assertOk()->assertSee(ShowSession::WALK_IN_LINE);
 
         $this->assertStringContainsString('>Register</button>', (string) $page->getContent(), 'The member registers there with the code.');
         $this->assertKeptNowhere($landed, $signedIn, $page);
@@ -148,7 +147,7 @@ final class WalkInSecretTest extends PortalTestCase
      */
     private function land(): TestResponse
     {
-        return $this->get('/walkIn?code='.$this->codeId.'&secret='.self::SECRET)->assertStatus(303);
+        return $this->get('/walk-in?code='.$this->codeId.'&secret='.self::SECRET)->assertStatus(303);
     }
 
     /**

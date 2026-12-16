@@ -87,7 +87,7 @@ final class RecoveryCreditTest extends RecoveryTestCase
         $this->given($payer, 2500);
         [, $as] = $this->signedIn(person: $payer);
 
-        $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])
             ->assertStatus(202)->assertJsonPath('charge', null)->assertJsonPath('creditApplied.amount', 2500);
 
         $this->assertSame([RecoveryCaseStatus::Recovered, 1], [$this->standing($case), count($this->chargesOf($case))]);

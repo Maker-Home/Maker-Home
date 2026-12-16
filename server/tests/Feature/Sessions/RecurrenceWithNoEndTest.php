@@ -220,7 +220,7 @@ final class RecurrenceWithNoEndTest extends SessionsTestCase
     {
         [, $as] = $this->admin();
         $daily = $this->sessions->event('Never daily night', [$this->ground->category()], self::elsewhere(), $this->at(2), ['registration' => SessionRegistration::None]);
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$daily->public_id.'/repeat', ['recurrence' => ['frequency' => 'daily']], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$daily->public_id.'/repeat', ['recurrence' => ['frequency' => 'daily']], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201);
         $this->assertSame(28, $this->runCount($daily));
         $this->settings->set(SessionSettings::RECURRENCE_DAYS_AHEAD, SessionSettings::MOST_RECURRENCE_DAYS_AHEAD);
         $this->travelTo(CarbonImmutable::now()->addDays(60));
@@ -278,10 +278,10 @@ final class RecurrenceWithNoEndTest extends SessionsTestCase
             $days++;
         }
         $monthly = $this->sessions->event('Never monthly night', [$this->ground->category()], self::elsewhere(), $this->at($days), ['registration' => SessionRegistration::None]);
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$monthly->public_id.'/repeat', ['recurrence' => ['frequency' => 'monthly', 'interval' => 2, 'byMonthDay' => [(int) $this->today->addDays($days)->format('j')]]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$monthly->public_id.'/repeat', ['recurrence' => ['frequency' => 'monthly', 'interval' => 2, 'byMonthDay' => [(int) $this->today->addDays($days)->format('j')]]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('items', []);
         $yearly = $this->night('Never yearly night');
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$yearly->public_id.'/repeat', ['recurrence' => ['frequency' => 'yearly']], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$yearly->public_id.'/repeat', ['recurrence' => ['frequency' => 'yearly']], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('items', []);
         $this->callOperation('GET', '/api/v1/sessions/'.$yearly->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('ranges.thisAndFollowing', ['sessions' => 1, 'people' => 0])->assertJsonPath('ranges.allSessions', ['sessions' => 1, 'people' => 0]);
@@ -404,7 +404,7 @@ final class RecurrenceWithNoEndTest extends SessionsTestCase
     {
         $id = $session instanceof Session ? $session->public_id : $session;
 
-        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$id.'/repeat', ['recurrence' => ['frequency' => 'weekly', ...$end]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$id.'/repeat', ['recurrence' => ['frequency' => 'weekly', ...$end]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()]);
     }
 
     /**

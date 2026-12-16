@@ -92,7 +92,7 @@ final class RetryJobQueueItemTest extends JobQueueApiTestCase
         // A run pushed before runs had a connection of their own, taken by a worker that was killed, and
         // taken again once the default connection handed it on: its one try was spent, so it failed.
         $queue = $this->ownName('importRun');
-        DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new RunImport('h4Tq9ZsLw2RxK7nVb5McJs', 1800))->onConnection('database')->onQueue($queue)));
+        DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch((new RunImport('h4TqMcJs', 1800))->onConnection('database')->onQueue($queue)));
         $this->assertNotNull($this->app->make(QueueFactory::class)->connection('database')->pop($queue));
         $this->travel((int) config('queue.connections.database.retry_after') + 1)->seconds();
         [$exitCode, $output] = $this->runCommand('queue:work', ['connection' => 'database', '--queue' => $queue, '--once' => true, '--sleep' => 0]);

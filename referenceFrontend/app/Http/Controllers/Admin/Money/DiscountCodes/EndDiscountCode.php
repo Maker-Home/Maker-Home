@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/discountCodes/{discountCodeId}/end`: end a discount code now and for good, as a code that
+ * `POST /admin/discount-codes/{discountCodeId}/end`: end a discount code now and for good, as a code that
  * leaked is stopped (docs/design.md PAY-17, changeDiscountCode with `endNow`): no price or claim takes it
  * from then on, and the uses claimed stand. It is an act in the More of the code's page, which asks first,
  * and it cannot be undone. Back on the code's page with the list it was opened from, where a refusal is

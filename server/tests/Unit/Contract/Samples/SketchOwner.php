@@ -17,7 +17,7 @@ use App\Support\PublicId;
  * The person who drew a sketch: a person's record, every field with its visibility class, and the id
  * and the name, which every caller of a sketch sees, always there.
  */
-#[Example(['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person'])]
+#[Example(['id' => 'Kq7m8sHd', 'name' => 'Example Person'])]
 final readonly class SketchOwner implements PersonRecordResource
 {
     /**

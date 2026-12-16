@@ -9,6 +9,8 @@ use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Registrations\SessionWaitlistEntry;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
 
@@ -22,7 +24,7 @@ use App\Support\SignIn\LinkSubject;
 final readonly class WaitlistLinks
 {
     /** The path of the frontend's page the link opens. */
-    public const string PATH = '/waitlist/open';
+    public const string PATH = FrontendPaths::WAITLIST_LINK;
 
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the link.
@@ -42,13 +44,13 @@ final readonly class WaitlistLinks
      */
     public function link(SessionWaitlistEntry $entry): ?string
     {
-        $frontend = $this->frontendHome->origin() ?? '';
-        if ($frontend === '') {
+        $frontend = FrontendLinks::of($this->frontendHome);
+        if (! $frontend->isSet()) {
             return null;
         }
         $secret = $this->links->issue(SinglePurposeLinkType::WaitlistEntry, $entry->public_id);
 
-        return $secret instanceof Refusal ? null : $frontend.self::PATH.'?secret='.rawurlencode($secret);
+        return $secret instanceof Refusal ? null : $frontend->to(self::PATH, ['secret' => $secret]);
     }
 
     /**

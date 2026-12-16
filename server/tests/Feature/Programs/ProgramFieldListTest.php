@@ -41,7 +41,7 @@ final class ProgramFieldListTest extends ProgramFieldsTestCase
         [, $as] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView, Permission::MembersPrivatePhotoEdit, Permission::MembersDateOfBirthEdit, Permission::MembersLegalNameEdit, Permission::MembersPersonEdit]);
         $list = [['field' => 'emergencyContact'], ['field' => 'profileField', 'profileFieldKey' => $field->key], ['field' => 'privatePhoto'], ['field' => 'dateOfBirth']];
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Listed program', 'instructorEditableFields' => $list], [...$as, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(201);
+        $made = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Listed program', 'instructorEditableFields' => $list], [...$as, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(201);
         $made->assertJsonPath('instructorEditableFields', $list);
         $id = (string) $made->json('id');
         $this->callOperation('GET', '/api/v1/programs/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('instructorEditableFields', $list);
@@ -117,7 +117,7 @@ final class ProgramFieldListTest extends ProgramFieldsTestCase
             });
             $this->swap(ProgramEditableFields::class, new ProgramEditableFields($this->app->make(ConnectionResolverInterface::class)));
 
-            $made = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Made while pending'], [...$as, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('instructorEditableFields', []);
+            $made = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Made while pending'], [...$as, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(201)->assertJsonPath('instructorEditableFields', []);
             $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$made->json('id'), ['name' => 'Changed while pending'], $as)->assertStatus(200)->assertJsonPath('name', 'Changed while pending');
             $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$made->json('id'), ['instructorEditableFields' => [['field' => 'dateOfBirth']]], $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         } finally {

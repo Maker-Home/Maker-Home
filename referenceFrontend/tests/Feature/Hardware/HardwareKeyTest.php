@@ -65,10 +65,10 @@ final class HardwareKeyTest extends TestCase
 
     public function test_setting_up_keeps_the_key_in_the_session_encrypted_under_a_new_id_and_the_browser_holds_only_the_cookie(): void
     {
-        $this->get('/hardware/setUp')->assertOk();
+        $this->get('/hardware/set-up')->assertOk();
         $before = $this->app->make('session.store')->getId();
 
-        $response = $this->post('/hardware/setUp', ['credential' => $this->key]);
+        $response = $this->post('/hardware/set-up', ['credential' => $this->key]);
 
         $response->assertRedirect('/hardware');
         self::assertTheOneCookieNamesASession($response);
@@ -89,7 +89,7 @@ final class HardwareKeyTest extends TestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant(self::PERSON_TOKEN, 'renewalValue', time() + 600))->toArray()]);
 
-        $this->post('/hardware/setUp', ['credential' => $this->key])->assertRedirect('/hardware');
+        $this->post('/hardware/set-up', ['credential' => $this->key])->assertRedirect('/hardware');
 
         $front = $this->app->make(FrontendWiring::class)->frontendKey();
         Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/integrationKeys/current') && $sent->header('MH-Integration-Key') === [$front]
@@ -123,14 +123,14 @@ final class HardwareKeyTest extends TestCase
     public function test_the_key_is_in_no_page_no_log_line_and_no_error_whatever_the_server_answers(): void
     {
         $this->withSession([HardwareKeys::SESSION => HardwarePagesTest::kept($this->key)]);
-        $pages = [(string) $this->get('/hardware')->getContent(), (string) $this->get('/hardware/setUp')->getContent()];
+        $pages = [(string) $this->get('/hardware')->getContent(), (string) $this->get('/hardware/set-up')->getContent()];
         $this->responses['/integrationKeys/current'] = [500, '<html>The web server failed</html>'];
         $pages[] = (string) $this->get('/hardware')->getContent();
         $this->responses['/integrationKeys/current'] = [403, A::refusal('addressNotAllowed', 'This hardware works only from inside the building.')];
         $pages[] = (string) $this->get('/hardware')->getContent();
         $this->flushSession();
-        $this->post('/hardware/setUp', ['credential' => $this->key.' https://server.example.org'])->assertRedirect('/hardware/setUp');
-        $pages[] = (string) $this->get('/hardware/setUp')->getContent();
+        $this->post('/hardware/set-up', ['credential' => $this->key.' https://server.example.org'])->assertRedirect('/hardware/set-up');
+        $pages[] = (string) $this->get('/hardware/set-up')->getContent();
         $this->assertStringNotContainsString($this->key, (string) json_encode($this->app->make('session.store')->all()), 'A refused key is not kept.');
 
         foreach ($pages as $at => $page) {
@@ -163,11 +163,11 @@ final class HardwareKeyTest extends TestCase
         $this->responses['/integrationKeys/current'] = [401, A::refusal('noCredential', 'This key is not one the system takes.')];
         $this->withSession([HardwareKeys::SESSION => HardwarePagesTest::kept($this->key)]);
 
-        $this->get('/hardware')->assertRedirect('/hardware/setUp');
+        $this->get('/hardware')->assertRedirect('/hardware/set-up');
 
         $this->assertNull($this->app->make(HardwareKeys::class)->key(), 'The key is forgotten.');
         $this->assertNull(session(HardwareKeys::SESSION));
-        $this->get('/hardware/setUp')->assertOk()->assertSee('name="credential"', false);
+        $this->get('/hardware/set-up')->assertOk()->assertSee('name="credential"', false);
     }
 
     /**

@@ -47,7 +47,7 @@ final class KeyActorChecks
     public static function frontendKey(Application $app): array
     {
         $given = FrontendCredentials::fresh();
-        $app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
+        $app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/sign-in/return');
 
         return ['MH-Integration-Key' => $given->frontendKey];
     }

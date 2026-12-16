@@ -69,7 +69,7 @@ final class ImportedRegistrationTest extends RegistrationsTestCase
         $charges = $this->stored(Charge::class)->count();
         $session = $this->imported(1800);
         $this->assertSame($charges, $this->stored(Charge::class)->count(), 'Bringing it charged nobody.');
-        $headers = [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()];
 
         $response = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], $headers)->assertStatus(201);
 
@@ -141,11 +141,11 @@ final class ImportedRegistrationTest extends RegistrationsTestCase
         $this->assertSame(1, $this->seatsLeft($session), 'Four of five seats are taken: a person and two guests, and one more.');
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
-        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()])->assertStatus(201);
         $late = $this->member();
         [, $lateAs] = $this->signedIn(person: $late);
 
-        $refused = $this->callOperation('POST', '/api/v1/people/'.$late->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $late)], [...$lateAs, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $refused = $this->callOperation('POST', '/api/v1/people/'.$late->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $late)], [...$lateAs, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
 
         $refused->assertStatus(409)->assertJsonPath('error.code', 'sessionFull');
         $this->assertSame(0, $this->seatsLeft($session));

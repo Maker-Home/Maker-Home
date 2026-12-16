@@ -107,9 +107,9 @@ final class PlanPeopleTest extends PortalTestCase
         $this->signInAsMember([], [$family]);
         $this->api->respond('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
 
-        $this->get('/portal/payments')->assertOk()->assertSee('href="http://localhost/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/setUpLink" data-mh-modal data-mh-target="'.PlanPeoplePages::PART.'" data-testid="sendAgain">Send again</a>', false);
-        $this->get('/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/setUpLink')->assertOk()
-            ->assertSee('action="http://localhost/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/setUpLinks"', false)
+        $this->get('/portal/payments')->assertOk()->assertSee('href="http://localhost/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/set-up-link" data-mh-modal data-mh-target="'.PlanPeoplePages::PART.'" data-testid="sendAgain">Send again</a>', false);
+        $this->get('/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/set-up-link')->assertOk()
+            ->assertSee('action="http://localhost/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/set-up-links"', false)
             ->assertSeeText('A child\'s email is given once. To change it later, remove them and add them again.');
     }
 
@@ -176,7 +176,7 @@ final class PlanPeopleTest extends PortalTestCase
         $this->api->respond('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation'), 204, null);
         $base = '/portal/memberships/'.A::id('membershipgood');
 
-        $this->post($base.'/people/'.A::id('child').'/setUpLinks', ['etag' => '"rTestTag"', 'email' => 'robin@example.org'])->assertSessionHas('admin.done', 'Link sent');
+        $this->post($base.'/people/'.A::id('child').'/set-up-links', ['etag' => '"rTestTag"', 'email' => 'robin@example.org'])->assertSessionHas('admin.done', 'Link sent');
         $this->post($base.'/people/'.A::id('child').'/remove', ['etag' => '"rTestTag"'])->assertSessionMissing('admin.done');
         $this->post($base.'/invitations/'.A::id('invitation').'/remove', ['etag' => '"rTestTag"'])->assertSessionMissing('admin.done');
 
@@ -195,7 +195,7 @@ final class PlanPeopleTest extends PortalTestCase
         $this->assertCount(3, array_unique($first), 'Three forms, three keys.');
 
         $this->api->respond('POST', self::people().'/'.A::id('child').'/sendSetUpLink', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
-        $this->post('/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/setUpLinks', ['idempotencyKey' => $first['sendAgainForm']])->assertRedirect('http://localhost/portal/payments');
+        $this->post('/portal/memberships/'.A::id('membershipgood').'/people/'.A::id('child').'/set-up-links', ['idempotencyKey' => $first['sendAgainForm']])->assertRedirect('http://localhost/portal/payments');
         $this->drawAfresh();
         $this->signInAsMember([], [self::family()]);
         $this->api->respond('GET', '/api/v1/plans/'.A::id('plan'), 200, self::plan());
@@ -213,7 +213,7 @@ final class PlanPeopleTest extends PortalTestCase
         $person = self::people().'/'.A::id('child');
         $presses = [
             'Add a person' => [$base.'/people', ['legalName' => 'Lee Example', 'email' => '', 'ageBand' => '0', 'idempotencyKey' => str_repeat('ab', 16)], null],
-            'Send again' => [$base.'/people/'.A::id('child').'/setUpLinks', ['email' => 'robin@example.org'], 'Link sent'],
+            'Send again' => [$base.'/people/'.A::id('child').'/set-up-links', ['email' => 'robin@example.org'], 'Link sent'],
             'Remove' => [$base.'/people/'.A::id('child').'/remove', [], null],
             'Remove the invitation' => [$base.'/invitations/'.A::id('invitation').'/remove', [], null],
         ];

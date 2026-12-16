@@ -102,7 +102,7 @@ final class WalkInPriceShownTest extends WalkInsTestCase
             'an amount that is not a whole number' => ['walkInCode' => $code, 'expectedTotal' => ['amount' => '2500', 'currency' => self::CURRENCY]],
             'no currency' => ['walkInCode' => $code, 'expectedTotal' => ['amount' => 2500]],
         ] as $case => $body) {
-            $answer = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id, ...$body], [...$this->signedIn(person: $member)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+            $answer = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id, ...$body], [...$this->signedIn(person: $member)[1], 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
             $this->answered($answer, 400, $case);
             $this->assertSame('invalidArgument', $answer->json('error.code'), $case);
             $this->assertArrayHasKey(str_starts_with($case, 'missing') ? 'expectedTotal' : (str_starts_with($case, 'no') ? 'expectedTotal.currency' : 'expectedTotal.amount'), (array) $answer->json('error.fields'), $case);
@@ -153,7 +153,7 @@ final class WalkInPriceShownTest extends WalkInsTestCase
      */
     private function registerFor(Person $child, Person $guardian, Session $session, array $code, ?array $shown): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$child->public_id.'/registrations', ['sessionId' => $session->public_id, 'walkInCode' => $code, 'expectedTotal' => $shown], [...$this->signedIn(person: $guardian)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/people/'.$child->public_id.'/registrations', ['sessionId' => $session->public_id, 'walkInCode' => $code, 'expectedTotal' => $shown], [...$this->signedIn(person: $guardian)[1], 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
     }
 
     /**

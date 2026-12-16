@@ -336,7 +336,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
     {
         [, $as] = $this->admin();
         $holder = $this->people->person();
-        $headers = [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'assign-'.self::idempotencyKey()];
         $body = ['personId' => $holder->public_id, 'planId' => $this->fixture->plan()->public_id, 'withoutCharge' => false];
 
         $first = $this->callOperationFromRead('POST', '/api/v1/memberships', $body, $headers)->assertStatus(201);
@@ -391,7 +391,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
     {
         $body = ['personId' => $person->public_id, 'planId' => $plan->public_id, 'withoutCharge' => $withoutCharge];
 
-        return $this->callOperationFromRead('POST', '/api/v1/memberships', $withoutCharge ? [...$body, 'reason' => 'Sponsored by a local business.'] : $body, [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/memberships', $withoutCharge ? [...$body, 'reason' => 'Sponsored by a local business.'] : $body, [...$as, 'Idempotency-Key' => 'assign-'.self::idempotencyKey()]);
     }
 
     /**

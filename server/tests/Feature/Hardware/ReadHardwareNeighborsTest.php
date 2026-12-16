@@ -87,7 +87,7 @@ final class ReadHardwareNeighborsTest extends KeyActsTestCase
         [, $as] = $this->signedIn(self::manages());
         $piece = $this->add($as, 'Side door', $this->area($as));
 
-        $this->callOperation('GET', $this->path('Kq7mZx2NvR9tLb4WpY8sHd'), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', $this->path('Kq7m8sHd'), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', $this->path($piece).'?type=reader&state=offline', headers: $as)->assertStatus(200);
         foreach (['?limit=2', '?cursor=abc', '?state=asleep', '?sort=name'] as $query) {
             $this->callOperation('GET', $this->path($piece).$query, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');

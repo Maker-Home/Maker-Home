@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/recurringItems/new`: the form that gives a person an item (docs/design.md
+ * `GET /admin/people/{personId}/recurring-items/new`: the form that gives a person an item (docs/design.md
  * SVC-2, assignItem): the person (readPerson), and each price of each item on offer to choose from
  * (listItems), an item with no free unit said so and not offered; then whether its first term is
  * given without charge, with the reason, or charged to the saved card of the person who pays for them.

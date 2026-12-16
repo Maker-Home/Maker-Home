@@ -26,7 +26,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
     {
         [$admin, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
         $key = 'skills'.bin2hex(random_bytes(4));
-        $headers = [...$as, 'Idempotency-Key' => 'field-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'field-'.self::idempotencyKey()];
         $body = ['key' => $key, 'name' => 'Skills', 'type' => 'text', 'visibility' => 'profile', 'inWebsiteDirectory' => true];
 
         $response = $this->callOperation('POST', '/api/v1/profileFields', $body, $headers)->assertStatus(201);
@@ -47,7 +47,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         $taken = $this->field();
         $retired = $this->field();
         $this->fields->retire($retired);
-        $send = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/profileFields', $body, [...$as, 'Idempotency-Key' => 'field-'.$this->unknownId()->value]);
+        $send = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/profileFields', $body, [...$as, 'Idempotency-Key' => 'field-'.self::idempotencyKey()]);
         $fresh = 'fresh'.bin2hex(random_bytes(4));
 
         $this->callOperation('POST', '/api/v1/profileFields', ['key' => $fresh, 'name' => 'No key', 'type' => 'text', 'visibility' => 'profile'], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
@@ -124,7 +124,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
     public function test_the_key_new_is_refused_when_a_field_is_made_and_a_field_keyed_new_is_still_read_changed_and_retired(): void
     {
         [, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
-        $send = fn (string $key): TestResponse => $this->callOperation('POST', '/api/v1/profileFields', ['key' => $key, 'name' => 'Sample', 'type' => 'text', 'visibility' => 'profile'], [...$as, 'Idempotency-Key' => 'field-'.$this->unknownId()->value]);
+        $send = fn (string $key): TestResponse => $this->callOperation('POST', '/api/v1/profileFields', ['key' => $key, 'name' => 'Sample', 'type' => 'text', 'visibility' => 'profile'], [...$as, 'Idempotency-Key' => 'field-'.self::idempotencyKey()]);
 
         $send('new')->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields.key', 'You can\'t use new as a key. Choose another key.');
         $this->assertSame(0, $this->stored(ProfileField::class)->where('key', 'new')->count());
@@ -180,7 +180,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         $field = $this->field();
         [, $member] = $this->member();
         $body = ['key' => 'memberMade', 'name' => 'No', 'type' => 'text', 'visibility' => 'profile'];
-        $key = ['Idempotency-Key' => 'field-'.$this->unknownId()->value];
+        $key = ['Idempotency-Key' => 'field-'.self::idempotencyKey()];
 
         $this->callOperation('POST', '/api/v1/profileFields', $body, [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/profileFields', $body, $key)->assertStatus(401);
@@ -195,7 +195,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
     public function test_a_choice_field_is_made_with_its_choices_checked_and_trimmed_and_another_type_takes_none(): void
     {
         [, $as] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
-        $send = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/profileFields', ['name' => 'Shops', 'visibility' => 'profile', ...$body], [...$as, 'Idempotency-Key' => 'field-'.$this->unknownId()->value]);
+        $send = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/profileFields', ['name' => 'Shops', 'visibility' => 'profile', ...$body], [...$as, 'Idempotency-Key' => 'field-'.self::idempotencyKey()]);
         $key = static fn (): string => 'shops'.bin2hex(random_bytes(4));
         $words = 'Enter 1 to 100 choices, each one line of up to 100 characters.';
 

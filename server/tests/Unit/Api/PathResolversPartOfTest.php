@@ -87,7 +87,7 @@ final class PathResolversPartOfTest extends TestCase
     public function test_a_part_reads_its_parent_before_it_and_answers_none_without_it(): void
     {
         $resolvers = $this->app->make(PathRecords::class);
-        $id = PublicId::fromBits(random_bytes(16))->value;
+        $id = PublicId::fromStream(random_bytes(...))->value;
         $wrong = [];
         foreach (array_filter(self::PARTS, static fn (?string $parent): bool => $parent !== null) as $parameter => $parent) {
             $resolver = $resolvers->resolverFor($parameter);

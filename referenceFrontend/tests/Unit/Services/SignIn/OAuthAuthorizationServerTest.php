@@ -49,7 +49,7 @@ final class OAuthAuthorizationServerTest extends TestCase
     {
         $this->http->fake(['https://api.example/oauth/token' => Factory::response(['token_type' => 'Bearer', 'expires_in' => 600, 'access_token' => 'access1', 'refresh_token' => 'refresh1'])]);
 
-        $grant = $this->server()->exchange('theCode', 'theVerifier', 'https://frontend.example/signIn/return');
+        $grant = $this->server()->exchange('theCode', 'theVerifier', 'https://frontend.example/sign-in/return');
 
         $this->assertInstanceOf(TokenGrant::class, $grant);
         $this->assertSame('access1', $grant->accessToken);
@@ -60,7 +60,7 @@ final class OAuthAuthorizationServerTest extends TestCase
         $this->assertSame([
             'grant_type' => 'authorization_code',
             'code' => 'theCode',
-            'redirect_uri' => 'https://frontend.example/signIn/return',
+            'redirect_uri' => 'https://frontend.example/sign-in/return',
             'code_verifier' => 'theVerifier',
             'client_id' => 'frontendClient',
             'client_secret' => 'clientSecret',
@@ -92,7 +92,7 @@ final class OAuthAuthorizationServerTest extends TestCase
             ['MH-Request-Id' => 'requestId123', 'Server-Timing' => 'boot;dur=4.0, app;dur=6.0, db;dur=1.5;desc="3 statements"'],
         )]);
 
-        $this->server()->exchange('theCode', 'theVerifier', 'https://frontend.example/signIn/return');
+        $this->server()->exchange('theCode', 'theVerifier', 'https://frontend.example/sign-in/return');
         $this->assertSame(0, $this->calls->madeCount(), 'The sign-in\'s own fetch of a token is not listed.');
 
         $this->server()->renew('oldRefreshValue');
@@ -158,7 +158,7 @@ final class OAuthAuthorizationServerTest extends TestCase
     {
         $this->http->fake(['*' => Factory::response(['error' => 'invalid_grant', 'error_description' => 'The code has been used.'], 400)]);
 
-        $this->assertSame(SignInRefusal::Refused, $this->server()->exchange('usedCode', 'theVerifier', 'https://frontend.example/signIn/return'));
+        $this->assertSame(SignInRefusal::Refused, $this->server()->exchange('usedCode', 'theVerifier', 'https://frontend.example/sign-in/return'));
         $this->assertTrue($this->log->has('info', 'The token address refused'));
         $this->assertStringNotContainsString('usedCode', (string) json_encode($this->log->entries()));
         $this->assertStringNotContainsString('clientSecret', (string) json_encode($this->log->entries()));
@@ -243,7 +243,7 @@ final class OAuthAuthorizationServerTest extends TestCase
             throw new ConnectionException('Connection refused');
         });
 
-        $this->assertSame(SignInRefusal::Unavailable, $this->server()->exchange('code', 'verifier', 'https://frontend.example/signIn/return'));
+        $this->assertSame(SignInRefusal::Unavailable, $this->server()->exchange('code', 'verifier', 'https://frontend.example/sign-in/return'));
         $this->assertTrue($this->log->has('warning', 'The token address could not be reached'));
     }
 
@@ -286,7 +286,7 @@ final class OAuthAuthorizationServerTest extends TestCase
             $context,
             $this->log,
             new CallerAddress(''),
-            Request::create('/signIn/return', 'GET', [], [], [], ['REMOTE_ADDR' => $browserAddress]),
+            Request::create('/sign-in/return', 'GET', [], [], [], ['REMOTE_ADDR' => $browserAddress]),
             $this->deadline,
             self::WAIT_SECONDS,
             $this->calls,

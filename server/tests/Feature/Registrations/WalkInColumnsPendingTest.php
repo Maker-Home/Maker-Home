@@ -49,10 +49,10 @@ final class WalkInColumnsPendingTest extends WalkInsTestCase
             });
             $this->swap(WalkInCodeColumns::class, new WalkInCodeColumns($this->app->make(ConnectionResolverInterface::class)));
 
-            $registered = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$memberAs, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+            $registered = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $member)], [...$memberAs, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
             $this->answered($registered, 201, 'a member by saved method');
             $opened = $this->answered($this->buyWith($session, null), 201, 'a visitor opens a purchase');
-            $checkout = $this->callOperation('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/checkouts', ['secret' => $opened->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $opened->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value]);
+            $checkout = $this->callOperation('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/checkouts', ['secret' => $opened->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $opened->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.self::idempotencyKey()]);
             $this->answered($checkout, 201, 'the visitor begins to pay, which asks the code the purchase holds');
 
             $roster = $this->answered($this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $reader), 200, 'the roster');

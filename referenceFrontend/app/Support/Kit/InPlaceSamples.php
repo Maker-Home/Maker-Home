@@ -7,7 +7,7 @@ namespace App\Support\Kit;
 use Illuminate\Contracts\Session\Session;
 
 /**
- * What the kit's page of parts that act in place shows (/components/inPlace): thirty sample people, who
+ * What the kit's page of parts that act in place shows (/components/in-place): thirty sample people, who
  * is checked in among them, a sample note, how many guests come, three sample files and how many times
  * the press whose answer can be lost was sent, how many times the route that answers with a fault was
  * reached, which of the two routes of one form was sent to last, whether the sample is started,

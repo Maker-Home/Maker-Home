@@ -7,6 +7,7 @@ namespace App\Services\Integrations;
 use App\Contracts\PathRecordResolver;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\MissingPlugin;
+use App\Support\PublicId;
 use Illuminate\Routing\Router;
 
 /**
@@ -37,7 +38,7 @@ final readonly class PluginPathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): InstalledPlugin|MissingPlugin|null
     {
-        if (preg_match('/^[0-9A-Za-z]{22}$/', $value) !== 1) {
+        if (! PublicId::isWellFormed($value)) {
             return null;
         }
         $plugin = $this->registry->find($value);

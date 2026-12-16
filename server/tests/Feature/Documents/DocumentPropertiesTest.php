@@ -46,7 +46,7 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         $document = $this->documents->document();
         $path = '/api/v1/documents/'.$document->public_id.'/versions';
         $text = ['title' => 'Once', 'body' => "Said once.\n"];
-        $headers = [...$this->withTagOf('/api/v1/documents/'.$document->public_id, $as), 'Idempotency-Key' => 'version-'.$this->unknownId()->value];
+        $headers = [...$this->withTagOf('/api/v1/documents/'.$document->public_id, $as), 'Idempotency-Key' => 'version-'.self::idempotencyKey()];
 
         $this->callOperation('POST', $path, $text, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $first = $this->callOperation('POST', $path, $text, $headers)->assertStatus(201);
@@ -116,7 +116,7 @@ final class DocumentPropertiesTest extends DocumentsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
 
-        $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Prusa Slicer', 'description' => '  The program that prepares a model for the printer. ', 'body' => '', 'audience' => null], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])
+        $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Prusa Slicer', 'description' => '  The program that prepares a model for the printer. ', 'body' => '', 'audience' => null], [...$as, 'Idempotency-Key' => 'document-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('description', 'The program that prepares a model for the printer.');
         $path = '/api/v1/documents/'.$made->json('id');
         $key = (int) DB::table('documents')->where('public_id', $made->json('id'))->value('id');
@@ -133,7 +133,7 @@ final class DocumentPropertiesTest extends DocumentsTestCase
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $before = DB::table('documents')->count();
 
-        $this->callOperation('POST', '/api/v1/documents', ['title' => 'Two lines', 'description' => "One line\nand another", 'body' => '', 'audience' => null], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/documents', ['title' => 'Two lines', 'description' => "One line\nand another", 'body' => '', 'audience' => null], [...$as, 'Idempotency-Key' => 'document-'.self::idempotencyKey()])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['description']]]);
 
         $this->assertSame($before, DB::table('documents')->count());

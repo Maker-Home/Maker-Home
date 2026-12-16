@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports;
 
 use App\Contracts\PathRecordResolver;
+use App\Support\PublicId;
 use App\Support\Reports\KeptReportRun;
 
 /**
@@ -29,7 +30,7 @@ final readonly class ReportRunPathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?KeptReportRun
     {
-        return preg_match('/^[0-9A-Za-z]{22}$/', $value) === 1 ? $this->runs->find($value) : null;
+        return PublicId::isWellFormed($value) ? $this->runs->find($value) : null;
     }
 
     /**

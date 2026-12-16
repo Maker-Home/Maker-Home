@@ -24,7 +24,7 @@ import {
 const WRONG = 'not the password at all, typed';
 
 /** The address the sign-in form posts its password to. */
-const PASSWORD_FORM = '/signIn/password';
+const PASSWORD_FORM = '/sign-in/password';
 
 test('a password signs the browser in on the frontend, back to the page asked for, with the frontend\'s two cookies and no visit to the server', async ({ page, context, request }) => {
     const visits = serverVisits(context);
@@ -32,9 +32,9 @@ test('a password signs the browser in on the frontend, back to the page asked fo
 
     await openPage(page, '/');
     await page.getByTestId('signInLink').click();
-    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/sign-in')));
     await page.goto('/portal/security');
-    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/sign-in')));
     await openPage(page, new URL(page.url()).pathname + new URL(page.url()).search);
     await expect(page.getByTestId('signInForm')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Email me a sign-in link' })).toBeVisible();
@@ -50,9 +50,9 @@ test('a password signs the browser in on the frontend, back to the page asked fo
 test('a wrong password and an address nobody signs in with are told the same, and the password typed is not drawn back', async ({ page, request }) => {
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
     expectErrorStatus(page, PASSWORD_FORM, 422);
-    const form = page.locator('form[action$="/signIn/password"]');
+    const form = page.locator('form[action$="/sign-in/password"]');
 
-    await openPage(page, '/signIn');
+    await openPage(page, '/sign-in');
     await givePassword(page, made.address, WRONG);
     await expect(page.getByTestId('signInError')).toBeVisible();
     const wrong = await page.getByTestId('signInError').innerText();
@@ -62,14 +62,14 @@ test('a wrong password and an address nobody signs in with are told the same, an
     await expect(form.getByLabel('Email address')).toHaveValue(made.address);
     expect(await page.content(), 'the password typed is nowhere in the page').not.toContain(WRONG);
 
-    await openPage(page, '/signIn');
+    await openPage(page, '/sign-in');
     await givePassword(page, `nobody-${Date.now()}@example.org`, WRONG);
     await expect(page.getByTestId('signInError')).toBeVisible();
     expect(await page.getByTestId('signInError').innerText()).toBe(wrong);
     expect(await page.content()).not.toContain(WRONG);
 
     await page.goto('/portal');
-    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/sign-in')));
 });
 
 test('past the free wrong guesses the next one waits, and the right password goes through once the wait is over', async ({ page, request }) => {
@@ -77,13 +77,13 @@ test('past the free wrong guesses the next one waits, and the right password goe
     expectErrorStatus(page, PASSWORD_FORM, 422);
     expectErrorStatus(page, PASSWORD_FORM, 429);
 
-    await page.goto('/signIn');
+    await page.goto('/sign-in');
     await givePassword(page, made.address, WRONG);
     const wrong = await page.getByTestId('signInError').innerText();
     // Five wrong guesses cost nothing; the next claims a wait of two seconds, and the one after is held.
     let held = '';
     for (let guesses = 1; guesses < 10 && held === ''; guesses += 1) {
-        await page.goto('/signIn');
+        await page.goto('/sign-in');
         await givePassword(page, made.address, WRONG);
         const said = await page.getByTestId('signInError').innerText();
         held = said === wrong ? '' : said;
@@ -109,8 +109,8 @@ test('signing out signs the browser out on the frontend, and the next page asks 
     await signOutOfThePortal(page);
 
     await page.goto('/portal');
-    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
-    await expect(page.locator('form[action$="/signIn/password"]')).toBeVisible();
+    await expect(page).toHaveURL(startsWith(frontendUrl('/sign-in')));
+    await expect(page.locator('form[action$="/sign-in/password"]')).toBeVisible();
     expect(visits, 'the browser never went to the server').toEqual([]);
 });
 

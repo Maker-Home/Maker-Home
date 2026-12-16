@@ -137,7 +137,7 @@ final class CalendarLinesTest extends TestCase
     {
         $levels = [
             PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Regular', C::money(2000), C::money(3500)),
-            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', C::money(6000), C::money(8000)),
+            PricingLevelAnswers::level('Leveel02', 'VIP', C::money(6000), C::money(8000)),
         ];
         $line = self::line(C::session('levels', 'A class', self::at(1), ['pricingLevels' => $levels, 'severalPricingLevels' => true, 'lowestPrice' => C::money(3500)]));
 

@@ -30,7 +30,7 @@ final class PayoutReauthenticationPageTest extends SignInPagesTestCase
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, 'USD');
         $signedIn = $this->browserSignedIn();
         $order = $this->orderFor($this->people->person(name: 'Sample Payer'), $this->people->person());
-        $madeUp = 'Nev3rAsked00000000000a';
+        $madeUp = 'Nev3rAsk';
 
         $this->pageFor($signedIn, $order->public_id)->assertStatus(200)->assertSee($order->public_id)
             ->assertDontSee('Sample Payer')->assertDontSee('2.00')->assertDontSee('check');

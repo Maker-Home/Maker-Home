@@ -24,7 +24,7 @@ final class FrontendOriginTest extends TestCase
 
     public function test_anything_but_exactly_an_origin_is_none(): void
     {
-        foreach (['', 'frontend.example.org', 'https://frontend.example.org/', 'https://frontend.example.org/signIn', 'https://frontend.example.org?x=1',
+        foreach (['', 'frontend.example.org', 'https://frontend.example.org/', 'https://frontend.example.org/sign-in', 'https://frontend.example.org?x=1',
             'https://someone@frontend.example.org', 'ftp://frontend.example.org', 'https://fr ontend.example.org', 'https://[2001:db8::1]'] as $stated) {
             $this->assertNull(FrontendOrigin::ofStated($stated), "'{$stated}' is not an origin.");
         }
@@ -35,16 +35,16 @@ final class FrontendOriginTest extends TestCase
         $origin = FrontendOrigin::ofStated('https://frontend.example.org');
         $this->assertNotNull($origin);
 
-        $this->assertTrue($origin->isOriginOfOneOf(['https://other.example.org/signIn/return', 'https://FRONTEND.example.org:443/signIn/return?x=1']));
-        $this->assertFalse($origin->isOriginOfOneOf(['https://frontend.example.org:8443/signIn/return', 'http://frontend.example.org/signIn/return', 'https://frontend.example.org.evil.example/signIn/return']));
+        $this->assertTrue($origin->isOriginOfOneOf(['https://other.example.org/sign-in/return', 'https://FRONTEND.example.org:443/sign-in/return?x=1']));
+        $this->assertFalse($origin->isOriginOfOneOf(['https://frontend.example.org:8443/sign-in/return', 'http://frontend.example.org/sign-in/return', 'https://frontend.example.org.evil.example/sign-in/return']));
         $this->assertFalse($origin->isOriginOfOneOf([]));
     }
 
     public function test_an_address_that_names_a_user_or_a_password_has_no_origin(): void
     {
-        $this->assertNull(FrontendOrigin::ofUrl('https://someone@frontend.example.org/signIn/return'));
-        $this->assertNull(FrontendOrigin::ofUrl('https://someone:secret@frontend.example.org/signIn/return'));
-        $this->assertFalse(FrontendOrigin::ofStated('https://frontend.example.org')?->isOriginOfOneOf(['https://someone@frontend.example.org/signIn/return']), 'Where the passkeys\' reading refused a user, the one function does too.');
+        $this->assertNull(FrontendOrigin::ofUrl('https://someone@frontend.example.org/sign-in/return'));
+        $this->assertNull(FrontendOrigin::ofUrl('https://someone:secret@frontend.example.org/sign-in/return'));
+        $this->assertFalse(FrontendOrigin::ofStated('https://frontend.example.org')?->isOriginOfOneOf(['https://someone@frontend.example.org/sign-in/return']), 'Where the passkeys\' reading refused a user, the one function does too.');
     }
 
     public function test_an_address_with_a_space_about_it_is_not_trimmed_into_an_origin(): void

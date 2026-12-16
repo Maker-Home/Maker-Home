@@ -27,6 +27,7 @@ final class ScriptedApi implements ApiTransport
 {
     use GivesIncludes;
     use RespondsTogetherInTurn;
+    use ScriptsSessionPages;
 
     /** @var list<array{method: string, path: string, query: array<string, string>, body: array<string, mixed>|string|null, headers: array<string, string>}> The calls made, in order. */
     public array $calls = [];
@@ -283,6 +284,17 @@ final class ScriptedApi implements ApiTransport
         $this->once[$key] = $waiting;
 
         return $response;
+    }
+
+    /**
+     * Every answer waiting, as JSON, for {@see ScriptsSessionPages}.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    private function waitingBodies(): array
+    {
+        return array_map(static fn (array $answer): string => $answer[1], [...array_merge(...array_values($this->once)), ...array_values($this->always)]);
     }
 
     /**

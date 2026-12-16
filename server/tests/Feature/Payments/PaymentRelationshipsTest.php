@@ -31,7 +31,7 @@ final class PaymentRelationshipsTest extends PaymentsTestCase
         $this->reauthentications->given = true;
         $before = $this->left();
 
-        $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame($before, $this->left(), 'No charge, no job and no kept answer.');
         $this->assertSame(0, $this->stored(Charge::class)->where('payment_method_id', $method->id)->count());

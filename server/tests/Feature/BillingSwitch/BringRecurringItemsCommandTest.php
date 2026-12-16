@@ -98,11 +98,11 @@ final class BringRecurringItemsCommandTest extends StorageSwitchTestCase
         $otherItem = $this->stored(Item::class)->whereKey($shelf->item_id)->sole();
         $rows = [
             $this->row($holder, $term, $free->public_id, '-20', '9'),
-            ['personId' => 'nobodyAtAll00000000000', ...$this->row($holder, $term, $free->public_id, '-20', '9', only: true)],
+            ['personId' => 'nobodyAt', ...$this->row($holder, $term, $free->public_id, '-20', '9', only: true)],
             $this->row($merged, $term, $free->public_id, '-20', '9'),
             [...$this->row($holder, $term, $free->public_id, '-20', '9'), 'itemId' => $otherItem->public_id],
-            [...$this->row($holder, $term, $free->public_id, '-20', '9'), 'itemPriceId' => 'noPriceAtAll0000000000'],
-            [...$this->row($holder, $term, $free->public_id, '-20', '9'), 'unitId' => 'noUnitAtAll00000000000'],
+            [...$this->row($holder, $term, $free->public_id, '-20', '9'), 'itemPriceId' => 'noPriceA'],
+            [...$this->row($holder, $term, $free->public_id, '-20', '9'), 'unitId' => 'noUnitAt'],
             $this->row($holder, $term, $taken->public_id, '-20', '9'),
             $this->row($holder, $term, $retired->public_id, '-20', '9'),
             $this->row($holder, $term, '', '-20', '9'),
@@ -117,11 +117,11 @@ final class BringRecurringItemsCommandTest extends StorageSwitchTestCase
         $this->assertSame(0, $exit, $output);
         $this->assertStringContainsString('Brought: 1. Brought already: 0. Refused: 10.', $output);
         foreach ([
-            'Row 3: refused: no person on file has the id nobodyAtAll00000000000',
+            'Row 3: refused: no person on file has the id nobodyAt',
             'Row 4: refused: no person on file has the id '.$merged->public_id.', or that record was merged into another.',
             'Row 5: refused: no price '.$term->public_id.' of the item '.$otherItem->public_id.' is on file.',
-            'Row 6: refused: no price noPriceAtAll0000000000',
-            'Row 7: refused: no unit noUnitAtAll00000000000',
+            'Row 6: refused: no price noPriceA',
+            'Row 7: refused: no unit noUnitAt',
             'Row 8: refused: noUnitFree',
             'Row 9: refused: noUnitFree',
             'Row 10: refused: the item',

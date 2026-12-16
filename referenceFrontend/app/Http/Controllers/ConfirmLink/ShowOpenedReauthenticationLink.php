@@ -19,21 +19,22 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /confirm/linkOpened`: the page a reauthentication's emailed link sends the browser on to
- * ({@see OpenReauthenticationLink}), with no secret in its address (docs/design.md SEC-59, R91). For a link opened in
- * the browser signed in to the session that asked, it says in the server's own words what is about to be
- * done and has one button, Confirm. The press sends the state of the kept form, with the way
- * {@see AuthenticationWay::EmailedLink} under {@see WAY_FIELD}, to the kept form's own address with its method;
- * the dialog's middleware there gives the reauthentication (`answerReauthenticationByLink`) and sends the kept action in the
- * same request. For a page that only read, the press goes to the dialog's own address for a page,
- * `/confirm`. The kept form is the one the dialog keeps for the same reauthentication and the same person
- * ({@see Reauthentications::waitingForReauthentication()}): its state, method and address are derived from it, never from
- * what the browser sent. The person's own record is named as the dialog names it.
+ * `GET /confirm/link` with no secret in its query: the page a reauthentication's emailed link sends the
+ * browser on to, the landing's own address with the secret left out ({@see OpenReauthenticationLink}, which
+ * draws it) (docs/design.md SEC-59, R91). For a link opened in the browser signed in to the session that
+ * asked, it says in the server's own words what is about to be done and has one button, Confirm. The press
+ * sends the state of the kept form, with the way {@see AuthenticationWay::EmailedLink} under {@see WAY_FIELD},
+ * to the kept form's own address with its method; the dialog's middleware there gives the reauthentication
+ * (`answerReauthenticationByLink`) and sends the kept action in the same request. For a page that only read,
+ * the press goes to the dialog's own address for a page, `/confirm`. The kept form is the one the dialog keeps
+ * for the same reauthentication and the same person ({@see Reauthentications::waitingForReauthentication()}):
+ * its state, method and address are derived from it, never from what the browser sent. The person's own record
+ * is named as the dialog names it.
  *
- * A link opened in a browser that is not signed in there, or signed in as someone else since, is told to
- * be opened where the person is signed in, and nothing is offered. A link that does not work, a refusal
- * of the API and a landing with no form waiting each say so. It stands outside the signed-in door, since
- * it answers a browser with nobody signed in itself.
+ * A link opened in a browser that is not signed in there, or signed in as someone else since, is told to be
+ * opened where the person is signed in, and nothing is offered. A link that does not work, a refusal of the
+ * API and a landing with no form waiting each say so. It stands outside the signed-in door, since it answers a
+ * browser with nobody signed in itself.
  */
 final readonly class ShowOpenedReauthenticationLink
 {

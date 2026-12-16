@@ -11,7 +11,7 @@ use App\Support\Admin\RespondsWith;
 use Illuminate\Http\Response;
 
 /**
- * `POST /tours/practiceDone`: keep, with the signed-in person, that they did the practice class
+ * `POST /tours/practice-done`: keep, with the signed-in person, that they did the practice class
  * (docs/design.md POR-21, API-27). The script of the Teaching page (public/assets/portal/practice.js) sends
  * it, with no body, where the page says practice attendance was just submitted, and once where the
  * browser's own note says done and the person's app data does not. It sends `changeAppData` naming that

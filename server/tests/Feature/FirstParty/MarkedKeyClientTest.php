@@ -37,8 +37,8 @@ final class MarkedKeyClientTest extends SignInTestCase
         // contract's check of every later list of clients, so what is registered here is rolled back.
         DB::beginTransaction();
         try {
-            $unmatched = $clients->register('Unmatched '.$tail, ['https://[2001:db8::7]/signIn/return', 'https://front_'.$tail.'.example.org/signIn/return'])->client;
-            $matched = $clients->register('Matched '.$tail, ['https://[2001:db8::8]/signIn/return', 'https://front-'.$tail.'.example.org/signIn/return'])->client;
+            $unmatched = $clients->register('Unmatched '.$tail, ['https://[2001:db8::7]/sign-in/return', 'https://front_'.$tail.'.example.org/sign-in/return'])->client;
+            $matched = $clients->register('Matched '.$tail, ['https://[2001:db8::8]/sign-in/return', 'https://front-'.$tail.'.example.org/sign-in/return'])->client;
 
             $refused = $rules->clientFor(self::MARKED, $unmatched->public_id);
 
@@ -61,7 +61,7 @@ final class MarkedKeyClientTest extends SignInTestCase
         [$exit, $output] = $this->runCommand('mh:client:add', [
             '--for' => $admin->public_id,
             '--name' => 'Unmatched '.strtolower(Str::random(8)),
-            '--return-address' => ['https://front_end.example.org/signIn/return'],
+            '--return-address' => ['https://front_end.example.org/sign-in/return'],
             '--frontend-key' => true,
             '--own-sign-in-pages' => true,
         ]);

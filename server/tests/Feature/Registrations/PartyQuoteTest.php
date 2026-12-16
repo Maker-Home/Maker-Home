@@ -93,7 +93,7 @@ final class PartyQuoteTest extends WalkInsTestCase
      */
     private function register(Person $person, array $as, array $body): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/registrations', $body, [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/registrations', $body, [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
     }
 
     /**

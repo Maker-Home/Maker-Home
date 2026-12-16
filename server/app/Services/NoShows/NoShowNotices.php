@@ -17,6 +17,8 @@ use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionRepository;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\NoShows\NoShow;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -47,10 +49,10 @@ final readonly class NoShowNotices
     public const string REPEAT_WORDS = 'This is not your first missed class, so an admin will decide whether to block you from registering for a time.';
 
     /** The path of the frontend's portal, which a copy without the link that appeals carries. */
-    public const string PORTAL_PATH = '/portal';
+    public const string PORTAL_PATH = FrontendPaths::PORTAL;
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['class' => 'Sample class', 'day' => 'Saturday 4 May', 'next' => self::FIRST_WORDS, 'appealUntil' => 'Saturday, May 11', 'link' => 'https://members.example.org/noShowAppeals/open?secret=sample'];
+    private const array SAMPLES = ['class' => 'Sample class', 'day' => 'Saturday 4 May', 'next' => self::FIRST_WORDS, 'appealUntil' => 'Saturday, May 11', 'link' => 'https://members.example.org/no-show-appeals/open?secret=sample'];
 
     /**
      * @param  Notifier  $notifier  Sends it.
@@ -125,7 +127,7 @@ final readonly class NoShowNotices
             'next' => $step === 1 ? self::FIRST_WORDS : self::REPEAT_WORDS,
             'appealUntil' => $this->lastAppealDay($session),
         ];
-        $portal = ($this->frontendHome->origin() ?? '').self::PORTAL_PATH;
+        $portal = FrontendLinks::of($this->frontendHome)->to(self::PORTAL_PATH);
         $this->notifier->send(self::RECORDED, new NotificationTarget(Recipient::person($person), $parameters, ['link' => $this->links->link($registration) ?? $portal]), self::RECORDED.'.'.$registration->public_id);
         foreach ($this->guardianships->getGuardians($person) as $guardian) {
             $this->notifier->send(self::RECORDED, new NotificationTarget(Recipient::person($guardian), $parameters, ['link' => $portal]), self::RECORDED.'.'.$registration->public_id);

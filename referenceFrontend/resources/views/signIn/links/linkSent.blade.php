@@ -1,6 +1,7 @@
 {{--
-    What every request for a link is told, whether or not the address is on file
-    (App\Http\Controllers\SignIn\Links\ShowLinkSent).
+    What every request for a link is told, whether or not the address is on file,
+    drawn in place of the form by the page it was asked from
+    (App\Http\Controllers\SignIn\Links\ShowLinkRequest, ShowReset).
 --}}
 <x-layouts.public title="Check your email" width="reading">
     <x-page-header title="Check your email" />

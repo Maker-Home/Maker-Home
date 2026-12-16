@@ -58,7 +58,7 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
         $this->registered($session, $seated);
         $waiting = $this->member(null);
         [, $theirs] = $this->signedIn(person: $waiting);
-        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/waitlistEntries', ['quantity' => 1], [...$theirs, 'Idempotency-Key' => 'join-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/waitlistEntries', ['quantity' => 1], [...$theirs, 'Idempotency-Key' => 'join-'.self::idempotencyKey()])->assertStatus(201);
         [, $as] = $this->signedIn(person: $teacher);
 
         $this->assertSame([], $this->search($session, $this->tailOf($waiting), $as)->assertStatus(200)->json('items'));

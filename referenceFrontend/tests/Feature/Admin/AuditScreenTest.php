@@ -259,7 +259,7 @@ final class AuditScreenTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/audit?type=change&view='.A::id('mine'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/admin/listViews/'.A::id('mine').'/filters" data-testid="saveView"#', $html, 'Every person who may open the list saves their own view.');
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/admin/list-views/'.A::id('mine').'/filters" data-testid="saveView"#', $html, 'Every person who may open the list saves their own view.');
     }
 
     public function test_the_menu_offers_the_audit_trail_to_a_person_who_may_read_it(): void

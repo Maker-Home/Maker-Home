@@ -1,25 +1,24 @@
 // The pages a mailing list's emails lead to (docs/design.md MSG-5, SEC-32), for a person not signed in: a
-// link whose secret does not work, or has run out, lands on the page that says so, which leaves an
-// address with no secret and offers to sign in; and the link's pages, opened with no link, say to open
+// link whose secret does not work, or has run out, is answered at its own address with the page that
+// says so, which offers to sign in; and the link's pages, opened with no link, say to open
 // the link from the email again and draw no button.
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 
-test('a confirming link that does not work says so and leaves no secret in the address', async ({ page }) => {
+test('a confirming link that does not work says so at its own address', async ({ page }) => {
     const answer = await page.goto('/lists/confirm?secret=aSecretThatWasNeverIssuedOrHasRunOut0123456789');
 
     expect(answer?.status()).toBe(200);
-    await expect(page).toHaveURL(/\/lists\/notWorking$/);
     await expect(page.getByTestId('listLinkNotWorking')).toBeVisible();
     await expect(page.getByTestId('listLinkNotWorking').getByRole('link', { name: 'Sign in' })).toBeVisible();
-    await openPage(page, '/lists/notWorking');
+    await openPage(page, '/lists/confirm');
 });
 
-test('a managing link that does not work leads to the same page', async ({ page }) => {
+test('a managing link that does not work draws the same page', async ({ page }) => {
     await page.goto('/lists/manage?secret=aSecretThatWasNeverIssuedOrHasRunOut0123456789');
 
-    await expect(page).toHaveURL(/\/lists\/notWorking$/);
+    await expect(page.getByTestId('listLinkNotWorking')).toBeVisible();
 });
 
 test('a link\'s page opened without its link says to open the link again', async ({ page }) => {

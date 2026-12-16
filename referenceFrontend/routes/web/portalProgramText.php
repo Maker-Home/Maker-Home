@@ -13,9 +13,10 @@ declare(strict_types=1);
 use App\Http\Controllers\Portal\Teaching\ChangeProgramText;
 use App\Http\Controllers\Portal\Teaching\ShowProgramText;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$programId = '[A-Za-z0-9]{22,64}';
+$programId = Ids::PATTERN;
 
 Route::get('/portal/teaching/programs/{programId}/text', ShowProgramText::class)->where('programId', $programId)
     ->middleware(RequireSignIn::ALIAS)->name('portal.teaching.programs.text');

@@ -17,9 +17,10 @@ use App\Http\Controllers\Admin\Feedback\ReopenFeedbackReport;
 use App\Http\Controllers\Admin\Feedback\ShowFeedbackFile;
 use App\Http\Controllers\Admin\Feedback\ShowFeedbackReport;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(function () use ($id): void {
     Route::get('/feedback', OpenFeedback::class)->name('feedback.index');

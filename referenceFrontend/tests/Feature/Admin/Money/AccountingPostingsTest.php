@@ -29,7 +29,7 @@ final class AccountingPostingsTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->scriptPage();
 
-        $page = $this->get('/admin/accountingPostings?state=failed');
+        $page = $this->get('/admin/accounting-postings?state=failed');
 
         self::assertAdminPage($page);
         $page->assertDontSee('<span class="nav-link-title">Accounting postings</span>', false);
@@ -44,8 +44,8 @@ final class AccountingPostingsTest extends AdminScreenTestCase
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="posting-repost"'));
         $page->assertSee('value="switchOff"', false);
         $html = (string) $page->getContent();
-        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/admin/accountingPostings/'.A::id('posting2').'/retry" data-mh-target="'.ListAccountingPostings::LIST.'"#', $html, 'Retry acts in place on the list.');
-        $this->assertMatchesRegularExpression('#action="http://localhost/admin/accountingPostings/'.A::id('posting3').'/repost"#', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/admin/accounting-postings/'.A::id('posting2').'/retry" data-mh-target="'.ListAccountingPostings::LIST.'"#', $html, 'Retry acts in place on the list.');
+        $this->assertMatchesRegularExpression('#action="http://localhost/admin/accounting-postings/'.A::id('posting3').'/repost"#', $html);
     }
 
     public function test_retry_goes_back_to_the_page_it_was_pressed_on_and_a_refusal_stands_beside_it(): void
@@ -53,12 +53,12 @@ final class AccountingPostingsTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('POST', '/api/v1/accountingPostings/'.A::id('posting2').'/retry', 200, self::posting('posting2', 'personPayment', 'posted'));
         $this->api->respond('POST', '/api/v1/accountingPostings/'.A::id('posting3').'/repost', 409, A::refusal('alreadyExists', 'It is still in the books. Delete it there first.'));
-        $from = 'http://localhost/admin/accountingPostings?state=failed';
+        $from = 'http://localhost/admin/accounting-postings?state=failed';
 
-        $this->from($from)->post('/admin/accountingPostings/'.A::id('posting2').'/retry')->assertRedirect($from);
-        $this->from($from)->post('/admin/accountingPostings/'.A::id('posting3').'/repost')->assertRedirect($from);
+        $this->from($from)->post('/admin/accounting-postings/'.A::id('posting2').'/retry')->assertRedirect($from);
+        $this->from($from)->post('/admin/accounting-postings/'.A::id('posting3').'/repost')->assertRedirect($from);
         $this->scriptPage();
-        $redrawn = (string) $this->get('/admin/accountingPostings?state=failed', InPlace::read(ListAccountingPostings::LIST))->getContent();
+        $redrawn = (string) $this->get('/admin/accounting-postings?state=failed', InPlace::read(ListAccountingPostings::LIST))->getContent();
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/accountingPostings/'.A::id('posting2').'/retry'));
         $this->assertStringContainsString('It is still in the books. Delete it there first.', InPlace::part($redrawn, ListAccountingPostings::LIST));
@@ -69,7 +69,7 @@ final class AccountingPostingsTest extends AdminScreenTestCase
         $this->signInHolding(['money.accountingPosting.view']);
         $this->scriptPage(false);
 
-        $html = (string) $this->get('/admin/accountingPostings')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/accounting-postings')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#disabled(="")? title="'.preg_quote(NoPermission::WORDS, '#').'" data-testid="posting-retry"#', $html);
         $this->assertStringContainsString('Open in the books', $html, 'A person who may not list plugins reads "the books".');
@@ -80,7 +80,7 @@ final class AccountingPostingsTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->scriptPage();
 
-        $html = (string) $this->get('/admin/accountingPostings')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/accounting-postings')->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($html, 'data-testid="postingPayee"'), 'Only a posting whose person has one in the books says it.');
         $this->assertStringContainsString('data-testid="postingPayee">QuickBooks customer 58</div>', $html);
@@ -90,11 +90,11 @@ final class AccountingPostingsTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->scriptPage();
-        $html = (string) $this->get('/admin/accountingPostings?state=needsPerson')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/accounting-postings?state=needsPerson')->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($html, 'data-testid="setPayee"'), 'Neither a posted posting nor one deleted in the books offers it.');
-        $from = rawurlencode('/admin/accountingPostings?state=needsPerson');
-        $this->assertMatchesRegularExpression('#href="'.preg_quote(e('http://localhost/admin/people/'.A::id('teacher').'/accountingPayees/new?type=vendor&from='.$from), '#').'"[^>]*data-mh-target="'.ListAccountingPostings::LIST.'"#', $html, 'It opens the pick in a modal with the list\'s address, and the save redraws the list.');
+        $from = rawurlencode('/admin/accounting-postings?state=needsPerson');
+        $this->assertMatchesRegularExpression('#href="'.preg_quote(e('http://localhost/admin/people/'.A::id('teacher').'/accounting-payees/new?type=vendor&from='.$from), '#').'"[^>]*data-mh-target="'.ListAccountingPostings::LIST.'"#', $html, 'It opens the pick in a modal with the list\'s address, and the save redraws the list.');
         $this->assertStringContainsString('Set QuickBooks vendor', $html);
     }
 
@@ -103,7 +103,7 @@ final class AccountingPostingsTest extends AdminScreenTestCase
         $this->signInHolding(['money.accountingPosting.view', 'system.plugin.view']);
         $this->scriptPage();
 
-        $html = (string) $this->get('/admin/accountingPostings')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/accounting-postings')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#disabled(="")? title="'.preg_quote(NoPermission::WORDS, '#').'"[^>]*data-testid="setPayee"#', $html);
     }
@@ -114,15 +114,15 @@ final class AccountingPostingsTest extends AdminScreenTestCase
         $this->scriptPlugin();
         $this->api->respond('GET', '/api/v1/people/'.A::id('teacher'), 200, A::person('teacher', 'Sample Teacher'));
         $this->api->respond('POST', '/api/v1/people/'.A::id('teacher').'/accountingPayees', 201, ['etag' => '"r5"', 'plugin' => 'QuickBooks', 'type' => 'vendor', 'reference' => '77', 'name' => 'Sample Teacher']);
-        $list = '/admin/accountingPostings?state=needsPerson';
+        $list = '/admin/accounting-postings?state=needsPerson';
         $from = '?from='.rawurlencode($list);
 
-        $form = (string) $this->get('/admin/people/'.A::id('teacher').'/accountingPayees/new?type=vendor&from='.rawurlencode($list))->assertOk()->getContent();
-        $this->post('/admin/people/'.A::id('teacher').'/accountingPayees'.$from, ['idempotencyKey' => 'formKey', 'type' => 'vendor', 'reference' => '77', 'name' => 'Sample Teacher'])->assertRedirect($list);
+        $form = (string) $this->get('/admin/people/'.A::id('teacher').'/accounting-payees/new?type=vendor&from='.rawurlencode($list))->assertOk()->getContent();
+        $this->post('/admin/people/'.A::id('teacher').'/accounting-payees'.$from, ['idempotencyKey' => 'formKey', 'type' => 'vendor', 'reference' => '77', 'name' => 'Sample Teacher'])->assertRedirect($list);
 
         $this->assertStringContainsString('data-mh-combobox-source="'.e(url('/admin/plugins/'.A::id('plugin').'/choices').'?list=vendors').'"', $form);
         $this->assertStringContainsString('Set the QuickBooks vendor of Sample Teacher', $form);
-        $this->assertStringContainsString('action="'.e(url('/admin/people/'.A::id('teacher').'/accountingPayees').$from).'"', $form, 'The form keeps the list\'s address.');
+        $this->assertStringContainsString('action="'.e(url('/admin/people/'.A::id('teacher').'/accounting-payees').$from).'"', $form, 'The form keeps the list\'s address.');
         $this->assertStringContainsString('href="'.e($list).'"', $form, 'Cancel goes back to the list.');
         $sent = $this->api->callsTo('POST', '/api/v1/people/'.A::id('teacher').'/accountingPayees');
         $this->assertCount(1, $sent);
@@ -136,10 +136,10 @@ final class AccountingPostingsTest extends AdminScreenTestCase
         $this->scriptPlugin();
         $this->api->respond('GET', '/api/v1/people/'.A::id('teacher'), 200, A::person('teacher', 'Sample Teacher'));
         $this->api->respond('POST', '/api/v1/people/'.A::id('teacher').'/accountingPayees', 409, A::refusal('takenByAnother', 'That vendor is already another person\'s.'));
-        $backTo = 'http://localhost/admin/people/'.A::id('teacher').'/accountingPayees/new?type=vendor';
+        $backTo = 'http://localhost/admin/people/'.A::id('teacher').'/accounting-payees/new?type=vendor';
 
-        $this->from($backTo)->post('/admin/people/'.A::id('teacher').'/accountingPayees', ['idempotencyKey' => 'formKey', 'type' => 'vendor', 'reference' => '77', 'name' => 'Sample Teacher'])->assertRedirect($backTo);
-        $form = (string) $this->get('/admin/people/'.A::id('teacher').'/accountingPayees/new?type=vendor')->assertOk()->getContent();
+        $this->from($backTo)->post('/admin/people/'.A::id('teacher').'/accounting-payees', ['idempotencyKey' => 'formKey', 'type' => 'vendor', 'reference' => '77', 'name' => 'Sample Teacher'])->assertRedirect($backTo);
+        $form = (string) $this->get('/admin/people/'.A::id('teacher').'/accounting-payees/new?type=vendor')->assertOk()->getContent();
 
         $this->assertStringContainsString('That vendor is already another person&#039;s.', $form);
         $this->assertMatchesRegularExpression('#id="setAccountingPayeePick-field"[^>]*disabled#', $form, 'Without the permission to read the plugin\'s lists the picker is drawn disabled.');
@@ -187,9 +187,9 @@ final class AccountingPostingsTest extends AdminScreenTestCase
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'sessionListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ]]));
 
-        $this->get('/admin/taskLists/accountingPostings')->assertSee('href="http://localhost/admin/accountingPostings?recordType=personPayment&amp;recordId='.A::id('personPayment').'" data-testid="itemLeadsTo">The posting log</a>', false);
+        $this->get('/admin/task-lists/accountingPostings')->assertSee('href="http://localhost/admin/accounting-postings?recordType=personPayment&amp;recordId='.A::id('personPayment').'" data-testid="itemLeadsTo">The posting log</a>', false);
         $this->scriptPage();
-        $page = $this->get('/admin/accountingPostings?recordType=personPayment&recordId='.A::id('personPayment'))->assertOk();
+        $page = $this->get('/admin/accounting-postings?recordType=personPayment&recordId='.A::id('personPayment'))->assertOk();
         $this->assertSame(['recordType' => 'personPayment', 'recordId' => A::id('personPayment'), 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/accountingPostings')[0]['query'], 'The log is listed on the record\'s one posting.');
         $page->assertSee('Showing the posting of one record.');
     }

@@ -27,14 +27,14 @@ final class NonmemberRegisterScreensFixtureTest extends SessionPurchasesTestCase
         $this->assertNotNull($registration->confirmed_at, 'It is registered.');
         $this->assertNotNull($this->stored(Purchase::class)->whereKey($registration->purchase_id)->sole()->completed_at);
         $this->assertStringStartsWith('/registrations/manage?secret=', $made['manage']);
-        $this->assertStringStartsWith('/registrations/confirmAddress?secret=', $made['confirm']);
+        $this->assertStringStartsWith('/registrations/confirm-address?secret=', $made['confirm']);
         $this->assertNotSame($made['registrationId'], $again['registrationId'], 'A second call makes its own.');
 
         $manage = $this->exchanged($this->secretIn(self::FRONTEND.$made['manage'], '/registrations/manage'));
         $this->callOperation('GET', '/api/v1/registrations/'.$made['registrationId'], headers: $manage)->assertStatus(200)
             ->assertJsonPath('state', 'confirmed')->assertJsonPath('person', null);
         $this->callOperation('GET', '/api/v1/registrations/'.$again['registrationId'], headers: $manage)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $confirm = $this->exchanged($this->secretIn(self::FRONTEND.$made['confirm'], '/registrations/confirmAddress'));
+        $confirm = $this->exchanged($this->secretIn(self::FRONTEND.$made['confirm'], '/registrations/confirm-address'));
         $this->callOperation('GET', '/api/v1/registrations/'.$made['registrationId'], headers: $confirm)->assertStatus(403);
     }
 }

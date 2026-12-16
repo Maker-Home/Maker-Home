@@ -41,7 +41,7 @@ final class SigningCredentialTest extends TestCase
         $request = [
             'id' => $this->requestId,
             'etag' => '"re513c680b267750987227be0645d15a8"', 'status' => 'open', 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600),
-            'agreement' => ['documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample agreement', 'body' => 'The agreement.', 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []], 'place' => null, 'forName' => 'Sample Person', 'stillToSign' => ['person'], 'signers' => ['person'],
+            'agreement' => ['documentId' => 'agr5ba32', 'versionNumber' => 2, 'title' => 'Sample agreement', 'body' => 'The agreement.', 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []], 'place' => null, 'forName' => 'Sample Person', 'stillToSign' => ['person'], 'signers' => ['person'],
             'session' => ['id' => A::id('event'), 'etag' => '"rcde5de2ccdeb20559a70641f5b64aba0"', 'title' => 'Sample class', 'startsAt' => CarbonImmutable::now('UTC')->addDays(7)->format('Y-m-d\TH:i:s\Z'), 'toSign' => []],
         ];
         Http::fake(function (SentRequest $sent) use ($personId, $request): PromiseInterface {
@@ -62,7 +62,7 @@ final class SigningCredentialTest extends TestCase
     {
         $this->get('/sign?request='.$this->requestId.'&secret='.self::SECRET)->assertRedirect('/sign/'.$this->requestId);
         $this->get('/sign/'.$this->requestId)->assertOk()->assertSee('The agreement.');
-        $this->post('/sign/'.$this->requestId.'/signature', ['idempotencyKey' => str_repeat('c', 32), 'documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person'])
+        $this->post('/sign/'.$this->requestId.'/signature', ['idempotencyKey' => str_repeat('c', 32), 'documentId' => 'agr5ba32', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person'])
             ->assertRedirect('/sign/'.$this->requestId);
 
         $reads = $this->sentTo('GET', '/signatureRequests/'.$this->requestId);
@@ -82,7 +82,7 @@ final class SigningCredentialTest extends TestCase
     {
         $this->get('/sign/open?secret=aSigningLinkSecretOfAtLeastOneHundredTwentyEightBitsWxyz012')->assertRedirect('/sign/'.$this->requestId);
         $this->get('/sign/'.$this->requestId)->assertOk()->assertSee('The agreement.');
-        $this->post('/sign/'.$this->requestId.'/signature', ['idempotencyKey' => str_repeat('c', 32), 'documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person'])
+        $this->post('/sign/'.$this->requestId.'/signature', ['idempotencyKey' => str_repeat('c', 32), 'documentId' => 'agr5ba32', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person'])
             ->assertRedirect('/sign/'.$this->requestId);
 
         $this->assertFalse($this->sentTo('POST', '/linkSessions')[0]->hasHeader('Authorization'), 'The exchange carries no token.');

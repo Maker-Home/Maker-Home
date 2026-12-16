@@ -39,7 +39,7 @@ final class BlockedRegisteringTest extends BlockedRegisteringTestCase
         [, $as] = $this->signedIn(person: $member);
         $path = '/api/v1/people/'.$member->public_id.'/registrations';
 
-        $refused = $this->callOperation('POST', $path, ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $refused = $this->callOperation('POST', $path, ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
 
         $this->assertBlocked($refused, "You can't register for classes until {$this->dayOf($block)}.", $block, ['personId' => 'Blocked from registering.']);
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)
@@ -47,11 +47,11 @@ final class BlockedRegisteringTest extends BlockedRegisteringTestCase
         $this->assertSame(0, $this->stored(Registration::class)->where('session_id', $session->id)->count(), 'A refused call writes nothing.');
         $this->assertNotNull($block->ends_at);
         $this->travelTo($block->ends_at->subSecond());
-        $this->assertSame(422, $this->callOperation('POST', $path, ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->getStatusCode(), 'Refused up to its end.');
+        $this->assertSame(422, $this->callOperation('POST', $path, ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()])->getStatusCode(), 'Refused up to its end.');
 
         $this->travelTo($block->ends_at->addSecond());
 
-        $this->callOperation('POST', $path, ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', $path, ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()])->assertStatus(201);
     }
 
     public function test_a_guardian_is_refused_for_a_blocked_child_and_a_blocked_guardian_registers_a_child_who_is_not(): void
@@ -63,11 +63,11 @@ final class BlockedRegisteringTest extends BlockedRegisteringTestCase
         $childBlock = $this->block($child);
         [, $as] = $this->signedIn(person: $guardian);
 
-        $refused = $this->callOperation('POST', '/api/v1/people/'.$child->public_id.'/registrations', ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $refused = $this->callOperation('POST', '/api/v1/people/'.$child->public_id.'/registrations', ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
 
         $this->assertBlocked($refused, "{$child->display_name} can't register for classes until {$this->dayOf($childBlock)}.", $childBlock, ['personId' => 'Blocked from registering.']);
         $this->block($guardian);
-        $this->callOperation('POST', '/api/v1/people/'.$other->public_id.'/registrations', ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/people/'.$other->public_id.'/registrations', ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()])->assertStatus(201);
         $this->assertSame(1, $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $other->id)->count());
     }
 
@@ -78,7 +78,7 @@ final class BlockedRegisteringTest extends BlockedRegisteringTestCase
         $session = $this->openClass(seats: 5, nonmember: 0, member: 0);
         [, $asAdmin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
-        $refused = $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'Asked at the front desk.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value]);
+        $refused = $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'Asked at the front desk.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()]);
 
         $this->assertBlocked($refused, "{$member->display_name} can't register for classes until {$this->dayOf($block)}. End their block first, then register them.", $block, ['personId' => 'Blocked from registering.']);
     }
@@ -92,7 +92,7 @@ final class BlockedRegisteringTest extends BlockedRegisteringTestCase
         $this->grantPermissionsTo($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Registrations key '.$this->unknownId()->value, [Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView], null, null, $maker->publicId()));
 
-        $refused = $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'Asked through the sign-up form.', 'withoutCharge' => true], ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.$this->unknownId()->value]);
+        $refused = $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'Asked through the sign-up form.', 'withoutCharge' => true], ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.self::idempotencyKey()]);
 
         $this->assertBlocked($refused, "{$member->display_name} can't register for classes until {$this->dayOf($block)}. End their block first, then register them.", $block, ['personId' => 'Blocked from registering.']);
         $this->assertSame(0, $this->stored(Registration::class)->where('session_id', $session->id)->count(), 'A refused call writes nothing.');
@@ -131,7 +131,7 @@ final class BlockedRegisteringTest extends BlockedRegisteringTestCase
         $this->cancelOne($registration);
         $this->offerSeats();
         $this->assertNotNull($this->entry($id)->offer_expires_at, 'The place is offered the seat.');
-        $taken = $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', [], [...$asWaiting, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]);
+        $taken = $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', [], [...$asWaiting, 'Idempotency-Key' => 'take-'.self::idempotencyKey()]);
         $this->assertBlocked($taken, "You can't register for classes until {$this->dayOf($waitingBlock)}.", $waitingBlock, ['personId' => 'Blocked from registering.']);
         $this->assertNull($this->entry($id)->ended_at, 'The place stays as it was.');
     }
@@ -144,7 +144,7 @@ final class BlockedRegisteringTest extends BlockedRegisteringTestCase
             $this->block($member, $state);
             [, $as] = $this->signedIn(person: $member);
 
-            $this->answered($this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]), 201, "A block {$state}");
+            $this->answered($this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]), 201, "A block {$state}");
         }
     }
 
@@ -181,7 +181,7 @@ final class BlockedRegisteringTest extends BlockedRegisteringTestCase
                 $this->app->forgetInstance($holdsTable);
             }
 
-            $made = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
+            $made = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/registrations', ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()])->assertStatus(201);
             $made->assertJsonPath('registrations.0.noShow', null);
             $this->buy($typed, $this->nonmember())->assertStatus(201);
             $this->callOperation('GET', '/api/v1/people/'.$member->public_id, headers: $as)->assertStatus(200)->assertJsonPath('registrationBlockedUntil', null)->assertJsonPath('noShowWarning', null);

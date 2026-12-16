@@ -36,21 +36,21 @@ final class ReauthenticationPageTest extends SignInPagesTestCase
     public function test_a_reauthentication_given_with_the_password_counts_for_its_operation_and_record_and_no_other(): void
     {
         $signedIn = $this->browserSignedIn();
-        $asked = $this->ask($signedIn, 'changeClient', ['clientId' => 'ClientOne000000000000a']);
+        $asked = $this->ask($signedIn, 'changeClient', ['clientId' => 'ClientOn']);
         $page = $this->browse('GET', (string) parse_url((string) $asked->json('reauthenticationUrl'), PHP_URL_PATH));
         $reauthentication = $this->app->make(ReauthenticationRepository::class)->findPendingForBrowser((string) $asked->json('id'), $signedIn['session']);
         $this->assertNotNull($reauthentication);
 
-        $page->assertStatus(200)->assertSee($this->app->make(ReauthenticationWords::class)->action($reauthentication))->assertSee('ClientOne000000000000a');
+        $page->assertStatus(200)->assertSee($this->app->make(ReauthenticationWords::class)->action($reauthentication))->assertSee('ClientOn');
         $given = $this->browse('POST', '/signIn/reauthentication/'.$reauthentication->public_id.'/password', ['password' => self::PASSWORD]);
 
         $this->assertSame($signedIn['client']->redirect_uris[0].'?state=state-of-the-sample-client', (string) $given->headers->get('Location'));
         $this->assertSame(SignInFactor::Password, (new ReauthenticationRecord)->newQuery()->whereKey($reauthentication->id)->firstOrFail()->given_with);
         $verifier = $this->app->make(ReauthenticationVerifier::class);
         $caller = $this->callerOf($signedIn['headers']);
-        $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'changeClient', ['ClientTwo000000000000a']), 'Not for another record.');
-        $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'removeClient', ['ClientOne000000000000a']), 'Not for another operation.');
-        $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Each, 'changeClient', ['ClientOne000000000000a']));
+        $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'changeClient', ['ClientTw']), 'Not for another record.');
+        $this->assertFalse($verifier->hasReauthentication($caller, Reauthentication::Each, 'removeClient', ['ClientOn']), 'Not for another operation.');
+        $this->assertTrue($verifier->hasReauthentication($caller, Reauthentication::Each, 'changeClient', ['ClientOn']));
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', '/signIn/reauthentication/'.$reauthentication->public_id)), 'A reauthentication is given once.');
     }
 
@@ -107,7 +107,7 @@ final class ReauthenticationPageTest extends SignInPagesTestCase
         });
 
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', '/signIn/reauthentication/'.$asked->json('id'))));
-        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', '/signIn/reauthentication/Nev3rAsked00000000000a')));
+        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', '/signIn/reauthentication/Nev3rAsk')));
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/reauthentication/'.$asked->json('id').'/password', ['password' => self::PASSWORD])));
     }
 

@@ -36,6 +36,8 @@ use App\Services\Programs\ProgramCertifications;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionRepository;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
 use App\Support\Notifications\MessageNotYetSent;
@@ -162,19 +164,19 @@ final readonly class RegistrationNotices
     public const string TO_SIGN_WORDS = 'Still to sign before the class:';
 
     /** The made-up lines of what is still to sign that a preview and a test send carry. */
-    public const string TO_SIGN_SAMPLE = self::TO_SIGN_WORDS."\nLiability release: https://members.example.org/portal/agreements/Wq3Lz8NtVb6KxR2mHc9JdF/versions/1?event=Pn7Ks2RvXb4LqW9cTm3HzJ";
+    public const string TO_SIGN_SAMPLE = self::TO_SIGN_WORDS."\nLiability release: https://members.example.org/portal/agreements/Wq3Lz8Nt/versions/1?event=Pn7Ks2Rv";
 
     /** What comes before the lines in the confirmation, which opens their paragraph only where there are lines. */
     private const string TO_SIGN_PARAGRAPH = "\n\n";
 
     /** The path of a session's page on the frontend, before its id. */
-    private const string EVENT_PAGE_PATH = '/sessions/';
+    private const string EVENT_PAGE_PATH = FrontendPaths::SESSION;
 
     /** How a moment is said in a notice. */
     private const string MOMENT_WORDS = 'l j F \a\t g:i a';
 
     /** The path of a document's page on the frontend, before its id. */
-    private const string DOCUMENT_PAGE_PATH = '/portal/documents/';
+    private const string DOCUMENT_PAGE_PATH = FrontendPaths::PORTAL_DOCUMENT;
 
     /** The parameter of the sentence that carries the link to the button that proves the address. */
     public const string CONFIRM = 'confirm';
@@ -193,7 +195,7 @@ final readonly class RegistrationNotices
     private const array KEYS = [self::REGISTERED, self::NOT_PAID, self::CHANGED, self::CANCELED, self::NOT_EARNED, self::NOT_PASSED_CANCELED, self::STILL_TO_SIGN, self::SIGN_REMINDER, self::LEVEL_CHANGED, self::LEVEL_CHANGE_FAILED];
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['pass' => SessionPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'fullRefund' => self::FULL_REFUND_WORDS, 'earlier' => 'Shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Shop safety', 'program' => 'Shop safety', 'deadline' => 'Sunday 28 April at 6:00 pm', 'classes' => 'Shop safety, Wednesday 1 May at 6:00 pm: https://members.example.org/sessions/Hq4Wz7LmXc2RtV9bNk3JsP', 'because' => 'No other class of Shop safety was registered for in time.', 'givenBack' => 'By its cancellation policy, $25.00 is being refunded to the card it was paid with.', 'withIt' => 'The registration for Router basics, which needed it, was canceled with it. By its cancellation policy, $10.00 is being refunded to the card it was paid with.', 'documents' => 'Laser safety rules: https://members.example.org/portal/documents/h4Tq9ZsLw2RxK7nVb5McJp', 'toSign' => self::TO_SIGN_SAMPLE, 'registrant' => 'Sample Registrant', 'level' => 'With a kit to take home', 'changedBy' => 'Sample Instructor', 'why' => 'The card was declined.'];
+    private const array SAMPLES = ['pass' => SessionPassSentences::SAMPLE, 'confirm' => self::CONFIRM_WORDS.' https://members.example.org'.RegistrationLinks::CONFIRM_ADDRESS_PATH.'?secret=sample', 'name' => 'Sample Person', 'organization' => 'Organization name', 'event' => 'Sample class', 'person' => 'Sample Person', 'when' => 'Saturday 4 May at 6:00 pm', 'where' => 'Room one', 'reason' => 'The instructor is ill', 'refund' => 'Everything paid for it, $25.00, is being refunded to the card it was paid with.', 'fullRefund' => self::FULL_REFUND_WORDS, 'earlier' => 'Shop safety', 'earlierDay' => 'Saturday 27 April', 'certification' => 'Shop safety', 'program' => 'Shop safety', 'deadline' => 'Sunday 28 April at 6:00 pm', 'classes' => 'Shop safety, Wednesday 1 May at 6:00 pm: https://members.example.org/sessions/Hq4Wz7Lm', 'because' => 'No other class of Shop safety was registered for in time.', 'givenBack' => 'By its cancellation policy, $25.00 is being refunded to the card it was paid with.', 'withIt' => 'The registration for Router basics, which needed it, was canceled with it. By its cancellation policy, $10.00 is being refunded to the card it was paid with.', 'documents' => 'Laser safety rules: https://members.example.org/portal/documents/h4Tq9ZsL', 'toSign' => self::TO_SIGN_SAMPLE, 'registrant' => 'Sample Registrant', 'level' => 'With a kit to take home', 'changedBy' => 'Sample Instructor', 'why' => 'The card was declined.'];
 
     /**
      * @param  Notifier  $notifier  Sends them.
@@ -442,10 +444,10 @@ final readonly class RegistrationNotices
         if ($left === []) {
             return '';
         }
-        $frontend = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
         $link = match (true) {
-            $recipient->id === $person->id => static fn (array $one): string => $frontend.SignerOfSignAgainDue::SIGN_PATH.$one['documentId'].'/versions/'.$one['versionNumber'].'?event='.$session->public_id,
-            self::among($recipient, $guardians) => static fn (array $one): string => $frontend.GuardiansOfSignAgainDue::CHILD_PATH.$person->public_id.'/agreements/'.$one['documentId'].'/versions/'.$one['versionNumber'],
+            $recipient->id === $person->id => static fn (array $one): string => $frontend->to(SignerOfSignAgainDue::SIGN_PATH.$one['documentId'].'/versions/'.$one['versionNumber'], ['event' => $session->public_id]),
+            self::among($recipient, $guardians) => static fn (array $one): string => $frontend->to(GuardiansOfSignAgainDue::CHILD_PATH.$person->public_id.'/agreements/'.$one['documentId'].'/versions/'.$one['versionNumber']),
             default => null,
         };
         if ($link === null) {
@@ -532,9 +534,9 @@ final readonly class RegistrationNotices
      */
     private function documentLines(Session $session, Person $person): string
     {
-        $frontend = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
 
-        return implode("\n", array_map(static fn (DocumentSummary $document): string => $document->title.': '.$frontend.self::DOCUMENT_PAGE_PATH.$document->id->value, $this->documents->ofProgramFor($session->program_id, $person)));
+        return implode("\n", array_map(static fn (DocumentSummary $document): string => $document->title.': '.$frontend->to(self::DOCUMENT_PAGE_PATH.$document->id->value), $this->documents->ofProgramFor($session->program_id, $person)));
     }
 
     /**
@@ -558,12 +560,12 @@ final readonly class RegistrationNotices
      */
     private function classLines(array $sessions): string
     {
-        $frontend = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
         $rules = $this->sessions->rulesOfEach($sessions);
         $lines = [];
         foreach ($sessions as $session) {
             $when = $this->days->local($session->starts_at)->format(self::MOMENT_WORDS);
-            $lines[] = $rules[$session->id]->title.', '.$when.($frontend === '' ? '' : ': '.$frontend.self::EVENT_PAGE_PATH.$session->public_id);
+            $lines[] = $rules[$session->id]->title.', '.$when.($frontend->isSet() ? ': '.$frontend->to(self::EVENT_PAGE_PATH.$session->public_id) : '');
         }
 
         return implode("\n", $lines);

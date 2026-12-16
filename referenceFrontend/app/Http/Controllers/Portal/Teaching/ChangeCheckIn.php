@@ -10,7 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /portal/teaching/{sessionId}/registrations/{registrationId}/checkIns/{checkInId}`:
+ * `PATCH /portal/teaching/{sessionId}/registrations/{registrationId}/check-ins/{checkInId}`:
  * Late, Left early or how many guests came, on a class's roster (docs/design.md POR-12, EVT-9): sets or clears the one mark the
  * form sends, and goes back to the roster. A refusal of a press on the person's sheet goes back to the sheet ({@see ShowRosterPerson}).
  */

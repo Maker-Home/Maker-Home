@@ -14,6 +14,8 @@ use App\Enums\Referrals\ReferralRewardType;
 use App\Models\People\Person;
 use App\Models\Referrals\Referral;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -38,7 +40,7 @@ final readonly class ReferralNotices
     public const string REWARDED = 'referral.rewarded';
 
     /** The path of the portal's referrals on the frontend. */
-    public const string REFERRALS_PATH = '/portal/referrals';
+    public const string REFERRALS_PATH = FrontendPaths::PORTAL_REFERRALS;
 
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'reward' => '1 free month', 'referralsLink' => 'https://example.org/portal/referrals'];
@@ -122,7 +124,7 @@ final readonly class ReferralNotices
             'name' => $referrer->display_name,
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'reward' => self::rewardWords($reward),
-            'referralsLink' => ($this->frontendHome->origin() ?? '').self::REFERRALS_PATH,
+            'referralsLink' => FrontendLinks::of($this->frontendHome)->to(self::REFERRALS_PATH),
         ]), self::REWARDED.'.'.$referralId);
 
         return true;

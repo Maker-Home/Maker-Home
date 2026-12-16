@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Sessions;
 
 use App\Services\Admin\FormOutcome;
-use Illuminate\Contracts\Routing\UrlGenerator;
+use App\Support\Addresses\Addresses;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -20,12 +20,12 @@ final readonly class ClearPanelDonation
     /**
      * @param  PanelChoices  $choices  The donation kept for the session.
      * @param  FormOutcome  $outcome  Back to the page.
-     * @param  UrlGenerator  $urls  The session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private PanelChoices $choices,
         private FormOutcome $outcome,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -38,6 +38,6 @@ final readonly class ClearPanelDonation
     {
         $this->choices->forgetDonation($sessionId);
 
-        return $this->outcome->shown($request, $this->urls->route('sessions.show', ['sessionId' => $sessionId]), ShowSession::YOURS, $request->only(['who']));
+        return $this->outcome->shown($request, $this->addresses->sessionById($sessionId), ShowSession::YOURS, $request->only(['who']));
     }
 }

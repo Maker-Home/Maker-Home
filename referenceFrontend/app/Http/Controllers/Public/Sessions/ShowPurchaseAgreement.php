@@ -13,6 +13,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
@@ -56,6 +57,7 @@ final readonly class ShowPurchaseAgreement
      * @param  OrganizationTime  $organization  The organization's name, for the public layout.
      * @param  Session  $session  What the last press left.
      * @param  UrlGenerator  $urls  The way back, and the form's address.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -66,6 +68,7 @@ final readonly class ShowPurchaseAgreement
         private OrganizationTime $organization,
         private Session $session,
         private UrlGenerator $urls,
+        private Addresses $addresses,
         private Factory $views,
     ) {}
 
@@ -83,7 +86,7 @@ final readonly class ShowPurchaseAgreement
      */
     public function __invoke(Request $request, string $sessionId, string $purchaseId, string $documentId, string $versionNumber, string $attendee): Response|RedirectResponse
     {
-        $back = $this->urls->route('sessions.show', ['sessionId' => $sessionId], false);
+        $back = $this->addresses->sessionById($sessionId, false);
         $kept = $this->held->find($sessionId);
         $secret = $this->held->secretOf($sessionId, $purchaseId);
         if ($kept === null || $secret === null) {

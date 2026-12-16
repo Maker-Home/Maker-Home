@@ -104,7 +104,7 @@ final class SessionsSearchSourceTest extends RealSourcesTestCase
         $title = "Welding {$this->word()}";
         $program = $this->sessionFixture->eventProgram($title, [$category]);
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->public_id.'/sessions', ['place' => ['type' => 'area'], 'startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21)), 'areas' => [['areaId' => $area->id]]], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $made = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->public_id.'/sessions', ['place' => ['type' => 'area'], 'startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21)), 'areas' => [['areaId' => $area->id]]], [...$admin, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])->assertStatus(201);
         $id = (string) $made->json('id');
         $this->drain();
         $this->assertHeldAsRebuilt(SearchGroup::Sessions, $id);

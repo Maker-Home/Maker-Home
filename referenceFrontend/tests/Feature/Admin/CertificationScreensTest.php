@@ -110,7 +110,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->assertSame(['certificationId' => $id, 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/certificationHoldings')[0]['query']);
         $page->assertSee('href="http://localhost/admin/certifications/'.$id.'/holders/new" data-mh-modal data-mh-target="'.ShowCertification::HOLDERS.'" data-testid="grantCertification"', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="revokeHolding"'), 'A holding revoked already is offered no Revoke.');
-        $page->assertSee('href="http://localhost/admin/certificationHoldings/'.A::id('ada').'/revoke?from=certification"', false);
+        $page->assertSee('href="http://localhost/admin/certification-holdings/'.A::id('ada').'/revoke?from=certification"', false);
         $page->assertDontSee('data-testid="editCertification"', false)->assertSee('data-testid="deleteCertification"', false);
     }
 
@@ -656,13 +656,13 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current');
         $this->api->respond('GET', '/api/v1/certificationHoldings/'.$id, 200, $holding);
 
-        $form = $this->get('/admin/certificationHoldings/'.$id.'/revoke');
+        $form = $this->get('/admin/certification-holdings/'.$id.'/revoke');
 
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Revoke Laser engraver', 'From Ada Member.', 'It stops opening anything at once.', 'Reason', 'Revoke it']);
         $form->assertDontSee('name="fromCertification"', false);
         $this->api->respond('POST', '/api/v1/certificationHoldings/'.$id.'/revoke', 200, ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Left it running.']] + $holding);
-        $this->put('/admin/certificationHoldings/'.$id.'/revocation', ['reason' => 'Left it running.', 'etag' => self::TAG])->assertRedirect('/admin/people/'.A::id('ada').'#access');
+        $this->put('/admin/certification-holdings/'.$id.'/revocation', ['reason' => 'Left it running.', 'etag' => self::TAG])->assertRedirect('/admin/people/'.A::id('ada').'#access');
         $this->assertSame(['reason' => 'Left it running.'], $this->api->callsTo('POST', '/api/v1/certificationHoldings/'.$id.'/revoke')[0]['body']);
     }
 
@@ -672,13 +672,13 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $id = A::id('adaLaser');
         $holding = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser engraver', 'current');
         $this->api->fallback('GET', '/api/v1/certificationHoldings/'.$id, 200, $holding);
-        $this->get('/admin/certificationHoldings/'.$id.'/revoke?from=certification')->assertOk()->assertSee('name="fromCertification" value="1"', false);
+        $this->get('/admin/certification-holdings/'.$id.'/revoke?from=certification')->assertOk()->assertSee('name="fromCertification" value="1"', false);
         $this->api->respond('POST', '/api/v1/certificationHoldings/'.$id.'/revoke', 200, ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Unsafe.']] + $holding);
         $this->api->respond('POST', '/api/v1/certificationHoldings/'.$id.'/revoke', 400, A::refusal('invalidArgument', 'Some of what you entered is not right.', ['reason' => 'Say why it is revoked.']));
-        $this->put('/admin/certificationHoldings/'.$id.'/revocation', ['reason' => 'Unsafe.', 'fromCertification' => '1', 'etag' => self::TAG])->assertRedirect('/admin/certifications/'.A::id('laser'));
+        $this->put('/admin/certification-holdings/'.$id.'/revocation', ['reason' => 'Unsafe.', 'fromCertification' => '1', 'etag' => self::TAG])->assertRedirect('/admin/certifications/'.A::id('laser'));
 
-        $response = $this->put('/admin/certificationHoldings/'.$id.'/revocation', ['reason' => '', 'fromCertification' => '1', 'etag' => self::TAG]);
-        $this->assertBackWithRefusal($response, '/admin/certificationHoldings/'.$id.'/revoke?from=certification', 'Some of what you entered is not right.');
+        $response = $this->put('/admin/certification-holdings/'.$id.'/revocation', ['reason' => '', 'fromCertification' => '1', 'etag' => self::TAG]);
+        $this->assertBackWithRefusal($response, '/admin/certification-holdings/'.$id.'/revoke?from=certification', 'Some of what you entered is not right.');
     }
 
     public function test_a_tools_requires_card_lists_its_own_and_those_from_above_and_offers_add_and_remove_to_a_manager(): void
@@ -809,7 +809,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $revoked = ['state' => 'revoked', 'revocation' => ['revokedAt' => self::moment(), 'revokedBy' => null, 'reason' => 'Unsafe.']] + $holding;
         $this->api->respond('POST', '/api/v1/certificationHoldings/'.A::id('adaLaser').'/revoke', 200, $revoked);
 
-        $this->call('PUT', '/admin/certificationHoldings/'.A::id('adaLaser').'/revocation', ['reason' => 'Unsafe.', 'fromCertification' => '1', 'etag' => self::TAG], [], [], InPlace::fromModal($page))
+        $this->call('PUT', '/admin/certification-holdings/'.A::id('adaLaser').'/revocation', ['reason' => 'Unsafe.', 'fromCertification' => '1', 'etag' => self::TAG], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $this->api->respond('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser engraver'));
         $this->api->respond('GET', '/api/v1/certificationHoldings', 200, A::list([$revoked]));
@@ -866,7 +866,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $after->assertDontSee('data-testid="done"', false);
 
         $this->api->respond('POST', '/api/v1/certificationHoldings/'.A::id('adaLaser').'/revoke', 200, $revoked);
-        $this->call('PUT', '/admin/certificationHoldings/'.A::id('adaLaser').'/revocation', ['reason' => 'Unsafe.', 'etag' => self::TAG], [], [], InPlace::fromModal($page))
+        $this->call('PUT', '/admin/certification-holdings/'.A::id('adaLaser').'/revocation', ['reason' => 'Unsafe.', 'etag' => self::TAG], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page.'#access');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/certificationHoldings/'.A::id('adaLaser').'/revoke'));
 

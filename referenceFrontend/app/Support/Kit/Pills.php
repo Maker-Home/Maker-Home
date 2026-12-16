@@ -51,14 +51,14 @@ final readonly class Pills
         'categories' => '/admin/picks/categories',
         'agreements' => '/admin/picks/agreements',
         'places' => '/admin/picks/places',
-        'fields' => '/admin/picks/programFields',
-        'items' => '/admin/picks/storeItems',
-        'lists' => '/admin/picks/mailingLists',
+        'fields' => '/admin/picks/program-fields',
+        'items' => '/admin/picks/store-items',
+        'lists' => '/admin/picks/mailing-lists',
         'roles' => '/admin/picks/roles',
         'areas' => '/admin/picks/areas',
-        'admins' => '/admin/picks/globalAdmins',
+        'admins' => '/admin/picks/global-admins',
         'people' => '/admin/picks/people',
-        'instructors' => '/admin/picks/programInstructors',
+        'instructors' => '/admin/picks/program-instructors',
     ];
 
     /** The field of a search page's address that names the record it searches within (a program, for its instructors). */

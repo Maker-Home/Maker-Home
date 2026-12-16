@@ -57,18 +57,18 @@ test('a form posted to the frontend from a sibling host name is refused and chan
         status: 200,
         contentType: 'text/html; charset=utf-8',
         body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Another site</title></head><body>`
-            + `<form method="post" action="${frontendUrl('/signOut')}"><button type="submit">Send</button></form>`
+            + `<form method="post" action="${frontendUrl('/sign-out')}"><button type="submit">Send</button></form>`
             + '</body></html>',
     }));
     const sent = await sentHeaders(page);
     await page.goto(FORGED_PAGE);
-    expectErrorStatus(page, '/signOut', 419);
-    const forged = page.waitForResponse((answer) => answer.url() === frontendUrl('/signOut') && answer.request().method() === 'POST');
+    expectErrorStatus(page, '/sign-out', 419);
+    const forged = page.waitForResponse((answer) => answer.url() === frontendUrl('/sign-out') && answer.request().method() === 'POST');
     await page.getByRole('button', { name: 'Send' }).click();
 
     const answer = await forged;
     expect(answer.status(), 'the forgery check refuses the post').toBe(419);
-    const headers = await sent('POST', frontendUrl('/signOut'));
+    const headers = await sent('POST', frontendUrl('/sign-out'));
     expect(headers['sec-fetch-site'], 'the browser marked it as the same site and not the same origin').toBe('same-site');
     expect(headers.cookie, 'the browser sent the frontend\'s cookies with it').toContain(`${SESSION_COOKIE}=`);
     await expect(page.getByRole('heading', { name: 'Page expired' })).toBeVisible();

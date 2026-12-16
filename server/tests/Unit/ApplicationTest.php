@@ -7,6 +7,7 @@ namespace Tests\Unit;
 use App\Contracts\SettingsReader;
 use App\Enums\LogContextKey;
 use App\Services\Settings\StoredSettings;
+use App\Support\PublicId;
 use App\Support\Secrets\FrameworkKeys;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
@@ -153,7 +154,7 @@ final class ApplicationTest extends TestCase
     {
         $this->assertSame(0, $this->runCommand('mh:config:generate-key')[0]);
 
-        $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', (string) Context::get(LogContextKey::RequestId->value));
+        $this->assertMatchesRegularExpression(PublicId::PATTERN, (string) Context::get(LogContextKey::RequestId->value));
     }
 
     public function test_the_clock_moves_with_travel_to(): void

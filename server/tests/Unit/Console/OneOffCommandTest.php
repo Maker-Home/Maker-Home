@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 final class OneOffCommandTest extends TestCase
 {
-    private const string PERSON = 'h4Tq9ZsLw2RxK7nVb5McJp';
+    private const string PERSON = 'h4Tq9ZsL';
 
     private SampleOneOffCommand $script;
 
@@ -121,10 +121,10 @@ final class OneOffCommandTest extends TestCase
 
     public function test_a_person_who_is_not_on_file_is_refused_before_the_script_runs(): void
     {
-        [$exit, $printed] = $this->runCommand('mh:oneoff:sample-rename', ['label' => 'new', '--dry-run' => 'no', '--for' => 'P3rsonFor000000000002b']);
+        [$exit, $printed] = $this->runCommand('mh:oneoff:sample-rename', ['label' => 'new', '--dry-run' => 'no', '--for' => 'P3rs002b']);
 
         $this->assertSame(1, $exit);
-        $this->assertStringContainsString('--for: no person on file has the id P3rsonFor000000000002b', $printed);
+        $this->assertStringContainsString('--for: no person on file has the id P3rs002b', $printed);
         $this->assertSame([], $this->script->runs);
     }
 

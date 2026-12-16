@@ -1,4 +1,4 @@
-// The parts that act in place on the kit's page (/components/inPlace, public/assets/parts.js), on a phone
+// The parts that act in place on the kit's page (/components/in-place, public/assets/parts.js), on a phone
 // 360 pixels wide. A mark is set on the window before each press, and its surviving the press proves the
 // page was not loaded again. The note's modal is refused in place and saved into its card, and Escape and
 // Back close it. The guests' sheet stays open through its steps, is refused at its edge, and its card is
@@ -15,7 +15,7 @@ import { smokeTest } from '../../helpers/smoke.js';
 import { expect, test } from '../../helpers/watch.js';
 
 /** The kit's page of parts that act in place. */
-const PAGE = '/components/inPlace';
+const PAGE = '/components/in-place';
 
 /** The header of a part's own read of the page. */
 const READ_HEADER = 'mh-read-again';
@@ -38,7 +38,7 @@ async function endSignInOnReads(page, ended) {
         }
         reads.push(parts);
         if (ended(parts)) {
-            await route.fulfill({ status: 302, headers: { Location: `/signIn?returnTo=${encodeURIComponent(PAGE)}`, 'Cache-Control': 'no-store' } });
+            await route.fulfill({ status: 302, headers: { Location: `/sign-in?returnTo=${encodeURIComponent(PAGE)}`, 'Cache-Control': 'no-store' } });
             return;
         }
         await route.fallback();

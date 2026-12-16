@@ -50,13 +50,13 @@ final class JoinDiscountCodeTest extends JoinTestCase
         $this->keepPurchase();
         $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
         $before = (string) $this->get($this->purchasePath())->assertOk()->getContent();
-        $this->assertInOrder($before, ['data-testid="joinPrice"', 'Total', '$50.00', 'action="'.$this->purchasePath().'/discountCode"', 'data-mh-target="'.ShowJoining::PRICE.'"',
+        $this->assertInOrder($before, ['data-testid="joinPrice"', 'Total', '$50.00', 'action="'.$this->purchasePath().'/discount-code"', 'data-mh-target="'.ShowJoining::PRICE.'"',
             'name="_method" value="PUT"', 'name="idempotencyKey"', '>Discount code</label>', 'name="'.DiscountCodeWords::FIELD.'"', 'maxlength="40" autocomplete="off"', '>Apply</button>', 'Pay $50.00</button>']);
         $this->api->forgetResponses();
         $this->api->respond('PUT', $this->purchaseApi().'/discountCode', 200, $this->discounted());
         $this->api->respond('GET', $this->purchaseApi(), 200, $this->discounted());
 
-        $response = $this->call('PUT', $this->purchasePath().'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => ' '.self::CODE.' '], [], [], $inPlace ? InPlace::pressed(ShowJoining::PRICE, url($this->purchasePath())) : []);
+        $response = $this->call('PUT', $this->purchasePath().'/discount-code', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => ' '.self::CODE.' '], [], [], $inPlace ? InPlace::pressed(ShowJoining::PRICE, url($this->purchasePath())) : []);
 
         $this->assertSame(['secret' => self::PURCHASE_SECRET, 'code' => self::CODE], $this->api->callsTo('PUT', $this->purchaseApi().'/discountCode')[0]['body'], 'The code typed, with the secret the session keeps.');
         $html = $this->drawn($response, $inPlace);
@@ -77,7 +77,7 @@ final class JoinDiscountCodeTest extends JoinTestCase
         $this->api->respond('DELETE', $this->purchaseApi().'/discountCode', 200, $this->purchase('open', [self::asked(signed: true)]));
         $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
 
-        $response = $this->call('DELETE', $this->purchasePath().'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16)], [], [], $inPlace ? InPlace::pressed(ShowJoining::PRICE, url($this->purchasePath())) : []);
+        $response = $this->call('DELETE', $this->purchasePath().'/discount-code', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16)], [], [], $inPlace ? InPlace::pressed(ShowJoining::PRICE, url($this->purchasePath())) : []);
 
         $this->assertSame(self::PURCHASE_SECRET, $this->api->callsTo('DELETE', $this->purchaseApi().'/discountCode')[0]['query']['secret'] ?? null);
         $html = $this->drawn($response, $inPlace);
@@ -95,7 +95,7 @@ final class JoinDiscountCodeTest extends JoinTestCase
         $this->api->respond('PUT', $this->purchaseApi().'/discountCode', 422, A::refusal('codeRefused', self::REFUSED));
         $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(signed: true)]));
 
-        $response = $this->call('PUT', $this->purchasePath().'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'WRONG-GUESS'], [], [], $inPlace ? InPlace::pressed(ShowJoining::PRICE, url($this->purchasePath())) : []);
+        $response = $this->call('PUT', $this->purchasePath().'/discount-code', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'WRONG-GUESS'], [], [], $inPlace ? InPlace::pressed(ShowJoining::PRICE, url($this->purchasePath())) : []);
 
         $parts = InPlace::parts($this->drawn($response, $inPlace, true), ShowJoining::PRICE);
         $this->assertInOrder($parts['joinPrice'], ['name="'.DiscountCodeWords::FIELD.'"', 'value="WRONG-GUESS"', '>Apply</button>', 'data-testid="discountCodeRefused"', self::REFUSED]);
@@ -110,7 +110,7 @@ final class JoinDiscountCodeTest extends JoinTestCase
         $this->api->respondWithHeaders('PUT', $this->purchaseApi().'/discountCode', 429, A::refusal('overLimit', 'Too many tries. Wait a minute, then try again.'), ['Retry-After' => '60']);
         $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open'));
 
-        $this->put($this->purchasePath().'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'GUESS'])->assertRedirect($this->purchasePath());
+        $this->put($this->purchasePath().'/discount-code', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'GUESS'])->assertRedirect($this->purchasePath());
 
         $this->assertInOrder($this->price(), ['value="GUESS"', 'data-testid="discountCodeRefused"', 'Too many tries. Wait a minute, then try again.']);
     }
@@ -121,7 +121,7 @@ final class JoinDiscountCodeTest extends JoinTestCase
         $this->api->respond('PUT', $this->purchaseApi().'/discountCode', 409, A::refusal('purchaseExpired', 'The time to finish this has run out.'));
         $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open'));
 
-        $this->put($this->purchasePath().'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->purchasePath());
+        $this->put($this->purchasePath().'/discount-code', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->purchasePath());
 
         $this->assertInOrder($this->price(), ['data-testid="discountCodeRefused"', 'The time to finish this has run out.', 'href="/join/plans/'.$this->planId.'"', 'Start again']);
     }
@@ -132,7 +132,7 @@ final class JoinDiscountCodeTest extends JoinTestCase
         $this->api->respond('PUT', $this->purchaseApi().'/discountCode', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
         $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [], 5000, ['paymentUnderWay' => true]));
 
-        $this->put($this->purchasePath().'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->purchasePath());
+        $this->put($this->purchasePath().'/discount-code', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->purchasePath());
 
         $price = $this->price();
         $this->assertStringContainsString('The payment for this is still going through. Wait for it to finish.', $price);
@@ -146,7 +146,7 @@ final class JoinDiscountCodeTest extends JoinTestCase
         $this->api->respond('PUT', $this->purchaseApi().'/discountCode', 503, A::refusal('priceUnavailable', 'The price cannot be worked out just now.'));
         $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open'));
 
-        $this->put($this->purchasePath().'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->purchasePath());
+        $this->put($this->purchasePath().'/discount-code', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->purchasePath());
 
         $this->assertInOrder($this->price(), ['value="'.self::CODE.'"', 'data-testid="discountCodeRefused"', 'The price cannot be worked out just now.']);
     }
@@ -157,7 +157,7 @@ final class JoinDiscountCodeTest extends JoinTestCase
         $this->api->respond('PUT', $this->purchaseApi().'/discountCode', 503, A::refusal('unavailable', 'This cannot be done just now. Try again later.'));
         $this->api->respond('GET', $this->purchaseApi(), 200, $this->discounted());
 
-        $this->put($this->purchasePath().'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->purchasePath());
+        $this->put($this->purchasePath().'/discount-code', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->purchasePath());
 
         $price = $this->price();
         $this->assertInOrder($price, ['$40.00', 'Discount code applied', DiscountCodeWords::MAY_HAVE_GONE_THROUGH]);
@@ -174,8 +174,8 @@ final class JoinDiscountCodeTest extends JoinTestCase
 
     public function test_a_joining_this_browser_did_not_start_is_not_found_and_sends_nothing(): void
     {
-        $this->put($this->purchasePath().'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertNotFound()->assertSee('This joining cannot be found here');
-        $this->delete($this->purchasePath().'/discountCode', ['idempotencyKey' => str_repeat('ab', 16)])->assertNotFound();
+        $this->put($this->purchasePath().'/discount-code', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertNotFound()->assertSee('This joining cannot be found here');
+        $this->delete($this->purchasePath().'/discount-code', ['idempotencyKey' => str_repeat('ab', 16)])->assertNotFound();
 
         $this->assertSame([], array_values(array_filter($this->api->calls, static fn (array $call): bool => str_starts_with($call['path'], '/api/v1/purchases'))));
     }

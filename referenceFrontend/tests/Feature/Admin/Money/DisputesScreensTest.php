@@ -123,6 +123,6 @@ final class DisputesScreensTest extends AdminScreenTestCase
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'sessionListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ]]));
 
-        $this->get('/admin/taskLists/disputes')->assertSee('href="http://localhost/admin/disputes/'.A::id('dispute').'" data-testid="itemLeadsTo">The dispute</a>', false);
+        $this->get('/admin/task-lists/disputes')->assertSee('href="http://localhost/admin/disputes/'.A::id('dispute').'" data-testid="itemLeadsTo">The dispute</a>', false);
     }
 }

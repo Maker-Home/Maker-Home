@@ -26,7 +26,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->respond('GET', '/api/v1/searchState', 200, self::state(true, true, false, [['group' => 'people', 'records' => 1204, 'documents' => 1203], ['group' => 'clients', 'records' => 3, 'documents' => 3]]));
 
-        $response = $this->get('/admin/searchEngine')->assertOk();
+        $response = $this->get('/admin/search-engine')->assertOk();
 
         $response->assertSee('Working. The search engine answers.')->assertDontSee('data-testid="rebuilding"', false);
         $response->assertSeeInOrder(['>Type</th>', '>Records</th>', '>In the search index</th>'], false);
@@ -42,7 +42,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->respond('GET', '/api/v1/searchState', 200, self::state(true, false, true, [['group' => 'people', 'records' => 12, 'documents' => null]]));
 
-        $response = $this->get('/admin/searchEngine')->assertOk();
+        $response = $this->get('/admin/search-engine')->assertOk();
 
         $response->assertSee('Not working. The search engine does not answer right now.')->assertSee('The search index is being brought up to date now.');
         $response->assertSeeInOrder(['>People</td>', '>12</td>', '>Not known</td>'], false);
@@ -53,7 +53,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
 
     public function test_the_page_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
     {
-        $this->assertControlsDisabledNotLeftOut('/admin/searchEngine', [PermissionKey::SystemSearchStateView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/search-engine', [PermissionKey::SystemSearchStateView], function (): void {
             $this->organizationIn();
             $this->respond('GET', '/api/v1/searchState', 200, self::state(true, true, false, [['group' => 'people', 'records' => 12, 'documents' => 12]]));
         });
@@ -65,7 +65,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->respond('GET', '/api/v1/searchState', 200, self::state(false, false, false, [['group' => 'people', 'records' => 4, 'documents' => null]]));
 
-        $response = $this->get('/admin/searchEngine')->assertOk();
+        $response = $this->get('/admin/search-engine')->assertOk();
 
         $response->assertSee('Not set up. This server has no search engine set up, so nothing can be searched.');
         $response->assertDontSee('data-testid="rebuildAll"', false)->assertDontSee('name="group"', false);
@@ -76,8 +76,8 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemSearchStateView, PermissionKey::SystemSearchStateRebuild);
         $this->respond('POST', '/api/v1/searchState/rebuild', 202, ['group' => 'people', 'startedAt' => gmdate('Y-m-d\TH:i:s\Z')]);
 
-        $this->post('/admin/searchEngine/rebuilds', ['group' => 'people'])->assertRedirect('http://localhost/admin/searchEngine')->assertSessionHas('admin.done', 'Rebuild started');
-        $this->post('/admin/searchEngine/rebuilds')->assertRedirect('http://localhost/admin/searchEngine')->assertSessionHas('admin.done', 'Rebuild started');
+        $this->post('/admin/search-engine/rebuilds', ['group' => 'people'])->assertRedirect('http://localhost/admin/search-engine')->assertSessionHas('admin.done', 'Rebuild started');
+        $this->post('/admin/search-engine/rebuilds')->assertRedirect('http://localhost/admin/search-engine')->assertSessionHas('admin.done', 'Rebuild started');
 
         $this->assertSame([['group' => 'people'], []], array_map(static fn (SentRequest $request): array => self::bodyOf($request), $this->sent('POST', '/api/v1/searchState/rebuild')));
     }
@@ -87,9 +87,9 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemSearchStateView, PermissionKey::SystemSearchStateRebuild);
         $this->refuse('POST', '/api/v1/searchState/rebuild', 409, 'searchRunInProgress', 'The search index is being brought up to date now. Try again when that is done.');
 
-        $this->from('/admin/searchEngine')->post('/admin/searchEngine/rebuilds', ['group' => 'people'])->assertRedirect('http://localhost/admin/searchEngine');
+        $this->from('/admin/search-engine')->post('/admin/search-engine/rebuilds', ['group' => 'people'])->assertRedirect('http://localhost/admin/search-engine');
         $this->assertSame('The search index is being brought up to date now. Try again when that is done.', session('admin.refusal')['message'] ?? null);
-        $this->from('/admin/searchEngine')->post('/admin/searchEngine/rebuilds', ['group' => 'everything'])->assertRedirect('http://localhost/admin/searchEngine');
+        $this->from('/admin/search-engine')->post('/admin/search-engine/rebuilds', ['group' => 'everything'])->assertRedirect('http://localhost/admin/search-engine');
 
         $this->assertCount(1, $this->sent('POST', '/api/v1/searchState/rebuild'), 'A type it does not know rebuilds nothing.');
     }
@@ -103,16 +103,16 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
         $groups = [['group' => 'people', 'records' => 12, 'documents' => 3], ['group' => 'clients', 'records' => 3, 'documents' => 3]];
         $this->respond('GET', '/api/v1/searchState', 200, self::state(true, true, true, $groups));
         $this->respond('GET', '/api/v1/searchState', 200, self::state(true, true, true, $groups));
-        $page = 'http://localhost/admin/searchEngine';
+        $page = 'http://localhost/admin/search-engine';
 
-        $this->call('POST', '/admin/searchEngine/rebuilds', ['group' => 'people'], [], [], InPlace::pressed(ShowSearchEngine::INDEX, $page))
+        $this->call('POST', '/admin/search-engine/rebuilds', ['group' => 'people'], [], [], InPlace::pressed(ShowSearchEngine::INDEX, $page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(ShowSearchEngine::INDEX))->assertOk()->getContent();
 
         $this->assertStringContainsString('The search index is being brought up to date now.</p>', InPlace::part($html, ShowSearchEngine::INDEX));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Rebuild started</div>', $html);
 
-        $this->call('POST', '/admin/searchEngine/rebuilds', ['group' => 'clients'], [], [], InPlace::pressed(ShowSearchEngine::INDEX, $page))->assertRedirect($page);
+        $this->call('POST', '/admin/search-engine/rebuilds', ['group' => 'clients'], [], [], InPlace::pressed(ShowSearchEngine::INDEX, $page))->assertRedirect($page);
         $index = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowSearchEngine::INDEX);
 
         $this->assertMatchesRegularExpression('#name="group" value="clients">.*?</tr>\s*<tr data-testid="rebuildRefused">.*?Try again when that is done\.#s', $index);
@@ -125,7 +125,7 @@ final class SearchEngineScreenTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->refuse('GET', '/api/v1/searchState', 403, 'permissionMissing', 'You may not see how search stands.');
 
-        $this->get('/admin/searchEngine')->assertForbidden()->assertSee('You may not see how search stands.')->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Search</span>', false);
+        $this->get('/admin/search-engine')->assertForbidden()->assertSee('You may not see how search stands.')->assertSee('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Search</span>', false);
     }
 
     public function test_the_menu_offers_search_to_a_person_who_may_see_it(): void

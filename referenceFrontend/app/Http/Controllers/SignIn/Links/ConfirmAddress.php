@@ -19,17 +19,16 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /signIn/confirmAddress`: confirm the new sign-in address of the link this browser opened
- * (docs/design.md MEM-21, SEC-32, API-13, R96), by `confirmSignInAddressFromLink`, which names the opening
- * the form carried. Done, the browser goes to the page that says the address is confirmed. A link that
- * does not work leads to the page that says so; any other refusal, `anotherLinkOpened` among them, comes
- * back to this page in the API's words. A second press moments later is the server's to answer as the
+ * `POST /sign-in/confirm-address`: confirm the new sign-in address of the link this browser opened
+ * (docs/design.md MEM-21, SEC-32, API-13, R96), by `confirmSignInAddressFromLink`, which names the opening the
+ * form carried. Done, the browser goes back to this page, which says the address is confirmed. A link that
+ * does not work comes back to this page, which says so; any other refusal, `anotherLinkOpened` among them,
+ * comes back to this page in the API's words. A second press moments later is the server's to answer as the
  * first.
  *
- * The form carries the id of the opening its page was drawn for ({@see OpenedLink::FIELD}). Where that is
- * not the opening of the link open in this browser now, another link landed after the page was drawn,
- * and nothing is sent: the browser goes to the page of the link that is open, which names it (SEC-32,
- * S-13).
+ * The form carries the id of the opening its page was drawn for ({@see OpenedLink::FIELD}). Where that is not
+ * the opening of the link open in this browser now, another link landed after the page was drawn, and nothing
+ * is sent: the browser goes to the page of the link that is open, which names it (SEC-32, S-13).
  */
 #[RespondsWith(PageReason::FlowStep)]
 final readonly class ConfirmAddress
@@ -60,6 +59,6 @@ final readonly class ConfirmAddress
             return $this->pages->refused($pressed, 'confirmSignInAddressFromLink', LinkPaths::CONFIRM_ADDRESS);
         }
 
-        return $this->pages->done(LinkPaths::ADDRESS_CONFIRMED);
+        return $this->pages->done(LinkPaths::CONFIRM_ADDRESS);
     }
 }

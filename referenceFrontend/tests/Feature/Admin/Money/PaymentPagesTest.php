@@ -107,7 +107,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-mh-target="paymentActs paymentHead paymentFacts"', $head);
         $this->assertStringNotContainsString('data-testid="recordExternalRefund"', $head, 'A payment waiting for the decision offers its two ways out alone.');
 
-        $this->from($page)->post($page.'/creditRelease', ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('http://localhost'.$page);
+        $this->from($page)->post($page.'/credit-release', ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('http://localhost'.$page);
         $refused = InPlace::part((string) $this->get($page)->getContent(), 'paymentHead');
 
         $this->assertStringContainsString('A refund of this payment is under way.', $refused, 'The refusal stands in the box, in the head the press redraws.');
@@ -139,20 +139,20 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'pending', 'stuck' => true, 'confirmedAt' => A::MOMENT]));
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
         $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order').'/neighbors', 200, self::neighbors('Sample Payer, $10.00', 'Sample Payer, $20.00'));
-        $page = '/admin/refundOrders/'.A::id('order');
-        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/refundOrders/stuck');
+        $page = '/admin/refund-orders/'.A::id('order');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/refund-orders/stuck');
 
         $listed = InPlace::part((string) $this->get($page.'?'.$kept)->assertOk()->getContent(), 'refundHead');
         $queued = InPlace::part((string) $this->get($page.'?from=taskList')->assertOk()->getContent(), 'refundHead');
         $direct = (string) $this->get($page)->assertOk()->getContent();
 
         $this->assertSame([['stuck' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/refundOrders/'.A::id('order').'/neighbors'), 'query'));
-        $this->assertStringContainsString('href="'.url('/admin/refundOrders/'.A::id('after')).'?'.$kept.'" rel="next"', $listed);
+        $this->assertStringContainsString('href="'.url('/admin/refund-orders/'.A::id('after')).'?'.$kept.'" rel="next"', $listed);
         $this->assertStringContainsString('data-testid="place">2 of 3</span>', $listed);
-        $this->assertStringContainsString('href="http://localhost/admin/taskLists/paymentsWithNoMember" title="Back to '.TaskListWords::title(TaskListKey::PaymentsWithNoMember, 2).'" data-testid="back"', $queued);
+        $this->assertStringContainsString('href="http://localhost/admin/task-lists/paymentsWithNoMember" title="Back to '.TaskListWords::title(TaskListKey::PaymentsWithNoMember, 2).'" data-testid="back"', $queued);
         $this->assertStringContainsString('href="http://localhost/admin/payments/'.A::id('payment').'" title="Back to Payment P-PAYMEN" data-testid="back"', InPlace::part($direct, 'refundHead'));
         $this->assertStringContainsString('data-testid="paymentLink">Payment P-PAYMEN</a>', $direct, 'The payment the old head led back to stands in the summary.');
-        $this->assertStringContainsString('href="http://localhost/admin/refundOrders/'.A::id('order').'?from=taskList" data-mh-target="refundHead refundActs refundFacts">Check again</a>', (string) $this->get($page.'?from=taskList')->getContent());
+        $this->assertStringContainsString('href="http://localhost/admin/refund-orders/'.A::id('order').'?from=taskList" data-mh-target="refundHead refundActs refundFacts">Check again</a>', (string) $this->get($page.'?from=taskList')->getContent());
         $this->assertStringContainsString('data-testid="settleRefund">Settle manually</a>', $listed);
         $this->assertStringNotContainsString('data-testid="save"', $listed);
         $this->assertStringNotContainsString('data-testid="sectionLinks"', $listed, 'One section draws no links.');
@@ -164,9 +164,9 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order'));
         $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
-        $head = InPlace::part((string) $this->get('/admin/refundOrders/'.A::id('order'))->getContent(), 'refundHead');
+        $head = InPlace::part((string) $this->get('/admin/refund-orders/'.A::id('order'))->getContent(), 'refundHead');
 
-        $this->assertStringContainsString('action="http://localhost/admin/refundOrders/'.A::id('order').'/confirmation"', $head);
+        $this->assertStringContainsString('action="http://localhost/admin/refund-orders/'.A::id('order').'/confirmation"', $head);
         $this->assertStringContainsString('data-mh-target="refundActs refundHead refundFacts"', $head);
         $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', $head);
         $this->assertStringContainsString('name="etag" value="&quot;', $head);
@@ -179,8 +179,8 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order'));
         $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'pending', 'stuck' => true, 'confirmedAt' => A::MOMENT]));
 
-        self::assertControlDisabled($this->get('/admin/refundOrders/'.A::id('order')), 'confirmRefund');
-        self::assertControlDisabled($this->get('/admin/refundOrders/'.A::id('order')), 'settleRefund');
+        self::assertControlDisabled($this->get('/admin/refund-orders/'.A::id('order')), 'confirmRefund');
+        self::assertControlDisabled($this->get('/admin/refund-orders/'.A::id('order')), 'settleRefund');
     }
 
     public function test_a_charge_steps_among_the_stuck_charges_and_opened_directly_goes_back_to_payments(): void
@@ -204,7 +204,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $payment = '/admin/payments/'.A::id('payment');
-        $order = '/admin/refundOrders/'.A::id('order');
+        $order = '/admin/refund-orders/'.A::id('order');
         $charge = '/admin/charges/'.A::id('charge');
         $fromList = static fn (string $list): string => '?'.ListUrl::FIELD.'='.rawurlencode($list);
         $this->api->respond('POST', '/api/v1/payments/'.A::id('payment').'/releaseCredit', 200, M::payment('payment'));
@@ -214,17 +214,17 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/charges/'.A::id('charge').'/settle', 200, M::charge('charge'));
         $this->api->respond('POST', '/api/v1/payments/'.A::id('payment').'/refunds', 201, M::refund('refund', 5000));
 
-        $this->post($payment.'/creditRelease'.$fromList('/admin/payments'), ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('a', 32)])
+        $this->post($payment.'/credit-release'.$fromList('/admin/payments'), ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('a', 32)])
             ->assertRedirect('http://localhost'.$payment.$fromList('/admin/payments'));
-        $this->post($payment.'/providerReference'.$fromList('/admin/people'), ['etag' => '"rTestTag"', 'providerReference' => 'ch_other'])
-            ->assertRedirect('http://localhost'.$payment.'/providerReference'.$fromList('/admin/people'));
-        $this->post($payment.'/externalRefunds'.$fromList('/admin/payments'), ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('h', 32)])
+        $this->post($payment.'/provider-reference'.$fromList('/admin/people'), ['etag' => '"rTestTag"', 'providerReference' => 'ch_other'])
+            ->assertRedirect('http://localhost'.$payment.'/provider-reference'.$fromList('/admin/people'));
+        $this->post($payment.'/external-refunds'.$fromList('/admin/payments'), ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('h', 32)])
             ->assertRedirect('http://localhost'.$payment.$fromList('/admin/payments'));
-        $this->post($order.'/confirmation'.$fromList('/admin/refundOrders/stuck'), ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('f', 32)])
-            ->assertRedirect('http://localhost'.$order.$fromList('/admin/refundOrders/stuck'));
-        $this->post($order.'/handSettlement'.$fromList('/admin/refundOrders/stuck'), ['etag' => '"rTestTag"', 'outcome' => 'notGivenBack', 'idempotencyKey' => str_repeat('g', 32)])
-            ->assertRedirect('http://localhost'.$order.$fromList('/admin/refundOrders/stuck'));
-        $this->post($charge.'/handSettlement'.$fromList('/admin/charges/stuck'), ['etag' => '"rTestTag"', 'outcome' => 'notTaken', 'idempotencyKey' => str_repeat('i', 32)])
+        $this->post($order.'/confirmation'.$fromList('/admin/refund-orders/stuck'), ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('f', 32)])
+            ->assertRedirect('http://localhost'.$order.$fromList('/admin/refund-orders/stuck'));
+        $this->post($order.'/hand-settlement'.$fromList('/admin/refund-orders/stuck'), ['etag' => '"rTestTag"', 'outcome' => 'notGivenBack', 'idempotencyKey' => str_repeat('g', 32)])
+            ->assertRedirect('http://localhost'.$order.$fromList('/admin/refund-orders/stuck'));
+        $this->post($charge.'/hand-settlement'.$fromList('/admin/charges/stuck'), ['etag' => '"rTestTag"', 'outcome' => 'notTaken', 'idempotencyKey' => str_repeat('i', 32)])
             ->assertRedirect('http://localhost'.$charge.$fromList('/admin/charges/stuck'));
 
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', '/api/v1/payments/'.A::id('payment').'/releaseCredit')[0]['headers']['Idempotency-Key']);
@@ -256,8 +256,8 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order'));
         $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
-        $pressed = $this->from('http://localhost'.$payment)->post('/admin/payments/'.A::id('payment').'/refundOrders', ['amount' => '50', 'reason' => 'Moved away.', 'currency' => 'USD', 'lines' => [A::id('line') => '50.00'], 'idempotencyKey' => str_repeat('c', 32)]);
-        $pressed->assertRedirect('http://localhost/admin/refundOrders/'.A::id('order').'?'.ListUrl::FIELD.'='.rawurlencode($payment));
+        $pressed = $this->from('http://localhost'.$payment)->post('/admin/payments/'.A::id('payment').'/refund-orders', ['amount' => '50', 'reason' => 'Moved away.', 'currency' => 'USD', 'lines' => [A::id('line') => '50.00'], 'idempotencyKey' => str_repeat('c', 32)]);
+        $pressed->assertRedirect('http://localhost/admin/refund-orders/'.A::id('order').'?'.ListUrl::FIELD.'='.rawurlencode($payment));
         $html = (string) $this->get((string) $pressed->headers->get('Location'))->assertOk()->getContent();
 
         $this->assertStringContainsString('Refund ordered', $html);
@@ -269,14 +269,14 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('POST', '/api/v1/payments/'.A::id('payment').'/refundOrders', 201, M::refundOrder('order'));
 
-        $this->from('http://localhost/admin/payments/'.A::id('payment').'/refund')->post('/admin/payments/'.A::id('payment').'/refundOrders', ['amount' => '50', 'reason' => 'Moved away.', 'currency' => 'USD', 'lines' => [A::id('line') => '50.00'], 'idempotencyKey' => str_repeat('c', 32)])
-            ->assertRedirect('http://localhost/admin/refundOrders/'.A::id('order').'?'.ListUrl::FIELD.'='.rawurlencode('/admin/payments/'.A::id('payment')));
+        $this->from('http://localhost/admin/payments/'.A::id('payment').'/refund')->post('/admin/payments/'.A::id('payment').'/refund-orders', ['amount' => '50', 'reason' => 'Moved away.', 'currency' => 'USD', 'lines' => [A::id('line') => '50.00'], 'idempotencyKey' => str_repeat('c', 32)])
+            ->assertRedirect('http://localhost/admin/refund-orders/'.A::id('order').'?'.ListUrl::FIELD.'='.rawurlencode('/admin/payments/'.A::id('payment')));
     }
 
     public function test_a_page_opened_by_a_link_keeps_what_the_last_press_flashed_across_its_one_redirect(): void
     {
         $this->signInHolding(self::TREASURER);
-        $order = '/admin/refundOrders/'.A::id('order');
+        $order = '/admin/refund-orders/'.A::id('order');
         $this->api->respond('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 409, A::refusal('paymentDisputed', 'This payment is disputed with the payer\'s bank, so it is not refunded here.'));
         $this->api->fallback('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order'));
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
@@ -312,7 +312,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge'));
         $field = '?'.ListUrl::FIELD.'='.rawurlencode($from);
 
-        foreach ([['/admin/payments/'.A::id('payment'), 'paymentHead', 'http://localhost/admin/payments'], ['/admin/refundOrders/'.A::id('order'), 'refundHead', 'http://localhost/admin/payments/'.A::id('payment')], ['/admin/charges/'.A::id('charge'), 'chargeHead', 'http://localhost/admin/payments']] as [$page, $head, $back]) {
+        foreach ([['/admin/payments/'.A::id('payment'), 'paymentHead', 'http://localhost/admin/payments'], ['/admin/refund-orders/'.A::id('order'), 'refundHead', 'http://localhost/admin/payments/'.A::id('payment')], ['/admin/charges/'.A::id('charge'), 'chargeHead', 'http://localhost/admin/payments']] as [$page, $head, $back]) {
             $html = (string) $this->get($page.$field)->assertOk()->getContent();
             $this->assertStringContainsString('href="'.$back.'" title="Back to ', InPlace::part($html, $head), "{$page}: Back is the page's own.");
             $this->withHeader('referer', str_starts_with($from, '/') && ! str_starts_with($from, '//') ? 'http://localhost'.$from : $from)->get($page)->assertOk();

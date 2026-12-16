@@ -176,7 +176,7 @@
             <p class="mb-0" data-testid="eventTooLate">{{ MemberSide::TOO_LATE_WORDS }}</p>
         @else
             <x-confirm-action id="eventCancel" testid="eventCancel" label="Cancel my registration" title="Cancel your registration?"
-                              :confirm="$side->linkedCancel['linked'] === [] ? 'Cancel my registration' : OnItsWayWords::button($side->linkedCancel['linked'])" keep-label="Keep my registration" :keep="route('sessions.show', ['sessionId' => $session->id], false)"
+                              :confirm="$side->linkedCancel['linked'] === [] ? 'Cancel my registration' : OnItsWayWords::button($side->linkedCancel['linked'])" keep-label="Keep my registration" :keep="app(\App\Support\Addresses\Addresses::class)->session($session, false)"
                               :action="route('sessions.cancelRegistration', ['sessionId' => $session->id, 'registrationId' => $side->registrationId])" :open="$side->refusal !== null || $side->linkedCancel['refused']" level="3" page
                               :etag="\App\Support\Admin\RecordTags::forForm(request(), MemberSide::CANCEL_FORM, $side->registrationTag)">
                 <x-slot:fields>
@@ -190,7 +190,7 @@
     @elseif ($side->state === MemberSide::WAITING)
         <div data-testid="eventWaiting" role="status">
             <p>{{ $side->sentence() }}</p>
-            <x-button variant="soft" :href="route('sessions.show', ['sessionId' => $session->id], false)" testid="eventCheckAgain" class="w-100">Check again</x-button>
+            <x-button variant="soft" :href="app(\App\Support\Addresses\Addresses::class)->session($session, false)" testid="eventCheckAgain" class="w-100">Check again</x-button>
         </div>
     @elseif ($side->state === MemberSide::BLOCKED)
         <x-button variant="primary" testid="eventRegisterButton" class="w-100" type="button" disabled>Register</x-button>

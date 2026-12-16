@@ -346,7 +346,7 @@ final class DonateTest extends CheckoutTestCase
 
         $this->assertStringContainsString($words, $html);
         $this->assertStringContainsString('data-testid="donateSignIn"', $html);
-        $this->assertStringContainsString('href="/signIn?returnTo=%2Fdonate"', $html);
+        $this->assertStringContainsString('href="/sign-in?returnTo=%2Fdonate"', $html);
         $this->assertStringContainsString('data-testid="donateForgotPassword"', $html);
         $this->assertStringContainsString('value="giver@example.org"', $html);
     }

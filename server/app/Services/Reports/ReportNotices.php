@@ -13,6 +13,8 @@ use App\Enums\Notifications\Timing;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\People\Person;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -134,7 +136,7 @@ final readonly class ReportNotices
         $this->notifier->send(self::RUN_READY, new NotificationTarget(Recipient::person($person), [
             'reportName' => $reportName,
             'day' => $this->days($run),
-            'link' => $this->link('/admin/reportRuns/'.$run->publicId->value),
+            'link' => $this->link(FrontendPaths::with(FrontendPaths::ADMIN_REPORT_RUN_PAGE, ['reportKey' => $run->reportKey, 'reportRunId' => $run->publicId->value])),
         ]), self::RUN_READY.'.'.$run->publicId->value);
     }
 
@@ -152,7 +154,7 @@ final readonly class ReportNotices
         $this->notifier->send(self::RUN_FAILED, new NotificationTarget(Recipient::person($person), [
             'reportName' => $reportName,
             'day' => $this->days($run),
-            'link' => $this->link('/admin/reports'),
+            'link' => $this->link(FrontendPaths::ADMIN_REPORTS),
         ]), self::RUN_FAILED.'.'.$run->publicId->value);
     }
 
@@ -170,7 +172,7 @@ final readonly class ReportNotices
      */
     public function posted(TransportDestination $destination, string $reportName, KeptReportRun $run, ?int $rowCount, string $origin): void
     {
-        $values = ['reportName' => $reportName, 'day' => $this->days($run), 'link' => $this->link('/admin/reports')];
+        $values = ['reportName' => $reportName, 'day' => $this->days($run), 'link' => $this->link(FrontendPaths::ADMIN_REPORTS)];
         $key = $rowCount === null ? self::POSTED_PERSONAL : self::POSTED;
         if ($rowCount !== null) {
             $values = ['reportName' => $reportName, 'day' => $this->days($run), 'rowCount' => (string) $rowCount, 'link' => $values['link']];
@@ -201,8 +203,8 @@ final readonly class ReportNotices
      */
     private function link(string $path): string
     {
-        $url = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
 
-        return $url === '' ? '' : $url.$path;
+        return $frontend->isSet() ? $frontend->to($path) : '';
     }
 }

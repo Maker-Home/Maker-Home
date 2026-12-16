@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Portal\NoShowAppealSubjects;
 use App\Services\Portal\PortalResponses;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -18,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/noShows/{registrationId}/appeal`: Appeal, a form's own page that the home's To finish
+ * `GET /portal/no-shows/{registrationId}/appeal`: Appeal, a form's own page that the home's To finish
  * and the person's registrations open in the modal (docs/design.md EVT-22). It says the class and the day
  * it ended ({@see NoShowAppealSubjects}) and asks the reason. A guardian opens it for their child's no-show
  * as for their own, since the server decides who may appeal. The form carries its own idempotency key
@@ -35,6 +36,7 @@ final readonly class ShowNoShowAppeal
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Session  $sessionStore  What the last sending of the form left.
      * @param  UrlGenerator  $urls  The page it comes back to and the form's address.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -45,6 +47,7 @@ final readonly class ShowNoShowAppeal
         private IdempotencyKeys $keys,
         private Session $sessionStore,
         private UrlGenerator $urls,
+        private Addresses $addresses,
         private Factory $views,
     ) {}
 
@@ -68,7 +71,7 @@ final readonly class ShowNoShowAppeal
             'classTitle' => $subject['registration']->session->name,
             'day' => $subject['day'],
             'carried' => $carried,
-            'back' => NoShowAppealForm::backTo($request, $this->urls),
+            'back' => NoShowAppealForm::backTo($request, $this->urls, $this->addresses),
             'action' => $this->urls->route('portal.noShowAppeal.send', ['registrationId' => $registrationId]),
             'idempotencyKey' => $this->keys->forForm($request, NoShowAppealForm::FORM),
             'faults' => FormFaults::fromSession($this->sessionStore),

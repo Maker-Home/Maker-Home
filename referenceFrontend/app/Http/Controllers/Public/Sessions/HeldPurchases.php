@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Sessions;
 
 use App\Services\Checkout\CheckoutSessions;
-use Illuminate\Contracts\Routing\UrlGenerator;
+use App\Support\Addresses\Addresses;
 use Illuminate\Contracts\Session\Session;
 
 /**
@@ -33,12 +33,12 @@ final readonly class HeldPurchases
     /**
      * @param  Session  $session  The session store.
      * @param  CheckoutSessions  $checkouts  The checkouts begun for a session, which go with its purchase.
-     * @param  UrlGenerator  $urls  The session's page, which those checkouts go back to.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private Session $session,
         private CheckoutSessions $checkouts,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -123,7 +123,7 @@ final readonly class HeldPurchases
         $kept = $this->all();
         unset($kept[$sessionId]);
         $this->session->put(self::SESSION, $kept);
-        $this->checkouts->forgetBackTo($this->urls->route('sessions.show', ['sessionId' => $sessionId], false));
+        $this->checkouts->forgetBackTo($this->addresses->sessionById($sessionId, false));
     }
 
     /**

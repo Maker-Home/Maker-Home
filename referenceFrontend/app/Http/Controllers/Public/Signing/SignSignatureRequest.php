@@ -115,7 +115,7 @@ final readonly class SignSignatureRequest
         $page = $place->page;
         $credential = $place->keeper->for($signatureRequestId);
         if ($credential === null) {
-            return $this->outcome->showKept($place->notWorking);
+            return $this->outcome->showKept($place->notWorking ?? $page);
         }
         $signer = FormInput::text($request, self::SIGNER_FIELD) === AgreementSigner::Guardian->value ? AgreementSigner::Guardian : AgreementSigner::Person;
         $form = $signer === AgreementSigner::Guardian ? self::GUARDIAN_FORM : self::FORM;

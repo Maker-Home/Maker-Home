@@ -32,6 +32,8 @@ use Illuminate\Contracts\Console\PromptsForMissingInput;
  * - The person named is found through the people part before the run, dry or not: an id that names
  *   nobody, or a record merged into another, is refused, and so is a person the script itself refuses
  *   ({@see refuseFor()}), so no entry names a person who is not on file.
+ * - A script that writes no record through the audit path, but runs as a migration's work, acts for
+ *   nobody ({@see actsForNobody()}): it takes no `--for`, and its write run needs no person.
  *
  * The script's work is {@see perform()}. Before it writes, it shows what would change with
  * {@see confirmChanges()}, which in a dry run stops there.
@@ -60,8 +62,10 @@ abstract class OneOffCommand extends Command implements PromptsForMissingInput
         if (! str_starts_with((string) $this->signature, self::PREFIX)) {
             throw new \LogicException(static::class.' is a one-off script, so its name begins '.self::PREFIX);
         }
-        $this->signature .= ' {--dry-run=yes : Say what would change and write nothing; --dry-run=no to write}'
-            .' {--for= : The id of the person the change is made for, needed to write}';
+        $this->signature .= ' {--dry-run=yes : Say what would change and write nothing; --dry-run=no to write}';
+        if (! $this->actsForNobody()) {
+            $this->signature .= ' {--for= : The id of the person the change is made for, needed to write}';
+        }
     }
 
     /**
@@ -82,9 +86,12 @@ abstract class OneOffCommand extends Command implements PromptsForMissingInput
             return self::FAILURE;
         }
         $dryRun = ! in_array($dryRunText, self::OFF, true);
+        if ($this->actsForNobody()) {
+            return $this->perform(new OneOffRun($dryRun, null, forNobody: true));
+        }
 
         $forPerson = null;
-        $forOption = $this->option('for');
+        $forOption = $this->input->getOption('for');
         $forText = is_string($forOption) ? $forOption : null;
         if (! $dryRun && ($forText === null || $forText === '')) {
             if (! $this->input->isInteractive()) {
@@ -131,6 +138,15 @@ abstract class OneOffCommand extends Command implements PromptsForMissingInput
     }
 
     /**
+     * Whether the script acts for nobody: it writes no record through the audit path, as a migration's work
+     * does, so it takes no `--for`. Every script acts for a person unless it says otherwise.
+     */
+    protected function actsForNobody(): bool
+    {
+        return false;
+    }
+
+    /**
      * Why the script refuses to run for a person who is on file, or null when it does not: a script whose
      * changes are for one type of person only says so here. Every script runs for anyone on file unless it
      * says otherwise.
@@ -171,7 +187,7 @@ abstract class OneOffCommand extends Command implements PromptsForMissingInput
             return false;
         }
         if ($run->dryRun) {
-            $this->line('Dry run: nothing was written. Run again with --dry-run=no --for=<person id> to write.');
+            $this->line('Dry run: nothing was written. Run again with --dry-run=no'.($this->actsForNobody() ? '' : ' --for=<person id>').' to write.');
 
             return false;
         }

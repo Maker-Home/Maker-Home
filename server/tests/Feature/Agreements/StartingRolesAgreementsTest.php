@@ -26,20 +26,20 @@ final class StartingRolesAgreementsTest extends AgreementsTestCase
     public function test_a_board_member_makes_publishes_and_retires_an_agreement_and_membership_records_a_signature_but_makes_none(): void
     {
         $board = $this->holding(StartingRoles::BOARD);
-        $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Shop release', 'body' => 'I take part at my own risk.', 'audience' => null], [...$board, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])->assertStatus(201);
+        $made = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Shop release', 'body' => 'I take part at my own risk.', 'audience' => null], [...$board, 'Idempotency-Key' => 'document-'.self::idempotencyKey()])->assertStatus(201);
         $path = '/api/v1/documents/'.$made->json('id');
         $this->callOperation('PUT', $path.'/signing', ['requiredFor' => [], 'signatureLifetimeDays' => null], $this->withTagOf($path, $board))->assertStatus(200)->assertJsonPath('signing.signatureLifetimeDays', null);
-        $this->callOperation('POST', $path.'/versions', ['title' => 'Shop release', 'body' => 'I take part at my own risk, and follow the rules.'], [...$this->withTagOf($path, $board), 'Idempotency-Key' => 'version-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('version', 2);
+        $this->callOperation('POST', $path.'/versions', ['title' => 'Shop release', 'body' => 'I take part at my own risk, and follow the rules.'], [...$this->withTagOf($path, $board), 'Idempotency-Key' => 'version-'.self::idempotencyKey()])->assertStatus(201)->assertJsonPath('version', 2);
         $this->callOperation('DELETE', $path, headers: $this->withTagOf($path, $board))->assertStatus(200);
         $this->assertNotNull($this->stored(Document::class)->where('public_id', $made->json('id'))->value('retired_at'));
 
         $membership = $this->holding(StartingRoles::MEMBERSHIP);
-        $this->callOperation('POST', '/api/v1/documents', ['title' => 'Another agreement', 'body' => 'No.', 'audience' => null], [...$membership, 'Idempotency-Key' => 'document-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/documents', ['title' => 'Another agreement', 'body' => 'No.', 'audience' => null], [...$membership, 'Idempotency-Key' => 'document-'.self::idempotencyKey()])
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $agreement = $this->agreement([]);
         $person = $this->people->person();
         $today = $this->app->make(MembershipDays::class)->today();
-        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/paperSignatures', ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $today, 'nameAsSigned' => 'Paper Signer'], [...$membership, 'Idempotency-Key' => 'paper-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/paperSignatures', ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'signedOn' => $today, 'nameAsSigned' => 'Paper Signer'], [...$membership, 'Idempotency-Key' => 'paper-'.self::idempotencyKey()])
             ->assertStatus(201);
         $this->assertTrue($this->signatures->isCurrent($person, $agreement, $this->app->make(MembershipDays::class)->now()));
     }

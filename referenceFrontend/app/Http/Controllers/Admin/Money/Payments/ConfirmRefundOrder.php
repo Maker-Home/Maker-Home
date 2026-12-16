@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/refundOrders/{refundOrderId}/confirmation`: confirm a refund ordered (docs/design.md
+ * `POST /admin/refund-orders/{refundOrderId}/confirmation`: confirm a refund ordered (docs/design.md
  * PAY-10, SEC-59, confirmRefundOrder), so the money goes back through the payment company that took the
  * payment. The API asks a recent reauthentication, whose dialog names the amount and the person, so the
  * first answer may draw it over the order's page, and its one answer sends the press again. A

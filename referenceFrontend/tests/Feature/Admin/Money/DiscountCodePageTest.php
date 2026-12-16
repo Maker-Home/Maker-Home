@@ -50,13 +50,13 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', '/api/v1/discountCodes', 200, A::list([B::discountCode('code')], 'nextCodes'));
 
-        $html = (string) $this->get('/admin/discountCodes?cursor=here')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/discount-codes?cursor=here')->assertOk()->getContent();
 
         $list = app(ListRegistry::class)->named(DiscountCodeList::ROUTE, DiscountCodeList::OPERATION);
         $this->assertSame(['listDiscountCodes', DiscountCodeList::class, [], null], [$list->operation, $list->neighbors, $list->filters, $list->search]);
-        $this->assertStringContainsString('href="'.url(self::page()).'?'.ListUrl::FIELD.'='.rawurlencode('/admin/discountCodes?cursor=here').'"', $html);
+        $this->assertStringContainsString('href="'.url(self::page()).'?'.ListUrl::FIELD.'='.rawurlencode('/admin/discount-codes?cursor=here').'"', $html);
         $this->assertSame([['cursor' => 'here', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/discountCodes'), 'query'));
-        $this->get('/admin/discountCodes?bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/discountCodes');
+        $this->get('/admin/discount-codes?bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/discount-codes');
     }
 
     public function test_a_code_opened_from_the_list_steps_through_it_and_one_opened_directly_goes_back_to_discount_codes(): void
@@ -69,7 +69,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
             'next' => ['id' => A::id('after'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'WINTER-OFF'],
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
-        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/discountCodes');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/discount-codes');
 
         $html = (string) $this->get(self::page().'?'.$kept)->assertOk()->getContent();
         $this->assertSame([['readOrganization', 'readDiscountCode', 'listDiscountCodeClaims'], ['readDiscountCodeNeighbors']], $this->api->sentTogether, 'The neighbors are read once the code is given.');
@@ -77,15 +77,15 @@ final class DiscountCodePageTest extends AdminScreenTestCase
 
         $this->assertCount(1, $this->api->callsTo('GET', self::path().'/neighbors'), 'A page opened directly asks no neighbors.');
         $head = InPlace::part($html, 'codeHead');
-        $this->assertStringContainsString('href="/admin/discountCodes" title="Back to the list" data-testid="back"', $head);
-        $this->assertStringContainsString('href="'.url('/admin/discountCodes/'.A::id('before')).'?'.$kept.'" rel="prev"', $head);
-        $this->assertStringContainsString('href="'.url('/admin/discountCodes/'.A::id('after')).'?'.$kept.'" rel="next"', $head);
+        $this->assertStringContainsString('href="/admin/discount-codes" title="Back to the list" data-testid="back"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/discount-codes/'.A::id('before')).'?'.$kept.'" rel="prev"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/discount-codes/'.A::id('after')).'?'.$kept.'" rel="next"', $head);
         $this->assertStringContainsString('Next result: WINTER-OFF', $head);
         $this->assertStringContainsString('data-testid="place">2 of 3</span>', $head);
         $this->assertStringContainsString('action="'.url(self::page()).'?'.$kept.'"', $html, 'Save keeps the list\'s address.');
         $this->assertStringContainsString('action="'.url(self::page().'/end').'?'.$kept.'"', $html, 'End now keeps the list\'s address.');
         $alone = InPlace::part($direct, 'codeHead');
-        $this->assertStringContainsString('href="http://localhost/admin/discountCodes" title="Back to Discount codes" data-testid="back"', $alone);
+        $this->assertStringContainsString('href="http://localhost/admin/discount-codes" title="Back to Discount codes" data-testid="back"', $alone);
         $this->assertStringNotContainsString('data-testid="place"', $alone);
     }
 
@@ -333,18 +333,18 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('POST', '/api/v1/discountCodes', 409, A::refusal('codeTaken', 'That code is taken. Choose another.', ['code' => 'That code is taken. Choose another.']));
 
-        $html = (string) $this->get('/admin/discountCodes/new')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/discount-codes/new')->assertOk()->getContent();
         $dom = self::dom($html);
         $head = InPlace::part($html, 'newCodeHead');
-        $this->assertStringContainsString('href="http://localhost/admin/discountCodes" title="Back to Discount codes" data-testid="back"', $head);
+        $this->assertStringContainsString('href="http://localhost/admin/discount-codes" title="Back to Discount codes" data-testid="back"', $head);
         $this->assertSame('Create', trim((string) $dom->querySelector('#newCodeHead [data-testid="save"]')?->textContent));
         $this->assertNull($dom->querySelector('#newCodeHead [data-testid="more"]'), 'A new record\'s page has no More.');
         $this->assertNull($dom->querySelector('#newCodeHead [data-testid="discard"]'), 'A new record\'s page has no Discard.');
         $this->assertTrue($dom->querySelector('form#newCodeForm')?->hasAttribute('data-mh-page') ?? false, 'Its answer is another address.');
         $this->assertStringNotContainsString('data-mh-modal-body', $html);
 
-        $this->post('/admin/discountCodes', ['code' => 'TAKEN-CODE', 'words' => 'Typed words', 'off' => 'share', 'shareOff' => '25'])->assertRedirect('/admin/discountCodes/new');
-        $again = self::dom((string) $this->get('/admin/discountCodes/new')->getContent());
+        $this->post('/admin/discount-codes', ['code' => 'TAKEN-CODE', 'words' => 'Typed words', 'off' => 'share', 'shareOff' => '25'])->assertRedirect('/admin/discount-codes/new');
+        $again = self::dom((string) $this->get('/admin/discount-codes/new')->getContent());
         $this->assertSame(['', 'Typed words', '25'], [$again->querySelector('[name="code"]')?->getAttribute('value'), $again->querySelector('[name="words"]')?->getAttribute('value'), $again->querySelector('[name="shareOff"]')?->getAttribute('value')]);
         $this->assertSame('true', $again->querySelector('[name="code"]')?->getAttribute('aria-invalid'), 'The refused code stands at its field, and is not drawn back.');
         $this->assertNotNull($again->querySelector('#newCodeHead[data-mh-record-changed]'));
@@ -354,7 +354,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::VIEWER);
 
-        $page = $this->get('/admin/discountCodes/new')->assertOk();
+        $page = $this->get('/admin/discount-codes/new')->assertOk();
 
         self::assertControlDisabled($page, 'save');
         $this->assertTrue(self::dom((string) $page->getContent())->querySelector('form#newCodeForm fieldset')?->hasAttribute('disabled') ?? false);
@@ -365,13 +365,13 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->signInHolding([...self::TREASURER, 'members.affiliationType.view']);
         $this->api->respond('GET', '/api/v1/affiliationTypes', 200, A::list([['id' => A::id('student'), 'etag' => '"r45e31f1dc70ebe9c95bcf4bb3ddb7bfe"', 'name' => 'Student', 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT]]));
 
-        $dom = self::dom((string) $this->get('/admin/discountCodes/new')->assertOk()->getContent());
+        $dom = self::dom((string) $this->get('/admin/discount-codes/new')->assertOk()->getContent());
         $this->assertSame('Student', trim((string) $dom->querySelector('select[name="affiliationTypeId"] option[value="'.A::id('student').'"]')?->textContent));
         $this->assertNotNull($dom->querySelector('input[name="appliesByItself"][type="checkbox"]'));
         $this->assertSame('appliesByItself:', $dom->querySelector('[data-testid="usesFields"]')?->getAttribute('data-mh-enabled-when'), 'The uses are disabled while it applies by itself.');
 
         $this->api->respond('POST', '/api/v1/discountCodes', 201, B::discountCode('code'));
-        $this->post('/admin/discountCodes', ['code' => 'STUDENT-PRICE', 'words' => 'Student price', 'off' => 'share', 'shareOff' => '20', 'affiliationTypeId' => A::id('student'), 'appliesByItself' => '1', 'currency' => 'USD']);
+        $this->post('/admin/discount-codes', ['code' => 'STUDENT-PRICE', 'words' => 'Student price', 'off' => 'share', 'shareOff' => '20', 'affiliationTypeId' => A::id('student'), 'appliesByItself' => '1', 'currency' => 'USD']);
         $sent = $this->api->callsTo('POST', '/api/v1/discountCodes')[0]['body'];
         $this->assertSame([A::id('student'), true], [$sent['affiliationTypeId'] ?? null, $sent['appliesByItself'] ?? null]);
     }
@@ -381,7 +381,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
      */
     private static function page(): string
     {
-        return '/admin/discountCodes/'.A::id('code');
+        return '/admin/discount-codes/'.A::id('code');
     }
 
     /**

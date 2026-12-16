@@ -15,9 +15,11 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\PortalResponses;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MembershipWords;
+use App\Support\Ids;
 use App\Support\Portal\AgreementDays;
 use App\Support\Portal\MinorSignatures;
 use App\Support\Portal\VersionBody;
@@ -62,7 +64,7 @@ final readonly class ShowSignAgreement
     public const string MOVED = 'Agreement link moved';
 
     /** What a document's id looks like; a link sent before names a key, which never does. */
-    public const string DOCUMENT_ID = '/^[A-Za-z0-9]{22,64}$/';
+    public const string DOCUMENT_ID = Ids::REGEX;
 
     /** What the page of a person under 18 adds. */
     public const string GUARDIAN_TOO = 'A parent or guardian signs this too.';
@@ -80,6 +82,7 @@ final readonly class ShowSignAgreement
      * @param  Session  $session  What the last press left.
      * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  UrlGenerator  $urls  The way back, and the form's address.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -92,6 +95,7 @@ final readonly class ShowSignAgreement
         private Session $session,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
+        private Addresses $addresses,
         private Factory $views,
     ) {}
 
@@ -147,7 +151,7 @@ final readonly class ShowSignAgreement
             'signAhead' => $ahead ? ['signedOn' => $signedOn, 'by' => MembershipWords::day($standing->signAgainBy)] : null,
             'minor' => $minor,
             'ownSigned' => $minor && ! $current && ! MinorSignatures::stillToSign($standing, AgreementSigner::Person),
-            'back' => $back->url($this->urls),
+            'back' => $back->url($this->urls, $this->addresses),
             'backLabel' => $back->label(),
             'carried' => $back->carried(),
             'action' => $this->urls->route('portal.agreements.signature', ['documentId' => $documentId, 'versionNumber' => $version->number]),

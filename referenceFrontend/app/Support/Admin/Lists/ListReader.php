@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Lists;
 
 use App\Enums\ListFilterType;
+use App\Support\Ids;
 
 /**
  * The one reader of an admin list's address (docs/design.md ADM-1): it reads a query by the list's
@@ -21,7 +22,7 @@ use App\Enums\ListFilterType;
 final readonly class ListReader
 {
     /** The pattern an id of the API keeps. */
-    private const string ID = '/^[A-Za-z0-9]{22,64}$/';
+    private const string ID = Ids::REGEX;
 
     /** The longest cursor the operations take. */
     private const int CURSOR_LENGTH = 512;

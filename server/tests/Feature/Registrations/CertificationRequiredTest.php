@@ -108,7 +108,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $started = $this->buy($session, [], $as)->assertStatus(201);
         $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Ran the saw without the guard.');
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])
             ->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $member->id)->count());
     }
@@ -131,7 +131,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $this->sendNotices();
         $token = $this->exchanged($this->secretIn(implode(' ', $this->notifier->to(WaitlistNotices::OFFERED, (string) $entry->address)[0]->values()), WaitlistLinks::PATH));
 
-        $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', ['name' => 'Sample Waiting'], [...$token, 'Idempotency-Key' => 'take-'.self::idempotencyKey()])
             ->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
     }
 
@@ -141,7 +141,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $member = $this->member();
         $session = $this->requiring($this->ground->membersProgram($this->money(2500)), [$this->certificationNamed(CertificationSamples::CERTIFICATIONS['laserCutter'][0].' safety')], members: true);
 
-        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'Signed off at the machine already.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'Signed off at the machine already.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])
             ->assertStatus(201);
     }
 
@@ -233,7 +233,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
         $held = $this->buy($free, [], $as)->assertStatus(201);
         $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Ran the saw without the guard.');
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/complete', ['secret' => (string) $held->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$held->json('purchase.id').'/complete', ['secret' => (string) $held->json('secret')], [...$as, 'Idempotency-Key' => 'complete-'.self::idempotencyKey()])
             ->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
         $this->assertSame(0, $this->stored(Registration::class)->where('session_id', $free->id)->count());
     }
@@ -244,7 +244,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $started = $this->buy($session, $this->nonmember())->assertStatus(201);
         $this->requireNow($session, [$this->certificationNamed(CertificationSamples::CERTIFICATIONS['laserCutter'][0].' safety')]);
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/purchases/'.$started->json('purchase.id').'/checkouts', ['secret' => (string) $started->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $started->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.self::idempotencyKey()])
             ->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
         $this->assertSame(0, $this->stored(Registration::class)->where('session_id', $session->id)->count());
     }
@@ -324,7 +324,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
      */
     private function take(string $placeId, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$placeId.'/purchases', [], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$placeId.'/purchases', [], [...$as, 'Idempotency-Key' => 'take-'.self::idempotencyKey()]);
     }
 
     /**
@@ -338,6 +338,6 @@ final class CertificationRequiredTest extends WaitlistTestCase
      */
     private function register(Person $person, Session $session, array $as, array $more = []): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $person, $more['attendeeIds'] ?? [], $more['code'] ?? null), ...$more], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $person, $more['attendeeIds'] ?? [], $more['code'] ?? null), ...$more], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
     }
 }

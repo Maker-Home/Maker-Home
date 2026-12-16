@@ -22,6 +22,7 @@ use Illuminate\Queue\QueueManager;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
+use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
  * Running a report, reading its run, and the catalogue (docs/design.md REP-1, REP-2, REP-4, REP-6,
@@ -181,9 +182,12 @@ final class ReportRunsTest extends ReportsTestCase
         $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $caller)->assertStatus(200);
         $this->assertSame(['done', 3], [$read->json('state'), $read->json('result.totals.0.value')]);
         $this->assertCount(2, $this->pushed(TellReportRun::class, $runId), 'A run found done is told again, which the notifier sends once.');
+        $frontend = $this->app->make(MarkedFrontends::class)->onFile('https://frontend.example.org/');
         $this->app->call([new TellReportRun($runId), 'handle']);
         $this->app->call([new TellReportRun($runId), 'handle']);
-        $this->assertSame(ReportNotices::RUN_READY, $this->notifier->sent[ReportNotices::RUN_READY.'.'.$runId]['key']);
+        $told = $this->notifier->sent[ReportNotices::RUN_READY.'.'.$runId];
+        $this->assertSame(ReportNotices::RUN_READY, $told['key']);
+        $this->assertSame($frontend.'/admin/reports/'.$sample->key().'/runs/'.$runId, $told['target']->parameters['link'], 'The link leads to the run under its report\'s page.');
     }
 
     public function test_a_heavy_runs_person_a_transport_could_not_reach_at_first_is_told_by_the_next_try_and_once(): void

@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /portal/security/passkeySetUps`: begin a passkey's set-up in this browser (docs/design.md
+ * `POST /portal/security/passkey-set-ups`: begin a passkey's set-up in this browser (docs/design.md
  * POR-16, SEC-2, `beginPasskeySetUp`), from the button on How you sign in
  * (App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity). It asks a reauthentication each time,
  * asked as for any portal form ({@see FormOutcome}), and the press is sent again once it is given; a

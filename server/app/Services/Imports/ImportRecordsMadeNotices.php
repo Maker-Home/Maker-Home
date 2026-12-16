@@ -13,6 +13,8 @@ use App\Enums\Notifications\Timing;
 use App\Services\Notifications\NoticeValues;
 use App\Services\Notifications\NotificationRoles;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\MessageNotYetSent;
@@ -92,7 +94,7 @@ final readonly class ImportRecordsMadeNotices
                 self::MADE_PLANS => '2',
                 self::MADE_CERTIFICATIONS => '14',
                 self::MADE_PROGRAMS => '9',
-                self::RUN_PAGE => 'https://members.example.org/admin/plugins/3vQ8mW2pK7rT1xY5zB9nC4/runs/7kD2fH9sL4qW8eR1tY6uP3',
+                self::RUN_PAGE => 'https://members.example.org/admin/plugins/3vQ8mW2p/runs/7kD2fH9s',
             ],
         )];
     }
@@ -111,7 +113,7 @@ final readonly class ImportRecordsMadeNotices
         if ($run->dryRun || $made['plans'] + $made['certifications'] + $made['programs'] === 0) {
             return 0;
         }
-        $page = ($this->frontendHome->origin() ?? '').'/admin/plugins/'.$source->id->value.'/runs/'.$run->publicId->value;
+        $page = FrontendLinks::of($this->frontendHome)->to(FrontendPaths::with(FrontendPaths::ADMIN_IMPORT_RUN, ['pluginId' => $source->id->value, 'importRunId' => $run->publicId->value]));
         $told = 0;
         foreach ($this->roles->holdersOfRoles([StartingRoles::keyOf(StartingRoles::MEMBERSHIP) ?? throw new \LogicException('The membership role is a starting role with a key.')]) as $person) {
             try {

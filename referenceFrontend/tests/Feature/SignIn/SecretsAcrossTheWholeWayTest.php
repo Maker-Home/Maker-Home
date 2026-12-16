@@ -42,7 +42,7 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
 
     private const string SIGNED_IN_HANDLE = 'theSignedInBrowserHandleOfFortyLetters12';
 
-    private const string REAUTHENTICATION = 'ProofProofProofProof01';
+    private const string REAUTHENTICATION = 'ZqZqZq01';
 
     private const string PASSWORD_REAUTHENTICATION = 'PasswordProofPassword1';
 
@@ -72,11 +72,11 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
         $this->api->respond('POST', '/api/v1/frontendSignIns/codes', 200, ['code' => self::ONE_TIME_CODE, 'secondFactorSetUpDue' => false]);
 
         $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)
-            ->post('/signIn/password', ['address' => self::ADDRESS, 'password' => self::PASSWORD])
-            ->assertRedirect('/signIn/secondFactor?step=signIn');
-        $this->get('/signIn/secondFactor?step=signIn')->assertOk()->assertSee('data-testid="secondFactorStep"', false);
-        $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => self::STEP_CODE])->assertRedirect('/signIn/finish');
-        $this->get('/signIn/finish')->assertRedirect('/portal');
+            ->post('/sign-in/password', ['address' => self::ADDRESS, 'password' => self::PASSWORD])
+            ->assertRedirect('/sign-in/second-factor?step=signIn');
+        $this->get('/sign-in/second-factor?step=signIn')->assertOk()->assertSee('data-testid="secondFactorStep"', false);
+        $this->post('/sign-in/second-factor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => self::STEP_CODE])->assertRedirect('/sign-in/finish');
+        $this->get('/sign-in/finish')->assertRedirect('/portal');
         $this->assertSame(['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => self::STEP_CODE], $this->api->callsTo('POST', '/api/v1/frontendSignIns/secondFactorAnswers')[0]['body']);
 
         $this->signedInAdmin();
@@ -120,7 +120,7 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
             'passwordInUse' => self::PASSWORD_IN_USE,
             'code' => self::PAGE_CODE,
             'recoveryCode' => '',
-        ])->assertRedirect('http://localhost/portal/security/signIn');
+        ])->assertRedirect('http://localhost/portal/security/sign-in');
         $this->assertSame(['password' => self::NEW_PASSWORD], $this->api->callsTo('PUT', '/api/v1/people/'.self::ME.'/password')[0]['body']);
 
         $this->assertKeptNowhere([self::PASSWORD, self::STEP_CODE, self::ONE_TIME_CODE, self::DIALOG_CODE, self::PASSWORD_IN_USE, self::NEW_PASSWORD, self::PAGE_CODE, self::HANDLE, self::SIGNED_IN_HANDLE]);
@@ -134,8 +134,8 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
     {
         $this->api->always('GET', '/api/v1/tokens/current', 200, [
             'etag' => '"r53af3ae56ea0b195982e1d245a374665"',
-            'person' => ['id' => self::ME, 'etag' => '"r96fc68481c8b71caee1da46f6b41bac3"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate->value, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView->value], 'clientId' => 'ClientClientClientCli01', 'personalTokenId' => null, 'scopes' => ['everything'],
-            'issuedAt' => self::at('-1 minute'), 'expiresAt' => self::at('+10 minutes'), 'signInSessionId' => 'SessionSessionSession01',
+            'person' => ['id' => self::ME, 'etag' => '"r96fc68481c8b71caee1da46f6b41bac3"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate->value, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView->value], 'clientId' => 'ClientCl', 'personalTokenId' => null, 'scopes' => ['everything'],
+            'issuedAt' => self::at('-1 minute'), 'expiresAt' => self::at('+10 minutes'), 'signInSessionId' => 'SessionS',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesSessions' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ]);
         $this->api->always('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));

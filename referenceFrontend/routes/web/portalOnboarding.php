@@ -36,29 +36,30 @@ use App\Http\Controllers\Portal\Onboarding\ShowProgramField;
 use App\Http\Controllers\Portal\Onboarding\ShowRecordPaperSignature;
 use App\Http\Controllers\Portal\Onboarding\UseGivenPhoto;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('portal/onboarding')->middleware(RequireSignIn::ALIAS)->name('portal.onboarding')->group(function (): void {
     Route::match(['GET', 'POST'], '/', ShowOnboarding::class);
     Route::post('/scan', IdentifyByScan::class)->name('.scan');
-    Route::prefix('{personId}')->where(['personId' => '[A-Za-z0-9]{22}'])->group(function (): void {
+    Route::prefix('{personId}')->where(['personId' => Ids::PATTERN])->group(function (): void {
         Route::get('/', ShowOnboardingPerson::class)->name('.person');
-        Route::get('/paperSignatures/new', ShowRecordPaperSignature::class)->name('.paperSignatures.create');
-        Route::post('/paperSignatures', RecordPaperSignature::class)->name('.paperSignatures.store');
-        Route::put('/dateOfBirth', SaveOnboardingDateOfBirth::class)->name('.dateOfBirth');
-        Route::post('/signatureRequests', MakeSignatureRequest::class)->name('.signatureRequests');
-        Route::get('/signatureRequests/email', ShowEmailLink::class)->name('.signatureRequests.email');
-        Route::delete('/signingCode', CloseSigningCode::class)->name('.signingCode.close');
-        Route::get('/identityChecks/new', ShowCheckId::class)->name('.identityChecks.create');
-        Route::post('/identityChecks', RecordIdentityCheck::class)->name('.identityChecks.store');
-        Route::get('/privatePhoto/edit', ShowPrivatePhoto::class)->name('.privatePhoto.edit');
-        Route::put('/privatePhoto', SetPrivatePhoto::class)->name('.privatePhoto.set');
-        Route::get('/accessCards/new', ShowAssignCard::class)->name('.accessCards.create');
-        Route::post('/accessCards', AssignCard::class)->name('.accessCards.store');
-        Route::post('/badgeScans', ScanBadge::class)->name('.badgeScans');
-        Route::get('/programFields/{field}/edit', ShowProgramField::class)->where(['field' => '[A-Za-z0-9:]{1,60}'])->name('.programFields.edit');
-        Route::patch('/programFields', SetProgramField::class)->name('.programFields.set');
-        Route::post('/privatePhoto/fromPhoto', UseGivenPhoto::class)->name('.privatePhoto.fromPhoto');
+        Route::get('/paper-signatures/new', ShowRecordPaperSignature::class)->name('.paperSignatures.create');
+        Route::post('/paper-signatures', RecordPaperSignature::class)->name('.paperSignatures.store');
+        Route::put('/date-of-birth', SaveOnboardingDateOfBirth::class)->name('.dateOfBirth');
+        Route::post('/signature-requests', MakeSignatureRequest::class)->name('.signatureRequests');
+        Route::get('/signature-requests/email', ShowEmailLink::class)->name('.signatureRequests.email');
+        Route::delete('/signing-code', CloseSigningCode::class)->name('.signingCode.close');
+        Route::get('/identity-checks/new', ShowCheckId::class)->name('.identityChecks.create');
+        Route::post('/identity-checks', RecordIdentityCheck::class)->name('.identityChecks.store');
+        Route::get('/private-photo/edit', ShowPrivatePhoto::class)->name('.privatePhoto.edit');
+        Route::put('/private-photo', SetPrivatePhoto::class)->name('.privatePhoto.set');
+        Route::get('/access-cards/new', ShowAssignCard::class)->name('.accessCards.create');
+        Route::post('/access-cards', AssignCard::class)->name('.accessCards.store');
+        Route::post('/badge-scans', ScanBadge::class)->name('.badgeScans');
+        Route::get('/program-fields/{field}/edit', ShowProgramField::class)->where(['field' => '[A-Za-z0-9:]{1,60}'])->name('.programFields.edit');
+        Route::patch('/program-fields', SetProgramField::class)->name('.programFields.set');
+        Route::post('/private-photo/from-photo', UseGivenPhoto::class)->name('.privatePhoto.fromPhoto');
         Route::get('/grant', ShowGrant::class)->name('.grant');
         Route::post('/grant', Grant::class)->name('.grant.store');
     });

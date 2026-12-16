@@ -17,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/roles/shellAccess`: save who has a shell on the server, the ticks the report changed sent
+ * `PUT /admin/roles/shell-access`: save who has a shell on the server, the ticks the report changed sent
  * as a patch of the setting `shellAccessPersonIds` (`changeSetting`, docs/design.md PRM-8, R244), which
  * asks for a reauthentication each time and is audited as every setting is. A person added to the line of
  * pills is added, a person removed from it is taken off, and a person whose pill did not change is not named.

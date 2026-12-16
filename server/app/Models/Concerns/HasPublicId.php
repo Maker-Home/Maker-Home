@@ -9,9 +9,10 @@ use App\Support\Audit\AuditPathViolation;
 use App\Support\PublicId;
 
 /**
- * A record's public id (docs/design.md SEC-10): the 22-character random id in `public_id`, made from the
- * system's random source when the record is first saved, through Laravel's own unique-id step of the
- * insert. It is the route key, so a path id finds the record by it. The row key is hidden from the
+ * A record's public id (docs/design.md SEC-10): the random id of {@see PublicId::LENGTH} characters in
+ * `public_id`, made from the system's random source when the record is first saved, through Laravel's own
+ * unique-id step of the insert. The table's unique index on `public_id` is the guard against a repeat: a
+ * draw that a row already carries fails that one save, which the person repeats. It is the route key, so a path id finds the record by it. The row key is hidden from the
  * model's arrays and never leaves the server.
  *
  * The id is made through the guarded connection the record is saved on, which carries the generator.

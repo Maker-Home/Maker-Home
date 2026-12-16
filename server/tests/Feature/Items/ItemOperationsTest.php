@@ -85,7 +85,7 @@ final class ItemOperationsTest extends ItemsTestCase
         [, $as] = $this->signedIn([Permission::MembersItemCreate, Permission::MembersItemEdit]);
         $name = 'Sample item '.$this->unknownId()->value;
         $body = ['name' => $name, 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0];
-        $headers = [...$as, 'Idempotency-Key' => 'item-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'item-'.self::idempotencyKey()];
 
         $first = $this->callOperation('POST', '/api/v1/items', $body, $headers)->assertStatus(201);
         $again = $this->callOperation('POST', '/api/v1/items', $body, $headers)->assertStatus(201);

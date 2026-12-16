@@ -25,7 +25,7 @@ use Tests\Support\PricingLevelAnswers as Levels;
 final class LevelWaitlistTest extends PortalTestCase
 {
     /** The second level, which has a number. */
-    private const string VIP = 'LevelLevelLevelLevel02';
+    private const string VIP = 'Leveel02';
 
     /** The session's id. */
     private string $sessionId;
@@ -66,7 +66,7 @@ final class LevelWaitlistTest extends PortalTestCase
         $this->assertStringNotContainsString('>'.WaitlistWords::JOIN.'</button>', $side, 'The session has no list of its own.');
         $this->api->respond('POST', '/api/v1/sessions/'.$this->sessionId.'/waitlistEntries', 201, $this->entry('waiting', 1));
 
-        $this->post('/sessions/'.$this->sessionId.'/waitlistEntries', ['idempotencyKey' => str_repeat('b', 32), WaitlistWords::LEVEL_FIELD => self::VIP])->assertRedirect('http://localhost/sessions/'.$this->sessionId);
+        $this->post('/sessions/'.$this->sessionId.'/waitlist-entries', ['idempotencyKey' => str_repeat('b', 32), WaitlistWords::LEVEL_FIELD => self::VIP])->assertRedirect('http://localhost/sessions/'.$this->sessionId);
 
         $this->assertSame(['pricingLevelId' => self::VIP], $this->api->callsTo('POST', '/api/v1/sessions/'.$this->sessionId.'/waitlistEntries')[0]['body']);
     }
@@ -99,11 +99,11 @@ final class LevelWaitlistTest extends PortalTestCase
     public function test_a_visitor_at_a_full_event_chooses_the_level_whose_list_they_join(): void
     {
         $this->scriptEvent(true, null);
-        $side = self::part((string) $this->get('/sessions/'.$this->sessionId)->assertOk()->getContent(), 'eventRegisterNonmember');
+        $side = self::part((string) $this->get($this->sessionPage('/sessions/'.$this->sessionId))->assertOk()->getContent(), 'eventRegisterNonmember');
         $this->assertStringContainsString('data-testid="eventWaitlistLevel"', $side);
         $this->api->respond('POST', '/api/v1/sessions/'.$this->sessionId.'/waitlistEntries', 201, ['id' => $this->entryId, 'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'session' => ['id' => $this->sessionId, 'etag' => '"r914b744de10f39a2e743fa95293e801b"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'waiting']);
 
-        $this->post('/sessions/'.$this->sessionId.'/waitlistEntries', ['idempotencyKey' => str_repeat('a', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', WaitlistWords::LEVEL_FIELD => self::VIP]);
+        $this->post('/sessions/'.$this->sessionId.'/waitlist-entries', ['idempotencyKey' => str_repeat('a', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', WaitlistWords::LEVEL_FIELD => self::VIP]);
 
         $this->assertSame(['pricingLevelId' => self::VIP, 'email' => 'visitor@example.org'], $this->api->callsTo('POST', '/api/v1/sessions/'.$this->sessionId.'/waitlistEntries')[0]['body']);
     }
@@ -111,7 +111,7 @@ final class LevelWaitlistTest extends PortalTestCase
     public function test_a_visitor_joins_a_sold_out_levels_list_under_the_form_while_another_level_has_seats(): void
     {
         $this->scriptEvent(false, null);
-        $side = self::part((string) $this->get('/sessions/'.$this->sessionId)->assertOk()->getContent(), 'eventRegisterNonmember');
+        $side = self::part((string) $this->get($this->sessionPage('/sessions/'.$this->sessionId))->assertOk()->getContent(), 'eventRegisterNonmember');
         $this->assertStringContainsString('data-testid="eventPurchaseForm"', $side, 'The form registers at the level with seats.');
         $join = self::part($side, 'eventVisitorLevelWaitlist');
         $this->assertStringContainsString(NonmemberSide::SOLD_OUT_LINE, $join);
@@ -120,7 +120,7 @@ final class LevelWaitlistTest extends PortalTestCase
         $this->assertStringNotContainsString('value="'.Levels::ID.'"', $join, 'A level with seats has no list to join.');
         $this->api->respond('POST', '/api/v1/sessions/'.$this->sessionId.'/waitlistEntries', 201, ['id' => $this->entryId, 'etag' => '"r35551bcd9f63dcd5555a6e1206bd86dd"', 'session' => ['id' => $this->sessionId, 'etag' => '"r914b744de10f39a2e743fa95293e801b"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'waiting']);
 
-        $this->post('/sessions/'.$this->sessionId.'/waitlistEntries', ['idempotencyKey' => str_repeat('d', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', WaitlistWords::LEVEL_FIELD => self::VIP])
+        $this->post('/sessions/'.$this->sessionId.'/waitlist-entries', ['idempotencyKey' => str_repeat('d', 32), 'email' => 'visitor@example.org', 'emailConfirmation' => 'visitor@example.org', WaitlistWords::LEVEL_FIELD => self::VIP])
             ->assertRedirect('http://localhost/sessions/'.$this->sessionId);
 
         $this->assertSame(['pricingLevelId' => self::VIP, 'email' => 'visitor@example.org'], $this->api->callsTo('POST', '/api/v1/sessions/'.$this->sessionId.'/waitlistEntries')[0]['body']);
@@ -131,7 +131,7 @@ final class LevelWaitlistTest extends PortalTestCase
      */
     private function side(): string
     {
-        return self::part((string) $this->get('/sessions/'.$this->sessionId)->assertOk()->getContent(), 'eventRegisterMember');
+        return self::part((string) $this->get($this->sessionPage('/sessions/'.$this->sessionId))->assertOk()->getContent(), 'eventRegisterMember');
     }
 
     /**

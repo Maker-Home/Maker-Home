@@ -114,6 +114,6 @@ test('signing out keeps the mark of the offer to install', async ({ page, reques
 });
 
 test('the page for an old browser passes the checks every page owes', async ({ page }) => {
-    await openPage(page, '/portal/updateBrowser');
+    await openPage(page, '/portal/update-browser');
     await expect(page.getByTestId('updateBrowser')).toBeVisible();
 });

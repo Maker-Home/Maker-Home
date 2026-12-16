@@ -98,14 +98,14 @@ final class MembershipTagsTest extends BillingTestCase
         $invoices = $this->stored(Invoice::class)->count();
         $charges = $this->stored(Charge::class)->count();
 
-        $this->assertSame([428, 'ifMatchNeeded'], $this->codeOf($this->callOperation('POST', $path, $body, [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])));
-        $stale = $this->withTagOf($read, [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value]);
+        $this->assertSame([428, 'ifMatchNeeded'], $this->codeOf($this->callOperation('POST', $path, $body, [...$as, 'Idempotency-Key' => 'change-'.self::idempotencyKey()])));
+        $stale = $this->withTagOf($read, [...$as, 'Idempotency-Key' => 'change-'.self::idempotencyKey()]);
         $this->rename($membership);
         $entries = $this->auditEntries();
         $this->assertSame([412, 'changedSinceRead'], $this->codeOf($this->callOperation('POST', $path, $body, $stale)));
         $this->assertSame([$invoices, $charges, 0, $entries], [$this->stored(Invoice::class)->count(), $this->stored(Charge::class)->count(), $this->stored(MembershipPlanChange::class)->where('membership_id', $membership->id)->count(), $this->auditEntries()], 'Nothing is invoiced, charged or written.');
 
-        $this->callOperation('POST', $path, $body, $this->withTagOf($read, [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value]))->assertStatus(202)->assertJsonPath('state', 'pending');
+        $this->callOperation('POST', $path, $body, $this->withTagOf($read, [...$as, 'Idempotency-Key' => 'change-'.self::idempotencyKey()]))->assertStatus(202)->assertJsonPath('state', 'pending');
         $this->assertSame($charges + 1, $this->stored(Charge::class)->count(), 'Taken from the current tag, it charges once.');
     }
 

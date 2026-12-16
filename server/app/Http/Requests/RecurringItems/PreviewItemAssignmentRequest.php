@@ -21,7 +21,7 @@ use App\Support\Contract\PartOf;
 #[Describes(PreviewItemAssignmentRequest::TERM_WORDS, field: 'itemPriceId')]
 #[Describes(PreviewItemAssignmentRequest::WITHOUT_CHARGE_WORDS, field: 'withoutCharge')]
 #[InputDefault('withoutCharge', false)]
-#[Example(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'itemPriceId' => 'Bn3vXc8LmQ2wRt6YpK9sJf', 'withoutCharge' => false])]
+#[Example(['personId' => 'Kq7m8sHd', 'itemPriceId' => 'Bn3vXc8L', 'withoutCharge' => false])]
 #[PartOf('itemPriceId', 'itemId')]
 final class PreviewItemAssignmentRequest extends ApiRequest
 {

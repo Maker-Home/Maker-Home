@@ -50,7 +50,7 @@ final class ProgramDirectorySyncTest extends DirectorySyncsTestCase
         $beforeAccount = $this->tieChat($before, $chat);
         $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT, $beforeAccount]);
 
-        $this->callOperation('POST', '/api/v1/directorySyncs', ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'completedProgram', 'recordId' => $program->public_id], 'channelId' => $channelId], [...$as, 'Idempotency-Key' => 'channel-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/directorySyncs', ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'completedProgram', 'recordId' => $program->public_id], 'channelId' => $channelId], [...$as, 'Idempotency-Key' => 'channel-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('peopleSet', ['set' => 'completedProgram', 'record' => ['id' => $program->public_id, 'name' => $program->name]])->assertJsonPath('removesPeople', false);
         $channel = (new DirectorySync)->newQuery()->where('channel_reference', $channelId)->sole();
         $this->assertInstanceOf(DirectorySync::class, $channel);
@@ -81,7 +81,7 @@ final class ProgramDirectorySyncTest extends DirectorySyncsTestCase
         $kept = $this->people->person();
         $keptAccount = $this->tieChat($kept, $chat);
         $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT]);
-        $this->callOperation('POST', '/api/v1/directorySyncs', ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'completedProgram', 'recordId' => $program->public_id], 'channelId' => $channelId], [...$as, 'Idempotency-Key' => 'channel-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/directorySyncs', ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'completedProgram', 'recordId' => $program->public_id], 'channelId' => $channelId], [...$as, 'Idempotency-Key' => 'channel-'.self::idempotencyKey()])->assertStatus(201);
         $channel = (new DirectorySync)->newQuery()->where('channel_reference', $channelId)->sole();
         $this->assertInstanceOf(DirectorySync::class, $channel);
         [$registration, $keptFirst] = $this->complete($session, [$cleared, $kept], $admin);

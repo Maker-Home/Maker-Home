@@ -333,7 +333,7 @@ final class DevBarTest extends TestCase
     private function signIn(int $secondsLeft = 600): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + $secondsLeft))->toArray()]);
-        $this->api->always('GET', '/api/v1/tokens/current', 200, A::currentToken('PersonId00000000000001', 'SessionId0000000000001'));
+        $this->api->always('GET', '/api/v1/tokens/current', 200, A::currentToken('PersonId', 'SessionI'));
     }
 
     /**

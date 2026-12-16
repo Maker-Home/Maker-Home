@@ -330,7 +330,7 @@ final readonly class PracticeResources
         $joined = $newest && $status === WalkInCodeStatus::Used;
 
         return new WalkInCode(
-            id: PracticeIds::id(PracticeIds::numbered('WalkInCode', $number)),
+            id: PracticeIds::id(PracticeIds::numbered(PracticeIds::WALK_IN_CODE, $number)),
             sessionId: PracticeIds::id(PracticeIds::EVENT),
             createdAt: $made,
             expiresAt: $made->modify('+'.self::CODE_SECONDS.' seconds'),
@@ -382,7 +382,7 @@ final readonly class PracticeResources
         $toSign = self::stillToSign($state, $key);
 
         return new SignatureRequest(
-            id: PracticeIds::id(PracticeIds::numbered('Signature', $number)),
+            id: PracticeIds::id(PracticeIds::numbered(PracticeIds::SIGNATURE, $number)),
             status: $status,
             expiresAt: $made->modify('+'.self::CODE_SECONDS.' seconds'),
             agreement: new SignatureRequestAgreement(PracticeIds::id(PracticeIds::DOCUMENT), 1, PracticeRoster::DOCUMENT, PracticeRoster::DOCUMENT_TEXT, DocumentBodyFormat::Markdown, null, []),
@@ -452,7 +452,7 @@ final readonly class PracticeResources
         $ends = is_string($change['endsAt'] ?? null) ? new \DateTimeImmutable($change['endsAt']) : $starts->modify('+'.self::LENGTH.' seconds');
 
         return new SessionChangeRequest(
-            id: PracticeIds::id(PracticeIds::numbered('Change', $number)),
+            id: PracticeIds::id(PracticeIds::numbered(PracticeIds::CHANGE, $number)),
             session: Reference::byId(PracticeIds::id(PracticeIds::EVENT), PracticeRoster::TITLE),
             requestedBy: Reference::of($instructor),
             type: $type,
@@ -518,10 +518,10 @@ final readonly class PracticeResources
     public function reimbursement(array $state, Person $instructor, int $number): ReimbursementRequest
     {
         $asked = $state['reimbursements'][$number];
-        $id = PracticeIds::id(PracticeIds::numbered('Reimburse', $number));
+        $id = PracticeIds::id(PracticeIds::numbered(PracticeIds::REIMBURSEMENT, $number));
         $receipts = [];
         foreach (is_array($asked['receipts'] ?? null) ? $asked['receipts'] : [] as $index => [$width, $height]) {
-            $receiptId = PracticeIds::id(PracticeIds::numbered('Receipt', $number * 10 + (int) $index + 1));
+            $receiptId = PracticeIds::id(PracticeIds::numbered(PracticeIds::NUMBERED_RECEIPT, $number * 10 + (int) $index + 1));
             $receipts[] = new ReimbursementReceipt($receiptId, $this->addresses->ofReimbursementReceipt($id, $receiptId), (int) $width, (int) $height);
         }
         $withdrawn = self::moment($asked['withdrawn'] ?? null);
@@ -706,7 +706,7 @@ final readonly class PracticeResources
     {
         foreach (is_array($state['changes'] ?? null) ? $state['changes'] : [] as $number => $change) {
             if ($change['state'] === SessionChangeRequestState::Pending->value) {
-                return ['id' => PracticeIds::numbered('Change', (int) $number), 'type' => SessionChangeRequestType::from((string) $change['type']), 'number' => (int) $number];
+                return ['id' => PracticeIds::numbered(PracticeIds::CHANGE, (int) $number), 'type' => SessionChangeRequestType::from((string) $change['type']), 'number' => (int) $number];
             }
         }
 
@@ -784,7 +784,7 @@ final readonly class PracticeResources
     private function message(string $key, int $number, Reference $writtenBy, RegistrationMessageWrittenAs $as, string $text, \DateTimeImmutable $at): RegistrationMessage
     {
         return new RegistrationMessage(
-            id: PracticeIds::id(PracticeIds::numbered('Message', $number)),
+            id: PracticeIds::id(PracticeIds::numbered(PracticeIds::MESSAGE, $number)),
             registrationId: PracticeIds::id(PracticeRoster::registrationId($key)),
             writtenBy: $writtenBy,
             writtenByIntegrationKey: null,

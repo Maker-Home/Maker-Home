@@ -152,7 +152,7 @@ services:
         # link to for the source (POR-17), the front's address header (none in development, which has no
         # connector), its own addresses (the origins of the client's return addresses), and where its log goes. The key, the client id and the secret are the development
         # frontend's, which the server's sample data registers (mh db load-samples, which mh db install
-        # --load-samples runs), the client with the return address https://frontend.localhost:8191/signIn/return,
+        # --load-samples runs), the client with the return address https://frontend.localhost:8191/sign-in/return,
         # and the same at https://<address>:8191 for MH_DEV_ADDRESS and MH_DEV_SECOND_ADDRESS when set; the
         # key passes on sign-ins for
         # that client alone (API-13); a test holds them to the values the server's fixture registers.
@@ -162,7 +162,8 @@ services:
             XDEBUG_MODE: "${MH_DEV_DEBUGGER:-off}"
             MH_API_URL: http://mh-web
             MH_FRONTEND_KEY: mhk_devFrontMark_theMarkedKeyForTheDevelopmentOne
-            MH_CLIENT_ID: developmentFrontClient
+            # devFront unless MH_DEV_CLIENT_ID names the client id the database holds, as a copy of another site's does.
+            MH_CLIENT_ID: ${MH_DEV_CLIENT_ID:-devFront}
             MH_CLIENT_SECRET: developmentFrontendClientSecretForDevelopmentOnly
             MH_SESSION_STORE_KEY: "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
             MH_SOURCE_URL: https://example.org/makerhome

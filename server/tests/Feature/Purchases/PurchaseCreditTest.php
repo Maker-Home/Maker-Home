@@ -137,7 +137,7 @@ final class PurchaseCreditTest extends PurchasesTestCase
         $this->read($started)->assertJsonPath('creditApplied.amount', 2000)->assertJsonPath('amountDue.amount', 0);
         $this->startCheckout($started)->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
 
-        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/complete', ['secret' => $started->secret], ['Idempotency-Key' => 'complete-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/complete', ['secret' => $started->secret], ['Idempotency-Key' => 'complete-'.self::idempotencyKey()])
             ->assertStatus(200)->assertJsonPath('state', 'completed')->assertJsonPath('creditApplied.amount', 2000)->assertJsonPath('amountDue.amount', 0);
 
         $purchase = $this->stand($started);

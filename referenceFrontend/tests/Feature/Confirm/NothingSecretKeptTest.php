@@ -31,7 +31,7 @@ final class NothingSecretKeptTest extends AdminTestCase
 
     private const string PAGE = '/admin/people/'.self::OTHER;
 
-    private const string ANSWERS = '/api/v1/frontendReauthentications/ProofProofProofProof01/answers';
+    private const string ANSWERS = '/api/v1/frontendReauthentications/ZqZqZq01/answers';
 
     /** @var list<string> The answers a test sends, each its own. */
     private const array SECRETS = ['CodeRefused4242', 'PasswordInUse7373', 'CodeTaken5151'];
@@ -49,7 +49,7 @@ final class NothingSecretKeptTest extends AdminTestCase
         $this->api->always('GET', '/api/v1/people/'.self::OTHER, 200, self::person(self::OTHER));
         $this->api->respond('POST', self::SUSPENSION, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->always('POST', '/api/v1/frontendReauthentications', 200, [
-            'id' => 'ProofProofProofProof01',
+            'id' => 'ZqZqZq01',
             'etag' => '"r2ccfab08fd76679a5c751554069fdbbb"', 'action' => 'Suspend a person.', 'records' => [], 'ways' => ['authenticatorCode'],
             'passwordInUse' => true, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes'),
         ]);
@@ -121,7 +121,7 @@ final class NothingSecretKeptTest extends AdminTestCase
             #[\Override]
             public function send(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers): Response
             {
-                if ($path === '/api/v1/frontendReauthentications/ProofProofProofProof01/answers') {
+                if ($path === '/api/v1/frontendReauthentications/ZqZqZq01/answers') {
                     throw new \RuntimeException('The connection to the API broke.');
                 }
 

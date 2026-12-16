@@ -6,6 +6,7 @@ namespace App\Http\Requests\Registrations;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Memberships\PlanFields;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\PartOf;
@@ -19,7 +20,7 @@ use App\Support\Sessions\GuestRule;
 #[Describes('The person to register.', field: 'personId')]
 #[Describes('Why the admin registers them, kept with the registration.', field: 'reason')]
 #[Describes('True to give the seat at no charge, which confirms the registration at once. False raises an invoice to the person for the seat and the materials, left for them to pay; nobody\'s saved method is charged.', field: 'withoutCharge')]
-#[Example(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'reason' => 'Helping the instructor set up.', 'withoutCharge' => true])]
+#[Example(['personId' => 'Kq7m8sHd', 'reason' => 'Helping the instructor set up.', 'withoutCharge' => true])]
 #[Describes('The pricing level of the person\'s seat, by its id (EVT-43): needed where the session offers several, and left out where it offers one. A level that is not one the session offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and none where the session offers several with invalidArgument.', field: 'pricingLevelId')]
 #[Describes('How many guests the person brings, 0 to 8, where the session takes them: each takes a seat, and none is named. Left out for none.', field: 'guestCount')]
 #[PartOf('pricingLevelId', 'sessionId')]
@@ -41,7 +42,7 @@ final class RegisterPersonForSessionRequest extends ApiRequest
             'reason' => ['required', 'string', 'min:1', 'max:'.self::REASON_MAX],
             'withoutCharge' => ['required', 'boolean:strict'],
             'guestCount' => ['sometimes', 'integer:strict', 'min:0', 'max:'.GuestRule::MOST],
-            'pricingLevelId' => ['sometimes', 'string', 'regex:/^[A-Za-z0-9]{22}$/'],
+            'pricingLevelId' => ['sometimes', 'string', 'regex:'.InputIdNames::ID_PATTERN],
         ];
     }
 

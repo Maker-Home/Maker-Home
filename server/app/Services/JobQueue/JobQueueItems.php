@@ -338,7 +338,7 @@ final readonly class JobQueueItems
     /**
      * A table's rows that carry the queue's facts, of one type if asked: a payload that is a JSON object,
      * whose facts block opens with an id of an item's length and a type after it, matched as text. The
-     * type follows the id, whose 22 characters LIKE's `_` stands for, and is matched as JSON writes it,
+     * type follows the id, each of whose characters LIKE's `_` stands for, and is matched as JSON writes it,
      * with a slash escaped (Laravel's push) or not (a failed row and a retry, written here). `IS JSON`
      * only parses the text, so a payload that holds an escaped NUL is matched as any other.
      *

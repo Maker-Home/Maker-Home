@@ -63,7 +63,7 @@ final class KeepTourTakenTest extends PortalTestCase
     {
         $this->api->respond('PATCH', $this->appData(), 200, $this->appDataResponse());
 
-        $this->post('/tours/practiceDone')->assertNoContent();
+        $this->post('/tours/practice-done')->assertNoContent();
 
         $calls = $this->api->callsTo('PATCH', $this->appData());
         $this->assertCount(1, $calls);

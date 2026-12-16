@@ -105,7 +105,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $destination = 'placeholderChannel'.$this->ids->next()->value;
         $sample = $this->sample(static fn (ReportQuery $query): array => [new ReportRowValues(null, ['group' => 'a', 'count' => 2])], Permission::MembersPersonListView, ReportPeriodType::Period, personal: false);
         [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
-        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $sample->key(), 'frequency' => 'weekly', 'destination' => ['pluginId' => $plugin->id->value, 'destination' => $destination]], [...$manager, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $sample->key(), 'frequency' => 'weekly', 'destination' => ['pluginId' => $plugin->id->value, 'destination' => $destination]], [...$manager, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201);
         $made = CarbonImmutable::parse($this->today());
 
         $this->travel(8)->days();
@@ -201,13 +201,13 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $permissions = [Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView];
         [, $maker] = $this->signedIn($permissions);
         [, $other] = $this->signedIn($permissions);
-        $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $sample->key(), 'name' => 'Red', 'parameters' => ['colour' => 'red']], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
-        $theirViewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $sample->key(), 'name' => 'Theirs', 'parameters' => ['colour' => 'blue']], [...$other, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+        $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $sample->key(), 'name' => 'Red', 'parameters' => ['colour' => 'red']], [...$maker, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201)->json('id');
+        $theirViewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $sample->key(), 'name' => 'Theirs', 'parameters' => ['colour' => 'blue']], [...$other, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201)->json('id');
         $body = static fn (string $view): array => ['reportKey' => $sample->key(), 'savedViewId' => $view, 'frequency' => 'daily', 'destination' => ['pluginId' => $plugin->id->value, 'destination' => 'placeholderChannel']];
 
-        $theirs = $this->callOperation('POST', '/api/v1/reportSchedules', $body($theirViewId), [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(422);
-        $none = $this->callOperation('POST', '/api/v1/reportSchedules', $body($this->ids->next()->value), [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(422);
-        $made = $this->callOperation('POST', '/api/v1/reportSchedules', $body($viewId), [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $theirs = $this->callOperation('POST', '/api/v1/reportSchedules', $body($theirViewId), [...$maker, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(422);
+        $none = $this->callOperation('POST', '/api/v1/reportSchedules', $body($this->ids->next()->value), [...$maker, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(422);
+        $made = $this->callOperation('POST', '/api/v1/reportSchedules', $body($viewId), [...$maker, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201);
         $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['parameters' => ['colour' => 'blue']], $maker)->assertStatus(200);
         $this->callOperationFromRead('DELETE', '/api/v1/savedViews/'.$viewId, null, $maker)->assertStatus(204);
         $this->travel(1)->days();
@@ -222,8 +222,8 @@ final class ReportScheduleSendsTest extends ReportsTestCase
     {
         $plugin = $this->realNotifier();
         [, $maker] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
-        $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Newest first', 'sort' => '-createdAt'], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
-        $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'savedViewId' => $viewId, 'frequency' => 'daily', 'destination' => ['pluginId' => $plugin->id->value, 'destination' => 'placeholderChannel']], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Newest first', 'sort' => '-createdAt'], [...$maker, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201)->json('id');
+        $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'savedViewId' => $viewId, 'frequency' => 'daily', 'destination' => ['pluginId' => $plugin->id->value, 'destination' => 'placeholderChannel']], [...$maker, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201);
         $this->assertSame('-createdAt', $made->json('sort'), 'The schedule answers its order.');
         $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['sort' => 'displayName'], $maker)->assertStatus(200);
         $this->travel(1)->days();
@@ -242,9 +242,9 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         [$maker, $headers] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersMembershipView]);
         $this->grantPermissionsTo($maker, [Permission::MoneyPaymentMethodView, Permission::MembersPersonView]);
         $schedule = function (string $reportKey, array $view) use ($plugin, $headers): string {
-            $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $reportKey, 'name' => 'View '.$this->ids->next()->value, ...$view], [...$headers, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+            $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $reportKey, 'name' => 'View '.$this->ids->next()->value, ...$view], [...$headers, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201)->json('id');
 
-            return (string) $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $reportKey, 'savedViewId' => $viewId, 'frequency' => 'daily', 'destination' => ['pluginId' => $plugin->id->value, 'destination' => 'placeholderChannel']], [...$headers, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+            return (string) $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $reportKey, 'savedViewId' => $viewId, 'frequency' => 'daily', 'destination' => ['pluginId' => $plugin->id->value, 'destination' => 'placeholderChannel']], [...$headers, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201)->json('id');
         };
         $byFilter = $schedule('peopleList', ['parameters' => ['savedMethod' => 'none']]);
         $byOrder = $schedule($sorted->key(), ['sort' => 'age']);
@@ -270,10 +270,10 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $body = static fn (string $pluginId): array => ['reportKey' => 'peopleList', 'frequency' => 'daily', 'destination' => ['pluginId' => $pluginId, 'destination' => $destination]];
 
         foreach ([$this->ids->next()->value, $chatless->id->value] as $refused) {
-            $this->callOperation('POST', '/api/v1/reportSchedules', $body($refused), [...$manager, 'Idempotency-Key' => $this->ids->next()->value])
+            $this->callOperation('POST', '/api/v1/reportSchedules', $body($refused), [...$manager, 'Idempotency-Key' => self::idempotencyKey()])
                 ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['destination.pluginId']]]);
         }
-        $this->callOperation('POST', '/api/v1/reportSchedules', $body($plugin->id->value), [...$manager, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/reportSchedules', $body($plugin->id->value), [...$manager, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201);
         $this->travel(1)->days();
         $this->runScheduled(SendReportSchedules::class);
 
@@ -357,7 +357,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
     private function scheduleToRole(string $reportKey, Role $role, ReportScheduleFrequency $frequency): array
     {
         [$maker, $headers] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
-        $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $reportKey, 'frequency' => $frequency->value, 'roleId' => $role->public_id], [...$headers, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $reportKey, 'frequency' => $frequency->value, 'roleId' => $role->public_id], [...$headers, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201);
 
         return [$maker, $this->stored(ReportSchedule::class)->where('public_id', (string) $made->json('id'))->firstOrFail()];
     }

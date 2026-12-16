@@ -216,7 +216,7 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
         $pass = $this->app->make(SessionPasses::class)->issue($registrations[$scanned->id])->text();
         $this->travelTo($session->starts_at);
         $as = $this->signedIn(person: $teacher)[1];
-        $scan = fn (): TestResponse => $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/checkIns', ['credential' => $pass], [...$as, 'Idempotency-Key' => 'scan-'.$this->unknownId()->value]);
+        $scan = fn (): TestResponse => $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/checkIns', ['credential' => $pass], [...$as, 'Idempotency-Key' => 'scan-'.self::idempotencyKey()]);
         $first = $this->checkIn($session, $registrations[$tapped->id], $as)->assertStatus(201)->assertJsonPath('checkedInAt', null);
         $scan()->assertStatus(201)->assertJsonPath('checkedInAt', null);
 

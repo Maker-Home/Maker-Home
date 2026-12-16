@@ -173,8 +173,8 @@ final readonly class PracticeAnswerer
         $state = $this->states->read($instructor->publicId());
         $registration = PracticeRoster::ofRegistration($id);
         $checkIn = PracticeRoster::ofCheckIn($id);
-        $change = PracticeIds::numberOf('Change', $id);
-        $reimbursement = PracticeIds::numberOf('Reimburse', $id);
+        $change = PracticeIds::numberOf(PracticeIds::CHANGE, $id);
+        $reimbursement = PracticeIds::numberOf(PracticeIds::REIMBURSEMENT, $id);
 
         return match (true) {
             $parameter === 'sessionId' && $id === PracticeIds::EVENT => $this->resources->event($state, $instructor, $this->days->now()),
@@ -254,8 +254,8 @@ final readonly class PracticeAnswerer
                 'programId' => $value === PracticeIds::PROGRAM,
                 'registrationId' => PracticeRoster::ofRegistration($value) !== null,
                 'checkInId' => PracticeRoster::ofCheckIn($value) !== null,
-                'sessionChangeRequestId' => PracticeIds::numberOf('Change', $value) !== null,
-                'reimbursementRequestId' => PracticeIds::numberOf('Reimburse', $value) !== null,
+                'sessionChangeRequestId' => PracticeIds::numberOf(PracticeIds::CHANGE, $value) !== null,
+                'reimbursementRequestId' => PracticeIds::numberOf(PracticeIds::REIMBURSEMENT, $value) !== null,
                 default => false,
             };
             if (! $known) {
@@ -368,7 +368,7 @@ final readonly class PracticeAnswerer
         $path = PracticeResources::photoPath();
         $bytes = (string) file_get_contents($path);
 
-        return new StoredFileDownload(new OpenedFile(PracticeIds::numbered('Photo', 1), StoredFileType::Png, strlen($bytes), hash('sha256', $bytes), new \SplFileObject($path, 'rb'), null), 'rosterPhoto.png');
+        return new StoredFileDownload(new OpenedFile(PracticeIds::numbered(PracticeIds::PHOTO, 1), StoredFileType::Png, strlen($bytes), hash('sha256', $bytes), new \SplFileObject($path, 'rb'), null), 'rosterPhoto.png');
     }
 
     /**
@@ -886,7 +886,7 @@ final readonly class PracticeAnswerer
      */
     private function withdrawChange(Person $instructor, string $changeId): ?object
     {
-        $number = PracticeIds::numberOf('Change', $changeId);
+        $number = PracticeIds::numberOf(PracticeIds::CHANGE, $changeId);
         $found = false;
         $now = $this->days->now()->getTimestamp();
         $state = $this->pressed($instructor, static function (array $state) use ($number, $now, &$found): array {
@@ -953,7 +953,7 @@ final readonly class PracticeAnswerer
         // Counted against the instructor's messages written, as a real one is, once written (EVT-46).
         $this->made->countMade(RateLimitClass::RegistrationMessage, $instructor->publicId());
         foreach ($this->resources->messages($state, (string) $state['messages'][$number]['person'], $instructor) as $message) {
-            if ($message->id->value === PracticeIds::numbered('Message', $number)) {
+            if ($message->id->value === PracticeIds::numbered(PracticeIds::MESSAGE, $number)) {
                 return $message;
             }
         }
@@ -1061,7 +1061,7 @@ final readonly class PracticeAnswerer
      */
     private function withdrawReimbursement(Person $instructor, string $requestId): ?object
     {
-        $number = PracticeIds::numberOf('Reimburse', $requestId);
+        $number = PracticeIds::numberOf(PracticeIds::REIMBURSEMENT, $requestId);
         $found = false;
         $now = $this->days->now()->getTimestamp();
         $state = $this->pressed($instructor, static function (array $state) use ($number, $now, &$found): array {

@@ -12,9 +12,10 @@ use App\Http\Controllers\Admin\Money\Disputes\ListDisputes;
 use App\Http\Controllers\Admin\Money\Disputes\ShowAddDisputeNote;
 use App\Http\Controllers\Admin\Money\Disputes\ShowDispute;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/disputes')->middleware(RequireSignIn::ALIAS)->name('admin.disputes.')->group(function () use ($id): void {
     Route::get('/', ListDisputes::class)->name('index');

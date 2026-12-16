@@ -13,7 +13,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 final class SessionReviewAnswers
 {
     /** The review most tests read. */
-    public const string REVIEW = 'ReviewReviewReviewRev01';
+    public const string REVIEW = 'ReviewRe';
 
     /** The review's version tag. */
     public const string TAG = '"r1d2f3a4b5c6d7e8f90a1b2c3d4e5f6a7"';

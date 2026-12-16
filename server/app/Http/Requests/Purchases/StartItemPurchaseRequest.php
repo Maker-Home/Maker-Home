@@ -30,7 +30,7 @@ use App\Support\Purchases\PurchaseReplacement;
 #[Describes('The earlier purchase of this item this one replaces, sent by a caller not signed in who started it: its id and the secret it was made with. It is canceled before this one is opened, and stays open where this one is refused. Another item\'s purchase is refused, and a wrong secret is answered as a purchase that does not exist. Refused from a caller signed in, whose own earlier purchases of the item are replaced. Left out, no other purchase is touched.', field: 'replacementFor')]
 #[Describes('The earlier purchase\'s id.', field: 'replacementFor.purchaseId')]
 #[Describes('The secret the earlier purchase was made with.', field: 'replacementFor.secret')]
-#[Example(['itemPriceId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'amount' => 2500, 'name' => 'Example Person', 'email' => 'person@example.org'])]
+#[Example(['itemPriceId' => 'Kq7m8sHd', 'amount' => 2500, 'name' => 'Example Person', 'email' => 'person@example.org'])]
 #[PartOf('itemPriceId', 'itemId')]
 #[NotARecord('replacementFor.purchaseId', 'The earlier purchase of a caller not signed in, which the operation finds by its id and its secret together, so that a wrong secret and an id of none are answered alike.')]
 final class StartItemPurchaseRequest extends ApiRequest

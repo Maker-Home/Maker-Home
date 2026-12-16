@@ -81,13 +81,13 @@ final class LinkCallerTest extends TestCase
 
     public function test_a_link_acting_names_its_session_and_no_person(): void
     {
-        $actor = new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Link, 'R3questId0000000000001', connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value);
+        $actor = new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Link, 'R3questI', connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value);
         $this->assertSame([ActorType::Link, null, $this->id(2)->value], [$actor->type, $actor->personId, $actor->signInSessionId]);
 
-        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Link, 'R3questId0000000000001', connectionAddress: '198.51.100.4'), \InvalidArgumentException::class, 'R56');
-        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Token, 'R3questId0000000000001', connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value), \InvalidArgumentException::class);
-        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Link, 'R3questId0000000000001', personId: $this->id(1)->value, connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value), \InvalidArgumentException::class);
-        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorType::IntegrationKey, CredentialType::IntegrationKey, 'R3questId0000000000001', integrationKeyId: $this->id(3)->value, connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value), \InvalidArgumentException::class);
+        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Link, 'R3questI', connectionAddress: '198.51.100.4'), \InvalidArgumentException::class, 'R56');
+        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Token, 'R3questI', connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value), \InvalidArgumentException::class);
+        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorType::Link, CredentialType::Link, 'R3questI', personId: $this->id(1)->value, connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value), \InvalidArgumentException::class);
+        $this->assertThrows(fn (): Actor => new Actor(ActorOrigin::Request, ActorType::IntegrationKey, CredentialType::IntegrationKey, 'R3questI', integrationKeyId: $this->id(3)->value, connectionAddress: '198.51.100.4', signInSessionId: $this->id(2)->value), \InvalidArgumentException::class);
     }
 
     /**
@@ -113,6 +113,6 @@ final class LinkCallerTest extends TestCase
      */
     private function id(int $seed): PublicId
     {
-        return PublicId::fromBits(str_repeat(chr($seed), 16));
+        return PublicId::fromBytes(str_repeat(chr($seed), 16));
     }
 }

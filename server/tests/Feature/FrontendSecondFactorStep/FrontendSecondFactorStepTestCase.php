@@ -253,7 +253,7 @@ abstract class FrontendSecondFactorStepTestCase extends FirstPartyTestCase
         $verifier = Str::random(64);
         $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
 
-        return $this->inBrowser($handle, fn (): IssuedSignInCode|Refusal => $this->app->make(FrontendCodes::class)->issue($this->frontend->client, $this->frontend->origin.'/signIn/return', $challenge))[1];
+        return $this->inBrowser($handle, fn (): IssuedSignInCode|Refusal => $this->app->make(FrontendCodes::class)->issue($this->frontend->client, $this->frontend->origin.'/sign-in/return', $challenge))[1];
     }
 
     /**

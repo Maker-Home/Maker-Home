@@ -94,7 +94,7 @@ final class NoOpenIdConnectClaimTest extends SignInTestCase
         $mergedId = $merged->public_id;
         foreach ([$keptId, $mergedId] as $id) {
             $this->assertSame(PublicId::LENGTH, strlen($id));
-            $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}\z/', $id, 'A subject is ASCII and at most 255 characters.');
+            $this->assertMatchesRegularExpression(PublicId::PATTERN, $id, 'A subject is ASCII and at most 255 characters.');
         }
 
         $result = $this->app->make(PersonMerger::class)->merge($kept, $merged, $merged);

@@ -129,7 +129,7 @@ abstract class SessionPurchasesTestCase extends RegistrationsTestCase
      */
     protected function buy(Session $session, array $body, array $headers = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/purchases', $body, [...$headers, 'Idempotency-Key' => 'buy-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/purchases', $body, [...$headers, 'Idempotency-Key' => 'buy-'.self::idempotencyKey()]);
     }
 
     /**
@@ -156,7 +156,7 @@ abstract class SessionPurchasesTestCase extends RegistrationsTestCase
      */
     protected function pay(string $purchaseId, string $secret, string $outcome = 'succeeded', array $headers = []): array
     {
-        $begun = $this->callOperationFromRead('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $purchaseId)], [...$headers, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(201);
+        $begun = $this->callOperationFromRead('POST', '/api/v1/purchases/'.$purchaseId.'/checkouts', ['secret' => $secret, 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $purchaseId)], [...$headers, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(201);
         $id = (string) $begun->json('checkout.id');
         $checkoutSecret = (string) $begun->json('secret');
         $this->completeCheckout($id, $checkoutSecret, $outcome)->assertStatus(202);

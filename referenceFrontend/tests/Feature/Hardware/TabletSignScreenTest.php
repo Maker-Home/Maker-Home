@@ -192,9 +192,9 @@ final class TabletSignScreenTest extends TestCase
         foreach ([[], [SessionSignInStore::GRANT => (new TokenGrant('theTokenOfAPersonSignedIn', 'renewalValue', time() + 600))->toArray()]] as $signedIn) {
             $this->withSession([HardwareKeys::SESSION => null, ...$signedIn]);
 
-            $this->get(self::agreements())->assertRedirect('/hardware/setUp');
-            $this->post('/hardware/tablet/scan', ['credential' => self::CODE])->assertRedirect('/hardware/setUp');
-            $this->post(self::agreements().'/scan', ['credential' => self::CODE])->assertRedirect('/hardware/setUp');
+            $this->get(self::agreements())->assertRedirect('/hardware/set-up');
+            $this->post('/hardware/tablet/scan', ['credential' => self::CODE])->assertRedirect('/hardware/set-up');
+            $this->post(self::agreements().'/scan', ['credential' => self::CODE])->assertRedirect('/hardware/set-up');
         }
 
         $this->assertSame([], $this->api->callsTo('POST', self::MAKE));
@@ -205,7 +205,7 @@ final class TabletSignScreenTest extends TestCase
     {
         $this->api->respond('POST', self::MAKE, 401, A::refusal('noCredential', 'This key is not one the system takes.'));
 
-        $this->post('/hardware/tablet/scan', ['credential' => self::CODE])->assertRedirect('/hardware/setUp');
+        $this->post('/hardware/tablet/scan', ['credential' => self::CODE])->assertRedirect('/hardware/set-up');
 
         $this->assertNull(session(HardwareKeys::SESSION));
     }

@@ -155,7 +155,7 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
      */
     private function createLink(array $body, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/documents', $body, [...$headers, 'Idempotency-Key' => 'link-'.$this->ids->next()->value]);
+        return $this->callOperation('POST', '/api/v1/documents', $body, [...$headers, 'Idempotency-Key' => 'link-'.self::idempotencyKey()]);
     }
 
     /**

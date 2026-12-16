@@ -217,7 +217,7 @@ abstract class BillingSwitchTestCase extends BillingTestCase
             $body['reason'] = $reason;
         }
 
-        return $this->callOperationFromRead('POST', '/api/v1/memberships/'.$membership->public_id.'/switchBiller', $body, ['Idempotency-Key' => 'switch-'.$this->ids->next()->value, ...$headers]);
+        return $this->callOperationFromRead('POST', '/api/v1/memberships/'.$membership->public_id.'/switchBiller', $body, ['Idempotency-Key' => 'switch-'.self::idempotencyKey(), ...$headers]);
     }
 
     /**

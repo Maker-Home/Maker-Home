@@ -21,6 +21,6 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
 // up what the session kept for the next page, such as the sentence that says an action was done.
 Route::prefix('portal')->name('portal.shell.')->withoutMiddleware([StartSession::class, ShareErrorsFromSession::class])->group(function (): void {
     Route::get('/manifest.webmanifest', ShowManifest::class)->name('manifest');
-    Route::get('/serviceWorker.js', ShowServiceWorker::class)->name('worker');
-    Route::get('/updateBrowser', ShowUpdateBrowser::class)->name('updateBrowser');
+    Route::get('/service-worker.js', ShowServiceWorker::class)->name('worker');
+    Route::get('/update-browser', ShowUpdateBrowser::class)->name('updateBrowser');
 });

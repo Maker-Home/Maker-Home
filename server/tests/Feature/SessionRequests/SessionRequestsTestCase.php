@@ -107,7 +107,7 @@ abstract class SessionRequestsTestCase extends SessionsTestCase
      */
     protected function ask(Person $person, array $body, array $as, ?string $key = null): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/sessionRequests', $body, [...$as, 'Idempotency-Key' => $key ?? 'ask-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/sessionRequests', $body, [...$as, 'Idempotency-Key' => $key ?? 'ask-'.self::idempotencyKey()]);
     }
 
     /**

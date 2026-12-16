@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/badgeEnrollments/{badgeEnrollmentId}/revocation`: revoke the badge on one
+ * `POST /admin/people/{personId}/badge-enrollments/{badgeEnrollmentId}/revocation`: revoke the badge on one
  * of a person's phones (docs/design.md ACC-6, revokeBadgeEnrollment), behind an "are you sure" on its row
  * of the Access section of the person's page, which the browser goes back to. The badge stops working on that phone at
  * once. The operation asks a recent reauthentication where the phone is another person's, so the first

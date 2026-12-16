@@ -23,7 +23,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Whether they came late. Taken with registrationId alone.', field: 'late', checkedBeyondRules: true)]
 #[Describes(SessionFields::EARLY_WORDS, field: 'allowEarly')]
 #[InputDefault('late', false)]
-#[Example(['registrationId' => 'Kq7mZx2NvR9tLb4WpY8sHd'])]
+#[Example(['registrationId' => 'Kq7m8sHd'])]
 #[PresentedCredentialInput('credential')]
 final class CheckInRegistrationRequest extends ApiRequest
 {

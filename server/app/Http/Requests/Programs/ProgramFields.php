@@ -21,6 +21,7 @@ use App\Http\Requests\Sessions\SessionAccessFields;
 use App\Http\Requests\Sessions\SessionTermsFields;
 use App\Services\Programs\ProgramCertifications;
 use App\Services\Programs\ProgramEditableFields;
+use App\Support\Api\InputIdNames;
 use App\Support\Documents\PlainDocumentText;
 use App\Support\Programs\EditableFieldItem;
 use App\Support\Refusal;
@@ -73,7 +74,7 @@ final class ProgramFields
     public const string TERMS_WORDS = 'A session of the program starts with it as its own when it is made, and keeps its own after: a later change of the program\'s changes no session already made.';
 
     /** What a public id is. */
-    public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    public const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /** What the roster type sent says: in the contract. */
     public const string ROSTER_TYPE_WORDS = 'The key of the roster type its sessions\' instructors use: which page they use for each session\'s people, one of those listRosterTypes gives. A key that is not declared is refused with unknownReference.';

@@ -25,7 +25,7 @@ final class CategoryOperationsTest extends CategoriesTestCase
     {
         [$admin, $as] = $this->signedIn([Permission::EventsCategoryCreate, Permission::EventsCategoryDelete, Permission::EventsCategoryEdit]);
         $name = 'Category '.bin2hex(random_bytes(4));
-        $headers = [...$as, 'Idempotency-Key' => 'category-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'category-'.self::idempotencyKey()];
 
         $response = $this->callOperationFromRead('POST', '/api/v1/categories', ['name' => $name], $headers)->assertStatus(201);
         $again = $this->callOperationFromRead('POST', '/api/v1/categories', ['name' => $name], $headers)->assertStatus(201);
@@ -43,7 +43,7 @@ final class CategoryOperationsTest extends CategoriesTestCase
     {
         [, $as] = $this->signedIn([Permission::EventsCategoryCreate, Permission::EventsCategoryDelete, Permission::EventsCategoryEdit]);
         $name = 'Refused '.bin2hex(random_bytes(4));
-        $send = fn (array $body): TestResponse => $this->callOperationFromRead('POST', '/api/v1/categories', $body, [...$as, 'Idempotency-Key' => 'category-'.$this->unknownId()->value]);
+        $send = fn (array $body): TestResponse => $this->callOperationFromRead('POST', '/api/v1/categories', $body, [...$as, 'Idempotency-Key' => 'category-'.self::idempotencyKey()]);
 
         $this->callOperationFromRead('POST', '/api/v1/categories', ['name' => $name], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $send([])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
@@ -135,7 +135,7 @@ final class CategoryOperationsTest extends CategoriesTestCase
     {
         $category = $this->categories->category();
         [, $member] = $this->signedIn();
-        $key = ['Idempotency-Key' => 'category-'.$this->unknownId()->value];
+        $key = ['Idempotency-Key' => 'category-'.self::idempotencyKey()];
         $name = 'Not made '.bin2hex(random_bytes(4));
 
         $this->callOperationFromRead('POST', '/api/v1/categories', ['name' => $name], [...$member, ...$key])->assertStatus(403)->assertJsonPath('error.permission', 'events.category.create');

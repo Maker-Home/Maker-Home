@@ -42,11 +42,11 @@ final class SessionFollowsProgramTest extends SessionsTestCase
 
         foreach ([['seats' => 4], ['seats' => null], ['pricingLevels' => [['memberPrice' => ['amount' => 5, 'currency' => $currency]]]], ['pricingLevels' => [['nonmemberPrice' => null]]], ['pricingLevels' => [['materialsFee' => ['amount' => 0, 'currency' => $currency]]]]] as $sent) {
             $field = (string) array_key_first($sent);
-            $refused = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', [...$this->timesBody(), ...$sent], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+            $refused = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', [...$this->timesBody(), ...$sent], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])
                 ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
             $this->assertSame([$field], array_values(array_unique(array_map(static fn (string $key): string => explode('.', $key)[0], array_keys((array) $refused->json('error.fields'))))));
         }
-        $all = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', [...$this->timesBody(), 'seats' => 2, 'pricingLevels' => [['memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $all = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', [...$this->timesBody(), 'seats' => 2, 'pricingLevels' => [['memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null]]], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertEqualsCanonicalizing(['seats', 'pricingLevels'], array_values(array_unique(array_map(static fn (string $key): string => explode('.', $key)[0], array_keys((array) $all->json('error.fields'))))));
         $this->assertSame($before, DB::table('sessions')->count());
@@ -97,7 +97,7 @@ final class SessionFollowsProgramTest extends SessionsTestCase
         $this->assertSame([72, 25, 5], [$stored->cancel_hours_before, $stored->cancellation_fee_percent, $stored->registration_closes_hours_before], 'The class keeps the terms it was made with.');
 
         [, $as] = $this->admin();
-        $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['fromSessionId' => $session->public_id, 'startsAt' => self::iso($this->at(12, 10))], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['fromSessionId' => $session->public_id, 'startsAt' => self::iso($this->at(12, 10))], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('effectiveTerms.cancelHoursBefore', 72)->assertJsonPath('effectiveTerms.cancellationFeePercent', 25)->assertJsonPath('effectiveTerms.registrationClosesHoursBefore', 5);
         $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, ['cancelHoursBefore' => null, 'cancellationFeePercent' => null, 'registrationClosesHoursBefore' => null], $as)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)->assertJsonPath('effectiveTerms.cancelHoursBefore', 24)
@@ -109,7 +109,7 @@ final class SessionFollowsProgramTest extends SessionsTestCase
         [, $as] = $this->admin();
         [, $programs] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView]);
         $program = $this->ground->twoPriceProgram($this->money(1000), $this->money(2000), $this->money(0));
-        $made = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['startsAt' => self::iso($this->at(6, 10))], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $made = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['startsAt' => self::iso($this->at(6, 10))], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('endsAt', self::iso($this->at(6, 13)));
         $id = (string) $made->json('id');
 
@@ -146,9 +146,9 @@ final class SessionFollowsProgramTest extends SessionsTestCase
         $area = $this->ground->area();
         $session = $this->sessions->event('A class', [$this->ground->category()], SessionFixture::area($area), $this->at(5), ['programId' => $program->id]);
 
-        $started = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['fromSessionId' => $session->public_id, 'startsAt' => self::iso($this->at(40, 10)), 'areas' => [['areaId' => $area->id]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $started = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['fromSessionId' => $session->public_id, 'startsAt' => self::iso($this->at(40, 10)), 'areas' => [['areaId' => $area->id]]], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])
             ->assertStatus(201)->assertJsonPath('type', 'class')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1000)->assertJsonPath('endsAt', self::iso($this->at(40, 13)));
-        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
+        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])
             ->assertStatus(201)->json('items');
         $ids = [(string) $started->json('id'), ...array_map(static fn (array $item): string => (string) $item['id'], $repeats)];
         $this->assertCount(3, $ids);

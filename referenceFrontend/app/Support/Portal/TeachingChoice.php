@@ -7,6 +7,7 @@ namespace App\Support\Portal;
 use App\ApiClient\Program;
 use App\ApiClient\Session;
 use App\ApiClient\TeachingOffer;
+use App\Support\Ids;
 
 /**
  * One line of the dropdown of "Interested in teaching a class" (docs/design.md EVT-18, EVT-41, POR-12),
@@ -126,10 +127,10 @@ final readonly class TeachingChoice
      */
     public static function read(string $value): ?array
     {
-        if (preg_match('/^('.self::APPLY.'|'.self::OFFER_PROGRAM.'|'.self::OFFER_CLASS.')-([A-Za-z0-9]{22})(?:-[A-Za-z0-9]{22})?$/', $value, $found) !== 1) {
+        if (preg_match('/^('.self::APPLY.'|'.self::OFFER_PROGRAM.'|'.self::OFFER_CLASS.')-('.Ids::PATTERN.')(?:-'.Ids::PATTERN.')?$/', $value, $found) !== 1) {
             return null;
         }
-        if ($found[1] !== self::APPLY && strlen($value) !== strlen($found[1]) + 23) {
+        if ($found[1] !== self::APPLY && strlen($value) !== strlen($found[1]) + 1 + Ids::LENGTH) {
             return null;
         }
 

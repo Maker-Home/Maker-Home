@@ -43,7 +43,7 @@ final class NoShowPanelTest extends PortalTestCase
         $side = $this->side();
 
         $this->assertStringContainsString('data-testid="eventNoShow">No-show', $side);
-        $this->assertStringContainsString('href="http://localhost/portal/noShows/'.A::id('missed').'/appeal?from=session&amp;sessionId='.$this->sessionId.'" data-mh-modal="" data-mh-target="'.ShowSession::YOURS.'" data-testid="eventAppeal">Appeal</a>', $side);
+        $this->assertStringContainsString('href="http://localhost/portal/no-shows/'.A::id('missed').'/appeal?from=session&amp;sessionId='.$this->sessionId.'" data-mh-modal="" data-mh-target="'.ShowSession::YOURS.'" data-testid="eventAppeal">Appeal</a>', $side);
     }
 
     public function test_the_panel_says_excused_or_the_appeals_status_and_offers_no_appeal_once_one_is_on_file_or_the_day_passed(): void
@@ -85,19 +85,19 @@ final class NoShowPanelTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->respond('GET', '/api/v1/registrations/'.A::id('missed'), 200, self::missed());
         $this->scriptEvent(self::noShow());
-        $modal = (string) $this->get('/portal/noShows/'.A::id('missed').'/appeal?from=session&sessionId='.$this->sessionId)->assertOk()->getContent();
+        $modal = (string) $this->get('/portal/no-shows/'.A::id('missed').'/appeal?from=session&sessionId='.$this->sessionId)->assertOk()->getContent();
         $this->assertStringContainsString('href="http://localhost/sessions/'.$this->sessionId.'" data-mh-modal-close>Cancel</a>', $modal);
         $this->assertStringContainsString('name="'.NoShowAppealForm::EVENT.'" value="'.$this->sessionId.'"', $modal);
         $this->api->respond('POST', '/api/v1/registrations/'.A::id('missed').'/noShowAppeals', 201, self::appeal());
 
-        $this->call('POST', '/portal/noShows/'.A::id('missed').'/appeal', ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32), 'from' => 'session', 'sessionId' => $this->sessionId], [], [], InPlace::fromModal(url('/sessions/'.$this->sessionId)))
+        $this->call('POST', '/portal/no-shows/'.A::id('missed').'/appeal', ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32), 'from' => 'session', 'sessionId' => $this->sessionId], [], [], InPlace::fromModal(url('/sessions/'.$this->sessionId)))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/sessions/'.$this->sessionId));
 
         $this->assertSame(['reason' => 'My car broke down.'], $this->api->callsTo('POST', '/api/v1/registrations/'.A::id('missed').'/noShowAppeals')[0]['body']);
         $this->drawAfresh();
         $this->signInAsMember();
         $this->scriptEvent(self::noShow(['appeal' => ['id' => A::id('appeal'), 'etag' => '"r97d42a4ba48fcb2314e5f4fdcc6ccac7"', 'status' => 'pending']]));
-        $html = (string) $this->get('/sessions/'.$this->sessionId, InPlace::read(ShowSession::YOURS))->assertOk()->getContent();
+        $html = (string) $this->get($this->sessionPage('/sessions/'.$this->sessionId), InPlace::read(ShowSession::YOURS))->assertOk()->getContent();
         $part = InPlace::part($html, ShowSession::YOURS);
         $this->assertStringContainsString('data-testid="eventAppealStatus">Appeal sent</span>', $part);
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.e(NoShowAppealForm::DONE).'</div>', $html, 'The shell draws what was done as the page\'s notice, its words escaped.');
@@ -108,7 +108,7 @@ final class NoShowPanelTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->respond('POST', '/api/v1/registrations/'.A::id('missed').'/noShowAppeals', 201, self::appeal());
 
-        $this->call('POST', '/portal/noShows/'.A::id('missed').'/appeal', ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('b', 32), 'from' => 'session', 'sessionId' => 'https://elsewhere.example'], [], [], InPlace::fromModal(url('/portal/registrations')))
+        $this->call('POST', '/portal/no-shows/'.A::id('missed').'/appeal', ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('b', 32), 'from' => 'session', 'sessionId' => 'https://elsewhere.example'], [], [], InPlace::fromModal(url('/portal/registrations')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/registrations'));
     }
 
@@ -133,7 +133,7 @@ final class NoShowPanelTest extends PortalTestCase
      */
     private function side(): string
     {
-        return InPlace::part((string) $this->get('/sessions/'.$this->sessionId)->assertOk()->getContent(), ShowSession::YOURS);
+        return InPlace::part((string) $this->get($this->sessionPage('/sessions/'.$this->sessionId))->assertOk()->getContent(), ShowSession::YOURS);
     }
 
     /**

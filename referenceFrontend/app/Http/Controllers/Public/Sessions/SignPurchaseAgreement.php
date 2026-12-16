@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\SignPurchaseAgreementRequest;
 use App\Services\Admin\FormOutcome;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -36,12 +37,14 @@ final readonly class SignPurchaseAgreement
      * @param  HeldPurchases  $held  The purchase's secret.
      * @param  FormOutcome  $outcome  Back to the panel, or to the page.
      * @param  UrlGenerator  $urls  The page, and the session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private ApiClient $api,
         private HeldPurchases $held,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -56,7 +59,7 @@ final readonly class SignPurchaseAgreement
      */
     public function __invoke(Request $request, string $sessionId, string $purchaseId, string $documentId, string $versionNumber, string $attendee): RedirectResponse
     {
-        $backTo = $this->urls->route('sessions.show', ['sessionId' => $sessionId]);
+        $backTo = $this->addresses->sessionById($sessionId);
         $secret = $this->held->secretOf($sessionId, $purchaseId);
         if ($secret === null) {
             return $this->outcome->shown($request, $backTo, NonmemberSide::PART);

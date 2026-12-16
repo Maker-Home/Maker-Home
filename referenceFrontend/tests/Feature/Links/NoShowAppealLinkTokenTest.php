@@ -64,9 +64,9 @@ final class NoShowAppealLinkTokenTest extends TestCase
 
     public function test_the_appeal_is_sent_as_the_link_and_the_signed_in_person_is_left_untouched(): void
     {
-        $this->get('/noShowAppeals/open?secret=anAppealLinkSecretOfAtLeastOneHundredTwentyEightBits00')->assertRedirect('/noShowAppeals/'.$this->registrationId);
-        $this->get('/noShowAppeals/'.$this->registrationId)->assertOk()->assertSee('Sample laser class');
-        $this->post('/noShowAppeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/noShowAppeals/'.$this->registrationId);
+        $this->get('/no-show-appeals/open?secret=anAppealLinkSecretOfAtLeastOneHundredTwentyEightBits00')->assertRedirect('/no-show-appeals/'.$this->registrationId);
+        $this->get('/no-show-appeals/'.$this->registrationId)->assertOk()->assertSee('Sample laser class');
+        $this->post('/no-show-appeals/'.$this->registrationId, ['reason' => 'My car broke down.', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('/no-show-appeals/'.$this->registrationId);
 
         Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkSessions') && ! $sent->hasHeader('Authorization'));
         Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/noShowAppeals') && $sent->method() === 'POST' && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);

@@ -30,7 +30,7 @@ final class AssignItemTest extends RecurringItemsTestCase
         $item = $this->items->item(takenBy: ItemTakenBy::AdminsAssign);
         $this->items->unit($item);
         [$admin, $as] = $this->signedIn([Permission::MembersRecurringItemCreate, Permission::MoneyInvoicePay, Permission::MoneyCheckoutCreate, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MoneyAccountView]);
-        $headers = [...$as, 'Idempotency-Key' => 'assign-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'assign-'.self::idempotencyKey()];
         $body = $this->shownAssignment(['personId' => $member->public_id, 'itemPriceId' => $this->yearly($item)->public_id], $headers);
 
         $response = $this->callOperation('POST', '/api/v1/recurringItems', $body, $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')

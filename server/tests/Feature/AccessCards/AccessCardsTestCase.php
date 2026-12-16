@@ -79,7 +79,7 @@ abstract class AccessCardsTestCase extends AccessTestCase
      */
     protected function newNumber(): string
     {
-        return substr($this->ids->next()->value, 0, 24);
+        return substr($this->ids->next()->value.$this->ids->next()->value.$this->ids->next()->value, 0, 22);
     }
 
     /**

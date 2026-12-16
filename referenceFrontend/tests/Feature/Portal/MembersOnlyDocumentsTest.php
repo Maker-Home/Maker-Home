@@ -46,7 +46,7 @@ final class MembersOnlyDocumentsTest extends PortalTestCase
 
         $page = $this->get('/portal/documents/'.A::id('page').'/files/'.A::id('rulesFile'));
 
-        $page->assertOk()->assertSee('href="/signIn/linkRequest?returnTo=%2Fportal%2Fdocuments%2F'.A::id('page').'%2Ffiles%2F'.A::id('rulesFile').'"', false);
+        $page->assertOk()->assertSee('href="/sign-in/link-request?returnTo=%2Fportal%2Fdocuments%2F'.A::id('page').'%2Ffiles%2F'.A::id('rulesFile').'"', false);
     }
 
     public function test_an_id_that_names_nothing_draws_the_same_page(): void
@@ -80,7 +80,7 @@ final class MembersOnlyDocumentsTest extends PortalTestCase
     {
         Route::middleware(['web', 'signedIn:forMembers'])->post('/aMembersForm', static fn (): string => 'done');
 
-        $this->post('/aMembersForm', [], ['Referer' => 'http://localhost/aPage'])->assertHeader('Location', '/signIn?returnTo=%2FaPage');
+        $this->post('/aMembersForm', [], ['Referer' => 'http://localhost/aPage'])->assertHeader('Location', '/sign-in?returnTo=%2FaPage');
     }
 
     /**

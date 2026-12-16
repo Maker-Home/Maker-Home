@@ -27,7 +27,7 @@ final class WalkInSubmissionTest extends WalkInsTestCase
     {
         [$session, $teacher] = $this->startedClass();
         $opened = $this->answered($this->buyWith($session, $this->code($session, $teacher)), 201, 'a visitor with the code');
-        $begun = $this->answered($this->callOperationFromRead('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/checkouts', ['secret' => (string) $opened->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $opened->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.$this->unknownId()->value]), 201, 'the checkout begun');
+        $begun = $this->answered($this->callOperationFromRead('POST', '/api/v1/purchases/'.$opened->json('purchase.id').'/checkouts', ['secret' => (string) $opened->json('secret'), 'pluginId' => $this->plugin->id->value, 'expectedTotal' => ShownPurchaseTotal::of($this->app, $opened->json('purchase.id'))], ['Idempotency-Key' => 'pay-'.self::idempotencyKey()]), 201, 'the checkout begun');
         $charges = $this->stored(Charge::class)->count();
 
         $this->answered($this->submit($session, $teacher), 200, 'a person is paying');
@@ -112,7 +112,7 @@ final class WalkInSubmissionTest extends WalkInsTestCase
      */
     private function submit(Session $session, Person $teacher): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: [...$this->signedIn(person: $teacher)[1], 'Idempotency-Key' => 'submit-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: [...$this->signedIn(person: $teacher)[1], 'Idempotency-Key' => 'submit-'.self::idempotencyKey()]);
     }
 
     /**

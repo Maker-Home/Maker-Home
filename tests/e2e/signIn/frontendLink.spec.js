@@ -37,7 +37,7 @@ function secretOf(link) {
  * @param {string} landsAt The path of the page it goes on to.
  */
 async function openLink(page, link, landsAt) {
-    expect(link, 'the link lands on the frontend').toMatch(/^\/signIn\/link\?secret=/);
+    expect(link, 'the link lands on the frontend').toMatch(/^\/sign-in\/link\?secret=/);
     const response = await page.goto(link);
     await expect(page).toHaveURL(frontendUrl(landsAt));
     expect(page.url(), 'no secret is left in the address').not.toContain(secretOf(link));
@@ -50,22 +50,21 @@ async function openLink(page, link, landsAt) {
 test('asking for a link is answered the same for any address, and the link opened on the frontend says whose it is and signs in once', async ({ page, request }) => {
     const made = await runFixture(request, 'signInPages', 'withoutPassword');
     const askFor = async (address) => {
-        await openPage(page, '/signIn/linkRequest');
+        await openPage(page, '/sign-in/link-request');
         const form = page.getByTestId('linkRequestForm');
         await form.getByLabel('Email address').fill(address);
         await form.getByRole('button', { name: 'Send me a sign-in link' }).click();
-        await expect(page).toHaveURL(frontendUrl('/signIn/linkSent'));
+        await expect(page).toHaveURL(frontendUrl('/sign-in/link-request'));
         return page.getByTestId('link-sent').innerText();
     };
 
     const known = await askFor(made.address);
     const unknown = await askFor(`nobody-${Date.now()}@example.org`);
     expect(unknown).toBe(known);
-    await openPage(page, '/signIn/linkSent');
 
     const link = await runFixture(request, 'signInPages', 'link', { address: made.address, type: 'signIn', onFrontend: true });
-    await openLink(page, link, '/signIn/emailedLink');
-    await openPage(page, '/signIn/emailedLink');
+    await openLink(page, link, '/sign-in/link');
+    await openPage(page, '/sign-in/link');
     await expect(page.getByTestId('linkFor')).toContainText(made.address);
     await expect(page.getByTestId('linkReplaces')).toHaveCount(0);
     await page.getByRole('button', { name: 'Sign in' }).click();
@@ -75,7 +74,7 @@ test('asking for a link is answered the same for any address, and the link opene
     await expect(page.getByTestId('portalNavigation')).toBeVisible();
 
     await page.goto(link);
-    await expect(page).toHaveURL(frontendUrl('/signIn/linkNotWorking'));
+    await expect(page).toHaveURL(frontendUrl('/sign-in/link'));
     await expect(page.getByTestId('linkNotWorking')).toBeVisible();
     expect(page.url()).not.toContain(secretOf(link));
 });
@@ -87,7 +86,7 @@ test('a link opened in a browser signed in as someone else says that a press wou
     await expect(page).toHaveURL(frontendUrl('/portal'));
 
     const link = await runFixture(request, 'signInPages', 'link', { address: other.address, type: 'signIn', onFrontend: true });
-    await openLink(page, link, '/signIn/emailedLink');
+    await openLink(page, link, '/sign-in/link');
 
     await expect(page.getByTestId('linkFor')).toContainText(other.address);
     await expect(page.getByTestId('linkReplaces')).toBeVisible();
@@ -99,38 +98,39 @@ test('a press on a page drawn for one link, after another link landed in the sam
     const second = await runFixture(request, 'signInPages', 'withoutPassword');
     const firstLink = await runFixture(request, 'signInPages', 'link', { address: first.address, type: 'signIn', onFrontend: true });
     const secondLink = await runFixture(request, 'signInPages', 'link', { address: second.address, type: 'signIn', onFrontend: true });
-    await openLink(page, firstLink, '/signIn/emailedLink');
+    await openLink(page, firstLink, '/sign-in/link');
     await expect(page.getByTestId('linkFor')).toContainText(first.address);
 
     const otherTab = await page.context().newPage();
-    await openLink(otherTab, secondLink, '/signIn/emailedLink');
+    await openLink(otherTab, secondLink, '/sign-in/link');
     await otherTab.close();
     await page.getByRole('button', { name: 'Sign in' }).click();
 
-    await expect(page).toHaveURL(frontendUrl('/signIn/emailedLink'));
+    await expect(page).toHaveURL(frontendUrl('/sign-in/link'));
     await expect(page.getByTestId('anotherOpening')).toBeVisible();
     await expect(page.getByTestId('linkFor')).toContainText(second.address);
     await expect(page.getByTestId('linkFor')).not.toContainText(first.address);
     await page.goto('/portal');
-    await expect(page, 'nobody was signed in').toHaveURL(startsWith(frontendUrl('/signIn')));
+    await expect(page, 'nobody was signed in').toHaveURL(startsWith(frontendUrl('/sign-in')));
 });
 
 test('a reset link sets a new password, which then signs in where the old one no longer does', async ({ page, request }) => {
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
     const newPassword = `a new password of its own ${Date.now()}`;
 
-    await openPage(page, '/signIn');
+    await openPage(page, '/sign-in');
     await page.getByRole('link', { name: 'Forgot your password?' }).click();
-    await expect(page).toHaveURL(frontendUrl('/signIn/reset'));
-    await openPage(page, '/signIn/reset');
+    await expect(page).toHaveURL(frontendUrl('/sign-in/reset'));
+    await openPage(page, '/sign-in/reset');
     const form = page.getByTestId('resetForm');
     await form.getByLabel('Email address').fill(made.address);
     await form.getByRole('button', { name: 'Send me a reset link' }).click();
-    await expect(page).toHaveURL(frontendUrl('/signIn/linkSent'));
+    await expect(page).toHaveURL(frontendUrl('/sign-in/reset'));
+    await expect(page.getByTestId('link-sent')).toBeVisible();
 
     const link = await runFixture(request, 'signInPages', 'link', { address: made.address, type: 'reset', onFrontend: true });
-    await openLink(page, link, '/signIn/newPassword');
-    await openPage(page, '/signIn/newPassword');
+    await openLink(page, link, '/sign-in/new-password');
+    await openPage(page, '/sign-in/new-password');
     await page.getByTestId('newPasswordForm').getByLabel('New password').fill(newPassword);
     await page.getByTestId('newPasswordForm').getByRole('button', { name: 'Set password' }).click();
     await expect(page).toHaveURL(startsWith(frontendUrl('/')));
@@ -139,7 +139,7 @@ test('a reset link sets a new password, which then signs in where the old one no
     await expect(page).toHaveURL(frontendUrl('/portal'));
 
     await signOutOfThePortal(page);
-    expectErrorStatus(page, '/signIn/password', 422);
+    expectErrorStatus(page, '/sign-in/password', 422);
     await signInWithPassword(page, made.address, PASSWORD);
     await expect(page.getByTestId('signInError')).toBeVisible();
     await givePassword(page, made.address, newPassword);
@@ -150,13 +150,13 @@ test('a set-up link opens on the frontend, which asks for a first password and s
     const made = await runFixture(request, 'signInPages', 'withoutPassword');
     const link = await runFixture(request, 'signInPages', 'link', { address: made.address, type: 'setUp', onFrontend: true });
 
-    await openLink(page, link, '/signIn/newPassword');
-    await openPage(page, '/signIn/newPassword');
+    await openLink(page, link, '/sign-in/new-password');
+    await openPage(page, '/sign-in/new-password');
     await expect(page.getByRole('heading', { name: 'Choose your password' })).toBeVisible();
     await page.getByLabel('New password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Set password' }).click();
 
     await expect(page).toHaveURL(startsWith(frontendUrl('/')));
     await page.goto(link);
-    await expect(page).toHaveURL(frontendUrl('/signIn/linkNotWorking'));
+    await expect(page).toHaveURL(frontendUrl('/sign-in/link'));
 });

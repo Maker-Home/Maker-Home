@@ -16,6 +16,8 @@ use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Services\Notifications\NoticeValues;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -55,7 +57,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
     public const string ROLES = 'roles';
 
     /** The path of a session's page on the frontend, before its id. */
-    private const string CLASS_PAGE_PATH = '/sessions/';
+    private const string CLASS_PAGE_PATH = FrontendPaths::SESSION;
 
     /** How a day is written in the notice. */
     private const string DAY_WORDS = 'l, F j, Y';
@@ -185,9 +187,9 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
         }
         $zone = $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE);
         $starts = CarbonImmutable::instance($session->startsAt)->setTimezone(in_array($zone, \DateTimeZone::listIdentifiers(), true) ? $zone : 'UTC')->format(self::START_WORDS);
-        $frontend = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
 
-        return "{$program} Its next class starts {$starts}".($frontend === '' ? '.' : ': '.$frontend.self::CLASS_PAGE_PATH.$session->id->value);
+        return "{$program} Its next class starts {$starts}".($frontend->isSet() ? ': '.$frontend->to(self::CLASS_PAGE_PATH.$session->id->value) : '.');
     }
 
     /**

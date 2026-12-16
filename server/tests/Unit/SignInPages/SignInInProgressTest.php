@@ -29,7 +29,7 @@ final class SignInInProgressTest extends TestCase
         SignInInProgress::forget($session);
 
         $this->assertNotNull($read);
-        $this->assertSame('P3rsonSigningIn000000a', $read->personId->value);
+        $this->assertSame('P3rsonSi', $read->personId->value);
         $this->assertSame(SignInFactor::EmailedLink, $read->firstFactor);
         $this->assertTrue($kept->provenAt->equalTo($read->provenAt));
         $this->assertNull(SignInInProgress::of($session));
@@ -38,7 +38,7 @@ final class SignInInProgressTest extends TestCase
     public function test_a_second_factor_never_begins_one_and_a_value_that_is_not_one_reads_as_none(): void
     {
         $session = new Store('signIn', new ArraySessionHandler(10));
-        $session->put('signInPages.inProgress', ['personId' => 'P3rsonSigningIn000000a', 'firstFactor' => 'authenticatorCode', 'provenAt' => CarbonImmutable::now()->format('Y-m-d\\TH:i:s.uP')]);
+        $session->put('signInPages.inProgress', ['personId' => 'P3rsonSi', 'firstFactor' => 'authenticatorCode', 'provenAt' => CarbonImmutable::now()->format('Y-m-d\\TH:i:s.uP')]);
 
         $this->assertNull(SignInInProgress::of($session));
         $this->expectException(\InvalidArgumentException::class);
@@ -50,7 +50,7 @@ final class SignInInProgressTest extends TestCase
      */
     private static function personId(): PublicId
     {
-        $id = PublicId::fromText('P3rsonSigningIn000000a');
+        $id = PublicId::fromText('P3rsonSi');
         if (! $id instanceof PublicId) {
             throw new \LogicException('The sample id is a public id.');
         }

@@ -29,7 +29,7 @@ final class ClosureTagsTest extends ClosuresTestCase
         [, $as] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::EventsClosureView, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
 
         $this->assertStaleRefusedAndCurrentTakenAsSent(['liftClosure' => function () use ($as): array {
-            $closure = $this->closureOf($this->declareClosure($this->closureBody(), [...$as, 'Idempotency-Key' => 'close-'.$this->unknownId()->value])->assertStatus(201));
+            $closure = $this->closureOf($this->declareClosure($this->closureBody(), [...$as, 'Idempotency-Key' => 'close-'.self::idempotencyKey()])->assertStatus(201));
 
             return [
                 'method' => 'POST',

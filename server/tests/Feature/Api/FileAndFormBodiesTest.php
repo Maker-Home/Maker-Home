@@ -183,7 +183,7 @@ final class FileAndFormBodiesTest extends ApiTestCase
         $this->assertStringContainsString('.png', (string) $response->headers->get('Content-Disposition'));
         $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
         $this->assertSame("default-src 'none'; sandbox", $response->headers->get('Content-Security-Policy'));
-        $this->assertSame(1, preg_match('/^[0-9A-Za-z]{22}$/', (string) $response->headers->get('MH-Request-Id')));
+        $this->assertSame(1, preg_match(PublicId::PATTERN, (string) $response->headers->get('MH-Request-Id')));
     }
 
     public function test_a_persons_file_is_given_to_a_key_only_where_its_class_is_seen(): void

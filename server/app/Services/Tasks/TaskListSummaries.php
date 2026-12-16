@@ -16,6 +16,8 @@ use App\Enums\Tasks\PostingMode;
 use App\Services\Notifications\MessageDelivery;
 use App\Services\Notifications\MessageRecords;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -76,7 +78,7 @@ final readonly class TaskListSummaries
     public const string MORE_ITEMS_KEY = 'tasks.moreTasks';
 
     /** The path of a task list's page at the frontend, before the task list's key. */
-    public const string TASK_LIST_PAGE_PATH = '/admin/taskLists/';
+    public const string TASK_LIST_PAGE_PATH = FrontendPaths::ADMIN_TASK_LIST;
 
     /** The claim a run of the posts of new tasks holds while it works. */
     public const string NEW_ITEMS_LOCK = 'tasks.postNewTasks';
@@ -88,7 +90,7 @@ final readonly class TaskListSummaries
     private const int READ_CHUNK = 1000;
 
     /** The made-up link a preview and a test send show. */
-    private const string SAMPLE_LINK = 'https://members.example.org/admin/taskLists/sampleList';
+    private const string SAMPLE_LINK = 'https://members.example.org/admin/task-lists/sampleList';
 
     /**
      * @param  TaskListSettings  $settings  The task lists and where each posts.
@@ -418,9 +420,9 @@ final readonly class TaskListSummaries
      */
     public function link(TaskListKey $key): string
     {
-        $url = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
 
-        return $url === '' ? '' : $url.self::TASK_LIST_PAGE_PATH.$key->value;
+        return $frontend->isSet() ? $frontend->to(self::TASK_LIST_PAGE_PATH.$key->value) : '';
     }
 
     /**

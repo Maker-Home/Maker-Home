@@ -16,5 +16,5 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('tours')->middleware(RequireSignIn::ALIAS)->name('tours.')->group(function (): void {
     Route::post('/taken', KeepTourTaken::class)->name('taken');
-    Route::post('/practiceDone', KeepPracticeDone::class)->name('practiceDone');
+    Route::post('/practice-done', KeepPracticeDone::class)->name('practiceDone');
 });

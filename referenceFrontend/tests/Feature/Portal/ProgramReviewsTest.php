@@ -20,7 +20,7 @@ use Tests\Support\SessionReviewAnswers as R;
 final class ProgramReviewsTest extends PortalTestCase
 {
     /** The program at the API. */
-    private const string API_PROGRAM = '/api/v1/programs/laserProgramxxxxxxxxxx';
+    private const string API_PROGRAM = '/api/v1/programs/las618f4';
 
     public function test_an_instructor_reads_the_figures_and_a_class_under_the_minimum_without_its_answers(): void
     {
@@ -28,7 +28,7 @@ final class ProgramReviewsTest extends PortalTestCase
         $this->api->respond('GET', self::API_PROGRAM, 200, ProgramAnswers::program('laserProgram', ['name' => 'Laser basics', 'yours' => self::yours(['active' => true])]));
         $this->api->respond('GET', self::API_PROGRAM.'/sessionReviewSummary', 200, R::summary());
 
-        $page = $this->get('/portal/classes/'.A::id('laserProgram'))->assertOk();
+        $page = $this->get('/programs/'.A::id('laserProgram').'/laser-basics')->assertOk();
 
         $page->assertSeeTextInOrder(['Reviews', 'Overall, how was the class?', '4.3 out of 5', '4 answers', 'Would you recommend this class to a friend?', '75% Yes', '4 answers',
             'Laser basics, Thursday, January 10', 'Asked 5 · Answered 2', 'Fewer than 3 reviews, so its answers are not shown',
@@ -48,7 +48,7 @@ final class ProgramReviewsTest extends PortalTestCase
         $this->api->respond('GET', self::API_PROGRAM, 200, ProgramAnswers::program('laserProgram', ['name' => 'Laser basics', 'yours' => self::yours(['active' => true])]));
         $this->api->respond('GET', self::API_PROGRAM.'/sessionReviewSummary', 200, ['etag' => '"r1e35f04dc46809b5543513522f7f3b5e"', ...R::summary(), 'answered' => 0, 'figures' => [], 'sessions' => []]);
 
-        $this->get('/portal/classes/'.A::id('laserProgram'))->assertOk()->assertSee('data-testid="noProgramReviews"', false)->assertSeeText('No reviews yet.');
+        $this->get('/programs/'.A::id('laserProgram').'/laser-basics')->assertOk()->assertSee('data-testid="noProgramReviews"', false)->assertSeeText('No reviews yet.');
     }
 
     public function test_a_person_who_does_not_teach_the_program_asks_for_no_summary_and_sees_no_card(): void
@@ -56,7 +56,7 @@ final class ProgramReviewsTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->respond('GET', self::API_PROGRAM, 200, ProgramAnswers::program('laserProgram', ['name' => 'Laser basics', 'yours' => self::yours(null)]));
 
-        $this->get('/portal/classes/'.A::id('laserProgram'))->assertOk()->assertDontSee('data-testid="programReviews"', false);
+        $this->get('/programs/'.A::id('laserProgram').'/laser-basics')->assertOk()->assertDontSee('data-testid="programReviews"', false);
 
         $this->assertSame([], $this->api->callsTo('GET', self::API_PROGRAM.'/sessionReviewSummary'));
     }

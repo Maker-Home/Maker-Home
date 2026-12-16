@@ -77,6 +77,6 @@ abstract class SessionSchedulingTestCase extends SessionsTestCase
      */
     protected function schedule(ProgramDetails $program, array $body, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', $body, [...$headers, 'Idempotency-Key' => 'class-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', $body, [...$headers, 'Idempotency-Key' => 'class-'.self::idempotencyKey()]);
     }
 }

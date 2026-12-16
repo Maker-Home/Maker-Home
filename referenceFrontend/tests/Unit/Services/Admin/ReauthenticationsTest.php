@@ -105,7 +105,7 @@ final class ReauthenticationsTest extends TestCase
 
         $this->assertSame(ConfirmOutcome::SignInAgain, $outcome);
         $this->assertSame([], $this->session->get(Reauthentications::SESSION_KEY));
-        $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', $reauthentications->signInAgain()->getTargetUrl(), 'The way to sign in is a path: no Host reaches it.');
+        $this->assertSame('/sign-in?returnTo=%2Fconfirm', $reauthentications->signInAgain()->getTargetUrl(), 'The way to sign in is a path: no Host reaches it.');
         $this->assertSame('/api/v1/frontendSignIns/signOuts', $transport->calls[3]['path']);
         $this->assertSame([], $this->session->get(Reauthentications::AFTER_SIGN_IN_KEY.'.input'), 'The session entry holds none of the fields.');
         $this->assertSame(['a' => '1'], Harness::fields($this->session)->read((string) $this->session->get(Reauthentications::AFTER_SIGN_IN_KEY.'.fieldsAt')), 'Signing out does not forget the form kept across it.');
@@ -122,7 +122,7 @@ final class ReauthenticationsTest extends TestCase
         $response = $reauthentications->roundTrip(new ShownRefusal('reauthenticationNeeded', 'Prove it.'), 'createRole', [], self::form());
 
         $this->assertInstanceOf(RedirectResponse::class, $response);
-        $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', $response->getTargetUrl());
+        $this->assertSame('/sign-in?returnTo=%2Fconfirm', $response->getTargetUrl());
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/frontendReauthentications', '/api/v1/frontendSignIns/signOuts'], array_column($transport->calls, 'path'));
         $kept = PendingReauthentication::fromStored((array) $this->session->get(Reauthentications::AFTER_SIGN_IN_KEY));
         $this->assertSame([ReauthenticationType::Reauthentication, null, [], '/page?tab=a'], [$kept?->type, $kept?->reauthenticationId, $kept?->input, $kept?->from]);
@@ -263,7 +263,7 @@ final class ReauthenticationsTest extends TestCase
         $response = Harness::reauthentications($this->session, $transport, signedIn: true)->roundTrip(new ShownRefusal('secondFactorNeeded', 'Give it again.'), 'readRole', [], self::form());
 
         $this->assertInstanceOf(RedirectResponse::class, $response);
-        $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', $response->getTargetUrl());
+        $this->assertSame('/sign-in?returnTo=%2Fconfirm', $response->getTargetUrl());
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/frontendReauthentications/secondFactorAgainSteps', '/api/v1/frontendSignIns/signOuts'], array_column($transport->calls, 'path'));
         $this->assertSame(['secondFactor', '/form'], [$this->session->get(Reauthentications::AFTER_SIGN_IN_KEY.'.type'), $this->session->get(Reauthentications::AFTER_SIGN_IN_KEY.'.path')]);
     }
@@ -340,7 +340,7 @@ final class ReauthenticationsTest extends TestCase
         $response = $reauthentications->answer($state, self::answer($state));
 
         $this->assertInstanceOf(RedirectResponse::class, $response);
-        $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', $response->getTargetUrl());
+        $this->assertSame('/sign-in?returnTo=%2Fconfirm', $response->getTargetUrl());
         $this->assertSame('/form', $this->session->get(Reauthentications::AFTER_SIGN_IN_KEY.'.path'));
     }
 

@@ -9,7 +9,6 @@ use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NamedLock;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
-use App\Contracts\RandomSource;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -65,7 +64,7 @@ use App\Support\Ledger\ShownTotal;
 use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeOrder;
-use App\Support\PublicId;
+use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -140,7 +139,7 @@ final readonly class RecurringItems
      * @param  Dispatcher  $jobs  Pushes the notice a take sends.
      * @param  MembershipDays  $days  Today, and the moment now.
      * @param  LoggerInterface  $log  The log.
-     * @param  RandomSource  $random  The origin key of a take paid once.
+     * @param  PublicIdGenerator  $ids  The origin key of a take paid once.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      * @param  IncludedUnits  $included  Whether a take, or a holding's next term, is included with a plan.
      * @param  NamedLock  $locks  The billing schedule's lock of the payer, taken by a renewal.
@@ -160,7 +159,7 @@ final readonly class RecurringItems
         private Dispatcher $jobs,
         private MembershipDays $days,
         private LoggerInterface $log,
-        private RandomSource $random,
+        private PublicIdGenerator $ids,
         private KeyColumns $keyColumns,
         private IncludedUnits $included,
         private NamedLock $locks,
@@ -833,7 +832,7 @@ final readonly class RecurringItems
      */
     private function randomId(): string
     {
-        return PublicId::fromBits($this->random->bytes(16))->value;
+        return $this->ids->next()->value;
     }
 
     /**

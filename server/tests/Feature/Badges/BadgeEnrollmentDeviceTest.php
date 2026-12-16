@@ -22,10 +22,10 @@ use Tests\Support\Badges\PhoneKey;
 final class BadgeEnrollmentDeviceTest extends BadgesTestCase
 {
     /** A device id as a client names it. */
-    private const string DEVICE = 'q7Lm2Xc9Rt4Vb8Nk3Hs6Wd';
+    private const string DEVICE = 'q7Lm2Xc9';
 
     /** Another device's id. */
-    private const string OTHER_DEVICE = 'Zp3Kx8Wq1Rm5Tn7Vb2Lc4H';
+    private const string OTHER_DEVICE = 'Zp3Kx8Wq';
 
     public function test_a_device_id_replaces_the_persons_live_enrollment_under_it_and_never_a_revoked_one(): void
     {
@@ -70,7 +70,7 @@ final class BadgeEnrollmentDeviceTest extends BadgesTestCase
         $this->enroll($person, self::OTHER_DEVICE);
 
         $replacement = $this->enroll($person, self::DEVICE);
-        $refused = $this->app->make(BadgeEnrollments::class)->enroll($person, PhoneKey::make()->publicKey(), 'Sample phone', 'Nw6Yh2Pq9Ks4Lt8Rd3Fx7B');
+        $refused = $this->app->make(BadgeEnrollments::class)->enroll($person, PhoneKey::make()->publicKey(), 'Sample phone', 'Nw6Yh2Pq');
 
         $this->assertNotNull($this->stored(BadgeEnrollment::class)->whereKey($first->id)->value('revoked_at'));
         $this->assertNull($this->stored(BadgeEnrollment::class)->whereKey($replacement->id)->value('revoked_at'));

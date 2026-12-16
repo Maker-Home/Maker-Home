@@ -12,6 +12,8 @@ use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionRules;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -38,7 +40,7 @@ final readonly class InstructorsOfAttendanceDue implements NotificationReceivers
     public const string LINK = 'link';
 
     /** The path of a session's roster on the member's side, under the frontend's address, before its id. */
-    public const string ROSTER_PATH = '/portal/teaching/';
+    public const string ROSTER_PATH = FrontendPaths::PORTAL_TEACHING_SESSION;
 
     /** How a day is written in the notice. */
     private const string DAY_WORDS = 'l, F j, Y';
@@ -81,7 +83,7 @@ final readonly class InstructorsOfAttendanceDue implements NotificationReceivers
         $values = [
             self::CLASS_TITLE => $this->rules->one($session)->title,
             self::DAY => $this->days->local($session->starts_at)->format(self::DAY_WORDS),
-            self::LINK => ($this->frontendHome->origin() ?? '').self::ROSTER_PATH.$session->public_id,
+            self::LINK => FrontendLinks::of($this->frontendHome)->to(self::ROSTER_PATH.$session->public_id),
         ];
         $targets = [];
         foreach ($people as $person) {

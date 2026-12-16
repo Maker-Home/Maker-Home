@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/recoveryCases/{recoveryCaseId}/contact`: the form that logs a personal contact with the
+ * `GET /admin/recovery-cases/{recoveryCaseId}/contact`: the form that logs a personal contact with the
  * payer of a case (docs/design.md PAY-26, PAY-35, addRecoveryCaseNote), a form's own page that opens in
  * a modal from the case's page or a row of the payments board. It takes a note of what was said, which
  * is kept as a note that records a contact, and says that the case then leaves the list of payments to

@@ -17,6 +17,8 @@ use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\RegistrationMessageNotices;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -43,13 +45,13 @@ final readonly class SessionMessageNotices
     public const string KEY = 'session.messageFromInstructor';
 
     /** The path of a session's page at the frontend, before the session's id. */
-    private const string EVENT_PAGE_PATH = '/sessions/';
+    private const string EVENT_PAGE_PATH = FrontendPaths::SESSION;
 
     /** The secret link that manages a registration a purchase made. */
     private const string MANAGE = 'manage';
 
     /** The made-up values the previews are filled with. */
-    private const array SAMPLES = ['name' => 'Sample Person', 'sender' => 'Sample Instructor', 'class' => 'Sample class', 'when' => 'Saturday 4 May at 6:00 pm', 'subject' => 'Bring safety glasses on Saturday', 'message' => 'We start at ten sharp. Wear closed-toe shoes.', 'link' => 'https://members.example.org/portal/registrations/Pn7Ks2RvXb4LqW9cTm3HzJ/messages', self::MANAGE => ''];
+    private const array SAMPLES = ['name' => 'Sample Person', 'sender' => 'Sample Instructor', 'class' => 'Sample class', 'when' => 'Saturday 4 May at 6:00 pm', 'subject' => 'Bring safety glasses on Saturday', 'message' => 'We start at ten sharp. Wear closed-toe shoes.', 'link' => 'https://members.example.org/portal/registrations/Pn7Ks2Rv/messages', self::MANAGE => ''];
 
     /**
      * @param  Notifier  $notifier  Sends each notice.
@@ -124,7 +126,7 @@ final readonly class SessionMessageNotices
                 $byLink = $each->inThread && $registration->purchase_id !== null && $person->id === $registration->person_id;
                 $link = match (true) {
                     $byLink => '',
-                    $each->inThread => $this->link(RegistrationMessageNotices::REGISTRATION_PATH.$registration->public_id.'/messages'),
+                    $each->inThread => $this->link(FrontendPaths::with(RegistrationMessageNotices::REGISTRATION_PATH, ['registrationId' => $registration->public_id])),
                     default => $this->link(self::EVENT_PAGE_PATH.$session->public_id),
                 };
                 $this->notifier->send(self::KEY, new NotificationTarget(Recipient::person($person), [
@@ -151,8 +153,8 @@ final readonly class SessionMessageNotices
      */
     private function link(string $path): string
     {
-        $frontend = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
 
-        return $frontend === '' ? '' : $frontend.$path;
+        return $frontend->isSet() ? $frontend->to($path) : '';
     }
 }

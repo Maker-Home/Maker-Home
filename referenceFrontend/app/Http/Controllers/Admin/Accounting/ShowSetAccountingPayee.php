@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/accountingPayees/new?type=vendor|customer&from=…`: Set vendor, or Set
+ * `GET /admin/people/{personId}/accounting-payees/new?type=vendor|customer&from=…`: Set vendor, or Set
  * customer, the form that names the person's vendor, or customer, in the books (docs/design.md QBO-4, W-150),
  * opened in a modal from a posting of theirs that waits on the page Accounting postings
  * ({@see ListAccountingPostings}), a page of its own with script off ({@see SetAccountingPayee}). It keeps the

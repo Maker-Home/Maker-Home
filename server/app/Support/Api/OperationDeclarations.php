@@ -156,7 +156,7 @@ final readonly class OperationDeclarations
      * The rule of a text with one spelling, such as a public id: letters, digits, `_` and `-` alone, of a
      * length, from its start to its end.
      */
-    public const string ONE_SPELLING_PATTERN = '#^regex:/\\^\\[(A-Z|a-z|0-9|_|-)+\\]\\{[0-9]+(,[0-9]+)?\\}\\$/$#';
+    public const string ONE_SPELLING_PATTERN = '#^regex:/(\\^|\\\\A)\\[(A-Z|a-z|0-9|_|-)+\\]\\{[0-9]+(,[0-9]+)?\\}(\\$|\\\\z)/$#';
 
     /** How a permission's key is written: `area.resource.action`, `area.resource.mine.action`, or two words. */
     public const string KEY_PATTERN = '/^[a-z]+(\.[a-z][A-Za-z0-9]*){1,3}$/';

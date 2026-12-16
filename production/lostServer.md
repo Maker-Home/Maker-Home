@@ -26,7 +26,7 @@ When the host itself is gone, a new one is made from the backups and the sealed 
 8. Register the frontend again, and revoke the lost host's key, which was `MH_FRONTEND_KEY` in its environment file. No screen works yet, so read a system admin's person id of the restored records on the terminal: `./mh admin add <the address they sign in with>` names the person who signs in with it, with their id in brackets, and asks `Go on?`: answer no, and nothing is done. Then:
 
    ```
-   ./mh client add --for=<their person id> --name="Reference frontend" --return-address=https://<the frontend's host name>/signIn/return --frontend-key --own-sign-in-pages
+   ./mh client add --for=<their person id> --name="Reference frontend" --return-address=https://<the frontend's host name>/sign-in/return --frontend-key --own-sign-in-pages
    ```
 
    It lists every working frontend's key and names the old client and key: answer yes to make another. It then asks whether to revoke the frontend's keys of that name in the same step: answer yes, and the lost host's key is revoked as the new client and key are made, or nothing is. Off a terminal it refuses and makes nothing. Put the new values in the environment file as in install step 8, then `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env up -d --force-recreate mh-frontend`. Remove the lost host's client on the admin screens, and revoke there any other frontend's key the command listed that no frontend uses now.

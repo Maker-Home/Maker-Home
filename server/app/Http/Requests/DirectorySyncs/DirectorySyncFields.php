@@ -7,6 +7,7 @@ namespace App\Http\Requests\DirectorySyncs;
 use App\Contracts\Capabilities\MessageDestination;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\OneLine;
+use App\Support\Api\InputIdNames;
 use App\Support\PeopleSets\PeopleSetChoice;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -19,7 +20,7 @@ use Illuminate\Validation\Validator;
 final class DirectorySyncFields
 {
     /** What an id of this system's is: a plugin's, a plan's or a role's. */
-    public const string ID_PATTERN = 'regex:/^[0-9A-Za-z]{22}$/';
+    public const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /** What a channel's id at a chat service is, as the interface has it. */
     public const string CHANNEL_ID_PATTERN = 'regex:'.MessageDestination::ID;

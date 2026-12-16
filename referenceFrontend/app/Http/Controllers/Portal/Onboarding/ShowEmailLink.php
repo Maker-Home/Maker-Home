@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/onboarding/{personId}/signatureRequests/email`: Email the link, under More on step 1 of a
+ * `GET /portal/onboarding/{personId}/signature-requests/email`: Email the link, under More on step 1 of a
  * person's onboarding (docs/design.md MEM-22, AGR-6, createPersonSignatureRequest), a form's own page that
  * the person's page opens in the modal. The person is read with their agreements, for the one the step's
  * address names ({@see OnboardingAgreements}), while they are not current in it. Where an email address is on record the link

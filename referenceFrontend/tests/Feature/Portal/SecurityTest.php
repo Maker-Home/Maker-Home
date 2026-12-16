@@ -116,12 +116,12 @@ final class SecurityTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 200, ['etag' => '"r3b6c3af503a0aa87100350cd00e492cf"', 'authenticators' => [], 'passkeys' => [], 'unusedRecoveryCodes' => 0, 'setUpDue' => false]);
 
         $sessions = self::tabsOf($this->get('/portal/security'));
-        $signIn = self::tabsOf($this->get('/portal/security/signIn'));
+        $signIn = self::tabsOf($this->get('/portal/security/sign-in'));
 
         $tab = static fn (string $href, string $label, bool $shown): string => '#<a href="'.preg_quote($href, '#').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab\s+id="[^"]+"\s*'.($shown ? 'aria-current="page"\s*' : '').'>'.$label.'</a>#';
-        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security/signIn', 'How you sign in', false), $sessions);
+        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security/sign-in', 'How you sign in', false), $sessions);
         $this->assertMatchesRegularExpression($tab('http://localhost/portal/security', 'Where you are signed in', true), $sessions);
-        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security/signIn', 'How you sign in', true), $signIn);
+        $this->assertMatchesRegularExpression($tab('http://localhost/portal/security/sign-in', 'How you sign in', true), $signIn);
         $this->assertMatchesRegularExpression($tab('http://localhost/portal/security', 'Where you are signed in', false), $signIn);
         $this->assertSame(1, substr_count($sessions, 'aria-current'), 'The page marks one tab.');
         $this->assertSame(1, substr_count($signIn, 'aria-current'), 'The page marks one tab.');
@@ -166,7 +166,7 @@ final class SecurityTest extends PortalTestCase
         $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/personalTokens/'.$token, 204);
         $presses = [
             ['/portal/security/sessions/'.$other, ShowSecurity::SESSIONS],
-            ['/portal/security/personalTokens/'.$token, ShowSecurity::TOKENS],
+            ['/portal/security/personal-tokens/'.$token, ShowSecurity::TOKENS],
         ];
 
         $parts = [];
@@ -198,7 +198,7 @@ final class SecurityTest extends PortalTestCase
         $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/personalTokens/'.$token, 204);
 
         $this->delete('/portal/security/sessions/'.$other)->assertRedirect('http://localhost/portal/security');
-        $this->delete('/portal/security/personalTokens/'.$token)->assertRedirect('http://localhost/portal/security');
+        $this->delete('/portal/security/personal-tokens/'.$token)->assertRedirect('http://localhost/portal/security');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$other));
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/people/'.$this->personId.'/personalTokens/'.$token));
@@ -222,7 +222,7 @@ final class SecurityTest extends PortalTestCase
         $token = A::id('calendarToken');
         $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/personalTokens/'.$token, 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
 
-        $this->call('DELETE', '/portal/security/personalTokens/'.$token, [], [], [], InPlace::pressed(ShowSecurity::TOKENS, 'http://localhost/portal/security'));
+        $this->call('DELETE', '/portal/security/personal-tokens/'.$token, [], [], [], InPlace::pressed(ShowSecurity::TOKENS, 'http://localhost/portal/security'));
         $part = InPlace::part((string) $this->get('/portal/security', InPlace::read(ShowSecurity::TOKENS))->assertOk()->getContent(), ShowSecurity::TOKENS);
 
         $this->assertStringContainsString('Too many requests. Try again in a minute.', $part);
@@ -247,7 +247,7 @@ final class SecurityTest extends PortalTestCase
         $this->scriptLists();
         $made = ['personalToken' => A::personalToken('madeToken', 'Door script'), 'token' => 'theSecretTokenShownOnce'];
 
-        $answer = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$this->personId.'/personalTokens', 201, $made, '/portal/security', 'POST', '/portal/security/personalTokens', ['name' => 'Door script'], 'makePersonalToken', ['personId' => $this->personId]);
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$this->personId.'/personalTokens', 201, $made, '/portal/security', 'POST', '/portal/security/personal-tokens', ['name' => 'Door script'], 'makePersonalToken', ['personId' => $this->personId]);
 
         self::assertPortalPage($answer, 201);
         $answer->assertSee('data-testid="shownOnce"', false)->assertSee('value="theSecretTokenShownOnce"', false)->assertSee('Door script');
@@ -265,22 +265,22 @@ final class SecurityTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
         $this->api->respond('POST', $tokens, 201, ['personalToken' => A::personalToken('madeToken', 'Door script'), 'token' => 'theSecretTokenShownOnce']);
-        $this->from('/portal/security')->post('/portal/security/personalTokens', ['name' => 'Door script'])->assertRedirect('/portal/security');
+        $this->from('/portal/security')->post('/portal/security/personal-tokens', ['name' => 'Door script'])->assertRedirect('/portal/security');
 
         $page = $this->get('/portal/security');
 
         self::assertPortalPage($page);
-        $page->assertSee('data-testid="confirmDialog"', false)->assertSee(A::REAUTHENTICATION_ACTION)->assertSee('action="/portal/security/personalTokens"', false)
+        $page->assertSee('data-testid="confirmDialog"', false)->assertSee(A::REAUTHENTICATION_ACTION)->assertSee('action="/portal/security/personal-tokens"', false)
             ->assertDontSee('data-testid="adminNavigation"', false)->assertDontSee('href="'.route('admin.home').'"', false);
         $this->assertSame(1, preg_match('/name="'.Reauthentications::STATE_FIELD.'" value="([A-Za-z0-9_-]+)"/', (string) $page->getContent(), $found));
         $answer = [Reauthentications::STATE_FIELD => $found[1] ?? '', Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'];
-        $this->post('/portal/security/personalTokens', $answer)->assertStatus(201)->assertSee('theSecretTokenShownOnce');
-        $again = $this->post('/portal/security/personalTokens', $answer);
+        $this->post('/portal/security/personal-tokens', $answer)->assertStatus(201)->assertSee('theSecretTokenShownOnce');
+        $again = $this->post('/portal/security/personal-tokens', $answer);
 
         self::assertPortalPage($again, 409);
         $again->assertSee('data-testid="alreadySent"', false)->assertSee('Back to your portal')->assertSee('href="'.route('portal.home').'"', false);
         $again->assertDontSee('data-testid="adminNavigation"', false);
-        $nothing = $this->post('/portal/security/personalTokens', [Reauthentications::STATE_FIELD => 'notOneThatWaits'] + $answer)->assertNotFound();
+        $nothing = $this->post('/portal/security/personal-tokens', [Reauthentications::STATE_FIELD => 'notOneThatWaits'] + $answer)->assertNotFound();
         $nothing->assertSee('data-testid="nothingWaits"', false)->assertSee('data-testid="portalNavigation"', false)->assertDontSee('data-testid="adminNavigation"', false);
     }
 
@@ -290,7 +290,7 @@ final class SecurityTest extends PortalTestCase
         $this->scriptLists();
         $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/personalTokens', 400, A::refusal('invalidArgument', 'Give the token a name.', ['name' => 'A name is needed.']));
 
-        $this->from('/portal/security')->post('/portal/security/personalTokens', ['name' => ''])->assertRedirect('http://localhost/portal/security');
+        $this->from('/portal/security')->post('/portal/security/personal-tokens', ['name' => ''])->assertRedirect('http://localhost/portal/security');
 
         $page = $this->get('/portal/security');
         $page->assertSee('Give the token a name.')->assertSee('A name is needed.');
@@ -345,7 +345,7 @@ final class SecurityTest extends PortalTestCase
         $this->scriptLists();
         $sent = function (array $form): mixed {
             $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/personalTokens', 201, ['personalToken' => A::personalToken('madeToken', 'Door script'), 'token' => 'theSecretTokenShownOnce']);
-            $this->post('/portal/security/personalTokens', ['name' => 'Door script'] + $form)->assertStatus(201);
+            $this->post('/portal/security/personal-tokens', ['name' => 'Door script'] + $form)->assertStatus(201);
             $calls = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/personalTokens');
             $last = end($calls);
 
@@ -363,7 +363,7 @@ final class SecurityTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptLists();
 
-        $this->from('/portal/security')->post('/portal/security/personalTokens', ['name' => 'Door script', 'choice' => 'chosen', 'areas' => ['members' => '', 'events' => ''], 'include' => ['rolePowers']])
+        $this->from('/portal/security')->post('/portal/security/personal-tokens', ['name' => 'Door script', 'choice' => 'chosen', 'areas' => ['members' => '', 'events' => ''], 'include' => ['rolePowers']])
             ->assertRedirect('http://localhost/portal/security');
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/personalTokens'));
@@ -380,7 +380,7 @@ final class SecurityTest extends PortalTestCase
         $words = 'You can\'t give a token Certifications: read and change, because you can\'t change certifications yourself.';
         $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/personalTokens', 422, A::refusal('permissionNotHeld', $words, ['scopes' => $words]));
 
-        $this->from('/portal/security')->post('/portal/security/personalTokens', ['name' => 'Door script', 'choice' => 'chosen', 'areas' => ['certifications' => 'certificationsChange']])
+        $this->from('/portal/security')->post('/portal/security/personal-tokens', ['name' => 'Door script', 'choice' => 'chosen', 'areas' => ['certifications' => 'certificationsChange']])
             ->assertRedirect('http://localhost/portal/security');
 
         $page = (string) $this->get('/portal/security')->getContent();
@@ -433,7 +433,7 @@ final class SecurityTest extends PortalTestCase
         $html = (string) $response->getContent();
         $response->assertSeeInOrder(['data-testid="signInSessions"', 'data-testid="badgePhones"', 'Phones with your badge', 'data-testid="personalTokens"'], false);
         $response->assertSeeInOrder(['<tr data-mh-badge-enrollment="'.A::id('thisPhone').'">', '<span class="badge bg-info-lt me-1" data-mh-this-phone="" hidden="">This phone</span>', 'Safari on iPhone', '15 Jan 2030, 09:30 UTC', '15 Jan 2030, 10:00 UTC'], false);
-        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/security/badgeEnrollments/'.A::id('thisPhone').'" data-mh-badge-revoke="'.A::id('thisPhone').'" data-mh-page(="")?>#', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/portal/security/badge-enrollments/'.A::id('thisPhone').'" data-mh-badge-revoke="'.A::id('thisPhone').'" data-mh-page(="")?>#', $html);
         $response->assertSee('Revoke<span class="visually-hidden"> Safari on iPhone</span>', false);
         $response->assertSeeInOrder(['Chrome on Android', '<td data-label="Last used">Not used yet</td>', 'Revoked 15 Jan 2030, 11:00 UTC'], false);
         $phones = (string) strstr((string) strstr($html, 'data-testid="badgePhones"'), 'data-testid="personalTokens"', true);
@@ -457,7 +457,7 @@ final class SecurityTest extends PortalTestCase
         $path = '/api/v1/people/'.$this->personId.'/badgeEnrollments/'.$phone;
         $this->api->respond('DELETE', $path, 200, ['id' => $phone, 'etag' => '"r477edb97a8cae79447df2c0dd4048fbc"', 'name' => 'Phone', 'createdAt' => A::MOMENT, 'lastUsedAt' => null, 'revokedAt' => A::MOMENT]);
 
-        $this->delete('/portal/security/badgeEnrollments/'.$phone)->assertRedirect('http://localhost/portal/security');
+        $this->delete('/portal/security/badge-enrollments/'.$phone)->assertRedirect('http://localhost/portal/security');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', $path));
         $this->get('/portal/security')->assertSee('Phone revoked');
@@ -470,7 +470,7 @@ final class SecurityTest extends PortalTestCase
         $phone = A::id('someoneElses');
         $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/badgeEnrollments/'.$phone, 404, A::refusal('notFound', 'There is no such phone.'));
 
-        $this->from('/portal/security')->delete('/portal/security/badgeEnrollments/'.$phone)->assertRedirect('http://localhost/portal/security');
+        $this->from('/portal/security')->delete('/portal/security/badge-enrollments/'.$phone)->assertRedirect('http://localhost/portal/security');
 
         $this->get('/portal/security')->assertSeeInOrder(['data-testid="badgePhones"', 'There is no such phone.', 'data-testid="personalTokens"'], false);
     }
@@ -483,7 +483,7 @@ final class SecurityTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/frontendSignIns/signOuts', 204);
         $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->signInSessionId, 204);
 
-        $this->post('/signOut', [BadgeSignOut::FIELD => $phone])->assertRedirect(route('public.home'));
+        $this->post('/sign-out', [BadgeSignOut::FIELD => $phone])->assertRedirect(route('public.home'));
 
         $paths = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls);
         $revoked = array_search('DELETE /api/v1/people/'.$this->personId.'/badgeEnrollments/'.$phone, $paths, true);
@@ -500,7 +500,7 @@ final class SecurityTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/frontendSignIns/signOuts', 204);
         $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->signInSessionId, 204);
 
-        $this->post('/signOut', [BadgeSignOut::FIELD => '../tokens/current'])->assertRedirect(route('public.home'));
+        $this->post('/sign-out', [BadgeSignOut::FIELD => '../tokens/current'])->assertRedirect(route('public.home'));
 
         foreach ($this->api->calls as $call) {
             $this->assertStringNotContainsString('badgeEnrollments', $call['path']);

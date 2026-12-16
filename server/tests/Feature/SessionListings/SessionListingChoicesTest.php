@@ -266,7 +266,7 @@ final class SessionListingChoicesTest extends SessionListingsTestCase
             'place' => ['type' => 'elsewhere', 'words' => 'The back room'],
             'startsAt' => self::iso($this->at(7)), 'endsAt' => self::iso($this->at(7, 20)),
             ...$body,
-        ], [...$headers, 'Idempotency-Key' => 'event-'.$this->unknownId()->value]);
+        ], [...$headers, 'Idempotency-Key' => 'event-'.self::idempotencyKey()]);
     }
 
     /**

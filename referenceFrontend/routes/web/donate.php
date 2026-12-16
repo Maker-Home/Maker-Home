@@ -14,9 +14,10 @@ use App\Http\Controllers\Public\Donations\GiveDonation;
 use App\Http\Controllers\Public\Donations\PayForDonation;
 use App\Http\Controllers\Public\Donations\ShowDonate;
 use App\Http\Controllers\Public\Donations\ShowDonation;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$purchase = ['purchaseId' => '[A-Za-z0-9]{22}'];
+$purchase = ['purchaseId' => Ids::PATTERN];
 
 Route::prefix('donate')->name('donate')->group(function () use ($purchase): void {
     Route::get('/', ShowDonate::class);

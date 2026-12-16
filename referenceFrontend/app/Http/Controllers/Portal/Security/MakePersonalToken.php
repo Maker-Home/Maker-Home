@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /portal/security/personalTokens`: make a personal token for one's own scripts (docs/design.md
+ * `POST /portal/security/personal-tokens`: make a personal token for one's own scripts (docs/design.md
  * POR-16, API-18, `makePersonalToken`), which asks for a reauthentication each time: the browser is sent to
  * give one and the form is offered to send again once it is given (App\Services\Admin\Reauthentications). The
  * token is shown on the page that answers this request and on no other: it is never put in the session,

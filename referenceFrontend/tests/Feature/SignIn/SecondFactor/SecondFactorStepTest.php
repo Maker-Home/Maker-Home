@@ -40,7 +40,7 @@ final class SecondFactorStepTest extends TestCase
     {
         $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode', 'passkeyOrSecurityKey', 'recoveryCode'], true));
 
-        $page = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/signIn/secondFactor?step=signIn');
+        $page = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/sign-in/second-factor?step=signIn');
 
         $page->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $page->assertSee('data-testid="secondFactorStep"', false)->assertSee('<title>Verify it&#039;s you', false);
@@ -49,8 +49,8 @@ final class SecondFactorStepTest extends TestCase
         $page->assertSee('data-mh-passkey="get"', false)->assertSee(self::CHALLENGE)->assertSee('/assets/passkey.js?v=', false);
         $page->assertSee('name="way" value="authenticatorCode"', false)->assertSee('name="way" value="passkeyOrSecurityKey"', false);
         $page->assertDontSee('name="way" value="recoveryCode"', false)->assertDontSee('Start again');
-        $page->assertSee('href="/signIn/secondFactor?step=signIn&amp;way=recoveryCode" data-mh-target="secondFactorCard secondFactorLost"', false);
-        $page->assertSee('href="/signIn/secondFactor?step=signIn&amp;lost=1" data-mh-target="secondFactorCard secondFactorLost"', false);
+        $page->assertSee('href="/sign-in/second-factor?step=signIn&amp;way=recoveryCode" data-mh-target="secondFactorCard secondFactorLost"', false);
+        $page->assertSee('href="/sign-in/second-factor?step=signIn&amp;lost=1" data-mh-target="secondFactorCard secondFactorLost"', false);
         $page->assertSee('id="secondFactorCard" data-mh-part', false)->assertSee('id="secondFactorLost" data-mh-part', false);
         $page->assertDontSee('data-testid="passkeyElsewhere"', false)->assertDontSee('data-testid="passkeysNotHere"', false);
         $call = $this->api->callsTo('POST', self::BEGIN)[0];
@@ -62,7 +62,7 @@ final class SecondFactorStepTest extends TestCase
     {
         $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false));
 
-        $page = $this->get('/signIn/secondFactor?step=link');
+        $page = $this->get('/sign-in/second-factor?step=link');
 
         $page->assertOk()->assertSee('Code from your authenticator app')->assertSee('Before this link continues, verify with your second factor.');
         $page->assertDontSee('Use a recovery code')->assertDontSee('data-mh-passkey', false)->assertDontSee('passkey.js');
@@ -74,7 +74,7 @@ final class SecondFactorStepTest extends TestCase
     {
         $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode', 'recoveryCode'], false, elsewhere: true));
 
-        $page = $this->get('/signIn/secondFactor?step=signIn');
+        $page = $this->get('/sign-in/second-factor?step=signIn');
 
         $page->assertOk()->assertSeeInOrder(['data-testid="passkeyElsewhere"', 'Code from your authenticator app', 'Use a recovery code'], false);
         $page->assertSee('created on the sign-in pages at another address');
@@ -85,14 +85,14 @@ final class SecondFactorStepTest extends TestCase
     {
         $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false, elsewhere: true));
 
-        $this->get('/signIn/secondFactor?step=signIn')->assertOk()->assertSee('data-testid="passkeyElsewhere"', false);
+        $this->get('/sign-in/second-factor?step=signIn')->assertOk()->assertSee('data-testid="passkeyElsewhere"', false);
     }
 
     public function test_on_a_number_address_the_passkey_says_a_browser_refuses_it_there(): void
     {
         $this->api->respond('POST', self::BEGIN, 200, self::step(['passkeyOrSecurityKey', 'recoveryCode'], true));
 
-        $page = $this->get('http://127.0.0.1/signIn/secondFactor?step=signIn');
+        $page = $this->get('http://127.0.0.1/sign-in/second-factor?step=signIn');
 
         $page->assertOk()->assertSee('data-testid="passkeysNotHere"', false)->assertDontSee('data-mh-passkey="get"', false);
         $page->assertSee('Use a recovery code');
@@ -102,12 +102,12 @@ final class SecondFactorStepTest extends TestCase
     {
         $this->api->respond('POST', self::BEGIN, 200, self::step(['passkeyOrSecurityKey', 'authenticatorCode', 'recoveryCode'], true));
 
-        $page = $this->get('/signIn/secondFactor?step=signIn&way=recoveryCode', ['MH-Target' => 'secondFactorCard secondFactorLost']);
+        $page = $this->get('/sign-in/second-factor?step=signIn&way=recoveryCode', ['MH-Target' => 'secondFactorCard secondFactorLost']);
 
         $page->assertOk()->assertSeeInOrder(['id="secondFactorCard" data-mh-part', 'Use one of the recovery codes you were given when you set up your second factor. Each works once.', 'Recovery code', 'Continue', 'Back to the code', 'Lost your second factor?', 'id="secondFactorLost" data-mh-part'], false);
         $page->assertSee('name="way" value="recoveryCode"', false)->assertDontSee('name="way" value="authenticatorCode"', false)->assertDontSee('data-mh-passkey="get"', false);
-        $page->assertSee('href="/signIn/secondFactor?step=signIn" data-mh-target="secondFactorCard secondFactorLost" data-testid="backToCode"', false);
-        $page->assertSee('href="/signIn/secondFactor?step=signIn&amp;way=recoveryCode&amp;lost=1" data-mh-target="secondFactorCard secondFactorLost"', false);
+        $page->assertSee('href="/sign-in/second-factor?step=signIn" data-mh-target="secondFactorCard secondFactorLost" data-testid="backToCode"', false);
+        $page->assertSee('href="/sign-in/second-factor?step=signIn&amp;way=recoveryCode&amp;lost=1" data-mh-target="secondFactorCard secondFactorLost"', false);
         $page->assertSee('/assets/passkey.js?v=', false);
         $page->assertDontSee('Start again');
     }
@@ -116,7 +116,7 @@ final class SecondFactorStepTest extends TestCase
     {
         $this->api->respond('POST', self::BEGIN, 200, self::step(['passkeyOrSecurityKey', 'authenticatorCode', 'recoveryCode'], true));
 
-        $page = $this->get('/signIn/secondFactor?step=signIn', ['MH-Target' => 'secondFactorCard secondFactorLost']);
+        $page = $this->get('/sign-in/second-factor?step=signIn', ['MH-Target' => 'secondFactorCard secondFactorLost']);
 
         $page->assertOk()->assertSeeInOrder(['id="secondFactorCard" data-mh-part', 'data-mh-passkey="get"', self::CHALLENGE, 'Code from your authenticator app', 'Use a recovery code'], false);
         $this->assertCount(1, $this->api->callsTo('POST', self::BEGIN), 'The page drawn again begins the step again, so the passkey\'s challenge is new.');
@@ -124,13 +124,13 @@ final class SecondFactorStepTest extends TestCase
 
     public function test_lost_your_second_factor_opens_the_card_under_the_card_with_start_again(): void
     {
-        foreach (['/signIn/secondFactor?step=signIn&lost=1' => 'Code from your authenticator app', '/signIn/secondFactor?step=signIn&way=recoveryCode&lost=1' => 'Back to the code'] as $address => $stillShown) {
+        foreach (['/sign-in/second-factor?step=signIn&lost=1' => 'Code from your authenticator app', '/sign-in/second-factor?step=signIn&way=recoveryCode&lost=1' => 'Back to the code'] as $address => $stillShown) {
             $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode', 'recoveryCode'], false));
 
             $page = $this->get($address, ['MH-Target' => 'secondFactorCard secondFactorLost']);
 
             $page->assertOk()->assertSeeInOrder(['id="secondFactorCard" data-mh-part', $stillShown, 'id="secondFactorLost" data-mh-part', 'data-mh-reveal', 'Lost your second factor?', 'Use one of your recovery codes if you have them. If you have none, ask an admin of the organization to reset your second factor.', 'Start again'], false);
-            $page->assertSee('href="/signIn"', false);
+            $page->assertSee('href="/sign-in"', false);
         }
     }
 
@@ -138,7 +138,7 @@ final class SecondFactorStepTest extends TestCase
     {
         $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode', 'recoveryCode'], false));
 
-        $page = $this->get('/signIn/secondFactor?step=signIn');
+        $page = $this->get('/sign-in/second-factor?step=signIn');
 
         $page->assertOk()->assertSee('id="secondFactorLost" data-mh-part data-testid="secondFactorLost">', false);
         $page->assertDontSee('data-testid="lostFactor"', false)->assertDontSee('ask an admin of the organization to reset your second factor');
@@ -148,7 +148,7 @@ final class SecondFactorStepTest extends TestCase
     {
         $this->api->respond('POST', self::BEGIN, 200, self::step(['passkeyOrSecurityKey', 'recoveryCode'], true));
 
-        $page = $this->get('/signIn/secondFactor?step=signIn');
+        $page = $this->get('/sign-in/second-factor?step=signIn');
 
         $page->assertOk()->assertSeeInOrder(['Use your passkey', 'Use a recovery code', 'Lost your second factor?']);
         $page->assertDontSee('Code from your authenticator app')->assertDontSee('hr-text', false);
@@ -158,7 +158,7 @@ final class SecondFactorStepTest extends TestCase
     {
         $this->api->respond('POST', self::BEGIN, 200, self::step(['recoveryCode'], false, elsewhere: true));
 
-        $page = $this->get('/signIn/secondFactor?step=signIn');
+        $page = $this->get('/sign-in/second-factor?step=signIn');
 
         $page->assertOk()->assertSeeInOrder(['data-testid="passkeyElsewhere"', 'Use one of the recovery codes you were given', 'name="way" value="recoveryCode"', 'Lost your second factor?'], false);
         $page->assertDontSee('Back to the code');
@@ -169,7 +169,7 @@ final class SecondFactorStepTest extends TestCase
         $this->api->respond('POST', self::ANSWER, 400, A::refusal('invalidArgument', 'Check the fields marked.', ['answer' => 'That recovery code is not right, or was used already.']));
         $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode', 'recoveryCode'], false));
 
-        $page = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'recoveryCode', 'answer' => 'abcd-efgh']);
+        $page = $this->post('/sign-in/second-factor', ['step' => 'signIn', 'way' => 'recoveryCode', 'answer' => 'abcd-efgh']);
 
         $page->assertStatus(422)->assertSeeInOrder(['That recovery code is not right, or was used already.', 'name="way" value="recoveryCode"', 'Back to the code'], false);
         $page->assertDontSee('value="abcd-efgh"', false)->assertDontSee('name="way" value="authenticatorCode"', false);
@@ -179,17 +179,17 @@ final class SecondFactorStepTest extends TestCase
     {
         $this->api->respond('POST', self::BEGIN, 200, ['state' => 'newPasswordNeeded', 'ways' => [], 'passkeyOptions' => null, 'elsewhere' => false]);
 
-        $this->get('/signIn/secondFactor?step=link')->assertStatus(303)->assertRedirect('/signIn/newPassword');
+        $this->get('/sign-in/second-factor?step=link')->assertStatus(303)->assertRedirect('/sign-in/new-password');
     }
 
     public function test_a_sign_in_that_ran_out_says_so_and_leads_to_start_again(): void
     {
         $this->api->respond('POST', self::BEGIN, 409, A::refusal('signInRanOut', 'This sign-in waited too long. Start again.'));
 
-        $page = $this->get('/signIn/secondFactor?step=signIn');
+        $page = $this->get('/sign-in/second-factor?step=signIn');
 
         $page->assertStatus(409)->assertSee('data-testid="secondFactorStopped"', false)->assertSee('This sign-in waited too long. Start again.');
-        $page->assertSee('href="/signIn"', false)->assertDontSee('Try again')->assertDontSee('name="answer"', false);
+        $page->assertSee('href="/sign-in"', false)->assertDontSee('Try again')->assertDontSee('name="answer"', false);
         $page->assertDontSee('A developer\'s message the page never shows.');
     }
 
@@ -198,8 +198,8 @@ final class SecondFactorStepTest extends TestCase
         $this->api->respond('POST', self::BEGIN, 403, A::refusal('permissionMissing', 'This site may not do that.', [], 'system.signIn.pass'));
         $this->api->respond('POST', self::ANSWER, 403, A::refusal('permissionMissing', 'This site may not do that.', [], 'system.signIn.pass'));
 
-        $drawn = $this->get('/signIn/secondFactor?step=signIn');
-        $answered = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '123456']);
+        $drawn = $this->get('/sign-in/second-factor?step=signIn');
+        $answered = $this->post('/sign-in/second-factor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '123456']);
 
         foreach ([$drawn, $answered] as $page) {
             $page->assertStatus(503)->assertSee('data-testid="signInRefused"', false)->assertSee('data-testid="keyMayNotSignIn"', false);
@@ -213,17 +213,17 @@ final class SecondFactorStepTest extends TestCase
     {
         $this->api->respond('POST', self::BEGIN, 429, A::refusal('overLimit', 'Too many tries. Please wait a moment and try again.'));
 
-        $page = $this->get('/signIn/secondFactor?step=link');
+        $page = $this->get('/sign-in/second-factor?step=link');
 
         $page->assertStatus(429)->assertSee('Too many tries. Please wait a moment and try again.');
-        $page->assertSee('href="/signIn/secondFactor?step=link"', false)->assertSee('Start again');
+        $page->assertSee('href="/sign-in/second-factor?step=link"', false)->assertSee('Start again');
     }
 
     public function test_a_step_that_is_not_one_is_not_found_and_calls_nothing(): void
     {
-        $this->get('/signIn/secondFactor')->assertNotFound();
-        $this->get('/signIn/secondFactor?step=reset')->assertNotFound();
-        $this->post('/signIn/secondFactor', ['step' => 'other', 'way' => 'recoveryCode', 'answer' => '1'])->assertNotFound();
+        $this->get('/sign-in/second-factor')->assertNotFound();
+        $this->get('/sign-in/second-factor?step=reset')->assertNotFound();
+        $this->post('/sign-in/second-factor', ['step' => 'other', 'way' => 'recoveryCode', 'answer' => '1'])->assertNotFound();
 
         $this->assertSame([], $this->api->callsBesideTheOrganization());
     }
@@ -233,9 +233,9 @@ final class SecondFactorStepTest extends TestCase
         $this->api->respondWithHeaders('POST', self::ANSWER, 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::SIGNED_IN_HANDLE]);
 
         $response = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)
-            ->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '123456']);
+            ->post('/sign-in/second-factor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '123456']);
 
-        $response->assertStatus(303)->assertRedirect('/signIn/finish');
+        $response->assertStatus(303)->assertRedirect('/sign-in/finish');
         $call = $this->api->callsTo('POST', self::ANSWER)[0];
         $this->assertSame(['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '123456'], $call['body']);
         $this->assertSame(self::HANDLE, $call['headers']['MH-Browser-Session'] ?? null);
@@ -249,8 +249,8 @@ final class SecondFactorStepTest extends TestCase
     {
         $this->api->respond('POST', self::ANSWER, 200, ['state' => 'newPasswordNeeded']);
 
-        $this->post('/signIn/secondFactor', ['step' => 'link', 'way' => 'recoveryCode', 'answer' => 'abcd-efgh-ijkl'])
-            ->assertStatus(303)->assertRedirect('/signIn/newPassword');
+        $this->post('/sign-in/second-factor', ['step' => 'link', 'way' => 'recoveryCode', 'answer' => 'abcd-efgh-ijkl'])
+            ->assertStatus(303)->assertRedirect('/sign-in/new-password');
 
         $this->assertSame(['step' => 'link', 'way' => 'recoveryCode', 'answer' => 'abcd-efgh-ijkl'], $this->api->callsTo('POST', self::ANSWER)[0]['body']);
     }
@@ -260,7 +260,7 @@ final class SecondFactorStepTest extends TestCase
         $passkeyAnswer = '{"id":"aCredential","type":"public-key","response":{"signature":"aSignature"}}';
         $this->api->respond('POST', self::ANSWER, 200, ['state' => 'signedIn']);
 
-        $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'passkeyOrSecurityKey', 'answer' => $passkeyAnswer])->assertRedirect('/signIn/finish');
+        $this->post('/sign-in/second-factor', ['step' => 'signIn', 'way' => 'passkeyOrSecurityKey', 'answer' => $passkeyAnswer])->assertRedirect('/sign-in/finish');
 
         $this->assertSame(['step' => 'signIn', 'way' => 'passkeyOrSecurityKey', 'answer' => $passkeyAnswer], $this->api->callsTo('POST', self::ANSWER)[0]['body']);
     }
@@ -270,7 +270,7 @@ final class SecondFactorStepTest extends TestCase
         $this->api->respond('POST', self::ANSWER, 200, ['state' => 'secondFactorNeeded']);
         $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false));
 
-        $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '123456'])
+        $this->post('/sign-in/second-factor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '123456'])
             ->assertOk()->assertSee('data-testid="secondFactorStep"', false);
     }
 
@@ -279,7 +279,7 @@ final class SecondFactorStepTest extends TestCase
         $this->api->respond('POST', self::ANSWER, 400, A::refusal('invalidArgument', 'Check the fields marked.', ['answer' => 'That code is not right. Try again.']));
         $this->api->respond('POST', self::BEGIN, 200, self::step(['passkeyOrSecurityKey', 'authenticatorCode'], true));
 
-        $page = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '654321']);
+        $page = $this->post('/sign-in/second-factor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '654321']);
 
         $page->assertStatus(422)->assertSee('data-testid="secondFactorError"', false)->assertSee('That code is not right. Try again.');
         $page->assertSee('data-code="invalidArgument"', false)->assertSee(self::CHALLENGE);
@@ -292,7 +292,7 @@ final class SecondFactorStepTest extends TestCase
         $this->api->respond('POST', self::ANSWER, 429, A::refusal('overLimit', 'Too many failed attempts. Wait a few minutes, then try again.'));
         $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false));
 
-        $page = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '111111']);
+        $page = $this->post('/sign-in/second-factor', ['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '111111']);
 
         $page->assertStatus(429)->assertSee('Too many failed attempts. Wait a few minutes, then try again.')->assertDontSee('value="111111"', false)->assertDontSee('>111111<', false);
     }
@@ -301,9 +301,9 @@ final class SecondFactorStepTest extends TestCase
     {
         $this->api->respond('POST', self::ANSWER, 409, A::refusal('signInRanOut', 'This sign-in waited too long. Start again.'));
 
-        $page = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'recoveryCode', 'answer' => 'abcd-efgh-ijkl']);
+        $page = $this->post('/sign-in/second-factor', ['step' => 'signIn', 'way' => 'recoveryCode', 'answer' => 'abcd-efgh-ijkl']);
 
-        $page->assertStatus(409)->assertSee('This sign-in waited too long. Start again.')->assertSee('href="/signIn"', false);
+        $page->assertStatus(409)->assertSee('This sign-in waited too long. Start again.')->assertSee('href="/sign-in"', false);
         $this->assertSame([], $this->api->callsTo('POST', self::BEGIN));
     }
 
@@ -311,7 +311,7 @@ final class SecondFactorStepTest extends TestCase
     {
         $this->api->respond('POST', self::BEGIN, 200, self::step(['authenticatorCode'], false));
 
-        $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => 'aWayNobodyOffers', 'answer' => '123456'])
+        $this->post('/sign-in/second-factor', ['step' => 'signIn', 'way' => 'aWayNobodyOffers', 'answer' => '123456'])
             ->assertOk()->assertSee('data-testid="secondFactorStep"', false);
 
         $this->assertSame([], $this->api->callsTo('POST', self::ANSWER));

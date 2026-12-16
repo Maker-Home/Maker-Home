@@ -161,7 +161,7 @@ final class SessionLinksSetTest extends InstructorSessionActsTestCase
     {
         [$session, $teacher] = $this->taughtSession();
         [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
-        $made = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $made = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$admin, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201)->json('items');
         $run = [$session, ...array_map(fn (array $one): Session => $this->stored(Session::class)->where('public_id', $one['id'])->sole(), $made)];
         $this->assertCount(3, $run);
         $this->assertTrue($this->app->make(SessionInstructors::class)->set($run[2], [$this->people->withSignIn()]));
@@ -191,7 +191,7 @@ final class SessionLinksSetTest extends InstructorSessionActsTestCase
         $this->setLinks($session, [['title' => 'Prusa Slicer', 'description' => str_repeat('a', 201), 'url' => 'https://slicer.example.com/']], $admin)->assertStatus(400)
             ->assertJsonStructure(['error' => ['fields' => ['links.0.description']]]);
 
-        $made = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $made = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$admin, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201)->json('items');
         $this->assertSame([[[...$slicer, 'description' => 'Prepares a model.']]], self::withoutTags(array_map(static fn (array $one): mixed => $one['links'], $made)), 'A repeat carries the description.');
     }
 
@@ -203,7 +203,7 @@ final class SessionLinksSetTest extends InstructorSessionActsTestCase
         $this->setLinks($session, self::TWO, $admin)->assertStatus(200);
         $this->setLinks($other, [self::TWO[1]], $admin)->assertStatus(200);
 
-        $made = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $made = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$admin, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201)->json('items');
         $this->assertSame([self::TWO, self::TWO], array_map(static fn (array $one): mixed => $one['links'], $made), 'Each repeat lists the links of the event it copies.');
         $this->assertSame(['Safety video'], $this->titles($other), 'Another event is left as it is.');
 
@@ -214,7 +214,7 @@ final class SessionLinksSetTest extends InstructorSessionActsTestCase
         $this->setLinks($session, [self::TWO[0]], $this->signedIn(person: $successor)[1])->assertStatus(200);
         $this->assertRefused($session, $this->signedIn(person: $teacher)[1], 'the instructor taken off', 1);
 
-        $started = $this->callOperationFromRead('POST', '/api/v1/programs/'.$this->programOf($session)->public_id.'/sessions', ['fromSessionId' => $session->public_id, 'startsAt' => self::iso($this->at(40)), 'endsAt' => self::iso($this->at(40, 20)), 'areas' => [['areaId' => $this->firstAreaId($session)]]], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $started = $this->callOperationFromRead('POST', '/api/v1/programs/'.$this->programOf($session)->public_id.'/sessions', ['fromSessionId' => $session->public_id, 'startsAt' => self::iso($this->at(40)), 'endsAt' => self::iso($this->at(40, 20)), 'areas' => [['areaId' => $this->firstAreaId($session)]]], [...$admin, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])->assertStatus(201);
         $started->assertJsonPath('links', []);
         $this->assertSame([], $this->titles($this->stored(Session::class)->where('public_id', $started->json('id'))->sole()));
     }

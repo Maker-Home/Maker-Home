@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 final class ApiDocumentationPage
 {
     /** The page's path, the one path whose answer carries this policy. */
-    public const string PATH = 'admin/apiDocumentation';
+    public const string PATH = 'admin/api-documentation';
 
     /** The strict policy, but for the styles the viewer writes. */
     public const string POLICY = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; "

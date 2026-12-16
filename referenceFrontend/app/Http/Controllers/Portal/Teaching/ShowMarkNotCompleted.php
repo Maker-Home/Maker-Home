@@ -12,7 +12,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /portal/teaching/{sessionId}/registrations/{registrationId}/didNotComplete`:
+ * `GET /portal/teaching/{sessionId}/registrations/{registrationId}/did-not-complete`:
  * Did not complete on a class's roster (docs/design.md POR-12, EVT-10), which the person's sheet opens: the
  * note for whoever teaches them next ({@see RosterCompletion::notCompletedPage()}). It is sent to
  * {@see MarkNotCompleted}.

@@ -34,11 +34,12 @@ use App\Http\Controllers\Admin\Violations\ShowViolationType;
 use App\Http\Controllers\Admin\Violations\ShowWithdrawViolation;
 use App\Http\Controllers\Admin\Violations\WithdrawViolation;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
-Route::prefix('admin/violationTypes')->middleware(RequireSignIn::ALIAS)->name('admin.violationTypes.')->group(function () use ($id): void {
+Route::prefix('admin/violation-types')->middleware(RequireSignIn::ALIAS)->name('admin.violationTypes.')->group(function () use ($id): void {
     Route::get('/', ListViolationTypes::class)->name('index');
     Route::get('/new', ShowCreateViolationType::class)->name('create');
     Route::post('/', CreateViolationType::class)->name('store');
@@ -63,7 +64,7 @@ Route::prefix('admin/violations')->middleware(RequireSignIn::ALIAS)->name('admin
     Route::delete('/{violationId}/files/{violationFileId}', RemoveViolationFile::class)->where(['violationId' => $id, 'violationFileId' => $id])->name('files.remove');
 });
 
-Route::prefix('admin/people/{personId}/violations')->middleware(RequireSignIn::ALIAS)->where(['personId' => '[A-Za-z0-9]{22}'])->name('admin.people.violations.')->group(function (): void {
+Route::prefix('admin/people/{personId}/violations')->middleware(RequireSignIn::ALIAS)->where(['personId' => Ids::PATTERN])->name('admin.people.violations.')->group(function (): void {
     Route::get('/new', ShowRecordViolation::class)->name('create');
     Route::post('/', RecordViolation::class)->name('store');
     Route::get('/review', ShowReviewNewestViolation::class)->name('review');

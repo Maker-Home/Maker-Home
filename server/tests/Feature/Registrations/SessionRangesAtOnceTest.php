@@ -103,7 +103,7 @@ final class SessionRangesAtOnceTest extends RegistrationsTestCase
         $program = $this->ground->membersProgram($this->money(2500), 4);
         $first = $this->sessions->event('Range class', [$this->category], SessionFixture::areaById($area->id), CarbonImmutable::now()->addDays(2)->startOfHour()->toDateTimeImmutable(), ['programId' => $program->id, 'audience' => ProgramAudience::Members]);
         [, $as] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
-        $this->callOperation('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201);
 
         return [[$first, ...$this->stored(Session::class)->where('first_of_run_session_id', $first->id)->orderBy('id')->get()->all()], $area];
     }

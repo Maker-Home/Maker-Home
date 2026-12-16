@@ -484,7 +484,7 @@ final class SessionRangesTest extends SessionsTestCase
     {
         [, $as] = $this->admin();
         $first = $this->sessions->event('Range night', [$this->ground->category()], self::elsewhere(), $start, ['registration' => SessionRegistration::None]);
-        $this->callOperation('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => $recurrence], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => $recurrence], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201);
 
         return [$this->fresh($first), ...$this->stored(Session::class)->where('first_of_run_session_id', $first->id)->orderBy('id')->get()->all()];
     }
@@ -568,7 +568,7 @@ final class SessionRangesTest extends SessionsTestCase
     {
         [, $as] = $this->admin();
         $first = $this->sessions->event('Range night', [$this->ground->category()], $place ?? self::elsewhere(), $this->at(2), ['registration' => SessionRegistration::None]);
-        $this->callOperation('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => $count]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201);
 
         return [$this->fresh($first), ...$this->stored(Session::class)->where('first_of_run_session_id', $first->id)->orderBy('id')->get()->all()];
     }

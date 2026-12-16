@@ -12,6 +12,7 @@ use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\SessionPurchases;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
 use App\Support\Refusal;
 use App\Support\Registrations\SessionPurchaseAsk;
 use App\Support\Sessions\ProgramDetails;
@@ -102,7 +103,7 @@ final readonly class NonmemberRegisterScreensFixture
      */
     private function path(?string $link): string
     {
-        $frontend = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome)->base();
         if ($link === null || $frontend === '' || ! str_starts_with($link, $frontend)) {
             throw new \LogicException('No link was made: the frontend\'s address is not set.');
         }

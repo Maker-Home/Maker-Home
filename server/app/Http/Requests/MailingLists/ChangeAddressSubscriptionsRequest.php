@@ -17,7 +17,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The ids of the lists the address is to be sent, each one of the lists shown to it; each other list shown to it is left. A list not shown to it is refused with unknownReference.', field: 'subscribed')]
 #[Describes('True to leave every list, a computed list\'s included, for good until the address\'s owner chooses one again; then no list is named.', field: 'unsubscribedFromEveryList', checkedBeyondRules: true)]
 #[InputDefault('unsubscribedFromEveryList', false)]
-#[Example(['subscribed' => ['Sample0MailingList0Id00'], 'unsubscribedFromEveryList' => false])]
+#[Example(['subscribed' => ['Sample0M'], 'unsubscribedFromEveryList' => false])]
 final class ChangeAddressSubscriptionsRequest extends ApiRequest
 {
     /**

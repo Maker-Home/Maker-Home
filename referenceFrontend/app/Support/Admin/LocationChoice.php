@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\ApiClient\HardwareLocationType;
+use App\Support\Ids;
 
 /**
  * Where a form says hardware goes (docs/design.md HW-5): one choice of a list that holds the tools and the
@@ -28,7 +29,7 @@ final readonly class LocationChoice
      */
     public static function parse(?string $sent): ?self
     {
-        if ($sent === null || preg_match('/^(tool|area):([A-Za-z0-9]{22,64})$/', $sent, $parts) !== 1) {
+        if ($sent === null || preg_match('/^(tool|area):('.Ids::PATTERN.')$/', $sent, $parts) !== 1) {
             return null;
         }
 

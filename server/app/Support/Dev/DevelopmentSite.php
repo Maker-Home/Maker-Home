@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Dev;
 
+use App\Support\FrontendPaths;
 use App\Support\SignIn\RedirectUri;
 use Illuminate\Contracts\Config\Repository;
 
@@ -39,7 +40,7 @@ final readonly class DevelopmentSite
     public const int SERVER_PORT = 8192;
 
     /** The path on a frontend its sign-in comes back to. */
-    public const string SIGN_IN_RETURN_PATH = '/signIn/return';
+    public const string SIGN_IN_RETURN_PATH = FrontendPaths::SIGN_IN_RETURN;
 
     /** The variable that names the first address. */
     private const string FIRST = 'MH_DEV_ADDRESS';

@@ -20,6 +20,7 @@ use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
+use App\Support\Ids;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\StoreWords;
 use Illuminate\Contracts\Session\Session as SessionStore;
@@ -149,7 +150,7 @@ final readonly class ShowStore
     {
         $id = $request->query($field);
 
-        return is_string($id) && preg_match('/^[A-Za-z0-9]{22,64}$/', $id) === 1 ? $id : null;
+        return is_string($id) && preg_match(Ids::REGEX, $id) === 1 ? $id : null;
     }
 
     /**

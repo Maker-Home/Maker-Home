@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /hardware/tablet/{sessionId}/registrations/{registrationId}/checkIn`: a name pressed among the
+ * `POST /hardware/tablet/{sessionId}/registrations/{registrationId}/check-in`: a name pressed among the
  * matches at a check-in tablet (docs/design.md HW-11, EVT-9): checks that person in with the press's
  * idempotency key, and goes back to the class's screen with the answer, the name's field and its
  * matches cleared ({@see TabletCheckIns::byName()}).

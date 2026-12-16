@@ -24,7 +24,7 @@ final class RecordTagStatementsTest extends TestCase
     {
         $writer = $this->app->make(ResponseWriter::class);
         $request = Request::create('/');
-        (new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]))->keepOn($request);
+        (new Caller(CredentialType::Token, PublicId::fromBytes(str_repeat("\1", 16)), PublicId::fromBytes(str_repeat("\2", 16)), [TokenScope::Everything]))->keepOn($request);
         // The first answer of a process reads what the routes answer, which is code and no statement.
         $writer->write($this->row(0), $request);
 
@@ -50,7 +50,7 @@ final class RecordTagStatementsTest extends TestCase
      */
     private function row(int $number): object
     {
-        return new readonly class(PublicId::fromBits(str_pad((string) $number, 16, "\0")), 'Tool '.$number)
+        return new readonly class(PublicId::fromBytes(str_pad((string) $number, 16, "\0")), 'Tool '.$number)
         {
             /**
              * @param  PublicId  $id  Its id.

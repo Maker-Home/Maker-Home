@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\SignInPages;
 
 use App\Services\SignInPages\LinkLandings;
+use App\Support\FrontendPaths;
 use App\Support\SignIn\SignInPageUrls;
 
 /**
@@ -86,10 +87,10 @@ final readonly class SignInPagesUrls
     public const string REAUTHENTICATION_LINK = '/signIn/reauthenticationLink';
 
     /** Where a link of the sign-in pages lands on a first-party frontend, on that frontend's origin, but a reauthentication's. */
-    public const string FRONTEND_LINK = '/signIn/link';
+    public const string FRONTEND_LINK = FrontendPaths::SIGN_IN_LINK;
 
     /** Where a reauthentication's link asked through a first-party frontend lands, on that frontend's origin. */
-    public const string FRONTEND_REAUTHENTICATION_LINK = '/confirm/link';
+    public const string FRONTEND_REAUTHENTICATION_LINK = FrontendPaths::CONFIRM_LINK;
 
     /**
      * @param  string  $serverUrl  The server's address, with its scheme.

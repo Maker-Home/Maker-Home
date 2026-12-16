@@ -11,6 +11,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Areas\AreaChain;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Sessions\AreaDetails;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,7 +40,7 @@ final readonly class SessionAreas implements AreaRepository
     #[\Override]
     public function find(string $areaId): ?AreaDetails
     {
-        if (preg_match('/^[0-9A-Za-z]{22}$/', $areaId) !== 1) {
+        if (! PublicId::isWellFormed($areaId)) {
             return null;
         }
         $area = Area::query()->where('public_id', $areaId)->first();
@@ -82,7 +83,7 @@ final readonly class SessionAreas implements AreaRepository
     #[\Override]
     public function getByIds(array $ids): array
     {
-        $ids = array_values(array_unique(array_filter($ids, static fn (string $id): bool => preg_match('/^[0-9A-Za-z]{22}$/', $id) === 1)));
+        $ids = array_values(array_unique(array_filter($ids, static fn (string $id): bool => PublicId::isWellFormed($id))));
         if ($ids === []) {
             return [];
         }

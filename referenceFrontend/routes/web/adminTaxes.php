@@ -20,9 +20,10 @@ use App\Http\Controllers\Admin\Money\Taxes\ShowSetItemClass;
 use App\Http\Controllers\Admin\Money\Taxes\ShowSetLineTypeClass;
 use App\Http\Controllers\Admin\Money\Taxes\ShowTaxTable;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 $key = '[a-z][A-Za-z0-9]{0,39}';
 
 Route::prefix('admin/taxes')->middleware(RequireSignIn::ALIAS)->name('admin.taxes.')->group(function () use ($id, $key): void {
@@ -33,8 +34,8 @@ Route::prefix('admin/taxes')->middleware(RequireSignIn::ALIAS)->name('admin.taxe
     Route::post('/classes/{taxClassKey}', EditTaxClass::class)->where('taxClassKey', $key)->name('classes.update');
     Route::get('/classes/{taxClassKey}/rates/new', ShowAddTaxRate::class)->where('taxClassKey', $key)->name('rates.create');
     Route::post('/classes/{taxClassKey}/rates', AddTaxRate::class)->where('taxClassKey', $key)->name('rates.store');
-    Route::get('/lineTypes/{lineType}/edit', ShowSetLineTypeClass::class)->where('lineType', $key)->name('lineTypes.edit');
-    Route::post('/lineTypes/{lineType}', SetLineTypeClass::class)->where('lineType', $key)->name('lineTypes.update');
+    Route::get('/line-types/{lineType}/edit', ShowSetLineTypeClass::class)->where('lineType', $key)->name('lineTypes.edit');
+    Route::post('/line-types/{lineType}', SetLineTypeClass::class)->where('lineType', $key)->name('lineTypes.update');
     Route::get('/items/{itemId}/edit', ShowSetItemClass::class)->where('itemId', $id)->name('items.edit');
     Route::post('/items/{itemId}', SetItemClass::class)->where('itemId', $id)->name('items.update');
 });

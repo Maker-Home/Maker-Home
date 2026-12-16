@@ -46,12 +46,12 @@ final class CertificationNotices
         ...NoticeValues::SAMPLES,
         HolderOfCertificationHook::CERTIFICATION => 'Sample certification',
         HolderOfCertificationHook::VALID_UNTIL => 'It is valid until the day it expires.',
-        HolderOfCertificationHook::DOCUMENTS => 'Sample procedure: https://members.example.org/portal/documents/h4Tq9ZsLw2RxK7nVb5McJp',
+        HolderOfCertificationHook::DOCUMENTS => 'Sample procedure: https://members.example.org/portal/documents/h4Tq9ZsL',
         HolderOfCertificationMoment::EXPIRES_ON => 'the last day it is valid',
         HolderOfCertificationMoment::RENEW_BY => 'the last day it can be renewed',
         HolderOfCertificationMoment::CARRIES => 'When it expires you also lose: events.session.edit.',
         HolderOfCertificationMoment::ROLES => 'Your role Sample role stops working when it expires.',
-        HolderOfCertificationMoment::REFRESHER => 'To renew it, take the refresher program Sample refresher. Its next class starts on the day and at the time it is scheduled: https://members.example.org/sessions/h4Tq9ZsLw2RxK7nVb5McJp',
+        HolderOfCertificationMoment::REFRESHER => 'To renew it, take the refresher program Sample refresher. Its next class starts on the day and at the time it is scheduled: https://members.example.org/sessions/h4Tq9ZsL',
     ];
 
     /**

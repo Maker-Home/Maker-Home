@@ -90,7 +90,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', self::LIST, 200, A::list([]));
 
-        $page = $this->get('/admin/instructorPay');
+        $page = $this->get('/admin/instructor-pay');
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Instructor pay');
@@ -121,7 +121,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         ], 'nextWaiting'));
         $this->api->respond('GET', self::LIST, 200, A::list([self::line('approved', ['session' => ['id' => A::id('weld'), 'etag' => '"r94f141e901e01b67e31306921c4533a3"', 'name' => 'Welding one'], 'amount' => ['amount' => 7500, 'currency' => 'USD'], 'status' => 'approved'])]));
 
-        $page = $this->get('/admin/instructorPay');
+        $page = $this->get('/admin/instructor-pay');
 
         self::assertAdminPage($page);
         $page->assertSee('<h1', false)->assertSee('Instructor pay')->assertSee('aria-current="page"', false);
@@ -136,7 +136,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         ]);
         $page->assertSee('href="http://localhost/admin/sessions/'.A::id('laser').'"', false)->assertSee('href="http://localhost/admin/people/'.A::id('second').'"', false);
         $page->assertSee('id="earning-'.A::id('fix').'"', false);
-        $page->assertSee('href="http://localhost/admin/instructorPay?cursor=nextWaiting" rel="next" data-testid="nextPage" data-mh-target="listBar listResults"', false);
+        $page->assertSee('href="http://localhost/admin/instructor-pay?cursor=nextWaiting" rel="next" data-testid="nextPage" data-mh-target="listBar listResults"', false);
         $this->assertSame(['sessionId' => A::id('weld'), 'limit' => '200'], $this->api->callsTo('GET', self::LIST)[1]['query']);
     }
 
@@ -145,8 +145,8 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', self::LIST, 200, A::list([]));
 
-        $bare = (string) $this->get('/admin/instructorPay')->assertOk()->getContent();
-        $this->get('/admin/instructorPay?personId='.A::id('instructor').'&sessionId='.A::id('weld'))->assertOk()->assertSee('Nothing in this list waits for approval.');
+        $bare = (string) $this->get('/admin/instructor-pay')->assertOk()->getContent();
+        $this->get('/admin/instructor-pay?personId='.A::id('instructor').'&sessionId='.A::id('weld'))->assertOk()->assertSee('Nothing in this list waits for approval.');
 
         foreach (['personId' => 'Instructor', 'sessionId' => 'Class'] as $field => $label) {
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $bare, $label.' is on the bar from the start.');
@@ -161,12 +161,12 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->api->respond('GET', self::LIST, 200, A::list([]));
         $path = '/api/v1/personEarnings/'.A::id('pay').'/approve';
 
-        $this->get('/admin/instructorPay')->assertSee('action="http://localhost/admin/instructorPay/earnings/'.A::id('pay').'/approval" class="d-inline" data-mh-target="waitingList"', false);
-        $again = $this->sendThroughReauthentication('POST', $path, 200, self::line('pay', ['status' => 'approved']), '/admin/instructorPay', 'PUT',
-            '/admin/instructorPay/earnings/'.A::id('pay').'/approval', ['etag' => self::TAG], 'approvePersonEarning', ['personEarningId' => A::id('pay')]);
+        $this->get('/admin/instructor-pay')->assertSee('action="http://localhost/admin/instructor-pay/earnings/'.A::id('pay').'/approval" class="d-inline" data-mh-target="waitingList"', false);
+        $again = $this->sendThroughReauthentication('POST', $path, 200, self::line('pay', ['status' => 'approved']), '/admin/instructor-pay', 'PUT',
+            '/admin/instructor-pay/earnings/'.A::id('pay').'/approval', ['etag' => self::TAG], 'approvePersonEarning', ['personEarningId' => A::id('pay')]);
 
-        $again->assertRedirect('/admin/instructorPay');
-        $this->get('/admin/instructorPay')->assertDontSee('data-testid="done"', false)->assertDontSee('data-testid="waitingRow"', false);
+        $again->assertRedirect('/admin/instructor-pay');
+        $this->get('/admin/instructor-pay')->assertDontSee('data-testid="done"', false)->assertDontSee('data-testid="waitingRow"', false);
     }
 
     public function test_change_amount_shows_their_lines_sends_the_figure_and_the_reason_and_their_rows_leave_the_page_it_was_opened_from(): void
@@ -176,9 +176,9 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->api->respond('GET', self::LIST, 200, A::list([self::line('pay'), $fix]));
         $this->api->respond('GET', self::LIST, 200, A::list([self::line('pay'), $fix, self::line('other', ['person' => ['id' => A::id('second'), 'etag' => '"r41dc8b2d3b7709735c39962e0d3462cf"', 'name' => 'Second Instructor'], 'amount' => ['amount' => 9900, 'currency' => 'USD']])]));
         $this->api->respond('GET', self::LIST, 200, A::list([]));
-        $form = '/admin/instructorPay/sessions/'.A::id('laser').'/earnings/'.A::id('pay').'/amount?cursor=pageTwo';
+        $form = '/admin/instructor-pay/sessions/'.A::id('laser').'/earnings/'.A::id('pay').'/amount?cursor=pageTwo';
 
-        $this->get('/admin/instructorPay?cursor=pageTwo')->assertSee('href="http://localhost'.$form.'" data-mh-modal="" data-mh-target="waitingList"', false);
+        $this->get('/admin/instructor-pay?cursor=pageTwo')->assertSee('href="http://localhost'.$form.'" data-mh-modal="" data-mh-target="waitingList"', false);
         $shown = $this->get($form);
         $shown->assertSee('Sample Instructor&#039;s pay for Laser engraver basics', false)->assertSeeInOrder(['Amount', 'What Sample Instructor is to get for this class in all', 'Reason', 'Save']);
         $shown->assertSeeInOrder(['Sample Instructor&#039;s lines for this class', 'Pay: $50.00, Waiting', 'Correction of the pay of $50.00: -$15.00, Waiting'], false)->assertDontSee('$99.00');
@@ -188,14 +188,14 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
 
         $path = '/api/v1/personEarnings/'.A::id('pay').'/correct';
         $again = $this->sendThroughReauthentication('POST', $path, 201, self::line('set', ['type' => 'correction', 'corrects' => A::id('pay'), 'reason' => 'Taught an extra hour.', 'status' => 'approved']), $form, 'POST',
-            '/admin/instructorPay/sessions/'.A::id('laser').'/earnings/'.A::id('pay').'/corrections',
+            '/admin/instructor-pay/sessions/'.A::id('laser').'/earnings/'.A::id('pay').'/corrections',
             ['etag' => self::TAG, 'amount' => '60', 'reason' => 'Taught an extra hour.', 'currency' => 'USD', 'cursor' => 'pageTwo', 'idempotencyKey' => str_repeat('e', 32)], 'correctPersonEarning', ['personEarningId' => A::id('pay')]);
 
         $sent = $this->api->callsTo('POST', $path);
         $this->assertSame(['amount' => ['amount' => 6000, 'currency' => 'USD'], 'reason' => 'Taught an extra hour.'], $sent[1]['body']);
         $this->assertSame(str_repeat('e', 32), $sent[1]['headers']['Idempotency-Key']);
-        $again->assertRedirect('/admin/instructorPay?cursor=pageTwo');
-        $this->get('/admin/instructorPay?cursor=pageTwo')->assertSee('Pay approved');
+        $again->assertRedirect('/admin/instructor-pay?cursor=pageTwo');
+        $this->get('/admin/instructor-pay?cursor=pageTwo')->assertSee('Pay approved');
         $this->assertSame('pageTwo', $this->api->callsTo('GET', self::LIST)[2]['query']['cursor']);
     }
 
@@ -204,10 +204,10 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', self::LIST, 200, A::list([self::line('pay')]));
         $this->api->respond('POST', '/api/v1/personEarnings/'.A::id('pay').'/correct', 503, A::refusal('unavailable', 'The member system is not answering. It may have been saved: look before you send it again.'));
-        $form = '/admin/instructorPay/sessions/'.A::id('laser').'/earnings/'.A::id('pay').'/amount';
+        $form = '/admin/instructor-pay/sessions/'.A::id('laser').'/earnings/'.A::id('pay').'/amount';
         $key = str_repeat('a', 32);
 
-        $this->from($form)->post('/admin/instructorPay/sessions/'.A::id('laser').'/earnings/'.A::id('pay').'/corrections', ['etag' => self::TAG, 'amount' => '60', 'reason' => 'x', 'currency' => 'USD', 'idempotencyKey' => $key])
+        $this->from($form)->post('/admin/instructor-pay/sessions/'.A::id('laser').'/earnings/'.A::id('pay').'/corrections', ['etag' => self::TAG, 'amount' => '60', 'reason' => 'x', 'currency' => 'USD', 'idempotencyKey' => $key])
             ->assertRedirect($form);
 
         $this->get($form)->assertSee('name="idempotencyKey" value="'.$key.'"', false);
@@ -218,7 +218,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->signInHolding(['money.personEarning.view', 'money.personPayment.view']);
         $this->api->fallback('GET', self::LIST, 200, A::list([self::line('pay')]));
 
-        $page = $this->get('/admin/instructorPay/sessions/'.A::id('laser').'/earnings/'.A::id('pay').'/amount');
+        $page = $this->get('/admin/instructor-pay/sessions/'.A::id('laser').'/earnings/'.A::id('pay').'/amount');
 
         $page->assertSee('You do not have permission to do that.')->assertDontSee('data-testid="changeAmountForm"', false);
         $this->assertSame([], $this->api->callsTo('GET', self::LIST));
@@ -232,11 +232,11 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->api->respond('GET', self::LIST, 200, A::list([self::line('pay', ['etag' => $drawn]), self::line('other', ['etag' => $other])]));
         $this->api->respond('POST', '/api/v1/personEarnings/'.A::id('pay').'/approve', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->respond('GET', self::LIST, 200, A::list([self::line('pay', ['etag' => '"r0000000000000000000000000000beef"']), self::line('other', ['etag' => $other])]));
-        $rowTag = static fn (string $html, string $word): string => preg_match('#action="[^"]*/admin/instructorPay/earnings/'.A::id($word).'/approval".*?name="etag" value="([^"]*)"#s', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
+        $rowTag = static fn (string $html, string $word): string => preg_match('#action="[^"]*/admin/instructor-pay/earnings/'.A::id($word).'/approval".*?name="etag" value="([^"]*)"#s', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
 
-        $first = (string) $this->get('/admin/instructorPay')->assertOk()->getContent();
-        $this->from('/admin/instructorPay')->put('/admin/instructorPay/earnings/'.A::id('pay').'/approval', ['etag' => $drawn])->assertRedirect('/admin/instructorPay');
-        $again = (string) $this->get('/admin/instructorPay')->assertOk()->getContent();
+        $first = (string) $this->get('/admin/instructor-pay')->assertOk()->getContent();
+        $this->from('/admin/instructor-pay')->put('/admin/instructor-pay/earnings/'.A::id('pay').'/approval', ['etag' => $drawn])->assertRedirect('/admin/instructor-pay');
+        $again = (string) $this->get('/admin/instructor-pay')->assertOk()->getContent();
 
         $this->assertSame([$drawn, $other], [$rowTag($first, 'pay'), $rowTag($first, 'other')]);
         $this->assertSame($drawn, $this->api->callsTo('POST', '/api/v1/personEarnings/'.A::id('pay').'/approve')[0]['headers']['If-Match'] ?? null);
@@ -250,9 +250,9 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->api->fallback('GET', self::LIST, 200, A::list([self::line('pay'), self::line('other')]));
         $this->api->respond('POST', '/api/v1/personEarnings/'.A::id('pay').'/approve', 403, A::refusal('permissionMissing', 'You can\'t approve instructor pay.', [], 'money.personEarning.approve'));
 
-        $this->from('/admin/instructorPay')->put('/admin/instructorPay/earnings/'.A::id('pay').'/approval', ['etag' => self::TAG])->assertRedirect('/admin/instructorPay');
+        $this->from('/admin/instructor-pay')->put('/admin/instructor-pay/earnings/'.A::id('pay').'/approval', ['etag' => self::TAG])->assertRedirect('/admin/instructor-pay');
 
-        $page = $this->get('/admin/instructorPay');
+        $page = $this->get('/admin/instructor-pay');
         $rows = HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR);
         $this->assertStringContainsString('You can\'t approve instructor pay.', (string) $rows->getElementById('earning-'.A::id('pay'))?->textContent);
         $this->assertStringNotContainsString('You can\'t approve instructor pay.', (string) $rows->getElementById('earning-'.A::id('other'))?->textContent);
@@ -263,9 +263,9 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', self::LIST, 200, A::list([self::line('pay')]));
         $this->api->respond('POST', '/api/v1/personEarnings/'.A::id('pay').'/correct', 400, A::refusal('invalidArgument', 'The currency is not the line\'s.', ['amount.currency' => 'Give the amount in the line\'s currency, USD.']));
-        $form = '/admin/instructorPay/sessions/'.A::id('laser').'/earnings/'.A::id('pay').'/amount';
+        $form = '/admin/instructor-pay/sessions/'.A::id('laser').'/earnings/'.A::id('pay').'/amount';
 
-        $this->from($form)->post('/admin/instructorPay/sessions/'.A::id('laser').'/earnings/'.A::id('pay').'/corrections', ['etag' => self::TAG, 'amount' => '10', 'reason' => 'x', 'currency' => 'EUR', 'idempotencyKey' => str_repeat('f', 32)])
+        $this->from($form)->post('/admin/instructor-pay/sessions/'.A::id('laser').'/earnings/'.A::id('pay').'/corrections', ['etag' => self::TAG, 'amount' => '10', 'reason' => 'x', 'currency' => 'EUR', 'idempotencyKey' => str_repeat('f', 32)])
             ->assertRedirect($form);
 
         $page = $this->get($form);
@@ -279,13 +279,13 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->signInHolding(['money.personEarning.view', 'money.personPayment.view']);
         $this->api->respond('GET', self::LIST, 200, A::list([self::line('pay')]));
 
-        $page = $this->get('/admin/instructorPay');
+        $page = $this->get('/admin/instructor-pay');
 
         foreach (['approve', 'changeAmount'] as $testid) {
             $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-outline-secondary btn-sm" disabled(="")? title="'.preg_quote(NoPermission::WORDS, '#').'" data-testid="'.$testid.'">#', (string) $page->getContent());
         }
         $page->assertDontSee('/approval"', false)->assertDontSee('/amount"', false);
-        $this->assertControlsDisabledNotLeftOut('/admin/instructorPay', [PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/instructor-pay', [PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView], function (): void {
             $this->api->respond('GET', self::LIST, 200, A::list([self::line('pay')]));
         });
     }
@@ -295,7 +295,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', self::LIST, 200, A::list([]));
 
-        $this->get('/admin/instructorPay')->assertSee('Nothing waits for approval.')->assertDontSee('data-testid="cursorPages"', false);
+        $this->get('/admin/instructor-pay')->assertSee('Nothing waits for approval.')->assertDontSee('data-testid="cursorPages"', false);
     }
 
     public function test_the_task_list_of_instructor_pay_leads_each_item_to_its_row(): void
@@ -308,9 +308,9 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'sessionListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ]]));
 
-        $page = $this->get('/admin/taskLists/instructorPay');
+        $page = $this->get('/admin/task-lists/instructorPay');
 
         $page->assertSee('Instructor pay to review');
-        $page->assertSee('href="http://localhost/admin/instructorPay#earning-'.A::id('pay').'" data-testid="itemLeadsTo">The instructor\'s pay</a>', false);
+        $page->assertSee('href="http://localhost/admin/instructor-pay#earning-'.A::id('pay').'" data-testid="itemLeadsTo">The instructor\'s pay</a>', false);
     }
 }

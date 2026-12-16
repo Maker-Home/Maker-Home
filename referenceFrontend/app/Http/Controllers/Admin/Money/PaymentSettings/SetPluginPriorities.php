@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/paymentSettings/priorities`: the Priority of each Yes in the customer columns of the
+ * `POST /admin/payment-settings/priorities`: the Priority of each Yes in the customer columns of the
  * matrix's card (docs/design.md ADM-18, PAY-4), 1 being drawn first and chosen first at a checkout. With
  * script a change of one number sends the form at once; without it the card's one Save sends every
  * number. Each column takes the order its numbers give (PluginUses::prioritized()): a plugin whose number

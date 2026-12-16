@@ -42,7 +42,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_nobody_signed_in_is_sent_to_sign_in_and_back(): void
     {
-        $this->get('/portal')->assertRedirect('http://localhost/signIn?returnTo=%2Fportal');
+        $this->get('/portal')->assertRedirect('http://localhost/sign-in?returnTo=%2Fportal');
         $this->assertSame([], $this->api->calls);
     }
 
@@ -202,7 +202,7 @@ final class HomeTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="toFinish".*?<li class="list-group-item" data-testid="noShowWarning">\s*<p class="mb-2">You missed Sample laser class on '.$missed->format('l, F j').'. Missing another can block you from registering.</p>\s*<form method="post" action="http://localhost/portal/noShows/'.A::id('missed').'/acknowledgment" data-mh-target="homeToFinish">.*?name="_method" value="PUT".*?Acknowledge</button>.*?data-testid="confirmEmail"#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="toFinish".*?<li class="list-group-item" data-testid="noShowWarning">\s*<p class="mb-2">You missed Sample laser class on '.$missed->format('l, F j').'. Missing another can block you from registering.</p>\s*<form method="post" action="http://localhost/portal/no-shows/'.A::id('missed').'/acknowledgment" data-mh-target="homeToFinish">.*?name="_method" value="PUT".*?Acknowledge</button>.*?data-testid="confirmEmail"#s', $html);
     }
 
     public function test_acknowledge_acts_in_place_redrawing_to_finish_without_the_warning_and_saying_so(): void
@@ -211,9 +211,9 @@ final class HomeTest extends PortalTestCase
         $path = '/api/v1/registrations/'.A::id('missed').'/acknowledgeNoShow';
         $this->api->respond('POST', $path, 200, self::missedRegistration());
 
-        $this->put('/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/portal');
+        $this->put('/portal/no-shows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/portal');
         $this->get('/portal')->assertOk()->assertSee('data-testid="done">Missed class acknowledged</div>', false);
-        $this->call('PUT', '/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))
+        $this->call('PUT', '/portal/no-shows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal'));
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
 
@@ -229,7 +229,7 @@ final class HomeTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/registrations/'.A::id('missed').'/acknowledgeNoShow', 404, A::refusal('notFound', 'There is no such registration.'));
         $this->api->respond('GET', '/api/v1/registrations/'.A::id('missed'), 404, A::refusal('notFound', 'There is no such registration.'));
 
-        $this->call('PUT', '/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))->assertStatus(303)->assertRedirect('/portal');
+        $this->call('PUT', '/portal/no-shows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))->assertStatus(303)->assertRedirect('/portal');
 
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#data-testid="toFinish".*?data-testid="noShowWarning".*?There is no such registration\..*?You missed Sample laser class.*?Acknowledge</button>#s', InPlace::part($html, ShowHome::TO_FINISH));
@@ -255,7 +255,7 @@ final class HomeTest extends PortalTestCase
         $html = (string) $this->get('/portal')->getContent();
 
         $this->assertMatchesRegularExpression('#<link rel="manifest" href="/portal/manifest\.webmanifest">#', $html);
-        $this->assertMatchesRegularExpression('#<script src="/assets/portal/portal\.js\?v=\d+" data-service-worker="/portal/serviceWorker\.js\?v=\d+" data-worker-scope="/portal" data-update-browser="/portal/updateBrowser" defer></script>#', $html);
+        $this->assertMatchesRegularExpression('#<script src="/assets/portal/portal\.js\?v=\d+" data-service-worker="/portal/service-worker\.js\?v=\d+" data-worker-scope="/portal" data-update-browser="/portal/update-browser" defer></script>#', $html);
     }
 
     public function test_the_bar_offers_the_home_and_the_account_menu_holds_the_persons_own_pages(): void
@@ -282,7 +282,7 @@ final class HomeTest extends PortalTestCase
 
         $response->assertDontSee('<span class="nav-link-title">Security</span>', false);
         $this->assertSame(1, substr_count((string) $response->getContent(), 'data-testid="signInAndSecurity"'));
-        $this->assertStringContainsString('href="http://localhost/signInAndSecurity"', self::accountMenuOf($response));
+        $this->assertStringContainsString('href="http://localhost/sign-in-and-security"', self::accountMenuOf($response));
     }
 
     public function test_a_member_who_may_search_the_directory_finds_no_directory_page_and_no_entry_in_the_menu(): void
@@ -313,7 +313,7 @@ final class HomeTest extends PortalTestCase
 
         $menu = self::accountMenuOf($this->get('/portal'));
 
-        $this->assertMatchesRegularExpression('#<span class="mh-account__mark" aria-hidden="true">\s*<img class="mh-account__photo" src="/photos/people/Ph0to0000000000000000001/photo\?v=0123456789abcdef" alt="" width="34" height="34" data-testid="accountPhoto">\s*</span>#', $menu);
+        $this->assertMatchesRegularExpression('#<span class="mh-account__mark" aria-hidden="true">\s*<img class="mh-account__photo" src="/photos/people/Ph0to001/photo\?v=0123456789abcdef" alt="" width="34" height="34" data-testid="accountPhoto">\s*</span>#', $menu);
         $this->assertStringNotContainsString('>AS<', str_replace([' ', "\n"], '', $menu));
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/tokens/current'), 'Who is calling is read once for the page, the picture with it.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/photo'), 'The page reads no picture: the browser asks for it.');

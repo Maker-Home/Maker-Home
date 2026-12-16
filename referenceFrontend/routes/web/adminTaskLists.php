@@ -21,11 +21,12 @@ use App\Http\Controllers\Admin\TaskLists\ShowTaskList;
 use App\Http\Controllers\Admin\TaskLists\ShowTaskListSettings;
 use App\Http\Controllers\Admin\TaskLists\ShowTaskNotes;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('admin/taskLists')->middleware(RequireSignIn::ALIAS)->name('admin.taskLists.')->group(function (): void {
+Route::prefix('admin/task-lists')->middleware(RequireSignIn::ALIAS)->name('admin.taskLists.')->group(function (): void {
     Route::get('/', ListTaskListSettings::class)->name('index');
-    Route::get('/securityEvents/events/{securityEventId}', ShowSecurityEvent::class)->where('securityEventId', '[A-Za-z0-9]{22,64}')->name('securityEvent');
+    Route::get('/security-events/events/{securityEventId}', ShowSecurityEvent::class)->where('securityEventId', Ids::PATTERN)->name('securityEvent');
     Route::get('/{taskListKey}', ShowTaskList::class)->name('show');
     Route::get('/{taskListKey}/settings', ShowTaskListSettings::class)->name('settings');
     Route::post('/{taskListKey}/settings', ChangeTaskList::class)->name('change');

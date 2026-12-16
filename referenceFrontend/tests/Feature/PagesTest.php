@@ -100,7 +100,7 @@ final class PagesTest extends TestCase
     public static function signOutForms(): array
     {
         return [
-            'the public layout, signed in' => ['/signOut/notFinished', true],
+            'the public layout, signed in' => ['/walk-in', true],
             'the page of the kit\'s forms' => ['/components/forms', false],
             'the portal home page' => ['/portal', true],
             'the admin home page' => ['/admin', true],
@@ -122,7 +122,7 @@ final class PagesTest extends TestCase
 
         $html = (string) $this->get($path)->assertOk()->getContent();
 
-        $forms = preg_match_all('#<form\s[^>]*action="http://localhost/signOut"[^>]*>#', $html, $found);
+        $forms = preg_match_all('#<form\s[^>]*action="http://localhost/sign-out"[^>]*>#', $html, $found);
         $this->assertGreaterThan(0, $forms, 'The page draws a way to sign out.');
         foreach ($found[0] as $form) {
             $this->assertStringContainsString('data-mh-sign-out', $form);
@@ -189,7 +189,7 @@ final class PagesTest extends TestCase
         $this->signIn();
         $this->fakeRevocation();
 
-        $names = array_map(static fn (Cookie $cookie): string => $cookie->getName(), $this->post('/signOut')->headers->getCookies());
+        $names = array_map(static fn (Cookie $cookie): string => $cookie->getName(), $this->post('/sign-out')->headers->getCookies());
 
         $this->assertSame(['__Host-mhSession'], $names);
     }
@@ -223,7 +223,7 @@ final class PagesTest extends TestCase
         // The forgery check lets every request through in the testing environment; outside it, it checks.
         $this->app->instance('env', 'local');
 
-        $response = $this->post('/signOut');
+        $response = $this->post('/sign-out');
 
         $response->assertStatus(419)->assertSee('data-testid="errorPage"', false);
         $response->assertHeader('Cache-Control', 'no-cache, private');
@@ -285,23 +285,23 @@ final class PagesTest extends TestCase
 
     public function test_the_portal_and_the_admin_screens_send_nobody_signed_in_to_sign_in_and_back(): void
     {
-        $this->get('/portal')->assertRedirect('http://localhost/signIn?returnTo=%2Fportal');
-        $this->get('/admin')->assertRedirect('http://localhost/signIn?returnTo=%2Fadmin');
+        $this->get('/portal')->assertRedirect('http://localhost/sign-in?returnTo=%2Fportal');
+        $this->get('/admin')->assertRedirect('http://localhost/sign-in?returnTo=%2Fadmin');
     }
 
     public function test_a_form_sent_with_nobody_signed_in_comes_back_from_signing_in_to_the_page_it_was_sent_from(): void
     {
         $this->post('/admin/people', ['name' => 'A'], ['Referer' => 'http://localhost/admin/people/new?cursor=c1'])
-            ->assertRedirect('http://localhost/signIn?returnTo=%2Fadmin%2Fpeople%2Fnew');
+            ->assertRedirect('http://localhost/sign-in?returnTo=%2Fadmin%2Fpeople%2Fnew');
         $this->delete('/portal/security/sessions', [], ['Referer' => 'http://localhost/portal/security'])
-            ->assertRedirect('http://localhost/signIn?returnTo=%2Fportal%2Fsecurity');
+            ->assertRedirect('http://localhost/sign-in?returnTo=%2Fportal%2Fsecurity');
     }
 
     public function test_a_form_sent_with_nobody_signed_in_and_no_page_it_came_from_comes_back_to_its_faces_home(): void
     {
-        $this->post('/admin/people', ['name' => 'A'])->assertRedirect('http://localhost/signIn?returnTo=%2Fadmin');
-        $this->post('/admin/people', ['name' => 'A'], ['Referer' => 'not an address'])->assertRedirect('http://localhost/signIn?returnTo=%2Fadmin');
-        $this->delete('/portal/security/sessions', [], ['Referer' => 'http://localhost//elsewhere.example/'])->assertRedirect('http://localhost/signIn?returnTo=%2Fportal');
+        $this->post('/admin/people', ['name' => 'A'])->assertRedirect('http://localhost/sign-in?returnTo=%2Fadmin');
+        $this->post('/admin/people', ['name' => 'A'], ['Referer' => 'not an address'])->assertRedirect('http://localhost/sign-in?returnTo=%2Fadmin');
+        $this->delete('/portal/security/sessions', [], ['Referer' => 'http://localhost//elsewhere.example/'])->assertRedirect('http://localhost/sign-in?returnTo=%2Fportal');
     }
 
     public function test_each_face_has_its_own_layout_and_navigation(): void

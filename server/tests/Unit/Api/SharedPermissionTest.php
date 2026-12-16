@@ -50,7 +50,7 @@ final class SharedPermissionTest extends TestCase
     {
         parent::setUp();
         $this->router = FormSamples::router();
-        $this->person = PublicId::fromBits(str_repeat("\1", 16));
+        $this->person = PublicId::fromBytes(str_repeat("\1", 16));
     }
 
     public function test_a_custom_method_that_names_its_action_asks_that_action_of_its_resource_and_not_its_verb(): void
@@ -142,7 +142,7 @@ final class SharedPermissionTest extends TestCase
     {
         $request = Request::create('/'.$route->uri(), $route->methods()[0]);
         $request->setRouteResolver(static fn (): Route => $route);
-        (new Caller(CredentialType::Token, $this->person, PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]))->keepOn($request);
+        (new Caller(CredentialType::Token, $this->person, PublicId::fromBytes(str_repeat("\2", 16)), [TokenScope::Everything]))->keepOn($request);
         $middleware = new CheckPermission($this->getAuthorizer(), new RecordingRefusedPermissions, new RoutePermission(FormSamples::frame(), $this->router));
         $declaration = '';
         foreach ($route->middleware() as $entry) {

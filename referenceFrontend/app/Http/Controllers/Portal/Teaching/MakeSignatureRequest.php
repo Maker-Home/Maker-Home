@@ -10,7 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/teaching/{sessionId}/registrations/{registrationId}/checkIns/{checkInId}/signatureRequests`:
+ * `POST /portal/teaching/{sessionId}/registrations/{registrationId}/check-ins/{checkInId}/signature-requests`:
  * Show code to sign and New code on a class's card, and Send of Email the link on a person's sheet
  * (docs/design.md AGR-6, POR-12): makes a signature request for the person waiting to sign, and goes
  * back to the card, or to the sheet with a refusal of the email

@@ -20,7 +20,7 @@ use Illuminate\Validation\Rule;
 #[Describes('Every person who teaches the session from now, each once: none for nobody.', field: 'personIds')]
 #[Describes('A person on record. On a session, one on its program\'s list of instructors, or named on the session already.', field: 'personIds.*')]
 #[Describes('Which sessions: thisSession, the default, for the session alone; thisAndFollowing for it and every session of its run that starts after it; allSessions for every session of its run that has not started. Each one\'s list is replaced by the people sent. A session that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for a session of no run.', field: 'range')]
-#[Example(['personIds' => ['Kq7mZx2NvR9tLb4WpY8sHd']])]
+#[Example(['personIds' => ['Kq7m8sHd']])]
 final class SetSessionInstructorsRequest extends ApiRequest
 {
     /**

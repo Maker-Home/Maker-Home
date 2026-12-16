@@ -31,7 +31,7 @@
     $priceLine = $plan === null ? '' : implode('. ', array_filter([MembershipWords::price($plan->price, $plan->term), JoinSteps::covers($plan->peopleCovered)]));
     $descriptionLines = $plan === null ? [] : MembershipWords::lines($plan->description);
 @endphp
-<x-layouts.public :title="$title" width="reading" :site-name="$organizationName" :sign-in-return-to="$returnTo">
+<x-layouts.public :title="$title" width="reading" :site-name="$organizationName" :sign-in-return-to="$returnTo" :canonical="$plan === null ? null : route('join.plan', ['planId' => $plan->id])" :description="$plan === null ? null : \App\Support\Addresses\Description::of($plan->description, $plan->name.', a membership plan of '.$organizationName.'.')">
     <x-page-header :title="$title" :back="route('join', $referralCode === null ? [] : [JoinReferral::QUERY => $referralCode], false)" back-label="All plans">{{ $priceLine }}</x-page-header>
     @if ($plan !== null)
         @include('public.join.planLimits', ['plan' => $plan])

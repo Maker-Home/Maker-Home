@@ -14,6 +14,7 @@ use App\Enums\CalendarView;
 use App\Support\Calendar\CalendarMark;
 use App\Support\Calendar\CalendarQuery;
 use App\Support\Calendar\CalendarSession;
+use App\Support\Ids;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -184,17 +185,17 @@ final class KitTest extends TestCase
 
     public function test_a_tile_names_what_it_counts_before_the_figure_as_one_link(): void
     {
-        $view = $this->blade('<x-tiles label="Your lists"><x-tile href="/admin/taskLists/a" label="System faults" figure="18" attention testid="taskList-systemFaults" /><x-tile href="/admin/taskLists/b" label="Gone quiet" figure="0" /></x-tiles>');
+        $view = $this->blade('<x-tiles label="Your lists"><x-tile href="/admin/task-lists/a" label="System faults" figure="18" attention testid="taskList-systemFaults" /><x-tile href="/admin/task-lists/b" label="Gone quiet" figure="0" /></x-tiles>');
 
         $html = (string) $view;
         $this->assertStringContainsString('<ul class="mh-tiles" aria-label="Your lists">', $html);
-        $this->assertMatchesRegularExpression('#data-testid="taskList-systemFaults"\s*>\s*<a class="mh-tile mh-tile--attention" href="/admin/taskLists/a">\s*<span class="mh-tile__label">System faults</span>\s*<span class="mh-tile__figure" data-testid="count">18</span>#', $html);
-        $this->assertMatchesRegularExpression('#<a class="mh-tile" href="/admin/taskLists/b">#', $html);
+        $this->assertMatchesRegularExpression('#data-testid="taskList-systemFaults"\s*>\s*<a class="mh-tile mh-tile--attention" href="/admin/task-lists/a">\s*<span class="mh-tile__label">System faults</span>\s*<span class="mh-tile__figure" data-testid="count">18</span>#', $html);
+        $this->assertMatchesRegularExpression('#<a class="mh-tile" href="/admin/task-lists/b">#', $html);
     }
 
     public function test_a_tile_may_carry_a_second_line_and_one_with_nowhere_to_lead_is_no_link(): void
     {
-        $html = (string) $this->blade('<x-tiles label="Needs Attention"><x-tile href="/admin/taskLists/a" label="Payments failed" figure="3" note="The oldest is from 6 days ago" attention testid="need-a" /><x-tile label="Later list" figure="1" testid="need-b" /></x-tiles>');
+        $html = (string) $this->blade('<x-tiles label="Needs Attention"><x-tile href="/admin/task-lists/a" label="Payments failed" figure="3" note="The oldest is from 6 days ago" attention testid="need-a" /><x-tile label="Later list" figure="1" testid="need-b" /></x-tiles>');
 
         $this->assertMatchesRegularExpression('#<span class="mh-tile__figure" data-testid="count">3</span>\s*<span class="small text-secondary" data-testid="note">The oldest is from 6 days ago</span>\s*</a>#', $html);
         $this->assertMatchesRegularExpression('#data-testid="need-b"\s*>\s*<div class="mh-tile">#', $html);
@@ -222,14 +223,14 @@ final class KitTest extends TestCase
 
     public function test_a_gallery_draws_each_picture_lazily_as_a_link_to_its_own_page_or_alone_with_what_stands_under_it(): void
     {
-        $picture = new ProgramReviewPicture('galleryPicture000000001', '"rc5d6e7f8091021324354657687980a1b"', 'https://server.invalid/api/v1/programs/galleryProgram000000001/sessionReviewPictures/galleryPicture000000001', 1600, 1200,
-            new SessionSummary('galleryClass0000000001', '"r2b3c4d5e6f708192a3b4c5d6e7f80910"', 'Laser basics', new \DateTimeImmutable('2030-01-15T18:00:00Z')));
+        $picture = new ProgramReviewPicture('galleryP', '"rc5d6e7f8091021324354657687980a1b"', 'https://server.invalid/api/v1/programs/galleryA/sessionReviewPictures/galleryP', 1600, 1200,
+            new SessionSummary('galleryC', '"r2b3c4d5e6f708192a3b4c5d6e7f80910"', 'Laser basics', new \DateTimeImmutable('2030-01-15T18:00:00Z')));
 
-        $html = (string) $this->blade('<x-gallery label="Pictures from classes" testid="sampleGallery"><x-gallery.picture :picture="$picture" href="/classes/galleryProgram000000001/pictures/galleryPicture000000001" alt="Laser basics" public /><x-gallery.picture :picture="$picture" alt="Alone"><span data-testid="underIt">Waiting</span></x-gallery.picture></x-gallery>', ['picture' => $picture]);
+        $html = (string) $this->blade('<x-gallery label="Pictures from classes" testid="sampleGallery"><x-gallery.picture :picture="$picture" href="/classes/galleryA/pictures/galleryP" alt="Laser basics" public /><x-gallery.picture :picture="$picture" alt="Alone"><span data-testid="underIt">Waiting</span></x-gallery.picture></x-gallery>', ['picture' => $picture]);
 
         $this->assertStringContainsString('<ul class="mh-gallery" aria-label="Pictures from classes" data-testid="sampleGallery">', $html);
-        $this->assertStringContainsString('<a class="mh-gallery__link" href="/classes/galleryProgram000000001/pictures/galleryPicture000000001" data-mh-modal data-mh-page data-testid="galleryPicture">', $html);
-        $this->assertStringContainsString('src="/programs/galleryProgram000000001/sessionReviewPictures/galleryPicture000000001" width="1600" height="1200" alt="Laser basics" loading="lazy"', $html);
+        $this->assertStringContainsString('<a class="mh-gallery__link" href="/classes/galleryA/pictures/galleryP" data-mh-modal data-mh-page data-testid="galleryPicture">', $html);
+        $this->assertStringContainsString('src="/programs/galleryA/sessionReviewPictures/galleryP" width="1600" height="1200" alt="Laser basics" loading="lazy"', $html);
         $this->assertSame(1, substr_count($html, 'data-testid="galleryPicture"'), 'A picture with no page of its own is no link.');
         $this->assertMatchesRegularExpression('#alt="Alone" loading="lazy"[^>]*>\s*<span data-testid="underIt">Waiting</span>\s*</li>#', $html, 'What stands under a picture is drawn in its item.');
     }
@@ -365,7 +366,7 @@ final class KitTest extends TestCase
 
     public function test_a_calendar_filtered_to_nothing_offers_everything_again_and_its_chips_stand_in_order(): void
     {
-        $category = str_repeat('c', 22);
+        $category = str_repeat('c', Ids::LENGTH);
         $query = new CalendarQuery(CalendarView::List, null, [CalendarShow::Free]);
         $view = $this->blade('<x-calendar :categories="$categories" :today="$today" :query="$query" page="/sessions" />', ['categories' => [['id' => $category, 'etag' => '"r632253728036ead2bc6b27a785511ec5"', 'name' => 'Sample category']], 'today' => self::today(), 'query' => $query]);
 

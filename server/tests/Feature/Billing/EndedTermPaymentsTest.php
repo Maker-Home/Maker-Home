@@ -63,12 +63,12 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
         $invoice = $this->termInvoice($holder, $membership, -29, 0);
         [, $as] = $this->signedIn(person: $holder);
 
-        $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'termEnded')
             ->assertJsonPath('error.message', 'What this was for has ended, so it is not paid now. To come back, start a new term.');
         $this->start($invoice, $plugin, $as)->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
         [, $desk] = $this->signedIn([Permission::MoneyPaymentCreate, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], [...$desk, 'Idempotency-Key' => 'cash-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], [...$desk, 'Idempotency-Key' => 'cash-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
 
         $this->work();
@@ -98,11 +98,11 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
         $this->assertInstanceOf(Invoice::class, $renewal);
         [, $as] = $this->signedIn(person: $holder);
 
-        $this->payInvoiceFromRead($scheduled->public_id, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $this->payInvoiceFromRead($scheduled->public_id, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
         $this->start($scheduled, $plugin, $as)->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
         [, $desk] = $this->signedIn([Permission::MoneyPaymentCreate, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$scheduled->public_id.'/payments', ['amount' => ['amount' => 900, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], [...$desk, 'Idempotency-Key' => 'cash-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/invoices/'.$scheduled->public_id.'/payments', ['amount' => ['amount' => 900, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], [...$desk, 'Idempotency-Key' => 'cash-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
         $ended = $this->app->make(EndedTerms::class);
         $this->assertTrue($ended->hasEndedForGood($this->linesOf($scheduled)[0]), 'A schedule\'s term of an expired tote is voided, though it begins after the tote\'s last paid day.');
@@ -128,7 +128,7 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
         [$termLine, $toteLine] = $this->linesOf($invoice);
         [, $as] = $this->signedIn(person: $holder);
 
-        $charged = $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])
+        $charged = $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])
             ->assertStatus(202)->assertJsonPath('charge.amount.amount', 900);
         $charge = $this->stored(Charge::class)->where('public_id', $charged->json('charge.id'))->sole();
         $this->assertSame([$toteLine->id], $this->stored(ChargeLine::class)->where('charge_id', $charge->id)->pluck('invoice_line_id')->all(), 'The ended line is left out of the charge.');
@@ -138,7 +138,7 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
         $figures = $this->app->make(LedgerReader::class)->figures([$termLine->id, $toteLine->id]);
         $this->assertSame([2500, 0], [$figures[$termLine->id]->owed(), $figures[$toteLine->id]->owed()], 'The tote is paid; the ended term waits for its void.');
-        $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'again-'.$this->unknownId()->value])
+        $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'again-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'termEnded');
     }
 
@@ -217,7 +217,7 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
         $this->savedFake($holder, $plugin);
         [, $token, $tokenId] = $this->signedInWithPersonalToken(person: $holder);
         $invoice = $this->termInvoice($holder, $good, -10, 20);
-        $headers = [...$token, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value];
+        $headers = [...$token, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()];
 
         $charged = $this->payInvoiceFromRead($invoice->public_id, $headers)->assertStatus(202);
         $this->payInvoiceFromRead($invoice->public_id, $headers)->assertStatus(202)->assertJsonPath('charge.id', $charged->json('charge.id'));
@@ -235,14 +235,14 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
         $holder = $this->holderOf($good);
         $this->savedFake($holder, $plugin);
         [, $as] = $this->signedIn(person: $holder);
-        $this->payInvoiceFromRead($this->termInvoice($holder, $good, -10, 20)->public_id, [...$as, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
+        $this->payInvoiceFromRead($this->termInvoice($holder, $good, -10, 20)->public_id, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(202);
 
         $joiner = $this->people->person();
         $this->savedFake($joiner, $plugin);
         $pending = $this->app->make(MembershipRepository::class)->create(new NewMembership($joiner, $this->fixture->plan()));
         $this->assertInstanceOf(Membership::class, $pending);
         [, $joining] = $this->signedIn(person: $joiner);
-        $this->payInvoiceFromRead($this->termInvoice($joiner, $pending, -2, 27)->public_id, [...$joining, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
+        $this->payInvoiceFromRead($this->termInvoice($joiner, $pending, -2, 27)->public_id, [...$joining, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(202);
 
         $this->work();
         $this->assertSame(2, $this->stored(Charge::class)->whereIn('person_id', [$holder->id, $joiner->id])->where('state', PaymentsChargeState::Succeeded->value)->count());

@@ -90,7 +90,7 @@ final class DatePresetReportsTest extends ReportsTestCase
         $payer = $this->people->person();
         $ended = $this->ledgerRows->invoice($payer, [500]);
         $viewId = $this->saveView($maker, ['personId' => $payer->public_id, 'raisedPreset' => 'thisMonth']);
-        $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'invoiceList', 'savedViewId' => $viewId, 'frequency' => 'monthly', 'destination' => ['pluginId' => $plugin->id->value, 'destination' => 'placeholderChannel']], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'invoiceList', 'savedViewId' => $viewId, 'frequency' => 'monthly', 'destination' => ['pluginId' => $plugin->id->value, 'destination' => 'placeholderChannel']], [...$maker, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201);
         $this->travelTo($this->monthsOn(2)->setTime(12, 0));
         $this->ledgerRows->invoice($payer, [700]);
 
@@ -110,7 +110,7 @@ final class DatePresetReportsTest extends ReportsTestCase
         [, $admin] = $this->signedIn(self::RUNS);
         $both = ['raisedPreset' => 'thisMonth', 'raisedBefore' => self::startOf($this->monthsOn(1))];
 
-        $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'invoiceList', 'name' => 'Both', 'parameters' => $both], [...$admin, 'Idempotency-Key' => $this->ids->next()->value])
+        $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'invoiceList', 'name' => 'Both', 'parameters' => $both], [...$admin, 'Idempotency-Key' => self::idempotencyKey()])
             ->assertStatus(400)->assertJsonPath('error.fields.parameters', DayRanges::BOTH);
         $this->callOperation('POST', '/api/v1/reports/invoiceList/runs', ['parameters' => $both], $admin)
             ->assertStatus(400)->assertJsonPath('error.fields.parameters', DayRanges::BOTH);
@@ -136,7 +136,7 @@ final class DatePresetReportsTest extends ReportsTestCase
         [, $admin] = $this->signedIn(self::RUNS);
         $wrong = ['raisedPreset' => 'last0Days'];
 
-        $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'invoiceList', 'name' => 'Wrong', 'parameters' => $wrong], [...$admin, 'Idempotency-Key' => $this->ids->next()->value])
+        $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'invoiceList', 'name' => 'Wrong', 'parameters' => $wrong], [...$admin, 'Idempotency-Key' => self::idempotencyKey()])
             ->assertStatus(400)->assertJsonPath('error.fields.parameters', DayRanges::UNKNOWN);
         $this->callOperation('POST', '/api/v1/reports/invoiceList/runs', ['parameters' => $wrong], $admin)
             ->assertStatus(400)->assertJsonPath('error.fields.parameters', DayRanges::UNKNOWN);
@@ -151,7 +151,7 @@ final class DatePresetReportsTest extends ReportsTestCase
      */
     private function saveView(array $headers, array $parameters): string
     {
-        return (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'invoiceList', 'name' => 'Raised this month', 'parameters' => $parameters], [...$headers, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+        return (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'invoiceList', 'name' => 'Raised this month', 'parameters' => $parameters], [...$headers, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201)->json('id');
     }
 
     /**

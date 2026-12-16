@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/memberships/{membershipId}/freeMonths`: give a membership free months, from the box on its
+ * `POST /admin/memberships/{membershipId}/free-months`: give a membership free months, from the box on its
  * page (docs/design.md PAY-73, giveFreeMonths): how many, 1 to 12, and a reason the member reads on their
  * invoice. The API asks for a recent reauthentication, so the first answer may draw the dialog that
  * confirms it is you over the page, and its one answer sends the kept form again. The form carries the

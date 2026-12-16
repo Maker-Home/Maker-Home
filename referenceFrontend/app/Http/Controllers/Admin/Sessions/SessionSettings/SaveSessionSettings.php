@@ -26,7 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/sessionSettings` and `POST /admin/sessionSettings/everySession`: the one Save of a tab of the
+ * `POST /admin/session-settings` and `POST /admin/session-settings/every-session`: the one Save of a tab of the
  * Session settings page (docs/design.md ADM-21, EVT-7, EVT-44, setSetting). Every setting of the tab's cards
  * ({@see SessionSettingCards}) is read, and each whose value differs from what the tab was drawn with is sent,
  * in the page's order, as a setting of its own with the tag it was drawn with, each asking a reauthentication

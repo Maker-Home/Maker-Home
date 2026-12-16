@@ -9,6 +9,7 @@
 // and with script off on the session's own page. Paying for the seat is nonmemberPay.spec.js.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
+import { ID, idPattern } from '../../helpers/ids.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
@@ -70,7 +71,7 @@ async function holdASeat(page, side) {
     await side.getByLabel('Your name').fill('Sample Visitor');
     await typeAddress(side, ownAddress());
     await side.getByTestId('eventPurchaseButton').click();
-    await expect(page).toHaveURL(/\/checkout\/[A-Za-z0-9]{22}$/);
+    await expect(page).toHaveURL(idPattern('\\/checkout\\/', ID, '$'));
 }
 
 for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', WIDE]]) {
@@ -122,7 +123,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await typeAddress(side, 'visitor@example.org', 'visiter@example.org');
             await side.getByTestId('eventPurchaseButton').click();
 
-            await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}$`));
+            await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}/[a-z0-9-]+$`));
             await expect(side.getByTestId('eventNonmemberRefused')).toContainText('The two email addresses do not match.');
             await expect(side.getByLabel('Confirm email', { exact: true })).toHaveAttribute('aria-invalid', 'true');
             await expect(side.getByTestId('eventPurchaseButton')).toBeVisible();
@@ -167,7 +168,7 @@ test('from a line of the calendar the press goes on to the checkout page, and le
     await openPage(page, '/');
     await page.locator(`a[href$="${pathOf(events.twoPriceClass)}"]`).first().click();
     await expect(side.getByRole('heading', { name: 'Your seat is held', level: 2 })).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}$`));
+    await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}/[a-z0-9-]+$`));
     await side.getByTestId('eventPurchaseLetGoButton').click();
     await expect(side.getByTestId('eventPurchaseButton')).toBeVisible();
 });

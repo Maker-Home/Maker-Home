@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/violationTypes/new`: a new violation type's page, which is its form (docs/design.md VIO-1, D317,
+ * `GET /admin/violation-types/new`: a new violation type's page, which is its form (docs/design.md VIO-1, D317,
  * createViolationType), under the record head with Back alone to the types and Create where Save stands, drawn
  * disabled with the kit's sentence for a person who may not make types: its six fields
  * (admin.violations.typeFields), Points starting at 1, Counts for at 365 days and Tell the person ticked. It

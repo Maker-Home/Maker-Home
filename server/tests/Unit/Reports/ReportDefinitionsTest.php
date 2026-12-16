@@ -75,7 +75,7 @@ final class ReportDefinitionsTest extends TestCase
 
     public function test_a_kept_result_reads_back_as_it_was_written(): void
     {
-        $person = PublicId::fromBits(str_repeat("\x01", 16));
+        $person = PublicId::fromBytes(str_repeat("\x01", 16));
         $result = new KeptReportResult(
             [new ReportRowValues($person, ['name' => 'A', 'count' => 2, 'kept' => true, 'amount' => new Money(-250, 'EUR')]), new ReportRowValues(null, ['count' => null])],
             true,

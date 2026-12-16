@@ -13,6 +13,7 @@ use App\Models\SignIn\Client;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SignIn\ClientService;
 use App\Support\Dev\DevelopmentSite;
+use App\Support\FrontendPaths;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -64,7 +65,7 @@ use App\Support\SignIn\FrontendRedirectUris;
 final readonly class FrontendFixture
 {
     /** The development frontend's client id, as `compose.override.yml` gives it. */
-    public const string DEVELOPMENT_CLIENT_ID = 'developmentFrontClient';
+    public const string DEVELOPMENT_CLIENT_ID = 'devFront';
 
     /** Its client secret: a development value, and no secret. */
     public const string DEVELOPMENT_CLIENT_SECRET = 'developmentFrontendClientSecretForDevelopmentOnly';
@@ -76,7 +77,7 @@ final readonly class FrontendFixture
     public const string EARLIER_DEVELOPMENT_KEY = 'mhk_developFront_keyForTheDevelopmentFrontendOnly';
 
     /** The address the development frontend's sign-in comes back to, through the development web server. */
-    public const string DEVELOPMENT_RETURN_URL = 'https://frontend.localhost:8191/signIn/return';
+    public const string DEVELOPMENT_RETURN_URL = 'https://frontend.localhost:8191'.FrontendPaths::SIGN_IN_RETURN;
 
     /** The path on a frontend a reauthentication comes back to, on the host its sign-in comes back to. */
     public const string REAUTHENTICATION_RETURN_PATH = FrontendRedirectUris::REAUTHENTICATION_PATH;

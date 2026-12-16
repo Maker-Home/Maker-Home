@@ -63,7 +63,7 @@ final class SignUpTest extends MailingListsTestCase
         $this->askToJoin($closed->public_id, $this->lists->newAddress())->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->askToJoin($this->unknownId()->value, $this->lists->newAddress())->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->askToJoin($list->public_id, 'not an address')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
-        $this->callOperationFromRead('POST', $path, ['address' => $this->lists->newAddress(), 'name' => 'Typed'], ['Idempotency-Key' => 'signUp-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', $path, ['address' => $this->lists->newAddress(), 'name' => 'Typed'], ['Idempotency-Key' => 'signUp-'.self::idempotencyKey()])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
         $this->assertSame(0, $this->runSignUps($closed->public_id));
     }

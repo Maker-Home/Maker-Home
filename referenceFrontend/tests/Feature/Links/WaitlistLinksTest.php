@@ -73,13 +73,11 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->assertCount(1, $this->api->calls, 'Opening the link does nothing more.');
     }
 
-    public function test_a_link_that_does_not_work_leads_to_the_page_that_says_so(): void
+    public function test_a_link_that_does_not_work_says_so_at_its_address(): void
     {
         $this->api->respond('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
 
-        $this->get('/waitlist/open?secret='.self::LINK_SECRET)->assertRedirect('/waitlist/notWorking');
-
-        $page = $this->get('/waitlist/notWorking')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $page = $this->get('/waitlist/open?secret='.self::LINK_SECRET)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $page->assertSeeInOrder([ShowWaitlistLinkNotWorking::TITLE, 'This link does not work any more.', ShowWaitlistLinkNotWorking::WORDS, 'See upcoming sessions'], false);
         $page->assertDontSee(self::LINK_SECRET);
         $this->assertNull(session(LinkTokens::SESSION));
@@ -141,7 +139,7 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->scriptEntry('offered', 1, false);
         $this->scriptEvent(['severalPricingLevels' => true, 'pricingLevels' => [
             PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Regular', C::money(0), C::money(0)),
-            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', C::money(0), C::money(0)),
+            PricingLevelAnswers::level('Leveel02', 'VIP', C::money(0), C::money(0)),
         ]]);
 
         $take = self::element((string) $this->get('/waitlist/'.$this->entryId)->assertOk()->getContent(), 'waitlistTake');
@@ -151,18 +149,18 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/sessionWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(0));
         $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete', 200, $this->purchase(0, ['state' => 'completed', 'completedAt' => A::MOMENT]));
 
-        $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('d', 32), 'name' => 'Sample Visitor', PricingLevelChoices::OF_FIELD => ['seat1' => PricingLevelAnswers::ID, 'seat2' => 'LevelLevelLevelLevel02']]);
+        $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('d', 32), 'name' => 'Sample Visitor', PricingLevelChoices::OF_FIELD => ['seat1' => PricingLevelAnswers::ID, 'seat2' => 'Leveel02']]);
 
-        $this->assertSame(['name' => 'Sample Visitor', 'pricingLevelIds' => [PricingLevelAnswers::ID, 'LevelLevelLevelLevel02']], $this->api->callsTo('POST', '/api/v1/sessionWaitlistEntries/'.$this->entryId.'/purchases')[0]['body']);
+        $this->assertSame(['name' => 'Sample Visitor', 'pricingLevelIds' => [PricingLevelAnswers::ID, 'Leveel02']], $this->api->callsTo('POST', '/api/v1/sessionWaitlistEntries/'.$this->entryId.'/purchases')[0]['body']);
     }
 
     public function test_a_place_in_a_levels_list_says_its_level_and_draws_no_choice(): void
     {
         $this->holdToken();
-        $this->api->respond('GET', '/api/v1/sessionWaitlistEntries/'.$this->entryId, 200, ['etag' => '"rc9d6952d71b2e7c3d1883a66e17a5f63"', ...$this->entry('offered', 1, false), 'pricingLevel' => PricingLevelAnswers::summary('VIP', 'LevelLevelLevelLevel02')]);
+        $this->api->respond('GET', '/api/v1/sessionWaitlistEntries/'.$this->entryId, 200, ['etag' => '"rc9d6952d71b2e7c3d1883a66e17a5f63"', ...$this->entry('offered', 1, false), 'pricingLevel' => PricingLevelAnswers::summary('VIP', 'Leveel02')]);
         $this->scriptEvent(['severalPricingLevels' => true, 'pricingLevels' => [
             PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Regular', C::money(0), C::money(0)),
-            PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', C::money(0), C::money(0), null, ['limit' => 1, 'soldOut' => true]),
+            PricingLevelAnswers::level('Leveel02', 'VIP', C::money(0), C::money(0), null, ['limit' => 1, 'soldOut' => true]),
         ]]);
 
         $html = (string) $this->get('/waitlist/'.$this->entryId)->assertOk()->getContent();
@@ -235,7 +233,7 @@ final class WaitlistLinksTest extends PortalTestCase
     {
         $this->holdToken();
         $this->api->respond('POST', '/api/v1/sessionWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(3500, ['agreements' => [
-            ['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Liability waiver', 'attendee' => 0, 'required' => true, 'signed' => false, 'guardianSigns' => false],
+            ['documentId' => 'liabc48a', 'versionNumber' => 3, 'title' => 'Liability waiver', 'attendee' => 0, 'required' => true, 'signed' => false, 'guardianSigns' => false],
         ]]));
 
         $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('f', 32), 'name' => 'Sample Visitor'])->assertStatus(303)->assertRedirect('/sessions/'.$this->sessionId);

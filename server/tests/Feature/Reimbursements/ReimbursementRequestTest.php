@@ -126,7 +126,7 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
     public function test_a_repeat_with_the_key_answers_the_first_and_an_ask_without_a_key_is_refused(): void
     {
         [$session, $teacher] = $this->teachingClass();
-        $key = $this->unknownId()->value;
+        $key = self::idempotencyKey();
 
         $first = (string) $this->ask($session, $teacher, key: $key)->assertStatus(201)->json('id');
         $this->ask($session, $teacher, key: $key)->assertStatus(201)->assertJsonPath('id', $first);

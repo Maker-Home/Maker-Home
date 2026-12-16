@@ -32,7 +32,7 @@ test('the menu is in groups, each closed on the home, the page\'s group open els
     await expect(account.getByRole('link', { name: 'Profile' })).toBeVisible();
     await expect(account.getByRole('button', { name: 'Sign out' })).toBeVisible();
     await account.getByTestId('signInAndSecurity').click();
-    await expect(page).toHaveURL(/\/portal\/security\/signIn$/);
+    await expect(page).toHaveURL(/\/portal\/security\/sign-in$/);
 
     await openPage(page, '/admin');
     await page.getByTestId('areaSwitch').getByRole('link', { name: 'Public' }).click();

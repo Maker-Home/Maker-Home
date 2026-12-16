@@ -174,7 +174,7 @@ final class WaitlistAdminRegistrationTest extends WaitlistTestCase
     {
         $body = ['personId' => $person->public_id, 'reason' => 'Signed up at the front desk.', 'withoutCharge' => true];
 
-        return $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', $body, [...$headers, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', $body, [...$headers, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()]);
     }
 
     /**

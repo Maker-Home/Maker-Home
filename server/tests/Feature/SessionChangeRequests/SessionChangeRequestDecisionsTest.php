@@ -158,7 +158,7 @@ final class SessionChangeRequestDecisionsTest extends SessionChangeRequestsTestC
         $member = $this->member();
         $registration = $this->registrations->registered($session, $member)->registrations[0];
         $this->work();
-        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], [...$this->signedIn(person: $member)[1], 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], [...$this->signedIn(person: $member)[1], 'Idempotency-Key' => 'cancel-'.self::idempotencyKey()])->assertStatus(200);
         $this->assertSame(1, $this->stored(RefundOrder::class)->where('person_id', $member->id)->count());
         // Another stays signed up, so the request waits for an admin.
         $this->registrations->registered($session, $this->member());

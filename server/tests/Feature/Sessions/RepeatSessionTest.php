@@ -210,7 +210,7 @@ final class RepeatSessionTest extends SessionsTestCase
         $this->assertNull(DB::table('sessions')->where('id', $night->id)->value('recurrence'));
         $this->callOperationFromRead('POST', $path, ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
 
-        $key = [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value];
+        $key = [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()];
         $first = $this->callOperationFromRead('POST', $path, ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], $key)->assertStatus(201);
         $second = $this->callOperationFromRead('POST', $path, ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], $key)->assertStatus(201);
 
@@ -246,7 +246,7 @@ final class RepeatSessionTest extends SessionsTestCase
     {
         $id = $session instanceof Session ? $session->public_id : $session;
 
-        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$id.'/repeat', ['recurrence' => $recurrence], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$id.'/repeat', ['recurrence' => $recurrence], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()]);
     }
 
     /**

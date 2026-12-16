@@ -6,6 +6,7 @@ namespace App\Services\Reports;
 
 use App\Contracts\PathRecordResolver;
 use App\Models\Reports\SavedView;
+use App\Support\PublicId;
 
 /**
  * Resolves `savedViewId` in a path (docs/design.md REP-3): a saved view, by its id, with whom it may be
@@ -29,7 +30,7 @@ final readonly class SavedViewPathResolver implements PathRecordResolver
     #[\Override]
     public function resolve(string $value, array $resolvedBefore): ?SavedView
     {
-        return preg_match('/^[0-9A-Za-z]{22}$/', $value) === 1 ? $this->views->findShared($value) : null;
+        return PublicId::isWellFormed($value) ? $this->views->findShared($value) : null;
     }
 
     /**

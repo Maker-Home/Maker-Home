@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Integrations;
 
 use App\Support\Memberships\Money;
+use App\Support\PublicId;
 
 /**
  * The shapes the payment contract's values are held to (docs/design.md section 8.2, PAY-1), in one place
@@ -13,8 +14,8 @@ use App\Support\Memberships\Money;
  */
 final class PaymentFields
 {
-    /** The fewest characters the system's own reference, or a key, has. */
-    public const int REFERENCE_MIN_LENGTH = 16;
+    /** The fewest characters the system's own reference, or a key, has: a public id's. */
+    public const int REFERENCE_MIN_LENGTH = PublicId::LENGTH;
 
     /** The most characters a reference, the system's or the payment company's, has. */
     public const int REFERENCE_MAX_LENGTH = 200;
@@ -29,7 +30,7 @@ final class PaymentFields
      * Whether a text is the system's own id for something, as the payment company keeps it as its reference, or
      * the key a call is made under: {@see REFERENCE_MIN_LENGTH} to {@see REFERENCE_MAX_LENGTH} letters,
      * digits, dots, dashes, underscores and colons, never digits alone, and holding no card number. It is
-     * made from a row's random public id, which is twenty-two characters, so a row's key, a counter, is
+     * made from a row's random public id, so a row's key, a counter, is
      * refused where the request is built and never reaches the payment company (SEC-10).
      *
      * @param  string  $value  The text.

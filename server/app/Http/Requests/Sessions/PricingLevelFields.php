@@ -6,6 +6,7 @@ namespace App\Http\Requests\Sessions;
 
 use App\Http\Requests\ApiRequest;
 use App\Services\Sessions\PricingLevels;
+use App\Support\Api\InputIdNames;
 use App\Support\Memberships\Money;
 use App\Support\Sessions\PricingLevelInput;
 
@@ -77,7 +78,7 @@ final readonly class PricingLevelFields
         $rules = [
             self::FIELD => [$required ? 'required' : 'sometimes', 'list', 'min:1', 'max:'.PricingLevels::MOST],
             self::FIELD.'.*' => ['array'],
-            self::FIELD.'.*.id' => ['sometimes', 'nullable', 'string', 'regex:/^[A-Za-z0-9]{22}$/'],
+            self::FIELD.'.*.id' => ['sometimes', 'nullable', 'string', 'regex:'.InputIdNames::ID_PATTERN],
             self::FIELD.'.*.name' => ['sometimes', 'nullable', 'string', 'max:'.self::NAME_MAX, self::LINE_PATTERN],
             self::FIELD.'.*.description' => ['sometimes', 'nullable', 'string', 'max:'.self::DESCRIPTION_MAX, self::LINE_PATTERN],
             self::FIELD.'.*.limit' => ['sometimes', 'nullable', 'integer:strict', 'min:1', 'max:'.self::MOST_LIMIT],

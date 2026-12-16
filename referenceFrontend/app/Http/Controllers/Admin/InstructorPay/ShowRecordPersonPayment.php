@@ -19,7 +19,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/instructorPay/instructors/{personId}/payment`: Record payment, from a card of the Approved
+ * `GET /admin/instructor-pay/instructors/{personId}/payment`: Record payment, from a card of the Approved
  * tab (docs/design.md INS-6, recordPersonPayment), offered to a person who may manage instructor pay:
  * the lines ticked on the card (`earnings`, sent by the card's form), each with its amount, as the server
  * answers what the instructor is owed, and how it was paid, its reference, the day it was paid, today to

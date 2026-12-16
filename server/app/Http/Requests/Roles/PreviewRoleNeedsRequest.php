@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Roles;
 
 use App\Http\Requests\ApiRequest;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
@@ -13,7 +14,7 @@ use App\Support\Contract\Example;
  * certifications it would need, whole.
  */
 #[Describes('The ids of the certifications the role would need, whole, as changeRole would set them. A certification deleted or never made is refused.', field: 'needsCertifications')]
-#[Example(['needsCertifications' => ['Lp3sQx8RwN2vTb6KmY4hZc']])]
+#[Example(['needsCertifications' => ['Lp3sQx8R']])]
 final class PreviewRoleNeedsRequest extends ApiRequest
 {
     /**
@@ -26,7 +27,7 @@ final class PreviewRoleNeedsRequest extends ApiRequest
     {
         return [
             'needsCertifications' => ['present', 'list', 'max:50'],
-            'needsCertifications.*' => ['string', 'distinct', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'needsCertifications.*' => ['string', 'distinct', 'regex:'.InputIdNames::ID_PATTERN],
         ];
     }
 

@@ -13,7 +13,7 @@ use App\Http\Controllers\Admin\ApiDocumentation\ShowApiDocumentation;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('admin/apiDocumentation')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(function (): void {
+Route::prefix('admin/api-documentation')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(function (): void {
     Route::get('/', ShowApiDocumentation::class)->name('apiDocumentation');
     Route::get('/openapi.json', ReadApiDocumentationContract::class)->name('apiDocumentation.contract');
 });

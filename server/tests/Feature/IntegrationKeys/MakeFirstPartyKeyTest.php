@@ -197,6 +197,6 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
      */
     private function client(): Client
     {
-        return $this->app->make(ClientService::class)->register('Frontend '.$this->ids->next()->value, ['https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return'])->client;
+        return $this->app->make(ClientService::class)->register('Frontend '.$this->ids->next()->value, ['https://frontend-'.bin2hex(random_bytes(4)).'.example.org/sign-in/return'])->client;
     }
 }

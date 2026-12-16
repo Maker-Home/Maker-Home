@@ -208,7 +208,7 @@ abstract class InstructorSessionActsTestCase extends AttendanceTestCase
      */
     protected function message(Session $session, array $as, ?string $key = null, string $subject = 'Bring safety glasses'): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/message', ['subject' => $subject, 'body' => 'We start at ten sharp.'], [...$as, 'Idempotency-Key' => $key ?? 'message-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/message', ['subject' => $subject, 'body' => 'We start at ten sharp.'], [...$as, 'Idempotency-Key' => $key ?? 'message-'.self::idempotencyKey()]);
     }
 
     /**

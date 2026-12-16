@@ -33,8 +33,8 @@ final class SuspensionAnswerTest extends TestCase
     protected function setUp(): void
     {
         $this->permissions = new ScriptedAuthorizer;
-        $this->caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
-        $this->suspender = PublicId::fromBits(str_repeat("\3", 16));
+        $this->caller = new Caller(CredentialType::Token, PublicId::fromBytes(str_repeat("\1", 16)), PublicId::fromBytes(str_repeat("\2", 16)), [TokenScope::Everything]);
+        $this->suspender = PublicId::fromBytes(str_repeat("\3", 16));
     }
 
     public function test_who_suspended_is_named_to_a_person_signed_in(): void
@@ -47,7 +47,7 @@ final class SuspensionAnswerTest extends TestCase
 
     public function test_who_suspended_is_null_for_a_caller_not_signed_in_who_sees_nothing_of_them_and_the_rest_is_answered(): void
     {
-        $link = new Caller(CredentialType::Link, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::PayLink]);
+        $link = new Caller(CredentialType::Link, PublicId::fromBytes(str_repeat("\1", 16)), PublicId::fromBytes(str_repeat("\2", 16)), [TokenScope::PayLink]);
 
         $fields = (new ResponseWriter($this->permissions))->fields($this->suspension(), $link);
 

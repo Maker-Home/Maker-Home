@@ -9,6 +9,8 @@ use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
 
@@ -23,7 +25,7 @@ use App\Support\SignIn\LinkSubject;
 final readonly class NoShowAppealLinks
 {
     /** The path of the frontend's page the link opens. */
-    public const string PATH = '/noShowAppeals/open';
+    public const string PATH = FrontendPaths::NO_SHOW_APPEAL_LINK;
 
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the link.
@@ -50,13 +52,13 @@ final readonly class NoShowAppealLinks
      */
     public function link(Registration $registration): ?string
     {
-        $frontend = $this->frontendHome->origin() ?? '';
-        if ($frontend === '' || ! $this->table->isThere()) {
+        $frontend = FrontendLinks::of($this->frontendHome);
+        if (! $frontend->isSet() || ! $this->table->isThere()) {
             return null;
         }
         $secret = $this->links->issue(SinglePurposeLinkType::NoShowAppeal, $registration->public_id);
 
-        return $secret instanceof Refusal ? null : $frontend.self::PATH.'?secret='.rawurlencode($secret);
+        return $secret instanceof Refusal ? null : $frontend->to(self::PATH, ['secret' => $secret]);
     }
 
     /**

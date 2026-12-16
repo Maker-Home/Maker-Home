@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/reports/{reportKey}/savedViews/{savedViewId}/edit`: the form that updates a saved view
+ * `GET /admin/reports/{reportKey}/saved-views/{savedViewId}/edit`: the form that updates a saved view
  * (docs/design.md ADM-1, REP-3), a form's own page that the report's page opens in a modal. Its address
  * carries the group and the parameters the report's page was showing, the view's own or a run's asked
  * from it, which the form keeps and lists; the name is the view's, to keep or change. The API has no read

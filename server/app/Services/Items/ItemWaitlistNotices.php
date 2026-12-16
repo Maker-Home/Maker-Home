@@ -13,6 +13,8 @@ use App\Enums\Notifications\Timing;
 use App\Models\Items\Item;
 use App\Models\People\Person;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -37,7 +39,7 @@ final readonly class ItemWaitlistNotices
     public const string PASSED = 'item.waitlistPassed';
 
     /** The path of the portal's Store, under the frontend's address. */
-    public const string ITEMS_PATH = '/portal/store';
+    public const string ITEMS_PATH = FrontendPaths::PORTAL_STORE;
 
     /** The two keys. */
     private const array KEYS = [self::OFFERED, self::PASSED];
@@ -110,7 +112,7 @@ final readonly class ItemWaitlistNotices
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'service' => $item->name,
             'until' => $until,
-            'link' => ($this->frontendHome->origin() ?? '').self::ITEMS_PATH,
+            'link' => FrontendLinks::of($this->frontendHome)->to(self::ITEMS_PATH),
         ];
         $this->notifier->send($key, new NotificationTarget(Recipient::person($person), $parameters), $key.'.'.$entry->public_id.'.'.$cause);
 

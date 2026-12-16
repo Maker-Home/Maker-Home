@@ -20,7 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/invoices/{invoiceId}/externalPayments`: record a payment made outside the system from its
+ * `POST /admin/invoices/{invoiceId}/external-payments`: record a payment made outside the system from its
  * form (docs/design.md PAY-12, W-15 step 1, recordExternalPayment), and go back to the invoice. The note
  * is sent only where one was typed. A method not chosen, an amount or a day that cannot be read is marked
  * and nothing is sent. The API asks a recent reauthentication, so the dialog may be drawn over the form's

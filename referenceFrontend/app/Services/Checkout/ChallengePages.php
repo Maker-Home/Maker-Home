@@ -52,8 +52,8 @@ final class ChallengePages
     public const string ATTRIBUTE = 'mh.challengeHost';
 
     /** The paths of the pages whose answers may allow a check's host: the paying pages, and the sign-in pages and the presses that draw them again. */
-    public const array PATHS = ['pay/*', 'donate', 'donate/*', 'join/purchases/*', 'sessions/*', 'waitlist/*', 'optionPayment/*', 'checkout/*',
-        'signIn', 'signIn/password', 'signIn/passkey', 'signIn/linkRequest', 'signIn/reset', 'signIn/newPassword', 'signIn/secondFactor'];
+    public const array PATHS = ['pay/*', 'donate', 'donate/*', 'join/purchases/*', 'sessions/*', 'waitlist/*', 'option-payment/*', 'checkout/*',
+        'sign-in', 'sign-in/password', 'sign-in/passkey', 'sign-in/link-request', 'sign-in/reset', 'sign-in/new-password', 'sign-in/second-factor'];
 
     /** The parameter that names the widget's script. */
     public const string SCRIPT_PARAMETER = 'scriptUrl';

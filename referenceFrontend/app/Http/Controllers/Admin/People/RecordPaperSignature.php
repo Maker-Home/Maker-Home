@@ -22,7 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/paperSignatures`: record an agreement the person signed on paper, then
+ * `POST /admin/people/{personId}/paper-signatures`: record an agreement the person signed on paper, then
  * attach its scan (docs/design.md AGR-2, AGR-7, AGR-8, recordPaperSignature, setSignatureScan). The form
  * names the agreement, the version on the paper, the day it was signed, and the name written on it; for a
  * person under 18 (the form says so with the field `minor`) the paper's two parts, the member's own name

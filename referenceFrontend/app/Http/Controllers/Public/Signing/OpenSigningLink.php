@@ -12,6 +12,7 @@ use App\Services\Links\LinkTokens;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
  * `GET /sign/open?secret=…`: where the emailed link to sign lands (docs/design.md AGR-6,
@@ -19,7 +20,7 @@ use Illuminate\Http\Request;
  * and the token it gives is kept in this browser's session ({@see LinkTokens}), apart from a signed-in
  * person's; the browser goes on to the request's page, whose address holds no secret. This address is
  * never kept and sends no referrer (App\Support\SecretFields). A secret that does not work, or a link of
- * another type, leads to the page that says it no longer works.
+ * another type, is answered at this address with the page that says it no longer works.
  */
 final readonly class OpenSigningLink
 {
@@ -33,11 +34,13 @@ final readonly class OpenSigningLink
      * @param  LinkApi  $links  The API with no token, for the exchange.
      * @param  LinkTokens  $tokens  Where the token is kept.
      * @param  UrlGenerator  $urls  The pages it leads to.
+     * @param  ShowSigningNotWorking  $notWorking  The page that says it no longer works, drawn at this address.
      */
     public function __construct(
         private LinkApi $links,
         private LinkTokens $tokens,
         private UrlGenerator $urls,
+        private ShowSigningNotWorking $notWorking,
     ) {}
 
     /**
@@ -45,16 +48,15 @@ final readonly class OpenSigningLink
      *
      * @param  Request  $request  The request, whose query holds the secret.
      */
-    public function __invoke(Request $request): RedirectResponse
+    public function __invoke(Request $request): RedirectResponse|Response
     {
         $secret = $request->query->all()[self::SECRET_FIELD] ?? null;
-        $notWorking = new RedirectResponse($this->urls->route('signing.notWorking', [], false), 303);
         if (! is_string($secret) || $secret === '' || strlen($secret) > self::LONGEST_SECRET) {
-            return $notWorking;
+            return ($this->notWorking)();
         }
         $exchanged = $this->links->client(null)->exchangeSinglePurposeLink(new ExchangeSinglePurposeLinkRequest($secret));
         if ($exchanged instanceof Refusal || $exchanged->type !== SinglePurposeLinkType::SignatureRequest) {
-            return $notWorking;
+            return ($this->notWorking)();
         }
         $this->tokens->keep($exchanged);
 

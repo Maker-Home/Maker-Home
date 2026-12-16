@@ -21,7 +21,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/taskLists/{taskListKey}/settings`: a task list's settings (docs/design.md QUE-3, QUE-4, SLK-6,
+ * `GET /admin/task-lists/{taskListKey}/settings`: a task list's settings (docs/design.md QUE-3, QUE-4, SLK-6,
  * readTaskList), for a holder of the task list's manage permission: the roles that work it, chosen from the
  * roles (listRoles), and whether it posts a daily summary or each new task to destinations, each place
  * at a message transport in use that carries chat to a destination (listPlugins), the only ones

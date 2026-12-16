@@ -16,6 +16,8 @@ use App\Services\Notifications\ChannelChoice;
 use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -41,7 +43,7 @@ final readonly class SessionScheduledNotice
     public const string KEY = 'session.sessionScheduled';
 
     /** The path of a session's admin page at the frontend, before the session's id. */
-    public const string EVENT_PAGE_PATH = '/admin/sessions/';
+    public const string EVENT_PAGE_PATH = FrontendPaths::ADMIN_SESSION;
 
     /**
      * @param  NotificationCatalogue  $catalogue  The notice.
@@ -87,7 +89,7 @@ final readonly class SessionScheduledNotice
             everywhere: false,
             timing: Timing::AtOnce,
             defaults: [Wording::long('{person} scheduled {class}', 'Hello {name}. '.$body), Wording::short($body)],
-            samples: ['name' => 'Sample Person', 'person' => 'Another Person', 'class' => 'Sample program', 'when' => 'Saturday 4 May at 6:00 pm', 'until' => 'Saturday 4 May at 9:00 pm', 'area' => 'Sample area', 'link' => 'https://members.example.org/admin/sessions/h4Tq9ZsLw2RxK7nVb5McJp'],
+            samples: ['name' => 'Sample Person', 'person' => 'Another Person', 'class' => 'Sample program', 'when' => 'Saturday 4 May at 6:00 pm', 'until' => 'Saturday 4 May at 9:00 pm', 'area' => 'Sample area', 'link' => 'https://members.example.org/admin/sessions/h4Tq9ZsL'],
             startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
         );
     }
@@ -113,14 +115,14 @@ final readonly class SessionScheduledNotice
         $instructor = Person::query()->where('public_id', $instructorId)->first();
         $areaKey = $this->sessions->firstAreasOf([$session])[$session->id] ?? null;
         $area = $areaKey === null ? null : ($this->areas->getByKeys([$areaKey])[$areaKey] ?? null);
-        $url = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
         $values = [
             'person' => $instructor->display_name ?? RoleHoldersOfEntry::NOBODY_NAMED,
             'class' => $this->rules->one($session)->title,
             'when' => $this->days->local($session->starts_at)->format('l j F \a\t g:i a'),
             'until' => $this->days->local($session->ends_at)->format('l j F \a\t g:i a'),
             'area' => $area->name ?? 'no area',
-            'link' => $url === '' ? '' : $url.self::EVENT_PAGE_PATH.$session->public_id,
+            'link' => $frontend->isSet() ? $frontend->to(self::EVENT_PAGE_PATH.$session->public_id) : '',
         ];
         $origin = self::KEY.'.'.$session->public_id;
         [$told, $reached] = RoleHoldersOfEntry::told($this->roles->holdersOf($entry), $this->roles->systemAdmins(...), $instructorId, fn (Person $holder): bool => $this->reaches($entry, $holder));

@@ -14,38 +14,35 @@ use Tests\Support\FixedRandomSource;
 
 final class PublicIdTest extends TestCase
 {
-    public function test_zero_bits_are_twenty_two_zeros(): void
-    {
-        $this->assertSame(str_repeat('0', 22), PublicId::fromBits(str_repeat("\0", 16))->value);
-    }
-
-    public function test_the_largest_value_fits_in_twenty_two_characters(): void
-    {
-        // 2^128 - 1 in base 62.
-        $this->assertSame('7n42DGM5Tflk9n8mt7Fhc7', PublicId::fromBits(str_repeat("\xff", 16))->value);
-    }
-
-    public function test_small_values_are_written_in_base62(): void
-    {
-        $this->assertSame(str_repeat('0', 20).'10', PublicId::fromBits(str_repeat("\0", 15)."\x3e")->value);
-        $this->assertSame(str_repeat('0', 21).'z', PublicId::fromBits(str_repeat("\0", 15)."\x3d")->value);
-    }
-
-    public function test_anything_but_sixteen_bytes_is_refused(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-
-        PublicId::fromBits(str_repeat("\0", 15));
-    }
-
-    public function test_the_generator_makes_well_formed_distinct_ids(): void
+    public function test_the_generator_makes_ids_of_the_length_from_the_alphabet(): void
     {
         $generator = new PublicIdGenerator(new FixedRandomSource);
-        $first = $generator->next();
-        $second = $generator->next();
+        $seen = [];
+        for ($draw = 0; $draw < 200; $draw++) {
+            $id = $generator->next()->value;
+            $this->assertMatchesRegularExpression('/\A[0-9A-Za-z]{'.PublicId::LENGTH.'}\z/', $id);
+            $seen[$id] = true;
+        }
 
-        $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}\z/', $first->value);
-        $this->assertFalse($first->equals($second));
+        $this->assertCount(200, $seen);
+    }
+
+    public function test_each_usable_byte_gives_its_character_and_a_byte_from_248_is_dropped(): void
+    {
+        $random = new FixedRandomSource;
+        // 0 → 0, 61 → z, 62 → 0 again, 247 → z, and 248 and 255 give nothing, so 9 and 10 finish the id.
+        $random->queue("\x00\x3d\x3e\xf7\xf8\xff\x01\x02\x09\x0a");
+
+        $this->assertSame('0z0z129A', (new PublicIdGenerator($random))->next()->value);
+    }
+
+    public function test_an_id_that_would_begin_with_the_reserved_prefix_is_drawn_again(): void
+    {
+        $random = new FixedRandomSource;
+        // p is 51 and 0 is 0: the first eight characters would be p0AAAAAA, so they are dropped.
+        $random->queue("\x33\x00".str_repeat("\x0a", 6).str_repeat("\x01", PublicId::LENGTH));
+
+        $this->assertSame(str_repeat('1', PublicId::LENGTH), (new PublicIdGenerator($random))->next()->value);
     }
 
     public function test_the_same_random_sequence_gives_the_same_ids(): void
@@ -56,9 +53,18 @@ final class PublicIdTest extends TestCase
         );
     }
 
+    public function test_an_id_derived_under_a_key_is_the_same_every_time_and_differs_by_key(): void
+    {
+        $once = PublicId::derived('Square', 'one key');
+
+        $this->assertSame($once->value, PublicId::derived('Square', 'one key')->value);
+        $this->assertNotSame($once->value, PublicId::derived('Square', 'another key')->value);
+        $this->assertMatchesRegularExpression('/\A[0-9A-Za-z]{'.PublicId::LENGTH.'}\z/', $once->value);
+    }
+
     public function test_an_id_from_outside_is_read_back(): void
     {
-        $original = PublicId::fromBits(random_bytes(16));
+        $original = PublicId::fromStream(random_bytes(...));
         $read = PublicId::fromText($original->value);
 
         $this->assertInstanceOf(PublicId::class, $read);
@@ -67,7 +73,8 @@ final class PublicIdTest extends TestCase
 
     public function test_a_malformed_id_is_refused_as_malformed(): void
     {
-        foreach (['', 'short', str_repeat('a', 23), str_repeat('-', 22), str_repeat('a', 21)."\n", str_repeat('a', 22)."\n"] as $text) {
+        $one = str_repeat('a', PublicId::LENGTH);
+        foreach (['', str_repeat('a', PublicId::LENGTH - 1), str_repeat('a', PublicId::LENGTH + 1), str_repeat('-', PublicId::LENGTH), $one."\n"] as $text) {
             $result = PublicId::fromText($text);
             $this->assertInstanceOf(Refusal::class, $result);
             $this->assertSame(RefusalCode::InvalidArgument, $result->code);

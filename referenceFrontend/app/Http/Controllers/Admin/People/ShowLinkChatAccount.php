@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/people/{personId}/chatAccounts/new`: Link chat account (docs/design.md SLK-2), opened from the
+ * `GET /admin/people/{personId}/chat-accounts/new`: Link chat account (docs/design.md SLK-2), opened from the
  * Channels card of the Messages section of the person's page in a modal and a page of its own with script off: the chat
  * service and the account's id on it ({@see TieChatAccount}). The chat services are read when the form
  * opens (listChatTransports, to the end of its pages), and only those that take a link now are offered,

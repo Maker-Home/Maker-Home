@@ -11,6 +11,7 @@
 // accessibility check.
 
 import { PASSWORD, signIn } from '../../admin/adminSession.js';
+import { ID, idPattern } from '../../helpers/ids.js';
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage, topMenuLink } from '../../helpers/pages.js';
 import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
@@ -118,7 +119,7 @@ test('a visitor joins from the public home and is told they are a member', async
 
     await expect(page.getByTestId('joinDone')).toContainText('Your membership has started');
     await expect(page.getByTestId('joinSetUpLink')).toContainText(`Open the email we sent to ${email}`);
-    expect(new URL(page.url()).pathname).toMatch(/^\/join\/purchases\/[A-Za-z0-9]{22}$/);
+    expect(new URL(page.url()).pathname).toMatch(idPattern('^\\/join\\/purchases\\/', ID, '$'));
     await openPage(page, new URL(page.url()).pathname);
     const member = await runFixture(request, 'joiningScreens', 'statusOf', { email });
     expect(member.status).toBe('good');

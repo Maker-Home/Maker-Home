@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/directorySyncs/new`: the form that adds a directory sync (docs/design.md SLK-4). It reads the
+ * `GET /admin/directory-syncs/new`: the form that adds a directory sync (docs/design.md SLK-4). It reads the
  * chat services that sync channels ({@see DirectorySyncTransports}) and the channels they list
  * (listChatChannels, every page), and offers, for each service, its channels not synced yet, or a new
  * channel by its name, private or not; and the parts of the directory with the records a part names

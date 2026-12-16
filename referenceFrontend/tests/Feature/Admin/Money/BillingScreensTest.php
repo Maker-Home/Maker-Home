@@ -142,7 +142,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['data-testid="sectionLinks"', 'href="#billing"', 'data-testid="sectionBilling"', 'data-testid="balance"'], false);
         $page->assertSeeInOrder(['Sample Plan dues', 'Renewal is on hold: the last term was refunded.', 'Saved payment method', 'Bill by invoice', 'Resume renewal', 'Sample Cubby', 'Invoice, paid by hand']);
-        $page->assertSee('action="http://localhost/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice"', false);
+        $page->assertSee('action="http://localhost/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/by-invoice"', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')), 'Only the membership is read for its hold.');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="billByInvoice"'), 'The service offers no act of a membership.');
     }
@@ -168,7 +168,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $page->assertSee('Renewal is on hold: the last term was voided.')->assertSee('Invoice, paid by hand');
         self::assertControlDisabled($page, 'chargeSavedPaymentMethod');
         self::assertControlDisabled($page, 'resumeRenewal');
-        $page->assertDontSee('/billing/memberships/'.A::id('membership').'/bySavedMethod', false)->assertDontSee('/billing/memberships/'.A::id('membership').'/resume', false);
+        $page->assertDontSee('/billing/memberships/'.A::id('membership').'/by-saved-method', false)->assertDontSee('/billing/memberships/'.A::id('membership').'/resume', false);
         $this->assertControlsDisabledNotLeftOut('/admin/people/'.A::id('payer'), [PermissionKey::MoneyBillingRunView, PermissionKey::MoneyAccountView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView], function (): void {
             $this->answerOtherSections(A::id('payer'));
             $this->scriptPayer([B::billedThing(['renewsByInvoice' => true])], ['termVoided']);
@@ -194,9 +194,9 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->api->respond('DELETE', $path, 200, B::membership());
         $base = '/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership');
 
-        $this->post($base.'/byInvoice', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'#billing');
+        $this->post($base.'/by-invoice', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'#billing');
         $this->assertNull(session('admin.done'));
-        $this->post($base.'/bySavedMethod', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'#billing');
+        $this->post($base.'/by-saved-method', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'#billing');
         $this->assertNull(session('admin.done'));
         $this->assertCount(1, $this->api->callsTo('PUT', $path));
         $this->assertCount(1, $this->api->callsTo('DELETE', $path));
@@ -208,7 +208,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->api->respond('PUT', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice', 403, A::refusal('permissionMissing', 'You may not run billing. Ask for a role that holds the permission.', permission: 'money.membershipRenewal.edit'));
         $this->scriptPayer([B::billedThing()], []);
 
-        $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice', ['etag' => '"rTestTag"']),
+        $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/by-invoice', ['etag' => '"rTestTag"']),
             '/admin/people/'.A::id('payer').'#billing', 'You may not run billing. Ask for a role that holds the permission.');
     }
 

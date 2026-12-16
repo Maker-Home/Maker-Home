@@ -54,7 +54,7 @@ final class SessionCheckoutUseTest extends WaitlistTestCase
         $this->offerSeats();
 
         $this->assertSame(['singlePayments', false], $this->checkoutOf($this->readSession($session, $as)));
-        $taken = $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', [], [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]);
+        $taken = $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$id.'/purchases', [], [...$as, 'Idempotency-Key' => 'take-'.self::idempotencyKey()]);
         $this->assertSame(['singlePayments', false], $this->startedCheckout($taken));
     }
 

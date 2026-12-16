@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/listViews/choices`: the choices of a list's filter of a record, which its pill on the list's
+ * `GET /admin/list-views/choices`: the choices of a list's filter of a record, which its pill on the list's
  * bar fetches when it is opened (docs/design.md ADM-1; docs/codingStandards.md, Pages: the choices of one
  * form are fetched when they are asked for). It takes the list's address as the bar has it (`from`), read by
  * the registered lists, and the field of the filter (`field`), which must be a filter of a record of that

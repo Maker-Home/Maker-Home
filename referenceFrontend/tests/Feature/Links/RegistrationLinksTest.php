@@ -53,7 +53,7 @@ final class RegistrationLinksTest extends PortalTestCase
     {
         return [
             'manage' => ['/registrations/manage', 'manageRegistration', ''],
-            'confirm the address' => ['/registrations/confirmAddress', 'confirmRegistrationAddress', '/addressConfirmation'],
+            'confirm the address' => ['/registrations/confirm-address', 'confirmRegistrationAddress', '/address-confirmation'],
         ];
     }
 
@@ -89,26 +89,26 @@ final class RegistrationLinksTest extends PortalTestCase
     #[DataProvider('orders')]
     public function test_both_links_of_one_registration_open_in_either_order(array $types): void
     {
-        $landings = ['manageRegistration' => '/registrations/manage', 'confirmRegistrationAddress' => '/registrations/confirmAddress'];
+        $landings = ['manageRegistration' => '/registrations/manage', 'confirmRegistrationAddress' => '/registrations/confirm-address'];
         foreach ($types as $type) {
             $this->api->respond('POST', '/api/v1/linkSessions', 201, $this->exchanged($type));
         }
         foreach ($types as $type) {
-            $this->get($landings[$type].'?secret='.self::LINK_SECRET)->assertStatus(303)->assertHeader('Location', $type === 'manageRegistration' ? '/registrations/'.$this->registrationId : '/registrations/'.$this->registrationId.'/addressConfirmation');
+            $this->get($landings[$type].'?secret='.self::LINK_SECRET)->assertStatus(303)->assertHeader('Location', $type === 'manageRegistration' ? '/registrations/'.$this->registrationId : '/registrations/'.$this->registrationId.'/address-confirmation');
         }
         $this->api->respond('GET', '/api/v1/registrations/'.$this->registrationId, 200, $this->registration('confirmed'));
         $this->scriptEvent();
 
         $this->get('/registrations/'.$this->registrationId)->assertOk()->assertDontSee('data-testid="done"', false)->assertDontSee('Open that link again');
-        $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk()->assertSee('Confirm my email address</button>', false)->assertDontSee('Press that button again.');
+        $this->get('/registrations/'.$this->registrationId.'/address-confirmation')->assertOk()->assertSee('Confirm my email address</button>', false)->assertDontSee('Press that button again.');
     }
 
-    public function test_a_link_of_the_other_type_and_a_landing_with_no_secret_lead_to_the_page_that_says_it_does_not_work(): void
+    public function test_a_link_of_the_other_type_and_a_landing_with_no_secret_say_at_their_address_that_it_does_not_work(): void
     {
         $this->api->respond('POST', '/api/v1/linkSessions', 201, $this->exchanged('confirmRegistrationAddress'));
 
-        $this->get('/registrations/manage?secret='.self::LINK_SECRET)->assertRedirect('/registrations/notWorking');
-        $this->get('/registrations/confirmAddress')->assertRedirect('/registrations/notWorking');
+        $this->get('/registrations/manage?secret='.self::LINK_SECRET)->assertOk()->assertSee('data-testid="registrationLinkNotWorking"', false);
+        $this->get('/registrations/confirm-address')->assertOk()->assertSee('data-testid="registrationLinkNotWorking"', false);
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/linkSessions'));
         $this->assertNull(session(LinkTokens::SESSION));
@@ -118,9 +118,7 @@ final class RegistrationLinksTest extends PortalTestCase
     {
         $this->api->respond('POST', '/api/v1/linkSessions', 401, A::refusal('linkRefused', 'This link does not work any more.'));
 
-        $this->get('/registrations/manage?secret='.self::LINK_SECRET)->assertRedirect('/registrations/notWorking');
-
-        $this->get('/registrations/notWorking')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+        $this->get('/registrations/manage?secret='.self::LINK_SECRET)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->assertDontSee(self::LINK_SECRET)
             ->assertSeeInOrder(['This link does not work', 'This link does not work any more.', 'Sign in'], false);
     }
 
@@ -329,18 +327,18 @@ final class RegistrationLinksTest extends PortalTestCase
     {
         $this->holdToken('confirmRegistrationAddress');
 
-        $page = $this->get('/registrations/'.$this->registrationId.'/addressConfirmation');
+        $page = $this->get('/registrations/'.$this->registrationId.'/address-confirmation');
 
         $page->assertOk()->assertHeader('Cache-Control', 'no-store, private');
-        $page->assertSeeInOrder(['Confirm your email address', 'Press the button to show that this email address is yours. If you did not register for a class, do nothing: someone typed your address by mistake.', 'action="http://localhost/registrations/'.$this->registrationId.'/addressConfirmation"', 'Confirm my email address</button>'], false);
+        $page->assertSeeInOrder(['Confirm your email address', 'Press the button to show that this email address is yours. If you did not register for a class, do nothing: someone typed your address by mistake.', 'action="http://localhost/registrations/'.$this->registrationId.'/address-confirmation"', 'Confirm my email address</button>'], false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/registrations/'.$this->registrationId), 'It reads nothing.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/registrations/'.$this->registrationId.'/confirmAddress'), 'Opening it changes nothing.');
 
         $this->api->respond('POST', '/api/v1/registrations/'.$this->registrationId.'/confirmAddress', 200, ['confirmedAt' => A::MOMENT, 'account' => 'created']);
-        $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
+        $this->post('/registrations/'.$this->registrationId.'/address-confirmation')->assertRedirect('/registrations/'.$this->registrationId.'/address-confirmation');
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/registrations/'.$this->registrationId.'/confirmAddress'));
-        $done = $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk();
+        $done = $this->get('/registrations/'.$this->registrationId.'/address-confirmation')->assertOk();
         $done->assertSeeInOrder([ConfirmAddress::DONE, 'You can now sign in with a link sent to this address.', 'Send me a sign-in link'], false);
         $done->assertDontSee('Confirm my email address</button>', false);
     }
@@ -369,9 +367,9 @@ final class RegistrationLinksTest extends PortalTestCase
         $this->holdToken('confirmRegistrationAddress');
         $this->api->respond('POST', '/api/v1/registrations/'.$this->registrationId.'/confirmAddress', 200, $answer);
 
-        $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
+        $this->post('/registrations/'.$this->registrationId.'/address-confirmation')->assertRedirect('/registrations/'.$this->registrationId.'/address-confirmation');
 
-        $page = $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk();
+        $page = $this->get('/registrations/'.$this->registrationId.'/address-confirmation')->assertOk();
         $page->assertSeeInOrder($seen, false);
         $page->assertDontSee($unseen, false);
         $page->assertDontSee('Confirm my email address</button>', false);
@@ -382,9 +380,9 @@ final class RegistrationLinksTest extends PortalTestCase
         $this->holdToken('confirmRegistrationAddress');
         $this->api->respond('POST', '/api/v1/registrations/'.$this->registrationId.'/confirmAddress', 200, ['confirmedAt' => null, 'account' => 'notLinked']);
 
-        $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation')->assertSessionMissing(AdminFeedback::DONE);
+        $this->post('/registrations/'.$this->registrationId.'/address-confirmation')->assertRedirect('/registrations/'.$this->registrationId.'/address-confirmation')->assertSessionMissing(AdminFeedback::DONE);
 
-        $page = $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk();
+        $page = $this->get('/registrations/'.$this->registrationId.'/address-confirmation')->assertOk();
         $page->assertSeeInOrder(['role="alert"', 'Your email address was not confirmed: it is no longer the address this registration was made with.', 'Confirm my email address</button>'], false);
         $page->assertDontSee(ConfirmAddress::DONE, false);
     }
@@ -394,16 +392,16 @@ final class RegistrationLinksTest extends PortalTestCase
         $this->holdToken('confirmRegistrationAddress');
         $this->api->respond('POST', '/api/v1/registrations/'.$this->registrationId.'/confirmAddress', 403, A::refusal('permissionMissing', 'This link cannot do that.', [], 'events.registration.mine.confirmAddress'));
 
-        $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
+        $this->post('/registrations/'.$this->registrationId.'/address-confirmation')->assertRedirect('/registrations/'.$this->registrationId.'/address-confirmation');
 
-        $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk()->assertSeeInOrder(['This link cannot do that.', 'Confirm my email address</button>'], false);
+        $this->get('/registrations/'.$this->registrationId.'/address-confirmation')->assertOk()->assertSeeInOrder(['This link cannot do that.', 'Confirm my email address</button>'], false);
     }
 
     public function test_with_no_token_the_address_page_says_to_press_the_button_in_the_email_again_and_the_press_sends_nothing(): void
     {
-        $page = (string) $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk()->assertSee('Press that button again.')->getContent();
+        $page = (string) $this->get('/registrations/'.$this->registrationId.'/address-confirmation')->assertOk()->assertSee('Press that button again.')->getContent();
         $this->assertStringNotContainsString('<form', (string) strstr((string) strstr($page, '<main'), '</main>', true), 'The page draws no form; the header\'s theme menu is the shell\'s.');
-        $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
+        $this->post('/registrations/'.$this->registrationId.'/address-confirmation')->assertRedirect('/registrations/'.$this->registrationId.'/address-confirmation');
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/registrations/'.$this->registrationId.'/confirmAddress'));
     }

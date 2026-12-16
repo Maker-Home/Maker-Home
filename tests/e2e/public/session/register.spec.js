@@ -172,7 +172,7 @@ test.describe('with script off', () => {
         await page.goto(pathOf(events.freeClass));
 
         await page.getByTestId('eventRegisterMember').getByRole('button', { name: 'Register', exact: true }).click();
-        await expect(page).toHaveURL(new RegExp(`${pathOf(events.freeClass)}$`));
+        await expect(page).toHaveURL(new RegExp(`${pathOf(events.freeClass)}/[a-z0-9-]+$`));
         await expect(page.getByTestId('eventYoursMark')).toBeVisible();
 
         await cancelFromPanel(page, 'Your seat is released for someone else. There is nothing to refund.');

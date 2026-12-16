@@ -11,12 +11,13 @@
 // tests/Feature/Admin/NoShowAppealScreensTest.php).
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
+import { ID, idPattern } from '../../helpers/ids.js';
 import { NARROWEST, checkNoSidewaysScroll } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
 import { signInAsAdmin } from '../adminSession.js';
 
 /** An admin who decides blocks: a role at manage in every area. */
-const AS_ADMIN = { fixture: 'adminScreens', method: 'admin', path: '/admin/noShows' };
+const AS_ADMIN = { fixture: 'adminScreens', method: 'admin', path: '/admin/no-shows' };
 
 for (const width of [null, NARROWEST]) {
     test(`a block opened from the list steps through it, with its main act in the head${width === null ? '' : ' at 360 pixels'}`, async ({ page, request }) => {
@@ -28,7 +29,7 @@ for (const width of [null, NARROWEST]) {
         test.skip(await first.count() === 0, 'Needs a block in the list.');
 
         await first.click();
-        await expect(page).toHaveURL(/\/admin\/noShows\/[A-Za-z0-9]{22,64}\?from=%2Fadmin%2FnoShows/);
+        await expect(page).toHaveURL(idPattern('\\/admin\\/no-shows\\/', ID, '\\?from=%2Fadmin%2Fno-shows'));
         await expect(page.getByTestId('place')).toHaveText(/^1 of \d+/);
         await expect(page.getByTestId('save')).toHaveCount(0);
         await expect(page.getByTestId('sectionLinks').getByRole('tab')).toHaveText(['Block', 'History']);
@@ -44,7 +45,7 @@ for (const width of [null, NARROWEST]) {
         await checkNoSidewaysScroll(page);
 
         await page.getByTestId('back').click();
-        await expect(page).toHaveURL(/\/admin\/noShows(\?|$)/);
+        await expect(page).toHaveURL(/\/admin\/no-shows(\?|$)/);
     });
 }
 
@@ -57,7 +58,7 @@ test('an appeal opened from a block draws Back alone to the block, with Excuse i
     test.skip(await appealed.count() === 0, 'Needs an appeal that waits.');
 
     await appealed.click();
-    await expect(page).toHaveURL(/\/admin\/noShows\/appeals\/[A-Za-z0-9]{22,64}\?from=%2Fadmin%2FnoShows%2F/);
+    await expect(page).toHaveURL(idPattern('\\/admin\\/no-shows\\/appeals\\/', ID, '\\?from=%2Fadmin%2Fno-shows%2F'));
     await expect(page.getByTestId('place')).toHaveCount(0);
     await expect(page.getByTestId('save')).toHaveCount(0);
     await expect(page.getByTestId('recordHead').getByTestId('appealExcuse').first()).toBeVisible();
@@ -67,5 +68,5 @@ test('an appeal opened from a block draws Back alone to the block, with Excuse i
     await checkAccessibility(page);
 
     await page.getByTestId('back').click();
-    await expect(page).toHaveURL(/\/admin\/noShows\/[A-Za-z0-9]{22,64}/);
+    await expect(page).toHaveURL(idPattern('\\/admin\\/no-shows\\/', ID));
 });

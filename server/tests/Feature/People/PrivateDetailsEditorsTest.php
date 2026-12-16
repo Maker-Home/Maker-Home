@@ -45,7 +45,7 @@ final class PrivateDetailsEditorsTest extends PersonProfileTestCase
             ->assertJsonPath('error.message', "Say whether {$person->display_name} is 18 or older, or under 18, first.");
         $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => CarbonImmutable::now()->subYears(30)->format('Y-m-d')], $this->withTagOf($path, $as))->assertStatus(200)
             ->assertJsonPath('under18', false);
-        $this->callOperationFromRead('POST', $path.'/identityChecks', ['documentType' => 'passport'], [...$as, 'Idempotency-Key' => 'id-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', $path.'/identityChecks', ['documentType' => 'passport'], [...$as, 'Idempotency-Key' => 'id-'.self::idempotencyKey()])->assertStatus(201);
         $this->callOperationWithBody('PUT', $path.'/privatePhoto', self::png(4, 4), 'image/png', $this->withTagOf($path, $as))->assertStatus(200)
             ->assertJsonPath('privatePhoto.takenAt', fn (mixed $at): bool => is_string($at));
         $this->sign($person, $agreement, $as)->assertStatus(201)->assertJsonPath('stillToSign', ['person']);
@@ -55,7 +55,7 @@ final class PrivateDetailsEditorsTest extends PersonProfileTestCase
         $refused = [
             'contact details' => fn (): mixed => $this->callOperation('PATCH', $path, ['phone' => '+1 555 020 0001'], $this->withTagOf($path, $as)),
             'the legal name' => fn (): mixed => $this->callOperation('PUT', $path.'/legalName', ['legalName' => 'A New Name', 'reason' => 'Changed.'], $this->withTagOf($path, $as)),
-            'the sign-in address' => fn (): mixed => $this->callOperation('POST', $path.'/changeSignInAddress', ['newAddress' => 'new-'.bin2hex(random_bytes(4)).'@example.org', 'idTypeSeen' => 'Passport'], [...$as, 'Idempotency-Key' => 'address-'.$this->unknownId()->value]),
+            'the sign-in address' => fn (): mixed => $this->callOperation('POST', $path.'/changeSignInAddress', ['newAddress' => 'new-'.bin2hex(random_bytes(4)).'@example.org', 'idTypeSeen' => 'Passport'], [...$as, 'Idempotency-Key' => 'address-'.self::idempotencyKey()]),
             'a guardian added' => fn (): mixed => $this->callOperation('POST', $path.'/guardians', ['guardianPersonId' => $other->public_id], $as),
             'a guardian removed' => fn (): mixed => $this->callOperation('DELETE', $path.'/guardians/'.$other->public_id, null, $as),
         ];
@@ -95,7 +95,7 @@ final class PrivateDetailsEditorsTest extends PersonProfileTestCase
      */
     private function sign(Person $person, Document $agreement, array $as): mixed
     {
-        $response = $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/signatureRequests', ['documentId' => $agreement->public_id, 'delivery' => 'code'], [...$as, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value]);
+        $response = $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/signatureRequests', ['documentId' => $agreement->public_id, 'delivery' => 'code'], [...$as, 'Idempotency-Key' => 'sign-'.self::idempotencyKey()]);
         $this->app->forgetInstance(CreatePersonSignatureRequestRequest::class);
 
         return $response;

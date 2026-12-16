@@ -39,7 +39,7 @@ final readonly class FrontendCredentials
     public static function fresh(): self
     {
         return new self(
-            PublicId::fromBits(random_bytes(16))->value,
+            PublicId::fromStream(random_bytes(...))->value,
             bin2hex(random_bytes(32)),
             (new KeyText(self::base62(KeyText::SHORT_ID_LENGTH), self::base62(KeyText::SECRET_LENGTH)))->text(),
         );

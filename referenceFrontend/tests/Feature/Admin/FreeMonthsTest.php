@@ -19,9 +19,9 @@ use Tests\Support\InPlace;
  */
 final class FreeMonthsTest extends AdminTestCase
 {
-    private const string MEMBERSHIP = 'MemberMemberMember0001';
+    private const string MEMBERSHIP = 'MemberMe';
 
-    private const string GRANT = 'GrantGrantGrantGrant01';
+    private const string GRANT = 'GrantGra';
 
     /** The version tag of a grant as {@see grant()} gives it. */
     private const string GRANT_TAG = '"r5d1f0c43e88f3a1b0a2c9e7d6b4a1c20"';
@@ -32,18 +32,18 @@ final class FreeMonthsTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->respond('POST', $path.'/freeMonthGrants', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
-        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"r188ab24cee6d6245c50028c0de408d32"', 'action' => 'Give free months.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
-        $this->api->respond('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ZqZqZq01', 'etag' => '"r188ab24cee6d6245c50028c0de408d32"', 'action' => 'Give free months.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
+        $this->api->respond('POST', '/api/v1/frontendReauthentications/ZqZqZq01/answers', 204);
         $this->api->respond('POST', $path.'/freeMonthGrants', 201, self::grant(['months' => 2]));
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $page->getContent(), $found), 'The box carries an idempotency key the page drew.');
-        $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/freeMonths', ['months' => '2', 'reason' => 'Ran the open night.', 'idempotencyKey' => $found[1] ?? ''])
+        $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/free-months', ['months' => '2', 'reason' => 'Ran the open night.', 'idempotencyKey' => $found[1] ?? ''])
             ->assertRedirect('/admin/memberships/'.self::MEMBERSHIP);
-        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/freeMonths', $this->confirmed())
+        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/free-months', $this->confirmed())
             ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertSessionMissing('admin.done');
 
-        $page->assertSee('data-testid="giveFreeMonthsForm"', false)->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/freeMonths"', false)
+        $page->assertSee('data-testid="giveFreeMonthsForm"', false)->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/free-months"', false)
             ->assertSee('The member sees the reason on their invoice.')->assertSee('0 free months left');
         self::assertEveryFormCarriesTheToken($page);
         $reauthentication = $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body'];
@@ -63,7 +63,7 @@ final class FreeMonthsTest extends AdminTestCase
         $this->api->respond('POST', $path.'/freeMonthGrants', 503, self::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
         $key = str_repeat('cd', 16);
 
-        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/freeMonths', ['months' => '1', 'reason' => 'A thank you.', 'idempotencyKey' => $key])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
+        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/free-months', ['months' => '1', 'reason' => 'A thank you.', 'idempotencyKey' => $key])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
         $again = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
 
         $again->assertSee('name="idempotencyKey" value="'.$key.'"', false)->assertSee('The system cannot answer just now.')->assertSee('>A thank you.</textarea>', false);
@@ -74,7 +74,7 @@ final class FreeMonthsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->always('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP));
 
-        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/freeMonths', ['months' => 'two', 'reason' => 'A thank you.', 'idempotencyKey' => str_repeat('ab', 16)]);
+        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/free-months', ['months' => 'two', 'reason' => 'A thank you.', 'idempotencyKey' => str_repeat('ab', 16)]);
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/memberships/'.self::MEMBERSHIP.'/freeMonthGrants'));
@@ -104,7 +104,7 @@ final class FreeMonthsTest extends AdminTestCase
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->respond('POST', $path.'/freeMonthGrants', $status, self::refusal($code, $message));
 
-        $this->call('POST', $page.'/freeMonths', ['months' => '1', 'reason' => 'A thank you.', 'idempotencyKey' => str_repeat('ef', 16)], [], [], InPlace::pressed(ShowMembership::FROM_GIVE, url($page)))->assertRedirect($page);
+        $this->call('POST', $page.'/free-months', ['months' => '1', 'reason' => 'A thank you.', 'idempotencyKey' => str_repeat('ef', 16)], [], [], InPlace::pressed(ShowMembership::FROM_GIVE, url($page)))->assertRedirect($page);
         $head = InPlace::part((string) $this->get($page, InPlace::read(ShowMembership::FROM_GIVE))->getContent(), 'membershipHead');
 
         $this->assertMatchesRegularExpression('#data-testid="giveFreeMonthsForm"\s+open(="")?\s+data-mh-confirm-action-opens(="")?\s*>#', $head, 'The box in More is opened again.');
@@ -133,7 +133,7 @@ final class FreeMonthsTest extends AdminTestCase
 
         return [
             'own' => [['person' => ['id' => self::ME, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Admin']], $own],
-            'own household' => [['householdId' => 'HouseHouseHouseHouse01', 'people' => [['person' => ['id' => self::ME, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Admin'], 'ageBand' => null, 'state' => 'signedIn']], 'invitations' => []], $own],
+            'own household' => [['householdId' => 'HouseHou', 'people' => [['person' => ['id' => self::ME, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Admin'], 'ageBand' => null, 'state' => 'signedIn']], 'invitations' => []], $own],
             'lapsed' => [['status' => 'lapsed'], $ended],
             'ended' => [['status' => 'ended', 'endsOn' => self::on('-1 day')], $ended],
             'sponsored' => [['assignedWithoutCharge' => true], $notRenewing],
@@ -150,7 +150,7 @@ final class FreeMonthsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->always('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, $fields));
         // The plan is read for its people only where the membership's read names them.
-        $this->api->always('GET', '/api/v1/plans/PlanPlanPlanPlanPlan01', 200, self::plan('PlanPlanPlanPlanPlan01', ['peopleCovered' => 4]));
+        $this->api->always('GET', '/api/v1/plans/Planan01', 200, self::plan('Planan01', ['peopleCovered' => 4]));
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
 
@@ -163,7 +163,7 @@ final class FreeMonthsTest extends AdminTestCase
         $this->api->always('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['freeMonthsLeft' => 3]));
         $this->api->respond('GET', '/api/v1/memberships/'.self::MEMBERSHIP.'/freeMonthGrants', 200, self::page([
             self::grant(['reason' => 'Ran the open night.', 'months' => 2, 'grantedBy' => ['id' => self::OTHER, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Giver'], 'grantedByIntegrationKey' => null, 'takenBackBy' => null, 'takenBackByIntegrationKey' => null]),
-            self::grant(['id' => 'GrantGrantGrantGrant02', 'reason' => 'Referred a friend.', 'months' => 2, 'monthsUsed' => 1]),
+            self::grant(['id' => 'Grannt02', 'reason' => 'Referred a friend.', 'months' => 2, 'monthsUsed' => 1]),
         ]));
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
@@ -172,7 +172,7 @@ final class FreeMonthsTest extends AdminTestCase
         $page->assertSeeInOrder(['Free months', '3 free months left', 'Ran the open night.', 'Sample Giver', '0 of 2 used', 'Referred a friend.', '1 of 2 used']);
         $this->assertSame(1, substr_count($html, 'data-testid="freeMonthGivenBy"'), 'Who gave a grant is drawn only where the answer names them.');
         $this->assertSame(1, substr_count($html, 'data-testid="takeBackForm"'), 'Only the grant with no month used offers Take back.');
-        $page->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/freeMonthGrants/'.self::GRANT.'/takeBack"', false)->assertSee('value="'.htmlspecialchars(self::GRANT_TAG, ENT_QUOTES).'"', false);
+        $page->assertSee('action="http://localhost/admin/memberships/'.self::MEMBERSHIP.'/free-month-grants/'.self::GRANT.'/take-back"', false)->assertSee('value="'.htmlspecialchars(self::GRANT_TAG, ENT_QUOTES).'"', false);
     }
 
     public function test_take_back_sends_the_grants_tag_and_draws_the_servers_refusal_in_the_grants_row_in_place(): void
@@ -184,9 +184,9 @@ final class FreeMonthsTest extends AdminTestCase
         $this->api->respond('GET', '/api/v1/memberships/'.self::MEMBERSHIP.'/freeMonthGrants', 200, self::page([self::grant(['monthsUsed' => 1])]));
         $this->api->respond('DELETE', '/api/v1/freeMonthGrants/'.self::GRANT, 200, self::grant(['takenBackAt' => self::at('-1 minute')]));
 
-        $this->call('POST', $page.'/freeMonthGrants/'.self::GRANT.'/takeBack', ['etag' => self::GRANT_TAG], [], [], InPlace::pressed(ShowMembership::FROM_FREE_MONTHS, url($page)))->assertRedirect($page);
+        $this->call('POST', $page.'/free-month-grants/'.self::GRANT.'/take-back', ['etag' => self::GRANT_TAG], [], [], InPlace::pressed(ShowMembership::FROM_FREE_MONTHS, url($page)))->assertRedirect($page);
         $refused = InPlace::part((string) $this->get($page, InPlace::read(ShowMembership::FROM_FREE_MONTHS))->getContent(), 'membershipFreeMonths');
-        $this->call('POST', $page.'/freeMonthGrants/'.self::GRANT.'/takeBack', ['etag' => self::GRANT_TAG], [], [], InPlace::pressed(ShowMembership::FROM_FREE_MONTHS, url($page)))->assertNoContent();
+        $this->call('POST', $page.'/free-month-grants/'.self::GRANT.'/take-back', ['etag' => self::GRANT_TAG], [], [], InPlace::pressed(ShowMembership::FROM_FREE_MONTHS, url($page)))->assertNoContent();
 
         $this->assertSame([self::GRANT_TAG, self::GRANT_TAG], array_map(static fn (array $call): string => $call['headers']['If-Match'] ?? '', $this->api->callsTo('DELETE', '/api/v1/freeMonthGrants/'.self::GRANT)));
         $this->assertMatchesRegularExpression('#data-testid="freeMonthGrant".*data-code="freeMonthsUsed".*a renewal has used one\.#s', $refused);

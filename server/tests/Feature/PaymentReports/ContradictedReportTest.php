@@ -100,7 +100,7 @@ final class ContradictedReportTest extends PaymentReportsTestCase
         [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
 
-        return $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', $body, [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/charges/'.$charge->public_id.'/settle', $body, [...$as, 'Idempotency-Key' => 'hand-'.self::idempotencyKey()]);
     }
 
     /**

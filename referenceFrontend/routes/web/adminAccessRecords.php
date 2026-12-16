@@ -11,4 +11,4 @@ use App\Http\Controllers\Admin\AccessRecords\ListAccessRecords;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/admin/accessRecords', ListAccessRecords::class)->middleware(RequireSignIn::ALIAS)->name('admin.accessRecords');
+Route::get('/admin/access-records', ListAccessRecords::class)->middleware(RequireSignIn::ALIAS)->name('admin.accessRecords');

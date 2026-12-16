@@ -234,7 +234,7 @@ final class ProgramAgreementsTest extends SignatureRequestsTestCase
         $at = $this->arrive($session, $this->people->withSignIn());
         [, $admin] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView]);
         $today = $this->app->make(MembershipDays::class)->today();
-        $paper = fn (Document $document): TestResponse => $this->callOperation('POST', '/api/v1/people/'.$at['person']->public_id.'/paperSignatures', ['documentId' => $document->public_id, 'versionNumber' => 1, 'signedOn' => $today, 'nameAsSigned' => 'Paper Signer'], [...$admin, 'Idempotency-Key' => 'paper-'.$this->unknownId()->value]);
+        $paper = fn (Document $document): TestResponse => $this->callOperation('POST', '/api/v1/people/'.$at['person']->public_id.'/paperSignatures', ['documentId' => $document->public_id, 'versionNumber' => 1, 'signedOn' => $today, 'nameAsSigned' => 'Paper Signer'], [...$admin, 'Idempotency-Key' => 'paper-'.self::idempotencyKey()]);
 
         $paper($this->rules)->assertStatus(201);
         $this->deliverSignatureHooks($at['person']);
@@ -636,7 +636,7 @@ final class ProgramAgreementsTest extends SignatureRequestsTestCase
         $version = $this->app->make(TestAgreements::class)->currentVersions([$document])[$document->id];
         $body = ['documentId' => $document->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer'];
 
-        return $this->callOperation('POST', '/api/v1/signatureRequests/'.$requestId.'/agreementSignatures', $body, [...$token, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/signatureRequests/'.$requestId.'/agreementSignatures', $body, [...$token, 'Idempotency-Key' => 'sign-'.self::idempotencyKey()]);
     }
 
     /**

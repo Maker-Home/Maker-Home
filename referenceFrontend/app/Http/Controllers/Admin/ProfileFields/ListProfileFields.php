@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/profileFields`: the organization's own profile fields (docs/design.md MEM-13,
+ * `GET /admin/profile-fields`: the organization's own profile fields (docs/design.md MEM-13,
  * listProfileFields), by key and paged by the API's cursor, as a table that stacks on a phone, drawn from
  * what the list declares ({@see ProfileFieldList}). The list is public, so anyone signed in reads it here,
  * the fields only admins see included where the API gives them. Each field's name leads to its page with the

@@ -18,6 +18,7 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Areas\AreaTreeSql;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Tools\ToolChange;
 use Carbon\CarbonImmutable;
@@ -211,7 +212,7 @@ final readonly class Tools
      */
     public function record(string $publicId): ?Tool
     {
-        return preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1 ? Tool::query()->where('public_id', $publicId)->first() : null;
+        return PublicId::isWellFormed($publicId) ? Tool::query()->where('public_id', $publicId)->first() : null;
     }
 
     /**

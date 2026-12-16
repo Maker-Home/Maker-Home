@@ -38,7 +38,7 @@ final class TaxScreensTest extends AdminScreenTestCase
         $page->assertSee('Nothing is taxed now.');
         $page->assertSeeInOrder(['Goods', 'Not taxed', 'Edit', 'Add a rate', 'State sales tax', '6%', 'In force', 'State sales tax', '7.5%', 'Starts later']);
         $page->assertSeeInOrder(['Types of invoice line', 'Membership dues', 'Not taxed', 'Materials fee', 'Goods', 'Items', 'Sample Cubby', 'Goods']);
-        $page->assertSee('data-testid="addClass"', false)->assertSee('href="http://localhost/admin/taxes/lineTypes/materialsFee/edit"', false);
+        $page->assertSee('data-testid="addClass"', false)->assertSee('href="http://localhost/admin/taxes/line-types/materialsFee/edit"', false);
     }
 
     public function test_a_class_switched_on_with_a_rate_in_force_is_named_as_taxed_now(): void
@@ -135,18 +135,18 @@ final class TaxScreensTest extends AdminScreenTestCase
         $this->api->respond('PUT', $path, 200, B::taxTable());
         $this->api->respond('PUT', $path, 200, ['etag' => '"rf6113d39143f4dd3b7db343bb21110b4"', ...B::taxTable(), 'lineTypes' => [['lineType' => 'membershipTerm', 'taxClassKey' => null], ['lineType' => 'materialsFee', 'taxClassKey' => null]]]);
 
-        $form = $this->get('/admin/taxes/lineTypes/materialsFee/edit');
+        $form = $this->get('/admin/taxes/line-types/materialsFee/edit');
         self::assertAdminPage($form);
         $form->assertSee('Tax class of materials fee')->assertSee('<option value="goods" selected>', false);
 
-        $this->post('/admin/taxes/lineTypes/materialsFee', ['etag' => '"rTestTag"', 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant'])->assertRedirect('http://localhost/admin/taxes');
-        $this->post('/admin/taxes/lineTypes/materialsFee', ['etag' => '"rTestTag"', 'taxClassKey' => ''])->assertRedirect('http://localhost/admin/taxes');
+        $this->post('/admin/taxes/line-types/materialsFee', ['etag' => '"rTestTag"', 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant'])->assertRedirect('http://localhost/admin/taxes');
+        $this->post('/admin/taxes/line-types/materialsFee', ['etag' => '"rTestTag"', 'taxClassKey' => ''])->assertRedirect('http://localhost/admin/taxes');
 
         $calls = $this->api->callsTo('PUT', $path);
         $this->assertSame(['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $calls[0]['body']);
         $this->assertSame(['taxClassKey' => null], $calls[1]['body']);
         $this->assertSame('Tax class set', session('admin.done'));
-        $this->get('/admin/taxes/lineTypes/noSuchType/edit')->assertStatus(404);
+        $this->get('/admin/taxes/line-types/noSuchType/edit')->assertStatus(404);
     }
 
     public function test_a_service_is_set_apart_in_a_class(): void

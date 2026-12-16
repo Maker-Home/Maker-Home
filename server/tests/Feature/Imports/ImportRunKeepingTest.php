@@ -67,7 +67,7 @@ final class ImportRunKeepingTest extends ImportsTestCase
 
     public function test_the_job_queue_never_hands_a_run_within_its_limit_to_a_second_worker(): void
     {
-        $job = new RunImport('h4Tq9ZsLw2RxK7nVb5McJp', ImportSettings::MOST_RUN_SECONDS);
+        $job = new RunImport('h4Tq9ZsL', ImportSettings::MOST_RUN_SECONDS);
 
         $this->assertSame([LongQueue::CONNECTION, LongQueue::CONNECTION], [$job->connection, $job->queue], 'A run goes by the connection and the list of long jobs.');
         $this->assertSame(LongQueue::CONNECTION, config('queue.connections.'.LongQueue::CONNECTION.'.queue'));

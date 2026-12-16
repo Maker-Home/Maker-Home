@@ -34,7 +34,7 @@ final class DirectorySyncNotices
     public const string PERSON = 'person';
 
     /** The made-up link a preview and a test send show. */
-    private const string SAMPLE_LINK = 'https://members.example.org/admin/people/h4Tq9ZsLw2RxK7nVb5McJp';
+    private const string SAMPLE_LINK = 'https://members.example.org/admin/people/h4Tq9ZsL';
 
     /** The made-up values of the channel's parameters. */
     private const array SAMPLES = ['channelName' => 'sample-channel', 'chatService' => 'Chat service'];

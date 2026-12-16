@@ -71,7 +71,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
         $this->scriptPricedEvent();
         $this->api->respond('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000, -4000)]));
 
-        $response = $this->call('PUT', $this->path().'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => ' '.self::CODE.' '], [], [], $this->pressed($inPlace));
+        $response = $this->call('PUT', $this->path().'/discount-code', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => ' '.self::CODE.' '], [], [], $this->pressed($inPlace));
 
         $side = $this->drawn($response, $inPlace);
         $quotes = $this->api->callsTo('POST', '/api/v1/quotePrice');
@@ -92,7 +92,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/quotePrice', 422, A::refusal('codeRefused', 'This code cannot be used.'));
         $this->api->respond('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000)]));
 
-        $response = $this->call('PUT', $this->path().'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'WRONG-GUESS'], [], [], $this->pressed($inPlace));
+        $response = $this->call('PUT', $this->path().'/discount-code', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'WRONG-GUESS'], [], [], $this->pressed($inPlace));
 
         $side = $this->drawn($response, $inPlace, true);
         $this->assertInOrder($side, ['name="'.DiscountCodeWords::FIELD.'"', 'value="WRONG-GUESS"', '>Apply</button>', 'data-testid="discountCodeRefused"', 'This code cannot be used.', 'Register and pay $160.00']);
@@ -108,7 +108,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
         $this->keep(['code' => self::CODE, 'donation' => null]);
         $this->api->respond('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000)]));
 
-        $response = $this->call('DELETE', $this->path().'/discountCode', ['idempotencyKey' => str_repeat('ab', 16)], [], [], $this->pressed($inPlace));
+        $response = $this->call('DELETE', $this->path().'/discount-code', ['idempotencyKey' => str_repeat('ab', 16)], [], [], $this->pressed($inPlace));
 
         $side = $this->drawn($response, $inPlace);
         $this->assertSame(['type' => 'classSeat', 'thingId' => $this->sessionId], $this->api->callsTo('POST', '/api/v1/quotePrice')[0]['body']);
@@ -192,7 +192,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
         $party = ['whoAsked' => '1', 'who' => [$this->personId, $child['id']]];
         $this->api->respond('POST', '/api/v1/quotePrice', 200, self::quote([self::seat(16000, -4000), self::seat(16000, -4000)]));
 
-        $response = $this->call('PUT', $this->path().'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE, ...$party], [], [], $this->pressed(true));
+        $response = $this->call('PUT', $this->path().'/discount-code', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE, ...$party], [], [], $this->pressed(true));
 
         $side = $this->drawn($response, true);
         $items = [['type' => 'classSeat', 'thingId' => $this->sessionId], ['type' => 'classSeat', 'thingId' => $this->sessionId, 'personId' => $child['id']]];
@@ -382,7 +382,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
             $response->assertStatus(303)->assertRedirect(url($this->path()));
         }
 
-        $this->page = (string) $this->get($this->path(), $inPlace ? InPlace::read(ShowSession::YOURS) : [])->assertOk()->getContent();
+        $this->page = (string) $this->get($this->sessionPage($this->path()), $inPlace ? InPlace::read(ShowSession::YOURS) : [])->assertOk()->getContent();
 
         return InPlace::part($this->page, ShowSession::YOURS);
     }
@@ -392,7 +392,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
      */
     private function side(): string
     {
-        return InPlace::part((string) $this->get($this->path())->assertOk()->getContent(), ShowSession::YOURS);
+        return InPlace::part((string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent(), ShowSession::YOURS);
     }
 
     /**

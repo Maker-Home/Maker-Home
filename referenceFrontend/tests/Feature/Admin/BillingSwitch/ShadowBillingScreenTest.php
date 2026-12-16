@@ -26,7 +26,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
     private const string LIST = '/api/v1/shadowCharges';
 
     /** The page's address. */
-    private const string PAGE = '/admin/billingSwitch/shadowBilling';
+    private const string PAGE = '/admin/billing-switch/shadow-billing';
 
     public function test_the_page_sets_each_term_beside_what_the_source_charged_and_links_to_the_report(): void
     {
@@ -43,7 +43,7 @@ final class ShadowBillingScreenTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Sample Payer', '$53.50', '$50.00 before tax, $3.50 tax', '$53.50', '$50.00 before tax, $3.50 tax', '$50.00 paid', 'Matches']);
         $page->assertSee('href="http://localhost/admin/invoices/'.A::id('firstInvoice').'"', false);
         $page->assertSee('href="http://localhost/admin/reports/shadowBilling" data-testid="openReport">Open report</a>', false);
-        $page->assertSee('href="http://localhost/admin/billingSwitch/shadowBilling?cursor=nextRows"', false);
+        $page->assertSee('href="http://localhost/admin/billing-switch/shadow-billing?cursor=nextRows"', false);
         $page->assertDontSee('Wild Apricot');
     }
 

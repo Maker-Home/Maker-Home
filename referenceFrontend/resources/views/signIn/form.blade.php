@@ -11,6 +11,9 @@
     passkey needs them. Where the server gave no challenge, or on a page reached by an IP address, no
     passkey is offered.
 
+    Straight after a sign-out the server could not be told of, a warning above the card says what that
+    leaves (App\Services\SignIn\SignInFormPage::SIGN_OUT_NOT_FINISHED).
+
     The password field is always drawn empty; after a refusal only the address is put back. A refusal of a
     passkey is drawn above its button, and one of a password above the password's fields, in the server's
     own words, each sentence once.
@@ -25,6 +28,13 @@
         </x-slot:scripts>
     @endif
     <x-page-header title="Sign in" />
+    @if ($signOutNotFinished)
+        <x-alert tone="warning" role="alert" data-testid="signOutNotFinished">
+            You are signed out of this site, and this browser will not be signed back in by itself.
+            The member system could not be told just now, so your sign-in there lasts until it ends by itself.
+            To end it sooner, sign in again later and sign out, or end it from Sign-in and security on another device.
+        </x-alert>
+    @endif
     <div class="card" data-testid="signInCard">
         <div class="card-body">
             @if ($passkeyOptions !== null)

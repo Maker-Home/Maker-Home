@@ -7,6 +7,7 @@ namespace Tests\Unit\Support\Calendar;
 use App\Enums\CalendarShow;
 use App\Enums\CalendarView;
 use App\Support\Calendar\CalendarQuery;
+use App\Support\Ids;
 use PHPUnit\Framework\TestCase;
 
 final class CalendarQueryTest extends TestCase
@@ -73,8 +74,8 @@ final class CalendarQueryTest extends TestCase
 
     public function test_one_category_is_asked_at_a_time_by_its_id_and_an_id_that_is_not_one_is_dropped(): void
     {
-        $first = str_repeat('a', 22);
-        $second = str_repeat('B', 22);
+        $first = str_repeat('a', Ids::LENGTH);
+        $second = str_repeat('B', Ids::LENGTH);
         $query = CalendarQuery::fromQuery(['category' => $first, 'show' => 'noSignUp']);
 
         $this->assertSame($first, $query->category);

@@ -56,7 +56,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->respond('POST', $path, 200, M::payment('payment'));
         $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['leftAsCredit' => M::money(2000)]));
 
-        $html = $this->pressed('POST', $page.'/creditRelease', ['etag' => '"rTestTag"', 'reason' => 'Keep it for the next term.', 'idempotencyKey' => str_repeat('a', 32)], ShowPayment::ACTS, $page);
+        $html = $this->pressed('POST', $page.'/credit-release', ['etag' => '"rTestTag"', 'reason' => 'Keep it for the next term.', 'idempotencyKey' => str_repeat('a', 32)], ShowPayment::ACTS, $page);
 
         $this->assertCount(1, $this->api->callsTo('POST', $path), 'The press is sent once.');
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', $path)[0]['headers']['Idempotency-Key']);
@@ -75,7 +75,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['awaitingDecision' => true, 'leftAsCredit' => M::money(2000)]));
 
-        $this->call('POST', $page.'/creditRelease', ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowPayment::ACTS, $page))
+        $this->call('POST', $page.'/credit-release', ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowPayment::ACTS, $page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/admin/payments/'.A::id('payment'));
         $html = (string) $this->get($page, InPlace::read(ShowPayment::ACTS))->assertOk()->getContent();
 
@@ -95,15 +95,15 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->respond('PUT', $path, 422, A::refusal('chargeNotMatched', 'That charge is for $45.00, and this payment is $50.00.'));
         $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['broughtByImport' => true]));
 
-        $html = $this->pressed('POST', $page.'/providerReference', ['etag' => '"rTestTag"', 'providerReference' => 'ch_sampleCharge01'], ShowPayment::ACTS, $page);
+        $html = $this->pressed('POST', $page.'/provider-reference', ['etag' => '"rTestTag"', 'providerReference' => 'ch_sampleCharge01'], ShowPayment::ACTS, $page);
 
         $this->assertStringContainsString('data-testid="providerReferenceMatched"', InPlace::part($html, 'paymentFacts'));
         $this->assertStringContainsString('data-testid="refund">Refund</a>', InPlace::part($html, 'paymentHead'));
         $this->assertNotice($html, 'Reference saved');
 
-        $refused = $this->call('POST', $page.'/providerReference', ['etag' => '"rTestTag"', 'providerReference' => 'ch_other'], [], [], InPlace::pressed(ShowPayment::ACTS, $page));
-        $refused->assertRedirect($page.'/providerReference');
-        $form = (string) $this->get($page.'/providerReference')->assertOk()->getContent();
+        $refused = $this->call('POST', $page.'/provider-reference', ['etag' => '"rTestTag"', 'providerReference' => 'ch_other'], [], [], InPlace::pressed(ShowPayment::ACTS, $page));
+        $refused->assertRedirect($page.'/provider-reference');
+        $form = (string) $this->get($page.'/provider-reference')->assertOk()->getContent();
         $this->assertStringContainsString('That charge is for $45.00, and this payment is $50.00.', $form, 'A refusal is drawn in the form, beside its field.');
         $this->assertStringContainsString('data-testid="providerReferenceExternal"', $form);
     }
@@ -116,11 +116,11 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/payments/'.A::id('payment').'/refunds', 201, M::refund('refund', 5000));
         $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['refunds' => [M::refund('refund', 5000)], 'refunded' => M::money(5000)]));
 
-        $this->call('POST', $page.'/refundOrders', ['amount' => '50', 'reason' => 'Moved away.', 'currency' => 'USD', 'lines' => [A::id('line') => '50.00'], 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/refundOrders/'.A::id('order').'?from='.rawurlencode('/admin/payments/'.A::id('payment')));
+        $this->call('POST', $page.'/refund-orders', ['amount' => '50', 'reason' => 'Moved away.', 'currency' => 'USD', 'lines' => [A::id('line') => '50.00'], 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/refund-orders/'.A::id('order').'?from='.rawurlencode('/admin/payments/'.A::id('payment')));
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm'), 'Ordering confirms nothing.');
 
-        $html = $this->savedInModal($page.'/externalRefunds', ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Given back in cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('d', 32)], $page, ShowPayment::HEAD);
+        $html = $this->savedInModal($page.'/external-refunds', ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Given back in cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('d', 32)], $page, ShowPayment::HEAD);
 
         $parts = InPlace::parts($html, ShowPayment::HEAD);
         $this->assertStringNotContainsString('data-testid="recordExternalRefund"', $parts['paymentHead'], 'Nothing is left to give back.');
@@ -131,7 +131,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     public function test_confirming_a_refund_is_sent_once_and_redraws_where_it_stands(): void
     {
         $this->signInHolding(self::TREASURER);
-        $page = self::HERE.'/admin/refundOrders/'.A::id('order');
+        $page = self::HERE.'/admin/refund-orders/'.A::id('order');
         $path = '/api/v1/refundOrders/'.A::id('order').'/confirm';
         $this->api->respond('POST', $path, 202, M::refundOrder('order', ['state' => 'ordered']));
         $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'ordered', 'confirmedAt' => A::MOMENT]));
@@ -149,12 +149,12 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     public function test_a_refund_and_a_charge_settled_by_hand_in_the_modal_redraw_their_pages(): void
     {
         $this->signInHolding(self::TREASURER);
-        $refundPage = self::HERE.'/admin/refundOrders/'.A::id('order');
+        $refundPage = self::HERE.'/admin/refund-orders/'.A::id('order');
         $this->api->respond('POST', '/api/v1/refundOrders/'.A::id('order').'/settle', 200, M::refundOrder('order', ['state' => 'failed', 'failureReason' => 'providerFault']));
         $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'failed', 'failureReason' => 'providerFault']));
         $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
-        $html = $this->savedInModal($refundPage.'/handSettlement', ['etag' => '"rTestTag"', 'outcome' => 'notGivenBack', 'idempotencyKey' => str_repeat('f', 32)], $refundPage, ShowRefundOrder::HEAD);
+        $html = $this->savedInModal($refundPage.'/hand-settlement', ['etag' => '"rTestTag"', 'outcome' => 'notGivenBack', 'idempotencyKey' => str_repeat('f', 32)], $refundPage, ShowRefundOrder::HEAD);
 
         $this->assertStringContainsString('data-testid="failure"', InPlace::part($html, 'refundActs'));
         $this->assertStringContainsString('data-mh-notice', $html);
@@ -163,7 +163,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/charges/'.A::id('charge').'/settle', 200, M::charge('charge'));
         $this->api->respond('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge'));
 
-        $html = $this->savedInModal($chargePage.'/handSettlement', ['etag' => '"rTestTag"', 'outcome' => 'taken', 'providerReference' => 'ch_123', 'takenOn' => '2030-01-14', 'idempotencyKey' => str_repeat('g', 32)], $chargePage, ShowCharge::HEAD);
+        $html = $this->savedInModal($chargePage.'/hand-settlement', ['etag' => '"rTestTag"', 'outcome' => 'taken', 'providerReference' => 'ch_123', 'takenOn' => '2030-01-14', 'idempotencyKey' => str_repeat('g', 32)], $chargePage, ShowCharge::HEAD);
 
         $parts = InPlace::parts($html, ShowCharge::HEAD);
         $this->assertStringNotContainsString('data-testid="settleCharge"', $parts['chargeHead']);
@@ -200,7 +200,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, $paid);
         $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
 
-        $html = $this->savedInModal($page.'/externalPayments', ['method' => 'check', 'amount' => '15.00', 'receivedOn' => '2030-01-14', 'currency' => 'USD', 'idempotencyKey' => str_repeat('j', 32)], $page, ShowInvoice::HEAD);
+        $html = $this->savedInModal($page.'/external-payments', ['method' => 'check', 'amount' => '15.00', 'receivedOn' => '2030-01-14', 'currency' => 'USD', 'idempotencyKey' => str_repeat('j', 32)], $page, ShowInvoice::HEAD);
 
         $parts = InPlace::parts($html, ShowInvoice::HEAD);
         $this->assertStringNotContainsString('data-testid="recordPayment"', $parts['invoiceHead']);
@@ -216,7 +216,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     public function test_confirming_a_payout_is_sent_once_and_redraws_the_order(): void
     {
         $this->signInHolding(self::TREASURER);
-        $page = self::HERE.'/admin/creditPayouts/'.A::id('order');
+        $page = self::HERE.'/admin/credit-payouts/'.A::id('order');
         $path = '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm';
         $confirmed = M::payoutOrder('order', ['state' => 'confirmed', 'confirmedAt' => A::MOMENT]);
         $this->api->respond('POST', $path, 201, $confirmed);
@@ -242,8 +242,8 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
 
         $this->call('POST', self::HERE.'/admin/people/'.A::id('payer').'/invoices', ['lines' => [['type' => 'fee', 'words' => 'A replaced saw blade', 'amount' => '10']], 'reason' => 'A blade broken in use.', 'currency' => 'USD'], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/invoices/'.A::id('raised').'?from='.rawurlencode('/admin/people/'.A::id('payer')));
-        $this->call('POST', self::HERE.'/admin/people/'.A::id('payer').'/creditPayouts', ['amount' => '20', 'method' => 'check', 'currency' => 'USD', 'idempotencyKey' => str_repeat('m', 32)], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/creditPayouts/'.A::id('order').'?from='.rawurlencode('/admin/people/'.A::id('payer')));
+        $this->call('POST', self::HERE.'/admin/people/'.A::id('payer').'/credit-payouts', ['amount' => '20', 'method' => 'check', 'currency' => 'USD', 'idempotencyKey' => str_repeat('m', 32)], [], [], InPlace::fromModal($page))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/credit-payouts/'.A::id('order').'?from='.rawurlencode('/admin/people/'.A::id('payer')));
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders'), 'Ordering is sent once.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm'), 'Ordering spends nothing.');
         $this->api->respond('GET', '/api/v1/invoices/'.A::id('raised'), 200, M::invoice('raised'));
@@ -255,7 +255,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $page = self::HERE.'/admin/people/'.A::id('payer');
-        $action = $page.'/billing/memberships/'.A::id('membership').'/byInvoice';
+        $action = $page.'/billing/memberships/'.A::id('membership').'/by-invoice';
         $path = '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice';
         $this->api->respond('PUT', $path, 200, B::membership());
         $this->api->respond('PUT', $path, 403, A::refusal('permissionMissing', 'You may not run billing. Ask for a role that holds the permission.', permission: 'money.membershipRenewal.edit'));
@@ -281,7 +281,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->respond('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalHold', 200, B::membership());
         $this->scriptPayer([B::billedThing()]);
 
-        $html = $this->pressed('POST', $page.'/billing/memberships/'.A::id('membership').'/bySavedMethod', ['etag' => '"rTestTag"'], PayerBillingReader::BILLED, $page, $page.'#billing');
+        $html = $this->pressed('POST', $page.'/billing/memberships/'.A::id('membership').'/by-saved-method', ['etag' => '"rTestTag"'], PayerBillingReader::BILLED, $page, $page.'#billing');
         $this->assertStringContainsString('Saved payment method', InPlace::part($html, 'billedList'));
         $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary btn-sm" data-testid="billByInvoice">Bill by invoice</button>', InPlace::part($html, 'billedList'), 'Bill by invoice acts on the first press.');
         $this->assertStringNotContainsString('data-testid=\"done\"', $html);
@@ -294,7 +294,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     public function test_ending_a_code_and_saving_its_page_redraw_its_head_and_its_form(): void
     {
         $this->signInHolding(self::TREASURER);
-        $page = self::HERE.'/admin/discountCodes/'.A::id('code');
+        $page = self::HERE.'/admin/discount-codes/'.A::id('code');
         $path = '/api/v1/discountCodes/'.A::id('code');
         $this->api->respond('PATCH', $path, 200, B::discountCode('code', ['endedAt' => A::MOMENT]));
         $this->api->respond('GET', $path, 200, ['etag' => '"r3a2adc459e2bc2c71ca610d9aaabfe55"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []]);
@@ -322,14 +322,14 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('POST', '/api/v1/discountCodes', 201, B::discountCode('new'));
 
-        $this->post(self::HERE.'/admin/discountCodes', ['code' => 'sample-code', 'words' => 'Sample discount', 'off' => 'amount', 'amountOff' => '10.00', 'usesAllowed' => '', 'usesPerPerson' => '', 'startsOn' => '2000-01-01', 'endsOn' => ''])
-            ->assertRedirect(self::HERE.'/admin/discountCodes/'.A::id('new'));
+        $this->post(self::HERE.'/admin/discount-codes', ['code' => 'sample-code', 'words' => 'Sample discount', 'off' => 'amount', 'amountOff' => '10.00', 'usesAllowed' => '', 'usesPerPerson' => '', 'startsOn' => '2000-01-01', 'endsOn' => ''])
+            ->assertRedirect(self::HERE.'/admin/discount-codes/'.A::id('new'));
     }
 
     public function test_releasing_a_claim_on_the_codes_page_redraws_its_claims_and_its_uses(): void
     {
         $this->signInHolding(self::TREASURER);
-        $page = self::HERE.'/admin/discountCodes/'.A::id('code');
+        $page = self::HERE.'/admin/discount-codes/'.A::id('code');
         $this->api->respond('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]));
         $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"re74e277e225129d21d8a436c7ea8ce36"', ...B::discountCode('code', ['uses' => 2]), 'claims' => [B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT])]]);
         $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT])]));
@@ -347,8 +347,8 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     public function test_releasing_a_claim_comes_back_to_the_list_of_claims_as_it_was_and_never_to_another_site(): void
     {
         $this->signInHolding(self::TREASURER);
-        $claims = self::HERE.'/admin/discountCodes/'.A::id('code');
-        $action = self::HERE.'/admin/discountCodes/'.A::id('code').'/claims/'.A::id('claim').'/release';
+        $claims = self::HERE.'/admin/discount-codes/'.A::id('code');
+        $action = self::HERE.'/admin/discount-codes/'.A::id('code').'/claims/'.A::id('claim').'/release';
         $this->api->fallback('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]));
         $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"r77f07b2b1be54a01401afd32a2269368"', ...B::discountCode('code'), 'claims' => []]);
         $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT])]));
@@ -360,9 +360,9 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid=\"done\"', $html);
 
         $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ListBar::RESULTS, 'http://elsewhere.example/admin/discountCodes/'.A::id('code').'?orderReference=ORDER-1'))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/discountCodes/'.A::id('code'));
-        $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ListBar::RESULTS, self::HERE.'/admin/discountCodes/'.A::id('other')))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/discountCodes/'.A::id('code'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/discount-codes/'.A::id('code'));
+        $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ListBar::RESULTS, self::HERE.'/admin/discount-codes/'.A::id('other')))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/discount-codes/'.A::id('code'));
     }
 
     public function test_a_note_added_to_a_dispute_redraws_the_notes_and_a_chargeback_leads_on_to_the_payment(): void
@@ -379,7 +379,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->assertStringContainsString('Called the payer.', InPlace::part($html, 'disputeNotes'));
         $this->assertStringNotContainsString('data-testid=\"done\"', $html);
 
-        $this->call('POST', self::HERE.'/admin/payments/'.A::id('payment').'/externalRefunds', ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'The bank took it back.', 'disputeId' => A::id('dispute'), 'currency' => 'USD', 'idempotencyKey' => str_repeat('o', 32)], [], [], InPlace::fromModal($page))
+        $this->call('POST', self::HERE.'/admin/payments/'.A::id('payment').'/external-refunds', ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'The bank took it back.', 'disputeId' => A::id('dispute'), 'currency' => 'USD', 'idempotencyKey' => str_repeat('o', 32)], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/payments/'.A::id('payment'));
         $this->assertSame('disputeHead', ShowDispute::HEAD);
     }
@@ -387,7 +387,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     public function test_a_reminder_and_a_release_on_the_case_redraw_its_parts_and_a_refusal_stands_under_the_head(): void
     {
         $this->signInHolding(self::TREASURER);
-        $page = self::HERE.'/admin/recoveryCases/'.A::id('case');
+        $page = self::HERE.'/admin/recovery-cases/'.A::id('case');
         $this->api->respond('POST', '/api/v1/recoveryCases/'.A::id('case').'/sendReminder', 202, self::workedCase());
         $this->api->respond('POST', '/api/v1/recoveryCases/'.A::id('case').'/release', 409, A::refusal('caseNotOpen', 'This case is ended, so it has no hold to release.'));
         $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::workedCase(['included' => ['messages' => A::list([self::message()]), 'notes' => A::list([])]]));
@@ -407,7 +407,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     public function test_a_note_hold_close_and_contact_on_the_case_redraw_it_in_place(): void
     {
         $this->signInHolding(self::TREASURER);
-        $page = self::HERE.'/admin/recoveryCases/'.A::id('case');
+        $page = self::HERE.'/admin/recovery-cases/'.A::id('case');
         $read = '/api/v1/recoveryCases/'.A::id('case');
         $this->api->respond('POST', $read.'/notes', 201, self::note());
         $this->api->respond('POST', $read.'/notes', 201, self::note(['contact' => true]));
@@ -440,25 +440,25 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     public function test_a_reminder_and_a_contact_on_the_board_come_back_to_it_as_it_was_and_a_refusal_stands_in_the_row(): void
     {
         $this->signInHolding(self::TREASURER);
-        $board = self::HERE.'/admin/recoveryCases?status=withAdmins';
+        $board = self::HERE.'/admin/recovery-cases?status=withAdmins';
         $path = '/api/v1/recoveryCases/'.A::id('case').'/sendReminder';
         $this->api->fallback('GET', '/api/v1/recoveryCases', 200, A::list([self::workedCase()]));
         $this->api->respond('POST', $path, 202, self::workedCase());
         $this->api->respond('POST', $path, 409, A::refusal('caseNotOpen', 'This case is on hold. Release it first.'));
         $this->api->respond('POST', '/api/v1/recoveryCases/'.A::id('case').'/notes', 201, self::note(['contact' => true]));
 
-        $this->call('POST', self::HERE.'/admin/recoveryCases/'.A::id('case').'/reminders', ['idempotencyKey' => str_repeat('s', 32), 'return' => 'board'], [], [], InPlace::pressed(ListBar::RESULTS, $board))
+        $this->call('POST', self::HERE.'/admin/recovery-cases/'.A::id('case').'/reminders', ['idempotencyKey' => str_repeat('s', 32), 'return' => 'board'], [], [], InPlace::pressed(ListBar::RESULTS, $board))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $board);
         $html = (string) $this->get($board, InPlace::read(ListBar::RESULTS))->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="caseRow"', InPlace::part($html, ListBar::RESULTS));
         $this->assertNotice($html, 'Reminder sent');
         $this->assertSame(['withAdmins'], [$this->api->callsTo('GET', '/api/v1/recoveryCases')[0]['query']['status'] ?? null], 'The board is read as the person had it.');
 
-        $this->call('POST', self::HERE.'/admin/recoveryCases/'.A::id('case').'/reminders', ['idempotencyKey' => str_repeat('t', 32), 'return' => 'board'], [], [], InPlace::pressed(ListBar::RESULTS, $board))->assertRedirect($board);
+        $this->call('POST', self::HERE.'/admin/recovery-cases/'.A::id('case').'/reminders', ['idempotencyKey' => str_repeat('t', 32), 'return' => 'board'], [], [], InPlace::pressed(ListBar::RESULTS, $board))->assertRedirect($board);
         $row = InPlace::part((string) $this->get($board, InPlace::read(ListBar::RESULTS))->getContent(), ListBar::RESULTS);
         $this->assertMatchesRegularExpression('/data-testid="caseRow".*This case is on hold\. Release it first\./s', $row, 'The refusal stands in the row.');
 
-        $this->call('POST', self::HERE.'/admin/recoveryCases/'.A::id('case').'/notes', ['form' => 'logContact', 'return' => 'board', 'words' => 'Texted them.', 'idempotencyKey' => str_repeat('u', 32)], [], [], InPlace::fromModal($board))
+        $this->call('POST', self::HERE.'/admin/recovery-cases/'.A::id('case').'/notes', ['form' => 'logContact', 'return' => 'board', 'words' => 'Texted them.', 'idempotencyKey' => str_repeat('u', 32)], [], [], InPlace::fromModal($board))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $board);
     }
 
@@ -467,13 +467,13 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('POST', '/api/v1/recoveryCases/'.A::id('case').'/sendReminder', 202, self::workedCase());
         $press = ['idempotencyKey' => str_repeat('v', 32), 'return' => 'board'];
-        $headers = InPlace::pressed(ListBar::RESULTS, self::HERE.'/admin/recoveryCases?status=withAdmins');
+        $headers = InPlace::pressed(ListBar::RESULTS, self::HERE.'/admin/recovery-cases?status=withAdmins');
         unset($headers['HTTP_REFERER']);
 
-        $this->call('POST', self::HERE.'/admin/recoveryCases/'.A::id('case').'/reminders', $press, [], [], $headers)
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/recoveryCases/'.A::id('case').'?from=%2Fadmin%2FrecoveryCases');
-        $this->post(self::HERE.'/admin/recoveryCases/'.A::id('case').'/reminders', [...$press, 'idempotencyKey' => str_repeat('w', 32)])
-            ->assertRedirect(self::HERE.'/admin/recoveryCases?status=retrying%2CwaitingOnMember%2CwithAdmins&view=built-in-open');
+        $this->call('POST', self::HERE.'/admin/recovery-cases/'.A::id('case').'/reminders', $press, [], [], $headers)
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/recovery-cases/'.A::id('case').'?from=%2Fadmin%2Frecovery-cases');
+        $this->post(self::HERE.'/admin/recovery-cases/'.A::id('case').'/reminders', [...$press, 'idempotencyKey' => str_repeat('w', 32)])
+            ->assertRedirect(self::HERE.'/admin/recovery-cases?status=retrying%2CwaitingOnMember%2CwithAdmins&view=built-in-open');
     }
 
     public function test_each_form_of_the_tax_table_redraws_the_table_in_place(): void
@@ -494,7 +494,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $html = $this->savedInModal($page.'/classes/goods/rates', ['name' => 'County tax', 'rate' => '1.25%', 'startsOn' => '2030-02-01'], $page, ShowTaxTable::TABLE);
         $this->assertStringNotContainsString('data-testid=\"done\"', $html);
 
-        $this->savedInModal($page.'/lineTypes/materialsFee', ['etag' => '"rTestTag"', 'taxClassKey' => ''], $page, ShowTaxTable::TABLE);
+        $this->savedInModal($page.'/line-types/materialsFee', ['etag' => '"rTestTag"', 'taxClassKey' => ''], $page, ShowTaxTable::TABLE);
         $this->savedInModal($page.'/items/'.A::id('item'), ['etag' => '"rTestTag"', 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $page, ShowTaxTable::TABLE);
     }
 
@@ -516,7 +516,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         self::assertDisabledIn(InPlace::part($invoice, 'invoiceFacts'), 'adjustLine');
         $billing = (string) $this->get('/admin/people/'.A::id('payer'), InPlace::read(PayerBillingReader::BILLED))->getContent();
         self::assertDisabledIn(InPlace::part($billing, 'billedList'), 'billByInvoice');
-        $case = (string) $this->get('/admin/recoveryCases/'.A::id('case'), InPlace::read(ShowRecoveryCase::HEAD))->getContent();
+        $case = (string) $this->get('/admin/recovery-cases/'.A::id('case'), InPlace::read(ShowRecoveryCase::HEAD))->getContent();
         self::assertDisabledIn(InPlace::part($case, 'caseHead'), 'sendReminder');
         self::assertDisabledIn(InPlace::part($case, 'notesList'), 'addNote');
         $taxes = (string) $this->get('/admin/taxes', InPlace::read(ShowTaxTable::TABLE))->getContent();
@@ -643,6 +643,6 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
      */
     private static function message(): array
     {
-        return ['id' => A::id('message'), 'etag' => '"r00fa115761ef91eef9b169f8e6189cf6"', 'person' => ['id' => 'PersonPersonPersonPe01', 'etag' => '"r01b2c3d4e5f60718293a4b5c6d7e8f90"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'registrationId' => null, 'notificationKey' => 'payment.problem', 'channel' => 'email', 'sentAt' => A::MOMENT, 'state' => 'delivered', 'test' => false, 'broadcast' => null];
+        return ['id' => A::id('message'), 'etag' => '"r00fa115761ef91eef9b169f8e6189cf6"', 'person' => ['id' => 'PersPe01', 'etag' => '"r01b2c3d4e5f60718293a4b5c6d7e8f90"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'registrationId' => null, 'notificationKey' => 'payment.problem', 'channel' => 'email', 'sentAt' => A::MOMENT, 'state' => 'delivered', 'test' => false, 'broadcast' => null];
     }
 }

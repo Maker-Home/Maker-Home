@@ -9,13 +9,14 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
+use App\Support\Ids;
 use App\Support\Portal\StoreWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /portal/store/waitlistEntries/{itemWaitlistEntryId}`: Leave the waitlist, or No thanks on a unit
+ * `DELETE /portal/store/waitlist-entries/{itemWaitlistEntryId}`: Leave the waitlist, or No thanks on a unit
  * offered from it (docs/design.md SVC-10, POR-20, `leaveItemWaitlist`), each behind an "are you sure",
  * since neither can be undone; No thanks passes the unit on at once. For the signed-in person alone: the
  * API answers another person's entry as one that does not exist. Back to the page the press was made on,
@@ -63,7 +64,7 @@ final readonly class LeaveItemWaitlist
     public function __invoke(Request $request, string $itemWaitlistEntryId): RedirectResponse
     {
         $from = FormInput::text($request, self::FROM);
-        $backTo = preg_match('/^[A-Za-z0-9]{22}$/', $from) === 1
+        $backTo = preg_match(Ids::REGEX, $from) === 1
             ? $this->urls->route('portal.store.item', ['itemId' => $from], false)
             : $this->urls->route('portal.store', [], false);
         $etag = RecordTags::sent($request);

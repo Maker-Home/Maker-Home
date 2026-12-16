@@ -44,7 +44,7 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
         $session = $this->membersClass(seats: 2, price: 2500);
         $person = $this->member(null);
         [, $admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])->assertStatus(201);
         $registration = $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $person->id)->sole();
         $lines = $this->app->make(RegistrationReader::class)->linesOf($registration);
         $cash = DB::transaction(fn (): Payment|Refusal => $this->app->make(Ledger::class)->recordPayment(new NewPayment($person, new Money(2500, self::CURRENCY), LedgerPaymentMethod::Cash, 'cash.'.$this->unknownId()->value, $this->ledgerRows->day(0), $lines, recordedBy: $this->people->person())));
@@ -55,7 +55,7 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
         $live = static fn (): int => DB::table('registrations')->where('session_id', $session->id)->whereNull('canceled_at')->count();
         $seats = $live();
 
-        $answers = $this->together(array_map(fn (int $press): array => ['method' => 'POST', 'path' => $path, 'body' => [], 'headers' => [...$own, 'If-Match' => $tag, 'Idempotency-Key' => 'cancel-'.$press.'-'.$this->unknownId()->value]], [1, 2]));
+        $answers = $this->together(array_map(fn (int $press): array => ['method' => 'POST', 'path' => $path, 'body' => [], 'headers' => [...$own, 'If-Match' => $tag, 'Idempotency-Key' => 'cancel-'.$press.'-'.self::idempotencyKey()]], [1, 2]));
 
         $this->assertSame(['200', '412'], $this->statuses($answers));
         $this->assertSame([2500], array_map(intval(...), $this->stored(Credit::class)->where('payer_person_id', $person->id)->pluck('amount')->all()), 'The money is given back once.');
@@ -63,7 +63,7 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
         $this->assertSame($seats - 1, $live(), 'One seat is freed.');
         $stored = DB::table('registrations')->where('id', $registration->id)->first();
         $entries = DB::table('audit_entries')->count();
-        $this->callOperation('POST', $path, [], [...$own, 'If-Match' => $tag, 'Idempotency-Key' => 'cancel-3-'.$this->unknownId()->value])->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
+        $this->callOperation('POST', $path, [], [...$own, 'If-Match' => $tag, 'Idempotency-Key' => 'cancel-3-'.self::idempotencyKey()])->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
         $this->assertEquals($stored, DB::table('registrations')->where('id', $registration->id)->first(), 'A press afterwards from the same tag writes nothing.');
         $this->assertSame([$entries, 1], [DB::table('audit_entries')->count(), $this->stored(Credit::class)->where('payer_person_id', $person->id)->count()]);
     }
@@ -99,7 +99,7 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
 
         $answers = $this->together([
             ['method' => 'POST', 'path' => '/api/v1/registrations/'.$registration->public_id.'/excuseNoShow', 'body' => ['reason' => 'Was in hospital that day.'], 'headers' => [...$as, 'If-Match' => (string) $rows[0]['etag']]],
-            ['method' => 'POST', 'path' => '/api/v1/noShowAppeals/'.$appeal->public_id.'/decline', 'body' => ['reason' => 'Nothing on record backs it.'], 'headers' => [...$as, 'If-Match' => $appealTag, 'Idempotency-Key' => 'decline-'.$this->unknownId()->value]],
+            ['method' => 'POST', 'path' => '/api/v1/noShowAppeals/'.$appeal->public_id.'/decline', 'body' => ['reason' => 'Nothing on record backs it.'], 'headers' => [...$as, 'If-Match' => $appealTag, 'Idempotency-Key' => 'decline-'.self::idempotencyKey()]],
         ]);
 
         $declinedFirst = $this->appealOf($registration)->declined_at !== null;
@@ -120,7 +120,7 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
         try {
             $answers = $this->together([
                 ['method' => 'POST', 'path' => '/api/v1/registrations/'.$missed[1]->public_id.'/excuseNoShow', 'body' => ['reason' => 'Was in hospital that day.'], 'headers' => [...$as, 'If-Match' => (string) $rows[0]['etag']]],
-                ['method' => 'POST', 'path' => '/api/v1/registrationBlocks/'.$block->public_id.'/decline', 'body' => ['reason' => 'Called ahead both times.'], 'headers' => [...$as, 'If-Match' => $blockTag, 'Idempotency-Key' => 'decline-'.$this->unknownId()->value]],
+                ['method' => 'POST', 'path' => '/api/v1/registrationBlocks/'.$block->public_id.'/decline', 'body' => ['reason' => 'Called ahead both times.'], 'headers' => [...$as, 'If-Match' => $blockTag, 'Idempotency-Key' => 'decline-'.self::idempotencyKey()]],
             ], $log, $block->id);
             $written = (string) file_get_contents($log);
         } finally {

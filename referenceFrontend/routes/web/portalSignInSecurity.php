@@ -21,13 +21,13 @@ use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('portal/security')->middleware(RequireSignIn::ALIAS)->name('portal.security.')->group(function (): void {
-    Route::get('/signIn', ShowSignInSecurity::class)->name('signIn');
+    Route::get('/sign-in', ShowSignInSecurity::class)->name('signIn');
 
     Route::get('/password', ShowPasswordForm::class)->name('password');
     Route::post('/password', ChangePassword::class)->name('password.change');
     Route::post('/password/link', SendReauthenticationLink::class)->defaults(SendReauthenticationLink::PAGE, ChangePassword::FORM)->name('password.link');
 
-    Route::get('/signInAddress', ShowSignInAddressForm::class)->name('signInAddress');
-    Route::post('/signInAddress', ChangeSignInAddress::class)->name('signInAddress.change');
-    Route::post('/signInAddress/link', SendReauthenticationLink::class)->defaults(SendReauthenticationLink::PAGE, ChangeSignInAddress::FORM)->name('signInAddress.link');
+    Route::get('/sign-in-address', ShowSignInAddressForm::class)->name('signInAddress');
+    Route::post('/sign-in-address', ChangeSignInAddress::class)->name('signInAddress.change');
+    Route::post('/sign-in-address/link', SendReauthenticationLink::class)->defaults(SendReauthenticationLink::PAGE, ChangeSignInAddress::FORM)->name('signInAddress.link');
 });

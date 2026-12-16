@@ -22,6 +22,6 @@ final readonly class ReadSketch
      */
     public function __invoke(): SketchResource
     {
-        return new SketchResource(PublicId::fromBits(str_repeat("\x01", 17)), 'Title', null, SketchType::Draft, CarbonImmutable::now(), CarbonImmutable::now()->toDateString(), [], [], null, 0, 1.0, false, null, [], [], null, null);
+        return new SketchResource(PublicId::fromBytes(str_repeat("\x01", 17)), 'Title', null, SketchType::Draft, CarbonImmutable::now(), CarbonImmutable::now()->toDateString(), [], [], null, 0, 1.0, false, null, [], [], null, null);
     }
 }

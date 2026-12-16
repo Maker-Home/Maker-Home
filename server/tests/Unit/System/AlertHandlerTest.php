@@ -48,7 +48,7 @@ final class AlertHandlerTest extends TestCase
         $this->alerts = new RecordingAlerts;
         $this->settings = new StaticSettings([
             SystemSettings::ORGANIZATION_NAME => 'Sample Organization',
-            SystemSettings::ALERT_TRANSPORT => 'h4Tq9ZsLw2RxK7nVb5McJp',
+            SystemSettings::ALERT_TRANSPORT => 'h4Tq9ZsL',
             SystemSettings::ALERT_DESTINATION => 'placeholderAlerts',
             SystemSettings::ALERT_REPEAT_SECONDS => SystemSettings::DEFAULT_ALERT_REPEAT_SECONDS,
             IntegrationSettings::CALL_SECONDS => IntegrationSettings::DEFAULT_CALL_SECONDS,

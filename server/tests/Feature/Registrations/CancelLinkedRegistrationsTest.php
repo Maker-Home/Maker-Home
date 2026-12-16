@@ -270,10 +270,10 @@ final class CancelLinkedRegistrationsTest extends OnItsWayTestCase
         $seat = $this->registrationOf($earlier, $member);
         $path = '/api/v1/registrations/'.$seat->public_id.'/cancel';
 
-        $this->callOperation('POST', $path, ['cancelLinked' => true], [...$as, 'If-Match' => '"r00000000000000000000000000000000"', 'Idempotency-Key' => 'stale-'.$this->unknownId()->value])->assertStatus(412);
+        $this->callOperation('POST', $path, ['cancelLinked' => true], [...$as, 'If-Match' => '"r00000000000000000000000000000000"', 'Idempotency-Key' => 'stale-'.self::idempotencyKey()])->assertStatus(412);
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $member->id)->whereNotNull('canceled_at')->count(), 'A stale tag writes nothing.');
 
-        $key = [...$as, 'Idempotency-Key' => 'linked-'.$this->unknownId()->value];
+        $key = [...$as, 'Idempotency-Key' => 'linked-'.self::idempotencyKey()];
         $once = $this->callOperationFromRead('POST', $path, ['cancelLinked' => true], $key)->assertStatus(200)->assertJsonCount(2, 'canceled');
         $this->assertSame($once->json(), $this->callOperationFromRead('POST', $path, ['cancelLinked' => true], $key)->assertStatus(200)->json(), 'The same key replays the answer.');
         $this->cancel($seat, $as, ['cancelLinked' => true])->assertStatus(200)->assertJsonPath('registration.state', 'canceled');

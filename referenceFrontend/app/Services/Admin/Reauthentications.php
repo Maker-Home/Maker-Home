@@ -82,7 +82,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * waits on, after a new sign-in too. Where the server says the browser is not signed in to the session that asked (`signInNeeded`), as
  * it does to a browser signed in before its handle was kept, whether at the answer or when the reauthentication is
  * begun or begun again, the frontend's sign-in is ended, the form or page is kept across a new sign-in for
- * the same person only, for the time the second factor is waited for, and asked again at `/confirm/again`.
+ * the same person only, for the time the second factor is waited for, and asked again at `GET /confirm`.
  * A role holder with no second factor to give is led to set one up, and nothing is kept.
  *
  * The dialog of a form is drawn over the page the form was sent from, when the frontend opens that page
@@ -482,7 +482,7 @@ final readonly class Reauthentications
     /**
      * End the frontend's sign-in, keeping the form kept across a new sign-in, which signing out would
      * forget with the rest of the browser's session, and send the browser to sign in, coming back by
-     * `/confirm/again`.
+     * `GET /confirm`.
      */
     public function signInAgain(): RedirectResponse
     {
@@ -492,7 +492,7 @@ final readonly class Reauthentications
             $this->session->put(self::AFTER_SIGN_IN_KEY, $kept);
         }
 
-        return new RedirectResponse($this->urls->route('signIn.start', ['returnTo' => $this->urls->route('confirm.again', [], false)], false), 303);
+        return new RedirectResponse($this->urls->route('signIn.start', ['returnTo' => $this->urls->route('confirm.resume', [], false)], false), 303);
     }
 
     /**
@@ -512,7 +512,7 @@ final readonly class Reauthentications
      * Carry on with the form kept while the person signed in again: a page is opened again; a form asks
      * anew what it waited for, under a new state, and goes back to its page with the dialog. It is read
      * and left kept until that is done: where the API cannot say who is signed in, or will not begin what
-     * the form waits for, it still waits, and the person may come back to `/confirm/again`. It is
+     * the form waits for, it still waits, and the person may come back to `GET /confirm`. It is
      * forgotten only when it is another person's, has run out, or has been opened or asked anew.
      *
      * @return RedirectResponse|ShownRefusal|ConfirmOutcome|null Where the browser goes on to; the API's

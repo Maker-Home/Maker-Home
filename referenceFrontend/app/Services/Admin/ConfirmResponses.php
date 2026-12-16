@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
  * page that says it was already sent, that nothing waits, or that the member system cannot be reached
  * now; or, where the server says the browser must sign in again, the frontend's sign-in ended and the
  * person sent to sign in, the form kept for them across it ({@see Reauthentications::signInAgain()})
- * and asked again at `/confirm/again`.
+ * and asked again at `GET /confirm`.
  */
 final readonly class ConfirmResponses
 {

@@ -577,7 +577,7 @@ final class PinsTest extends AnnouncementsTestCase
         [, $as] = $this->signedIn(self::ADMIN);
         $plugin = $this->keeper();
         $destination = $this->board('Welcome');
-        $key = 'announcement-'.$this->unknownId()->value;
+        $key = 'announcement-'.self::idempotencyKey();
         $body = ['title' => 'Notice '.$this->unknownId()->value, 'pinnedDestinations' => [$this->persistentAt($plugin, $destination)]];
         $id = (string) $this->announce($as, $body, $key)->assertStatus(201)->json('id');
         $asked = $this->outbox->destinationsAsked;

@@ -18,6 +18,8 @@ use App\Services\SignInPages\FrontendHome;
 use App\Support\Billing\CardExpiringReason;
 use App\Support\Billing\NoSavedMethodReason;
 use App\Support\Billing\RenewalComingReason;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationEntry;
@@ -201,7 +203,7 @@ final readonly class BillingNotices
      */
     private function payAt(): string
     {
-        return ($this->frontendHome->origin() ?? '').'/portal';
+        return FrontendLinks::of($this->frontendHome)->to(FrontendPaths::PORTAL);
     }
 
     /**

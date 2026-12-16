@@ -16,7 +16,7 @@ final class PracticeIdsTest extends TestCase
 {
     public function test_the_ids_are_ids_and_begin_with_the_prefix(): void
     {
-        $ids = [PracticeIds::EVENT, PracticeIds::PROGRAM, PracticeIds::CERTIFICATION, PracticeIds::DOCUMENT, PracticeIds::PRICING_LEVEL, PracticeIds::AREA, PracticeIds::numbered('Registration', 7), PracticeIds::numbered('WalkInCode', 12)];
+        $ids = [PracticeIds::EVENT, PracticeIds::PROGRAM, PracticeIds::CERTIFICATION, PracticeIds::DOCUMENT, PracticeIds::PRICING_LEVEL, PracticeIds::AREA, PracticeIds::numbered(PracticeIds::REGISTRATION, 7), PracticeIds::numbered(PracticeIds::WALK_IN_CODE, 12)];
 
         foreach ($ids as $id) {
             $this->assertInstanceOf(PublicId::class, PublicId::fromText($id), $id);
@@ -27,19 +27,17 @@ final class PracticeIdsTest extends TestCase
 
     public function test_only_a_practice_id_is_one(): void
     {
-        $this->assertFalse(PracticeIds::is('practice'));
-        $this->assertFalse(PracticeIds::is('3j6WGLl6YBaNGtYkfUjZ1f'));
-        $this->assertFalse(PracticeIds::is('Practice00000000000000'));
-        $this->assertSame(7, PracticeIds::numberOf('Registration', PracticeIds::numbered('Registration', 7)));
-        $this->assertNull(PracticeIds::numberOf('CheckIn', PracticeIds::numbered('Registration', 7)));
+        $this->assertFalse(PracticeIds::is(PracticeIds::PREFIX));
+        $this->assertFalse(PracticeIds::is('3j6WGLl6'));
+        $this->assertFalse(PracticeIds::is('P0Cls000'));
+        $this->assertSame(7, PracticeIds::numberOf(PracticeIds::REGISTRATION, PracticeIds::numbered(PracticeIds::REGISTRATION, 7)));
+        $this->assertNull(PracticeIds::numberOf(PracticeIds::CHECK_IN, PracticeIds::numbered(PracticeIds::REGISTRATION, 7)));
     }
 
     public function test_no_id_the_system_makes_begins_with_the_prefix(): void
     {
-        // An id is 128 bits written as base62 digits, the most significant first, so its first digit is at most
-        // that of the largest value of 128 bits, and the prefix's first letter is above it.
-        $largest = PublicId::fromBits(str_repeat("\xff", 16))->value;
-
-        $this->assertLessThan(strpos(PublicId::ALPHABET, PracticeIds::PREFIX[0]), strpos(PublicId::ALPHABET, $largest[0]));
+        // The generator draws again any id that begins with the reserved prefix (PublicIdTest), and the practice
+        // session's prefix is that one.
+        $this->assertSame(PublicId::RESERVED_PREFIX, PracticeIds::PREFIX);
     }
 }

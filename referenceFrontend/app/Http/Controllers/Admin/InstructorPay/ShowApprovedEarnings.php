@@ -15,7 +15,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/instructorPay/approved`: the Approved tab of the treasurer's page of instructor pay
+ * `GET /admin/instructor-pay/approved`: the Approved tab of the treasurer's page of instructor pay
  * (docs/design.md INS-6, listPersonPaymentsDue): one card for each instructor and currency owed
  * approved lines not paid yet, in the API's order, with those lines and the total the server answers. A person
  * owed reimbursements that name no class alone is left to the To pay tab of the page Reimbursements (PAY-75).

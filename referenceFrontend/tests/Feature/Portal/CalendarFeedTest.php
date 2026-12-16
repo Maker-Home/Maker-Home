@@ -67,7 +67,7 @@ final class CalendarFeedTest extends PortalTestCase
         $this->signInAsMember();
 
         $made = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetUrl', 201, ['url' => self::URL, 'createdAt' => A::MOMENT],
-            '/portal/registrations', 'POST', '/portal/registrations/calendarFeedUrl', [], 'makeCalendarFeedUrl', ['personId' => $this->personId]);
+            '/portal/registrations', 'POST', '/portal/registrations/calendar-feed-url', [], 'makeCalendarFeedUrl', ['personId' => $this->personId]);
 
         self::assertPortalPage($made, 201);
         $made->assertSeeInOrder([
@@ -95,12 +95,12 @@ final class CalendarFeedTest extends PortalTestCase
         $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetUrl', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
-        $this->from('/portal/registrations')->post('/portal/registrations/calendarFeedUrl')->assertRedirect('/portal/registrations');
+        $this->from('/portal/registrations')->post('/portal/registrations/calendar-feed-url')->assertRedirect('/portal/registrations');
         $page = $this->get('/portal/registrations');
 
         self::assertPortalPage($page);
         $page->assertSee('data-testid="confirmDialog"', false)->assertSee(A::REAUTHENTICATION_ACTION)
-            ->assertSee('action="/portal/registrations/calendarFeedUrl"', false)
+            ->assertSee('action="/portal/registrations/calendar-feed-url"', false)
             ->assertDontSee('data-testid="calendarFeedShownOnce"', false);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetUrl'), 'The one call was refused, and no address was made.');
     }
@@ -110,7 +110,7 @@ final class CalendarFeedTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/calendarFeed/resetUrl', 403, A::refusal('permissionMissing', 'You may not make a calendar address.'));
 
-        $this->from('/portal/registrations')->post('/portal/registrations/calendarFeedUrl')->assertRedirect();
+        $this->from('/portal/registrations')->post('/portal/registrations/calendar-feed-url')->assertRedirect();
         $page = $this->get('/portal/registrations');
 
         $page->assertSeeInOrder(['data-testid="calendarFeed"', 'data-testid="calendarFeedRefused"', 'You may not make a calendar address.', 'Get my calendar address'], false);

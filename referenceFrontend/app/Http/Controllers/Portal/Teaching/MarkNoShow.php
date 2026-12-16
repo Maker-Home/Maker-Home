@@ -10,7 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/teaching/{sessionId}/registrations/{registrationId}/noShow`: No-show, on a
+ * `PUT /portal/teaching/{sessionId}/registrations/{registrationId}/no-show`: No-show, on a
  * class's roster (docs/design.md POR-12, EVT-9): marks the person a no-show, and goes back to
  * the roster. A refusal of a press on the person's sheet goes back to the sheet ({@see ShowRosterPerson}).
  */

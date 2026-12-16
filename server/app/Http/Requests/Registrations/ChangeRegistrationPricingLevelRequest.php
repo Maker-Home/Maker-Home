@@ -6,6 +6,7 @@ namespace App\Http\Requests\Registrations;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\ExpectedTotalField;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
@@ -22,7 +23,7 @@ use App\Support\Memberships\Money;
 #[Describes(ChangeRegistrationPricingLevelRequest::EXPECTED_TOTAL_WORDS, field: ExpectedTotalField::FIELD)]
 #[Describes(ExpectedTotalField::AMOUNT_WORDS, field: ExpectedTotalField::FIELD.'.amount')]
 #[Describes(ExpectedTotalField::CURRENCY_WORDS, field: ExpectedTotalField::FIELD.'.currency')]
-#[Example(['pricingLevelId' => 'Kt3Lw8NzVb6QxR2mHc9JdF'])]
+#[Example(['pricingLevelId' => 'Kt3Lw8Nz'])]
 #[PartOf('pricingLevelId', 'registrationId')]
 final class ChangeRegistrationPricingLevelRequest extends ApiRequest
 {
@@ -38,7 +39,7 @@ final class ChangeRegistrationPricingLevelRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'pricingLevelId' => ['required', 'string', 'regex:/^[A-Za-z0-9]{22}$/'],
+            'pricingLevelId' => ['required', 'string', 'regex:'.InputIdNames::ID_PATTERN],
             ...ExpectedTotalField::rules(false),
         ];
     }

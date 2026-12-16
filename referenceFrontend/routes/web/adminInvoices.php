@@ -18,16 +18,17 @@ use App\Http\Controllers\Admin\Money\Invoices\ShowInvoice;
 use App\Http\Controllers\Admin\Money\Invoices\ShowRaiseInvoice;
 use App\Http\Controllers\Admin\Money\Invoices\ShowRecordPayment;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(function () use ($id): void {
     Route::get('/invoices', ListInvoices::class)->name('invoices.index');
     Route::get('/invoices/{invoiceId}', ShowInvoice::class)->where('invoiceId', $id)->name('invoices.show');
     Route::post('/invoices/{invoiceId}/charge', ChargeInvoice::class)->where('invoiceId', $id)->name('invoices.charge');
     Route::get('/invoices/{invoiceId}/payment', ShowRecordPayment::class)->where('invoiceId', $id)->name('invoices.payment');
-    Route::post('/invoices/{invoiceId}/externalPayments', RecordExternalPayment::class)->where('invoiceId', $id)->name('invoices.recordPayment');
+    Route::post('/invoices/{invoiceId}/external-payments', RecordExternalPayment::class)->where('invoiceId', $id)->name('invoices.recordPayment');
     Route::get('/invoices/{invoiceId}/lines/{lineId}/adjust', ShowAdjustInvoice::class)->where(['invoiceId' => $id, 'lineId' => $id])->name('invoices.adjust');
     Route::post('/invoices/{invoiceId}/lines/{lineId}/adjustments', AdjustInvoice::class)->where(['invoiceId' => $id, 'lineId' => $id])->name('invoices.adjustments');
     Route::get('/people/{personId}/invoices/new', ShowRaiseInvoice::class)->where('personId', $id)->name('invoices.create');

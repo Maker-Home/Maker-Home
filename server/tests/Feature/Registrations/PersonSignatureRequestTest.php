@@ -87,7 +87,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $this->answered($this->pressFor($person, $as, ['documentId' => $this->unknownId()->value, 'delivery' => 'code']), 422, 'no such agreement')->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields.documentId', 'No agreement has this id.');
         $this->answered($this->pressFor($person, $as, ['delivery' => 'code', 'email' => 'someone@example.org']), 400, 'an address with a code')->assertJsonPath('error.code', 'invalidArgument');
         $this->answered($this->pressFor($person, $as, ['delivery' => 'code', 'address' => 'someone@example.org']), 400, 'a field not declared');
-        $this->answered($this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/signatureRequests', ['delivery' => 'code'], [...$as, 'Idempotency-Key' => 'k-'.$this->unknownId()->value]), 400, 'no agreement');
+        $this->answered($this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/signatureRequests', ['delivery' => 'code'], [...$as, 'Idempotency-Key' => 'k-'.self::idempotencyKey()]), 400, 'no agreement');
 
         $this->assertSame(0, $this->stored(SignatureRequest::class)->whereIn('person_id', [$signed->id, $person->id])->count(), 'Nothing refused is stored.');
     }
@@ -207,12 +207,12 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
     public function test_one_key_twice_makes_one_and_sends_one(): void
     {
         ['as' => $as, 'person' => $person] = $this->onboarding();
-        $key = 'one-press-'.$this->unknownId()->value;
+        $key = 'one-press-'.self::idempotencyKey();
         $first = $this->pressFor($person, $as, key: $key)->assertStatus(201);
         $repeat = $this->pressFor($person, $as, key: $key)->assertStatus(201);
         $this->assertSame([$first->json('id'), $first->json('secret')], [$repeat->json('id'), $repeat->json('secret')], 'The repeat answers the first.');
 
-        $emailKey = 'one-email-'.$this->unknownId()->value;
+        $emailKey = 'one-email-'.self::idempotencyKey();
         $this->emailFor($person, $as, key: $emailKey)->assertStatus(201);
         $this->emailFor($person, $as, key: $emailKey)->assertStatus(201);
         $this->assertSame(2, $this->stored(SignatureRequest::class)->where('person_id', $person->id)->count());

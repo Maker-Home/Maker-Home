@@ -6,6 +6,7 @@ namespace App\Services\Agreements;
 
 use App\Contracts\Notifications\NotificationReceivers;
 use App\Services\Notifications\NoticeValues;
+use App\Support\FrontendPaths;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -30,7 +31,7 @@ final readonly class SignerOfSignAgainDue implements NotificationReceivers
     public const string SIGN_LINK = 'signLink';
 
     /** The path of the portal's agreements on the frontend, before the agreement's key. */
-    public const string SIGN_PATH = '/portal/agreements/';
+    public const string SIGN_PATH = FrontendPaths::PORTAL_AGREEMENT;
 
     /**
      * @param  SignAgainDueAsked  $asked  Whether the person is still asked, and by which day.

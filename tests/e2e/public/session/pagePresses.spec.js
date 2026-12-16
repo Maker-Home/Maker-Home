@@ -39,8 +39,8 @@ async function makeAndSignIn(page, request) {
  */
 async function openSession(page, session) {
     await openPage(page, '/');
-    await page.locator(`a[data-mh-page][href$="/sessions/${session.publicId}"]`).first().click();
-    await expect(page).toHaveURL(new RegExp(`/sessions/${session.publicId}$`));
+    await page.locator(`a[data-mh-page][href*="/sessions/${session.publicId}/"]`).first().click();
+    await expect(page).toHaveURL(new RegExp(`/sessions/${session.publicId}/[a-z0-9-]+$`));
     const panel = page.getByTestId('eventPanel');
     await expect(panel.getByTestId('eventRegisterMember')).toBeVisible();
     return panel;

@@ -44,7 +44,7 @@ final readonly class SessionPurchaseNotices
         'where' => 'Room one',
         'seats' => 'one seat',
         'manage' => 'https://members.example.org/registrations/manage?secret=sample',
-        'confirm' => 'https://members.example.org/registrations/confirmAddress?secret=sample',
+        'confirm' => 'https://members.example.org/registrations/confirm-address?secret=sample',
         'pass' => SessionPassSentences::SAMPLE,
     ];
 

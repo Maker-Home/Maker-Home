@@ -142,7 +142,7 @@ final class PracticeRoster
      */
     public static function personId(string $key): string
     {
-        return PracticeIds::numbered('Person', self::PEOPLE[$key]['number']);
+        return PracticeIds::numbered(PracticeIds::PERSON, self::PEOPLE[$key]['number']);
     }
 
     /**
@@ -152,7 +152,7 @@ final class PracticeRoster
      */
     public static function registrationId(string $key): string
     {
-        return PracticeIds::numbered('Registration', self::PEOPLE[$key]['number']);
+        return PracticeIds::numbered(PracticeIds::REGISTRATION, self::PEOPLE[$key]['number']);
     }
 
     /**
@@ -162,7 +162,7 @@ final class PracticeRoster
      */
     public static function checkInId(string $key): string
     {
-        return PracticeIds::numbered('CheckIn', self::PEOPLE[$key]['number']);
+        return PracticeIds::numbered(PracticeIds::CHECK_IN, self::PEOPLE[$key]['number']);
     }
 
     /**
@@ -182,7 +182,7 @@ final class PracticeRoster
      */
     public static function ofRegistration(string $registrationId): ?string
     {
-        return self::byNumber(PracticeIds::numberOf('Registration', $registrationId));
+        return self::byNumber(PracticeIds::numberOf(PracticeIds::REGISTRATION, $registrationId));
     }
 
     /**
@@ -192,7 +192,7 @@ final class PracticeRoster
      */
     public static function ofCheckIn(string $checkInId): ?string
     {
-        return self::byNumber(PracticeIds::numberOf('CheckIn', $checkInId));
+        return self::byNumber(PracticeIds::numberOf(PracticeIds::CHECK_IN, $checkInId));
     }
 
     /**

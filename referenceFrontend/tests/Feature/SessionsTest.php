@@ -73,11 +73,12 @@ final class SessionsTest extends PortalTestCase
 
     public function test_a_line_of_the_calendar_opens_the_events_own_page_as_a_page_of_its_own(): void
     {
-        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([C::session('opened', 'A sample class', new \DateTimeImmutable('+1 day 18:00', new \DateTimeZone('UTC')))]));
+        $opened = C::session('opened', 'A sample class', new \DateTimeImmutable('+1 day 18:00', new \DateTimeZone('UTC')));
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$opened]));
 
         $response = $this->get('/');
 
-        $response->assertSee('<a class="mh-session" href="http://localhost/sessions/'.A::id('opened').'" data-mh-page>', false);
+        $response->assertSee('<a class="mh-session" href="'.$this->sessionAddress($opened).'" data-mh-page>', false);
         $response->assertDontSee('data-mh-modal>', false);
     }
 
@@ -85,11 +86,12 @@ final class SessionsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $starts = new \DateTimeImmutable('+1 day 18:00', new \DateTimeZone('UTC'));
-        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([C::session('mine', 'A class of theirs', $starts)]));
+        $mine = C::session('mine', 'A class of theirs', $starts);
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$mine]));
 
         $html = (string) $this->get('/portal?view=month')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<a class="mh-month__event" href="http://localhost/sessions/'.A::id('mine').'" data-mh-page>A class of theirs</a>', $html);
+        $this->assertStringContainsString('<a class="mh-month__event" href="'.$this->sessionAddress($mine).'" data-mh-page>A class of theirs</a>', $html);
         $this->assertStringNotContainsString('mh-calendar__month', $html);
     }
 }

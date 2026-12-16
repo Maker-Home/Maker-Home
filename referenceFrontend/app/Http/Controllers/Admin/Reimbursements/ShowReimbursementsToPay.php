@@ -14,7 +14,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/reimbursements/toPay`: the To pay tab of the treasurer's page Reimbursements (docs/design.md
+ * `GET /admin/reimbursements/to-pay`: the To pay tab of the treasurer's page Reimbursements (docs/design.md
  * PAY-75, PAY-78, INS-6, listPersonPaymentsDue): one card for each person and currency owed approved
  * reimbursement lines not paid yet, in the API's order, with those lines alone, each ticked to start with, and
  * Record payment, the person payment of the lines ticked. A person who teaches nothing is paid the

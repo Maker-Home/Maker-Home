@@ -23,11 +23,12 @@ use App\Http\Controllers\Portal\Agreements\ShowSignedAgreement;
 use App\Http\Controllers\Portal\Agreements\SignAgreement;
 use App\Http\Controllers\Portal\Agreements\SignChildAgreement;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
 // A page that signs takes any id or key, so a link sent before, which names an agreement's key, lands on the profile; a signature takes an id alone.
-$where = ['documentId' => '[A-Za-z0-9]{1,64}', 'versionNumber' => '[1-9][0-9]{0,8}', 'signatureId' => '[A-Za-z0-9]{22}', 'personId' => '[A-Za-z0-9]{22,64}'];
-$signed = [...$where, 'documentId' => '[A-Za-z0-9]{22,64}'];
+$where = ['documentId' => '[A-Za-z0-9]{1,64}', 'versionNumber' => '[1-9][0-9]{0,8}', 'signatureId' => Ids::PATTERN, 'personId' => Ids::PATTERN];
+$signed = [...$where, 'documentId' => Ids::PATTERN];
 
 Route::prefix('portal')->middleware(RequireSignIn::ALIAS)->name('portal.')->group(function () use ($where, $signed): void {
     Route::get('/agreements/{documentId}/versions/{versionNumber}', ShowSignAgreement::class)->where($where)->name('agreements.sign');

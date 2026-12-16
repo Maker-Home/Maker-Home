@@ -25,7 +25,7 @@ use Tests\Support\InPlace;
 final class ChangeRequestScreensTest extends SessionsScreenTestCase
 {
     /** The request every test reads. */
-    private const string REQUEST = 'RequestRequestRequest01';
+    private const string REQUEST = 'Requst01';
 
     /**
      * The request's page.
@@ -34,7 +34,7 @@ final class ChangeRequestScreensTest extends SessionsScreenTestCase
      */
     private static function page(string $under = ''): string
     {
-        return 'http://localhost/admin/sessions/'.self::EVENT.'/changeRequests/'.self::REQUEST.$under;
+        return 'http://localhost/admin/sessions/'.self::EVENT.'/change-requests/'.self::REQUEST.$under;
     }
 
     /**
@@ -61,7 +61,7 @@ final class ChangeRequestScreensTest extends SessionsScreenTestCase
      */
     private static function laserLab(): array
     {
-        return ['area' => ['id' => 'AreaAreaAreaAreaArea02', 'etag' => '"r4584f0b3e38e54543788ccca422be4f5"', 'name' => 'Laser lab'], 'startsAt' => null, 'endsAt' => null];
+        return ['area' => ['id' => 'Areaea02', 'etag' => '"r4584f0b3e38e54543788ccca422be4f5"', 'name' => 'Laser lab'], 'startsAt' => null, 'endsAt' => null];
     }
 
     /**
@@ -268,7 +268,7 @@ final class ChangeRequestScreensTest extends SessionsScreenTestCase
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT.'/changeRequests/'.self::REQUEST.'/neighbors', 200, [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
             'previous' => null,
-            'next' => ['id' => 'RequestRequestRequest00', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Safety class one'],
+            'next' => ['id' => 'RequestR', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Safety class one'],
             'place' => 1, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
         $sessionPage = '/admin/sessions/'.self::EVENT.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/sessions?from=2025-01-01');
@@ -281,7 +281,7 @@ final class ChangeRequestScreensTest extends SessionsScreenTestCase
         $this->assertSame([['readOrganization', 'readSession', 'readSessionChangeRequest'], ['readSessionChangeRequestNeighbors']], $this->api->sentTogether, 'The neighbors are read once the request is given.');
         $head = InPlace::part($html, 'requestHead');
         $this->assertStringContainsString('href="'.e($sessionPage).'" title="Back to the list" data-testid="back"', $head, 'Back leads to the class\'s page as it was, its own stepping kept.');
-        $this->assertStringContainsString('href="'.url('/admin/sessions/'.self::EVENT.'/changeRequests/RequestRequestRequest00').'?'.$kept.'" rel="next"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/sessions/'.self::EVENT.'/change-requests/RequestR').'?'.$kept.'" rel="next"', $head);
         $this->assertStringContainsString('data-testid="place">1 of 2</span>', $head);
         $this->assertStringContainsString('action="'.self::page('/approval').'?'.$kept.'"', $head, 'Approve keeps the address.');
         $this->assertStringContainsString('href="'.self::page('/decline').'?'.$kept.'"', $head, 'Decline keeps the address.');
@@ -297,10 +297,10 @@ final class ChangeRequestScreensTest extends SessionsScreenTestCase
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->scriptPage(self::request());
 
-        $html = (string) $this->get(self::page().'?'.ListUrl::FIELD.'='.rawurlencode('/admin/taskLists/instructorRequests'))->assertOk()->getContent();
+        $html = (string) $this->get(self::page().'?'.ListUrl::FIELD.'='.rawurlencode('/admin/task-lists/instructorRequests'))->assertOk()->getContent();
 
         $head = InPlace::part($html, 'requestHead');
-        $this->assertStringContainsString('href="/admin/taskLists/instructorRequests" title="Back to Requests from instructors" data-testid="back"', $head);
+        $this->assertStringContainsString('href="/admin/task-lists/instructorRequests" title="Back to Requests from instructors" data-testid="back"', $head);
         $this->assertStringNotContainsString('data-testid="place"', $head);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessions/'.self::EVENT.'/changeRequests/'.self::REQUEST.'/neighbors'), 'A page opened from a task list asks no neighbors.');
     }

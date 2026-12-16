@@ -16,12 +16,12 @@ use App\ApiClient\StartSessionPurchaseRequestChildren;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\CheckoutStarts;
+use App\Support\Addresses\Addresses;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RespondsWith;
 use App\Support\Payments\AmountShown;
 use App\Support\Sessions\PricingLevelChoices;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -84,7 +84,7 @@ final readonly class StartSessionPurchase
      * @param  ApiClient  $api  The API, with no person's token for a visitor.
      * @param  HeldPurchases  $held  Where the purchase is kept.
      * @param  FormOutcome  $outcome  Back to the session's page.
-     * @param  UrlGenerator  $urls  The session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      * @param  PayForSessionPurchase  $pay  The checkout of the seats held.
      * @param  WalkInCodes  $walkIns  The session walk-in code kept for the session, which the call carries.
      * @param  CheckoutStarts  $starts  The check of the plugin chosen.
@@ -93,7 +93,7 @@ final readonly class StartSessionPurchase
         private ApiClient $api,
         private HeldPurchases $held,
         private FormOutcome $outcome,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
         private PayForSessionPurchase $pay,
         private WalkInCodes $walkIns,
         private CheckoutStarts $starts,
@@ -107,7 +107,7 @@ final readonly class StartSessionPurchase
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
     {
-        $backTo = $this->urls->route('sessions.show', ['sessionId' => $sessionId]);
+        $backTo = $this->addresses->sessionById($sessionId);
         $rows = max(0, min(NonmemberSide::MOST_CHILDREN, (int) FormInput::text($request, self::ROWS_FIELD)));
         $sentBack = $this->outcome->rowsChanged($request, NonmemberSide::START_FORM, $backTo);
         if ($sentBack !== null) {
@@ -164,7 +164,7 @@ final readonly class StartSessionPurchase
         }
         // What is due once the buyer's credit comes off: above nothing it is paid, and otherwise completed (PAY-32).
         if ($started->purchase->amountDue->amount > 0) {
-            $checkout = $this->pay->pay($request, $started->purchase->id, $started->secret, AmountShown::answered($started->purchase->amountDue), $this->urls->route('sessions.show', ['sessionId' => $sessionId], false), self::keyFor($key, 'checkout'), $offered);
+            $checkout = $this->pay->pay($request, $started->purchase->id, $started->secret, AmountShown::answered($started->purchase->amountDue), $this->addresses->sessionById($sessionId, false), self::keyFor($key, 'checkout'), $offered);
 
             return is_string($checkout)
                 ? new RedirectResponse($checkout, 303)

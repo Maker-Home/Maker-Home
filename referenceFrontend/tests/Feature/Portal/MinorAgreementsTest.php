@@ -27,7 +27,7 @@ use Tests\Support\VersionPdfs;
 final class MinorAgreementsTest extends PortalTestCase
 {
     /** The address of the minor's own page for version 3 of the agreement. */
-    private const string PAGE = '/portal/agreements/liabilityWaiverxxxxxxx/versions/3';
+    private const string PAGE = '/portal/agreements/liabc48a/versions/3';
 
     public function test_a_minors_own_page_says_a_parent_or_guardian_signs_it_too_and_takes_their_part(): void
     {
@@ -61,8 +61,8 @@ final class MinorAgreementsTest extends PortalTestCase
     {
         $child = $this->signInAsGuardian();
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([
-            ['etag' => '"r4bd67484c23826179ae580982a4ca1ba"', ...self::standing($child, ['guardian'], [self::signature($child, 'person', 'Sample Child')]), 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver'],
-            ['etag' => '"r2b58050d71205e284cd77a75f721c693"', ...self::standing($child, ['person'], [self::signature($child, 'guardian', 'Jane Sample')]), 'documentId' => 'toolRulesxxxxxxxxxxxxx', 'title' => 'Tool rules'],
+            ['etag' => '"r4bd67484c23826179ae580982a4ca1ba"', ...self::standing($child, ['guardian'], [self::signature($child, 'person', 'Sample Child')]), 'documentId' => 'liabc48a', 'title' => 'Liability waiver'],
+            ['etag' => '"r2b58050d71205e284cd77a75f721c693"', ...self::standing($child, ['person'], [self::signature($child, 'guardian', 'Jane Sample')]), 'documentId' => 'toodb0aa', 'title' => 'Tool rules'],
         ]));
 
         $card = InPlace::part((string) $this->get('/portal/profile/children/'.$child)->assertOk()->getContent(), ShowChild::AGREEMENTS);
@@ -72,7 +72,7 @@ final class MinorAgreementsTest extends PortalTestCase
         $this->assertStringContainsString('Tool rules:</span> Still to sign: Sample Child.', $card);
         $this->assertStringContainsString('Signed by a parent or guardian, Jane Sample. Sample Child has not signed.', $card);
         $this->assertSame(1, substr_count($card, 'data-testid="signForChild"'), 'A part already signed offers nothing.');
-        $this->assertStringContainsString('href="/portal/profile/children/'.$child.'/agreements/liabilityWaiverxxxxxxx/versions/3" data-mh-modal="" data-mh-target="'.ShowChild::AGREEMENTS.'"', $card);
+        $this->assertStringContainsString('href="/portal/profile/children/'.$child.'/agreements/liabc48a/versions/3" data-mh-modal="" data-mh-target="'.ShowChild::AGREEMENTS.'"', $card);
         $this->assertStringContainsString('>Sign for Sample Child</a>', $card);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$child.'/agreements'), 'The agreements come with the record.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$child.'/certificationHoldings'), 'The certifications come with the record.');
@@ -108,7 +108,7 @@ final class MinorAgreementsTest extends PortalTestCase
         $child = $this->signInAsGuardian();
         $this->scriptText();
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([self::standing($child, ['person', 'guardian'], [])]));
-        $page = '/portal/profile/children/'.$child.'/agreements/liabilityWaiverxxxxxxx/versions/3';
+        $page = '/portal/profile/children/'.$child.'/agreements/liabc48a/versions/3';
 
         $this->get($page)->assertOk()->assertSeeInOrder(['Liability waiver', 'For Sample Child.', 'Sign it at the foot.', 'A parent or guardian signs', ShowChildAgreement::NAME_LABEL, '>Sign</button>'], false);
 
@@ -117,7 +117,7 @@ final class MinorAgreementsTest extends PortalTestCase
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/profile/children/'.$child));
 
         $call = $this->api->callsTo('POST', '/api/v1/people/'.$child.'/agreementSignatures')[0];
-        $this->assertSame(['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'nameAsSigned' => 'Jane Sample'], $call['body']);
+        $this->assertSame(['documentId' => 'liabc48a', 'versionNumber' => 3, 'nameAsSigned' => 'Jane Sample'], $call['body']);
         $this->assertSame(str_repeat('ef', 16), $call['headers']['Idempotency-Key']);
     }
 
@@ -127,7 +127,7 @@ final class MinorAgreementsTest extends PortalTestCase
         $this->scriptText();
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([self::standing($child, ['person'], [self::signature($child, 'guardian', 'Jane Sample')])]));
 
-        $this->get('/portal/profile/children/'.$child.'/agreements/liabilityWaiverxxxxxxx/versions/3')->assertOk()
+        $this->get('/portal/profile/children/'.$child.'/agreements/liabc48a/versions/3')->assertOk()
             ->assertSee('Signed by a parent or guardian, Jane Sample. Sample Child has not signed.')->assertDontSee('>Sign</button>', false);
     }
 
@@ -189,7 +189,7 @@ final class MinorAgreementsTest extends PortalTestCase
         $this->scriptText();
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([self::standing($child, ['person', 'guardian'], [])]));
 
-        $this->get('/portal/profile/children/'.$child.'/agreements/liabilityWaiverxxxxxxx/versions/3?from=registrations')->assertOk()
+        $this->get('/portal/profile/children/'.$child.'/agreements/liabc48a/versions/3?from=registrations')->assertOk()
             ->assertSee('<a class="mh-page-header__back" href="http://localhost/portal/profile/children/'.$child.'/registrations">', false)
             ->assertSee("Sample Child's registrations")
             ->assertSee('<input type="hidden" name="from" value="registrations">', false);
@@ -228,7 +228,7 @@ final class MinorAgreementsTest extends PortalTestCase
         $child = $this->signInAsGuardian();
         $this->scriptText();
         $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([self::standing($child, ['person', 'guardian'], [])]));
-        $page = '/portal/profile/children/'.$child.'/agreements/liabilityWaiverxxxxxxx/versions/3';
+        $page = '/portal/profile/children/'.$child.'/agreements/liabc48a/versions/3';
 
         foreach (['home', 'Registrations', 'https://elsewhere.example/portal', '/portal/profile/children/'.$child.'/registrations'] as $from) {
             $html = (string) $this->get($page.'?from='.urlencode($from))->assertOk()
@@ -247,8 +247,8 @@ final class MinorAgreementsTest extends PortalTestCase
         $this->signInAsGuardian();
         $other = A::id('notTheirChild');
 
-        $this->get('/portal/profile/children/'.$other.'/agreements/liabilityWaiverxxxxxxx/versions/3')->assertForbidden();
-        $this->post('/portal/profile/children/'.$other.'/agreements/liabilityWaiverxxxxxxx/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample'])->assertForbidden();
+        $this->get('/portal/profile/children/'.$other.'/agreements/liabc48a/versions/3')->assertForbidden();
+        $this->post('/portal/profile/children/'.$other.'/agreements/liabc48a/versions/3/signature', [AgreementTick::FIELD => '1', 'nameAsSigned' => 'Jane Sample'])->assertForbidden();
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$other.'/agreementSignatures'));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$other.'/agreements'));
@@ -289,7 +289,7 @@ final class MinorAgreementsTest extends PortalTestCase
      */
     private static function standing(string $personId, array $stillToSign, array $signatures): array
     {
-        return ['etag' => '"r0e16ebd961c9fee4cdb43a4e0bed1fc8"', 'personId' => $personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'asked' => true, 'current' => $stillToSign === [],
+        return ['etag' => '"r0e16ebd961c9fee4cdb43a4e0bed1fc8"', 'personId' => $personId, 'documentId' => 'liabc48a', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'asked' => true, 'current' => $stillToSign === [],
             'signers' => ['person', 'guardian'], 'stillToSign' => $stillToSign, 'signAgainBy' => null, 'signatures' => $signatures];
     }
 
@@ -303,7 +303,7 @@ final class MinorAgreementsTest extends PortalTestCase
      */
     private static function signature(string $personId, string $signer, string $name): array
     {
-        return ['id' => A::id('signature'.$signer), 'etag' => '"r6007df54b16d83892912fc906d89158e"', 'personId' => $personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => $signer === 'guardian' ? A::id('guardian') : null,
+        return ['id' => A::id('signature'.$signer), 'etag' => '"r6007df54b16d83892912fc906d89158e"', 'personId' => $personId, 'documentId' => 'liabc48a', 'versionNumber' => 3, 'guardianPersonId' => $signer === 'guardian' ? A::id('guardian') : null,
             'signer' => $signer, 'place' => 'portal', 'credentialType' => null, 'nameAsSigned' => $name, 'signedAt' => A::MOMENT, 'voided' => false, 'counts' => true, 'hasScan' => false];
     }
 }

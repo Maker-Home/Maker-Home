@@ -110,7 +110,7 @@ final class LedgerValuesTest extends TestCase
 
     public function test_a_reference_is_the_first_characters_of_the_public_id(): void
     {
-        $this->assertSame('Kq7mZx2N', LedgerReferences::of('Kq7mZx2NvR9tLb4WpY8sHd'));
+        $this->assertSame('Kq7m8sHd', LedgerReferences::of('Kq7m8sHd'));
     }
 
     public function test_a_type_of_paid_line_has_one_handler_and_a_type_without_one_has_none(): void

@@ -271,7 +271,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $admin['headers'])->assertStatus(200);
 
         $this->order($admin['headers'], $display, $release['id'], null)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->order($admin['headers'], $this->addReader($admin['headers'])['id'], 'A1b2C3d4E5f6G7h8I9j0Kl', null)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->order($admin['headers'], $this->addReader($admin['headers'])['id'], 'A1b2C3d4', null)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->order($admin['headers'], $retired['id'], $release['id'], null)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 

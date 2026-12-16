@@ -116,7 +116,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
     public function test_a_second_code_ends_the_first_and_a_repeat_of_one_press_makes_one(): void
     {
         $at = $this->arrivedWaiting();
-        $key = 'one-press-'.$this->unknownId()->value;
+        $key = 'one-press-'.self::idempotencyKey();
         $first = $this->press($at['checkInId'], $at['as'], $key)->assertStatus(201);
         $repeat = $this->press($at['checkInId'], $at['as'], $key)->assertStatus(201);
         $this->assertSame([$first->json('id'), $first->json('secret')], [$repeat->json('id'), $repeat->json('secret')], 'The repeat answers the first.');

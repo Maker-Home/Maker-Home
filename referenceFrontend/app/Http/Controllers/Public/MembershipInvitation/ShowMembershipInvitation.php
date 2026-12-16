@@ -9,28 +9,28 @@ use App\ApiClient\MembershipInvitationState;
 use App\ApiClient\Money;
 use App\ApiClient\OwnMembershipEnding;
 use App\ApiClient\SinglePurposeLinkType;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\MoneyWords;
-use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /membershipInvitation/{membershipInvitationId}`: the page an invitation's link opens (docs/design.md MEM-2,
- * D271). With the link's token it reads the invitation (`readMembershipInvitation`), and says who invited the
- * person to which plan, and that the adults on a plan see each other's payments, classes and visits. Where
- * the person pays for a membership of their own, it says, from the read alone, that accepting ends it, how much
- * of what is left of it goes back to the payment method that paid and how much is kept as their credit; there is
- * nothing to choose between the two. It asks their date of birth, and offers Accept and Decline. After an answer it says what became of it, from what the
- * press left in this browser's session, since the link then no longer works. Where this browser holds no token
- * for the invitation, it says to open the link from the message again; one that no longer waits leads to the
- * page that says the invitation no longer works.
+ * `GET /membership-invitation/{membershipInvitationId}`: the page an invitation's link opens (docs/design.md
+ * MEM-2, D271). With the link's token it reads the invitation (`readMembershipInvitation`), and says who
+ * invited the person to which plan, and that the adults on a plan see each other's payments, classes and
+ * visits. Where the person pays for a membership of their own, it says, from the read alone, that accepting
+ * ends it, how much of what is left of it goes back to the payment method that paid and how much is kept as
+ * their credit; there is nothing to choose between the two. It asks their date of birth, and offers Accept and
+ * Decline. After an answer it says what became of it, from what the press left in this browser's session,
+ * since the link then no longer works. Where this browser holds no token for the invitation, it says to open
+ * the link from the message again; one that no longer waits, or a press that found so, draws at this address
+ * the page that says the invitation no longer works.
  */
 final readonly class ShowMembershipInvitation
 {
@@ -39,6 +39,9 @@ final readonly class ShowMembershipInvitation
 
     /** The name of the page's form, for a refusal shown above it. */
     public const string FORM = 'membershipInvitation';
+
+    /** What a press that found the invitation no longer works keeps for this page, which then says so. */
+    public const string NOT_WORKING = 'membershipInvitation.notWorking';
 
     /** Where the press keeps what became of the answer, for this page once the link no longer works. */
     public const string ANSWERED = 'membershipInvitation.answered';
@@ -49,7 +52,8 @@ final readonly class ShowMembershipInvitation
      * @param  OrganizationTime  $organization  The organization's name.
      * @param  ClockInterface  $clock  Now.
      * @param  Session  $session  What the last press left.
-     * @param  UrlGenerator  $urls  The page that says the invitation no longer works.
+     * @param  AdminFeedback  $feedback  Whether the last press found the invitation no longer works.
+     * @param  ShowMembershipInvitationNotWorking  $notWorking  The page that says the invitation no longer works, drawn at this address.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -58,7 +62,8 @@ final readonly class ShowMembershipInvitation
         private OrganizationTime $organization,
         private ClockInterface $clock,
         private Session $session,
-        private UrlGenerator $urls,
+        private AdminFeedback $feedback,
+        private ShowMembershipInvitationNotWorking $notWorking,
         private Factory $views,
     ) {}
 
@@ -67,8 +72,11 @@ final readonly class ShowMembershipInvitation
      *
      * @param  string  $membershipInvitationId  The invitation the link is for.
      */
-    public function __invoke(string $membershipInvitationId): Response|RedirectResponse
+    public function __invoke(string $membershipInvitationId): Response
     {
+        if (($this->feedback->kept(self::NOT_WORKING)['id'] ?? null) === $membershipInvitationId) {
+            return ($this->notWorking)();
+        }
         $answered = $this->session->get(self::ANSWERED);
         if (is_array($answered) && ($answered['id'] ?? null) === $membershipInvitationId && is_string($answered['sentence'] ?? null)) {
             return $this->page(['answered' => $answered['sentence']]);
@@ -81,7 +89,7 @@ final readonly class ShowMembershipInvitation
         if (! $invitation instanceof MembershipInvitation || $invitation->state !== MembershipInvitationState::Pending) {
             $this->tokens->forget($membershipInvitationId, SinglePurposeLinkType::MembershipInvitation->value);
 
-            return new RedirectResponse($this->urls->route('membershipInvitation.notWorking', [], false), 303);
+            return ($this->notWorking)();
         }
 
         return $this->page(['invitation' => $invitation, 'faults' => FormFaults::fromSession($this->session)]);

@@ -240,7 +240,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertControlDisabled($page, 'schedulesLink');
-        $page->assertSee('data-testid="noReports"', false)->assertDontSee('href="http://localhost/admin/reportSchedules"', false);
+        $page->assertSee('data-testid="noReports"', false)->assertDontSee('href="http://localhost/admin/report-schedules"', false);
         $this->assertControlsDisabledNotLeftOut('/admin/reports', [PermissionKey::ReportsReportView, PermissionKey::ReportsReportRunCreate, PermissionKey::ReportsReportRunView], function (): void {
             $this->api->respond('GET', '/api/v1/reports', 200, ['items' => []]);
         });
@@ -270,8 +270,8 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('<option value="status" >Status</option>', $html, 'A column that is not added up is a group.');
         $this->assertStringNotContainsString('comparePrevious', $html);
         $page->assertSee('Worked out from the payments on record at the end of the day.');
-        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews" data-mh-modal data-mh-page data-testid="savedViews"', false);
-        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews/new" data-mh-modal data-mh-page data-testid="saveView"', false);
+        $page->assertSee('href="http://localhost/admin/reports/peopleList/saved-views" data-mh-modal data-mh-page data-testid="savedViews"', false);
+        $page->assertSee('href="http://localhost/admin/reports/peopleList/saved-views/new" data-mh-modal data-mh-page data-testid="saveView"', false);
         $page->assertDontSee('data-testid="updateView"', false)->assertDontSee('data-testid="exportForm"', false)->assertDontSee('data-testid="reportResult"', false);
     }
 
@@ -318,7 +318,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
         $sent = $this->post('/admin/reports/peopleList/runs', ['on' => self::day(3), 'groupBy' => 'status', 'parameters' => ['status' => 'lapsed'], 'savedViewId' => A::id('mine')]);
 
-        $sent->assertRedirect('http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'/runs/'.A::id('run'));
+        $sent->assertRedirect('http://localhost/admin/reports/peopleList/saved-views/'.A::id('mine').'/runs/'.A::id('run'));
         $this->assertSame(['on' => self::day(3), 'groupBy' => 'status', 'parameters' => ['status' => 'lapsed']], $this->api->callsTo('POST', '/api/v1/reports/peopleList/runs')[0]['body']);
     }
 
@@ -454,13 +454,13 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $this->api->respond('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
 
-        $page = $this->get('/admin/reports/peopleList/savedViews/'.A::id('mine'));
+        $page = $this->get('/admin/reports/peopleList/saved-views/'.A::id('mine'));
 
         self::assertAdminPage($page);
         $page->assertSee('<option value="lapsed" selected>Lapsed</option>', false)->assertSee('<option value="status" selected>Status</option>', false);
         $page->assertSee('<input type="hidden" name="savedViewId" value="'.A::id('mine').'">', false);
-        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'/edit?groupBy=status&amp;parameters%5Bstatus%5D=lapsed" data-mh-modal data-mh-target="'.ShowReport::VIEW.'" data-testid="updateView"', false);
-        $page->assertSee('action="http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'"', false)->assertSee('data-testid="removeView"', false);
+        $page->assertSee('href="http://localhost/admin/reports/peopleList/saved-views/'.A::id('mine').'/edit?groupBy=status&amp;parameters%5Bstatus%5D=lapsed" data-mh-modal data-mh-target="'.ShowReport::VIEW.'" data-testid="updateView"', false);
+        $page->assertSee('action="http://localhost/admin/reports/peopleList/saved-views/'.A::id('mine').'"', false)->assertSee('data-testid="removeView"', false);
     }
 
     public function test_a_shared_view_the_server_says_the_caller_may_not_change_draws_update_and_delete_disabled(): void
@@ -469,11 +469,11 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $this->api->respond('GET', '/api/v1/savedViews', 200, A::list([self::savedView('shared', theirs: false)]));
 
-        $html = (string) $this->get('/admin/reports/peopleList/savedViews/'.A::id('shared'))->assertOk()->getContent();
+        $html = (string) $this->get('/admin/reports/peopleList/saved-views/'.A::id('shared'))->assertOk()->getContent();
 
         InPlace::assertDisabledIn($html, 'updateView');
         InPlace::assertDisabledIn($html, 'removeView');
-        $this->assertStringNotContainsString('/savedViews/'.A::id('shared').'/edit', $html);
+        $this->assertStringNotContainsString('/saved-views/'.A::id('shared').'/edit', $html);
     }
 
     public function test_a_saved_view_that_is_not_the_callers_is_not_found(): void
@@ -482,7 +482,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $this->api->respond('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
 
-        $this->get('/admin/reports/peopleList/savedViews/'.A::id('someoneElses'))->assertNotFound()->assertSee('This saved view was not found.');
+        $this->get('/admin/reports/peopleList/saved-views/'.A::id('someoneElses'))->assertNotFound()->assertSee('This saved view was not found.');
     }
 
     public function test_the_saved_views_page_asks_for_the_views_of_the_report_by_its_key_and_follows_their_pages(): void
@@ -492,13 +492,13 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')], 'viewsNext'));
         $this->api->respond('GET', '/api/v1/savedViews', 200, A::list([self::savedView('second')]));
 
-        $page = $this->get('/admin/reports/peopleList/savedViews', self::FROM_MODAL);
+        $page = $this->get('/admin/reports/peopleList/saved-views', self::FROM_MODAL);
 
         self::assertAdminPage($page);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-mh-modal-body'));
         $this->assertSame([['reportKey' => 'peopleList', 'mine' => 'true', 'limit' => '200'], ['reportKey' => 'peopleList', 'mine' => 'true', 'cursor' => 'viewsNext', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'));
-        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'"', false);
-        $page->assertSee('href="http://localhost/admin/reports/peopleList/savedViews/'.A::id('second').'"', false);
+        $page->assertSee('href="http://localhost/admin/reports/peopleList/saved-views/'.A::id('mine').'"', false);
+        $page->assertSee('href="http://localhost/admin/reports/peopleList/saved-views/'.A::id('second').'"', false);
     }
 
     public function test_saving_a_view_keeps_the_filters_shown_and_sends_them_with_a_name_once(): void
@@ -506,7 +506,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->signInHolding([...self::RUN]);
         $this->api->respond('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
 
-        $form = $this->get('/admin/reports/peopleList/savedViews/new?groupBy=status&parameters%5Bstatus%5D=lapsed', self::FROM_MODAL);
+        $form = $this->get('/admin/reports/peopleList/saved-views/new?groupBy=status&parameters%5Bstatus%5D=lapsed', self::FROM_MODAL);
 
         self::assertAdminPage($form);
         $html = (string) $form->getContent();
@@ -516,9 +516,9 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['It keeps', 'Status', 'Lapsed', 'Group by', 'Status']);
 
         $this->api->respond('POST', '/api/v1/savedViews', 201, self::savedView('made'));
-        $sent = $this->post('/admin/reports/peopleList/savedViews', ['name' => 'Lapsed by standing', 'groupBy' => 'status', 'parameters' => ['status' => 'lapsed'], 'idempotencyKey' => str_repeat('k', 20)]);
+        $sent = $this->post('/admin/reports/peopleList/saved-views', ['name' => 'Lapsed by standing', 'groupBy' => 'status', 'parameters' => ['status' => 'lapsed'], 'idempotencyKey' => str_repeat('k', 20)]);
 
-        $sent->assertRedirect('http://localhost/admin/reports/peopleList/savedViews/'.A::id('made'))->assertSessionHas(AdminFeedback::DONE, 'View saved');
+        $sent->assertRedirect('http://localhost/admin/reports/peopleList/saved-views/'.A::id('made'))->assertSessionHas(AdminFeedback::DONE, 'View saved');
         $call = $this->api->callsTo('POST', '/api/v1/savedViews')[0];
         $this->assertSame(['reportKey' => 'peopleList', 'name' => 'Lapsed by standing', 'groupBy' => 'status', 'parameters' => ['status' => 'lapsed']], $call['body']);
         $this->assertSame(str_repeat('k', 20), $call['headers']['Idempotency-Key']);
@@ -530,19 +530,19 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $this->api->respond('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
 
-        $form = $this->get('/admin/reports/peopleList/savedViews/'.A::id('mine').'/edit', self::FROM_MODAL);
+        $form = $this->get('/admin/reports/peopleList/saved-views/'.A::id('mine').'/edit', self::FROM_MODAL);
 
         self::assertAdminPage($form);
         $form->assertSee('value="Lapsed by standing"', false)->assertSee('No filters and no group: the report as it comes.');
 
         $this->api->respond('PATCH', '/api/v1/savedViews/'.A::id('mine'), 200, self::savedView('mine'));
-        $this->patch('/admin/reports/peopleList/savedViews/'.A::id('mine'), ['etag' => self::TAG, 'name' => 'Everyone', 'groupBy' => ''])
-            ->assertRedirect('http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine'))
+        $this->patch('/admin/reports/peopleList/saved-views/'.A::id('mine'), ['etag' => self::TAG, 'name' => 'Everyone', 'groupBy' => ''])
+            ->assertRedirect('http://localhost/admin/reports/peopleList/saved-views/'.A::id('mine'))
             ->assertSessionHas(AdminFeedback::DONE, 'View saved');
         $this->assertSame(['name' => 'Everyone', 'groupBy' => null, 'parameters' => []], $this->api->callsTo('PATCH', '/api/v1/savedViews/'.A::id('mine'))[0]['body']);
 
         $this->api->respond('DELETE', '/api/v1/savedViews/'.A::id('mine'), 204);
-        $this->delete('/admin/reports/peopleList/savedViews/'.A::id('mine'), ['etag' => self::TAG])
+        $this->delete('/admin/reports/peopleList/saved-views/'.A::id('mine'), ['etag' => self::TAG])
             ->assertRedirect('http://localhost/admin/reports/peopleList')
             ->assertSessionMissing(AdminFeedback::DONE);
     }
@@ -559,7 +559,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));
         $this->api->respond('GET', '/api/v1/plugins', 200, A::list([]));
 
-        $page = $this->get('/admin/reportSchedules');
+        $page = $this->get('/admin/report-schedules');
 
         self::assertAdminPage($page);
         $this->assertSame(['GET /api/v1/reportSchedules', 'GET /api/v1/reports', 'GET /api/v1/roles', 'GET /api/v1/plugins', 'GET /api/v1/savedViews'], $this->called(), 'What the schedules name is read together once they are given.');
@@ -567,8 +567,8 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Income by type', 'None', 'Monthly', 'Role: Treasurer', 'You', 'Active'], false);
         $page->assertSeeInOrder(['People', 'Lapsed by standing', 'Weekly', 'Chat: board-reports', 'Another admin', 'Not sending: its maker can no longer send it'], false);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('another').'"', false);
-        $page->assertSee('href="http://localhost/admin/reportSchedules?cursor=schedulesNext"', false);
-        $page->assertSee('href="http://localhost/admin/reportSchedules/new" data-testid="newSchedule">New schedule</a>', false);
+        $page->assertSee('href="http://localhost/admin/report-schedules?cursor=schedulesNext"', false);
+        $page->assertSee('href="http://localhost/admin/report-schedules/new" data-testid="newSchedule">New schedule</a>', false);
     }
 
     public function test_the_new_schedule_form_offers_the_reports_views_and_roles_and_makes_a_schedule_after_the_reauthentication(): void
@@ -580,7 +580,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));
 
-        $form = $this->get('/admin/reportSchedules/new');
+        $form = $this->get('/admin/report-schedules/new');
 
         self::assertAdminPage($form);
         $this->assertSame(['incomeByType', 'peopleList'], array_column(array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'), 'reportKey'), 'The views of each report the person may run are read by its key.');
@@ -593,9 +593,9 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-mh-shown-when="sendTo:destination"', $html);
 
         $input = ['reportKey' => 'peopleList', 'savedViewId' => A::id('mine'), 'frequency' => 'weekly', 'roleId' => A::id('treasurer'), 'pluginId' => '', 'destination' => '', 'idempotencyKey' => str_repeat('s', 20)];
-        $made = $this->sendThroughReauthentication('POST', '/api/v1/reportSchedules', 201, self::schedule('made'), 'http://localhost/admin/reportSchedules/new', 'POST', '/admin/reportSchedules', $input, 'createReportSchedule', []);
+        $made = $this->sendThroughReauthentication('POST', '/api/v1/reportSchedules', 201, self::schedule('made'), 'http://localhost/admin/report-schedules/new', 'POST', '/admin/report-schedules', $input, 'createReportSchedule', []);
 
-        $made->assertRedirect('http://localhost/admin/reportSchedules')->assertSessionHas(AdminFeedback::DONE, 'Schedule created');
+        $made->assertRedirect('http://localhost/admin/report-schedules')->assertSessionHas(AdminFeedback::DONE, 'Schedule created');
         $call = $this->api->callsTo('POST', '/api/v1/reportSchedules')[1];
         $this->assertSame(['reportKey' => 'peopleList', 'frequency' => 'weekly', 'savedViewId' => A::id('mine'), 'roleId' => A::id('treasurer')], $call['body']);
         $this->assertSame(str_repeat('s', 20), $call['headers']['Idempotency-Key']);
@@ -611,14 +611,14 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->signInHolding([...self::RUN, ...self::SCHEDULES]);
         $script();
 
-        $form = $this->get('/admin/reportSchedules/new');
+        $form = $this->get('/admin/report-schedules/new');
 
         self::assertAdminPage($form);
         $this->assertMatchesRegularExpression('#<select class="form-select" id="schedule-roleId" name="roleId"\s+data-testid="scheduleRoleId" disabled aria-describedby="schedule-roleId-hint">#', (string) $form->getContent(), 'The role is drawn disabled.');
         $form->assertSee('<div class="form-hint" id="schedule-roleId-hint">'.NoPermission::WORDS.'</div>', false)->assertDontSee('Treasurer');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/roles'), 'The roles are not asked of the API.');
-        $this->assertControlsDisabledNotLeftOut('/admin/reportSchedules/new', [PermissionKey::ReportsReportView, PermissionKey::ReportsReportRunCreate, PermissionKey::ReportsReportRunView, PermissionKey::ReportsReportScheduleCreate, PermissionKey::ReportsReportScheduleDelete, PermissionKey::ReportsReportScheduleView], $script);
-        $this->assertControlsDisabledNotLeftOut('/admin/reportSchedules', [PermissionKey::ReportsReportView, PermissionKey::ReportsReportRunCreate, PermissionKey::ReportsReportRunView, PermissionKey::ReportsReportScheduleCreate, PermissionKey::ReportsReportScheduleDelete, PermissionKey::ReportsReportScheduleView], function () use ($script): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/report-schedules/new', [PermissionKey::ReportsReportView, PermissionKey::ReportsReportRunCreate, PermissionKey::ReportsReportRunView, PermissionKey::ReportsReportScheduleCreate, PermissionKey::ReportsReportScheduleDelete, PermissionKey::ReportsReportScheduleView], $script);
+        $this->assertControlsDisabledNotLeftOut('/admin/report-schedules', [PermissionKey::ReportsReportView, PermissionKey::ReportsReportRunCreate, PermissionKey::ReportsReportRunView, PermissionKey::ReportsReportScheduleCreate, PermissionKey::ReportsReportScheduleDelete, PermissionKey::ReportsReportScheduleView], function () use ($script): void {
             $script();
             $this->api->respond('GET', '/api/v1/reportSchedules', 200, A::list([self::schedule('toRole', ['madeBy' => A::id('another')])]));
         });
@@ -630,7 +630,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()]]);
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
 
-        $page = $this->get('/admin/reportSchedules/new');
+        $page = $this->get('/admin/report-schedules/new');
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
@@ -638,12 +638,12 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $head = substr($html, (int) strpos($html, 'data-testid="recordHead"'), (int) strpos($html, 'id="scheduleBody"') - (int) strpos($html, 'data-testid="recordHead"'));
         $this->assertStringContainsString('<h1 class="page-title">New schedule</h1>', $head);
         $this->assertStringContainsString('aria-label="Back to Report schedules" data-testid="stepping"', $head, 'Back says where it leads.');
-        $this->assertStringContainsString('href="http://localhost/admin/reportSchedules" title="Back to Report schedules" data-testid="back"', $head);
+        $this->assertStringContainsString('href="http://localhost/admin/report-schedules" title="Back to Report schedules" data-testid="back"', $head);
         $this->assertMatchesRegularExpression('#form="scheduleForm" id="scheduleHeadSave" data-mh-record-save(="")? data-testid="save">Create</button>#', $head, 'Create stands where Save stands, to press.');
         $this->assertStringNotContainsString('data-testid="more"', $head);
         $this->assertStringNotContainsString('data-testid="discard"', $head);
         $this->assertStringNotContainsString('data-testid="sectionLinks"', $head, 'A page of one section draws no links.');
-        $this->assertStringContainsString('<form id="scheduleForm" class="mh-record__form" method="post" action="http://localhost/admin/reportSchedules" data-mh-page data-testid="scheduleForm">', $html);
+        $this->assertStringContainsString('<form id="scheduleForm" class="mh-record__form" method="post" action="http://localhost/admin/report-schedules" data-mh-page data-testid="scheduleForm">', $html);
         $this->assertSame(1, substr_count($html, 'data-mh-record-section'), 'Its fields stand in one section of the form.');
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[^"]{16,}"/', $html);
     }
@@ -655,9 +655,9 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
         $this->api->respond('POST', '/api/v1/reportSchedules', 422, A::refusal('unknownReference', 'Check the report.', ['reportKey' => 'This report cannot be sent on a schedule.']));
 
-        $this->from('/admin/reportSchedules/new')->post('/admin/reportSchedules', ['reportKey' => 'peopleList', 'savedViewId' => '', 'frequency' => 'weekly', 'sendTo' => 'role', 'roleId' => '', 'idempotencyKey' => str_repeat('p', 20)])
-            ->assertRedirect('http://localhost/admin/reportSchedules/new');
-        $page = $this->get('/admin/reportSchedules/new');
+        $this->from('/admin/report-schedules/new')->post('/admin/report-schedules', ['reportKey' => 'peopleList', 'savedViewId' => '', 'frequency' => 'weekly', 'sendTo' => 'role', 'roleId' => '', 'idempotencyKey' => str_repeat('p', 20)])
+            ->assertRedirect('http://localhost/admin/report-schedules/new');
+        $page = $this->get('/admin/report-schedules/new');
 
         $page->assertSee('data-testid="scheduleRefused"', false)->assertSee('data-mh-record-changed', false);
         $html = (string) $page->getContent();
@@ -674,12 +674,12 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/reportSchedules', 200, A::list([]));
 
-        $page = $this->get('/admin/reportSchedules/new');
+        $page = $this->get('/admin/report-schedules/new');
 
         self::assertControlDisabled($page, 'save');
         $this->assertStringContainsString('<fieldset disabled class="mh-record__fields">', (string) $page->getContent(), 'Its fields are drawn disabled, never left out.');
         $page->assertSee('name="reportKey"', false)->assertSee('data-testid="scheduleNoPermission"', false);
-        self::assertControlDisabled($this->get('/admin/reportSchedules'), 'newSchedule');
+        self::assertControlDisabled($this->get('/admin/report-schedules'), 'newSchedule');
     }
 
     public function test_a_schedule_to_a_chat_channel_sends_the_place_and_no_role(): void
@@ -687,8 +687,8 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->signInHolding([...self::RUN, ...self::SCHEDULES]);
         $this->api->respond('POST', '/api/v1/reportSchedules', 201, self::schedule('made'));
 
-        $this->post('/admin/reportSchedules', ['reportKey' => 'incomeByType', 'savedViewId' => '', 'frequency' => 'daily', 'sendTo' => 'destination', 'roleId' => A::id('treasurer'), 'pluginId' => A::id('chat'), 'destination' => 'board-reports', 'idempotencyKey' => str_repeat('p', 20)])
-            ->assertRedirect('http://localhost/admin/reportSchedules');
+        $this->post('/admin/report-schedules', ['reportKey' => 'incomeByType', 'savedViewId' => '', 'frequency' => 'daily', 'sendTo' => 'destination', 'roleId' => A::id('treasurer'), 'pluginId' => A::id('chat'), 'destination' => 'board-reports', 'idempotencyKey' => str_repeat('p', 20)])
+            ->assertRedirect('http://localhost/admin/report-schedules');
 
         $this->assertSame(['reportKey' => 'incomeByType', 'frequency' => 'daily', 'destination' => ['pluginId' => A::id('chat'), 'destination' => 'board-reports']], $this->api->callsTo('POST', '/api/v1/reportSchedules')[0]['body']);
     }
@@ -697,23 +697,23 @@ final class ReportsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding([...self::RUN, ...self::SCHEDULES]);
 
-        $this->from('/admin/reportSchedules/new')->post('/admin/reportSchedules', ['reportKey' => 'incomeByType', 'frequency' => 'hourly', 'sendTo' => 'role'])
-            ->assertRedirect('http://localhost/admin/reportSchedules/new')->assertSessionHas(AdminFeedback::REFUSAL);
+        $this->from('/admin/report-schedules/new')->post('/admin/report-schedules', ['reportKey' => 'incomeByType', 'frequency' => 'hourly', 'sendTo' => 'role'])
+            ->assertRedirect('http://localhost/admin/report-schedules/new')->assertSessionHas(AdminFeedback::REFUSAL);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reportSchedules'));
 
         $this->api->respond('DELETE', '/api/v1/reportSchedules/'.A::id('gone'), 204);
-        $this->delete('/admin/reportSchedules/'.A::id('gone'), ['etag' => self::TAG])
-            ->assertRedirect('http://localhost/admin/reportSchedules')
+        $this->delete('/admin/report-schedules/'.A::id('gone'), ['etag' => self::TAG])
+            ->assertRedirect('http://localhost/admin/report-schedules')
             ->assertSessionMissing(AdminFeedback::DONE);
     }
 
     public function test_a_view_updated_in_the_modal_on_its_own_page_closes_into_the_head_its_name_and_the_form_redrawn(): void
     {
         $this->signInHolding([...self::RUN]);
-        $viewPage = 'http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine');
+        $viewPage = 'http://localhost/admin/reports/peopleList/saved-views/'.A::id('mine');
         $this->api->respond('PATCH', '/api/v1/savedViews/'.A::id('mine'), 200, ['name' => 'Everyone', 'groupBy' => null] + self::savedView('mine'));
 
-        $this->call('PATCH', '/admin/reports/peopleList/savedViews/'.A::id('mine'), ['etag' => self::TAG, 'name' => 'Everyone', 'groupBy' => ''], [], [], InPlace::fromModal($viewPage))
+        $this->call('PATCH', '/admin/reports/peopleList/saved-views/'.A::id('mine'), ['etag' => self::TAG, 'name' => 'Everyone', 'groupBy' => ''], [], [], InPlace::fromModal($viewPage))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $viewPage);
         $this->api->respond('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $this->api->respond('GET', '/api/v1/savedViews', 200, A::list([['name' => 'Everyone', 'groupBy' => null] + self::savedView('mine')]));
@@ -729,7 +729,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
     public function test_each_schedules_delete_goes_with_its_own_tag_and_after_a_change_since_only_the_refused_row_keeps_the_tag_it_sent(): void
     {
         $this->signInHolding([...self::RUN, ...self::SCHEDULES]);
-        $list = 'http://localhost/admin/reportSchedules';
+        $list = 'http://localhost/admin/report-schedules';
         $drawn = '"r00000000000000000000000000000001"';
         $other = '"r00000000000000000000000000000002"';
         $this->api->fallback('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()]]);
@@ -737,10 +737,10 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/reportSchedules', 200, A::list([self::schedule('gone', ['etag' => $drawn]), self::schedule('kept', ['etag' => $other])]));
         $this->api->respond('DELETE', '/api/v1/reportSchedules/'.A::id('gone'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->respond('GET', '/api/v1/reportSchedules', 200, A::list([self::schedule('gone', ['etag' => '"r0000000000000000000000000000beef"']), self::schedule('kept', ['etag' => $other])]));
-        $rowTag = static fn (string $html, string $word): string => preg_match('#action="[^"]*/admin/reportSchedules/'.A::id($word).'".*?name="etag" value="([^"]*)"#s', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
+        $rowTag = static fn (string $html, string $word): string => preg_match('#action="[^"]*/admin/report-schedules/'.A::id($word).'".*?name="etag" value="([^"]*)"#s', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
 
         $first = (string) $this->get($list)->assertOk()->getContent();
-        $this->call('DELETE', '/admin/reportSchedules/'.A::id('gone'), ['etag' => $drawn, RemoveReportSchedule::SCHEDULE => A::id('gone')], [], [], InPlace::pressed('schedulesList', $list))->assertRedirect($list);
+        $this->call('DELETE', '/admin/report-schedules/'.A::id('gone'), ['etag' => $drawn, RemoveReportSchedule::SCHEDULE => A::id('gone')], [], [], InPlace::pressed('schedulesList', $list))->assertRedirect($list);
         $again = InPlace::part((string) $this->get($list, InPlace::read('schedulesList'))->assertOk()->getContent(), 'schedulesList');
 
         $this->assertSame([$drawn, $other], [$rowTag($first, 'gone'), $rowTag($first, 'kept')]);
@@ -752,17 +752,17 @@ final class ReportsScreensTest extends AdminScreenTestCase
     public function test_delete_in_place_redraws_the_schedules_and_a_refusal_stands_inside_the_list(): void
     {
         $this->signInHolding([...self::RUN, ...self::SCHEDULES]);
-        $list = 'http://localhost/admin/reportSchedules';
+        $list = 'http://localhost/admin/report-schedules';
         $this->api->respond('DELETE', '/api/v1/reportSchedules/'.A::id('gone'), 204);
         $this->api->respond('DELETE', '/api/v1/reportSchedules/'.A::id('kept'), 403, A::refusal('permissionMissing', 'You may not manage report schedules.', [], 'reports.reportSchedule.delete'));
 
-        $this->call('DELETE', '/admin/reportSchedules/'.A::id('gone'), ['etag' => self::TAG], [], [], InPlace::pressed('schedulesList', $list))
+        $this->call('DELETE', '/admin/report-schedules/'.A::id('gone'), ['etag' => self::TAG], [], [], InPlace::pressed('schedulesList', $list))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $list);
         $this->api->respond('GET', '/api/v1/reportSchedules', 200, A::list([self::schedule('kept')]));
         $this->api->respond('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport()]]);
         $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('treasurer', 'Treasurer')]));
         $deleted = (string) $this->get($list, InPlace::read('schedulesList'))->assertOk()->getContent();
-        $this->call('DELETE', '/admin/reportSchedules/'.A::id('kept'), ['etag' => self::TAG], [], [], InPlace::pressed('schedulesList', $list))->assertRedirect($list);
+        $this->call('DELETE', '/admin/report-schedules/'.A::id('kept'), ['etag' => self::TAG], [], [], InPlace::pressed('schedulesList', $list))->assertRedirect($list);
         $refused = (string) $this->get($list, InPlace::read('schedulesList'))->assertOk()->getContent();
 
         $this->assertSame(1, substr_count(InPlace::part($deleted, 'schedulesList'), 'data-testid="schedule"'));
@@ -776,9 +776,9 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $this->api->respond('GET', '/api/v1/savedViews', 200, A::list([self::savedView('mine')]));
 
-        $html = (string) $this->get('/admin/reports/peopleList/savedViews/'.A::id('mine'))->assertOk()->getContent();
+        $html = (string) $this->get('/admin/reports/peopleList/saved-views/'.A::id('mine'))->assertOk()->getContent();
 
         $this->assertStringContainsString('action="http://localhost/admin/reports/peopleList/runs" data-mh-page>', $html);
-        $this->assertStringContainsString('action="http://localhost/admin/reports/peopleList/savedViews/'.A::id('mine').'" data-mh-page >', $html);
+        $this->assertStringContainsString('action="http://localhost/admin/reports/peopleList/saved-views/'.A::id('mine').'" data-mh-page >', $html);
     }
 }

@@ -28,13 +28,13 @@ use Tests\TestCase;
 abstract class AdminTestCase extends TestCase
 {
     /** The signed-in person's id. */
-    protected const string ME = 'MeMeMeMeMeMeMeMeMeMe01';
+    protected const string ME = 'MeMeMeMe';
 
     /** Another person's id. */
-    protected const string OTHER = 'OtherOtherOtherOther01';
+    protected const string OTHER = 'OtherOth';
 
     /** A third person's id. */
-    protected const string THIRD = 'ThirdThirdThirdThird01';
+    protected const string THIRD = 'ThirdThi';
 
     /** The version tag of a person as {@see person()} gives them, which a form drawn from that read sends back. */
     protected const string PERSON_TAG = '"r0024204e8560936eef9b5d4c5f915194"';
@@ -67,7 +67,7 @@ abstract class AdminTestCase extends TestCase
         // permission to run reports alone says, so a test of what Export offers scripts the catalogue itself.
         $this->api->always('GET', '/api/v1/reports', 403, self::refusal('permissionMissing', 'You may not list the reports.'));
         // The membership page of the admin's tests reads its free months: none given.
-        $this->api->always('GET', '/api/v1/memberships/MemberMemberMember0001/freeMonthGrants', 200, self::page([]));
+        $this->api->always('GET', '/api/v1/memberships/MemberMe/freeMonthGrants', 200, self::page([]));
         // Every portal page reads the person's open payment cases for its banner: none.
         $this->api->always('GET', '/api/v1/people/'.self::ME.'/recoveryCases', 200, self::page([]));
         $this->app->instance(ApiTransport::class, $this->api);
@@ -117,12 +117,12 @@ abstract class AdminTestCase extends TestCase
             'person' => ['id' => self::ME, 'etag' => '"re789d222ee5440625781c88b160cb32a"', 'name' => AdminScreenTestCase::ACCOUNT_NAME],
             'signInAddress' => AdminScreenTestCase::ACCOUNT_ADDRESS,
             'grantedPermissions' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
-            'clientId' => 'ClientClientClientCli01',
+            'clientId' => 'ClientCl',
             'personalTokenId' => null,
             'scopes' => ['everything'],
             'issuedAt' => self::at('-10 days'),
             'expiresAt' => self::at('+10 minutes'),
-            'signInSessionId' => 'SessionSessionSession01',
+            'signInSessionId' => 'SessionS',
             'factors' => [],
             'rolePowersLive' => true,
             'rolePowersUntil' => null,
@@ -300,7 +300,7 @@ abstract class AdminTestCase extends TestCase
             'id' => $id,
             'etag' => '"r0024204e8560936eef9b5d4c5f915194"',
             'person' => ['id' => self::OTHER, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Person'],
-            'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r0d74609254833564eb64100cd5eaad8c"', 'name' => 'Sample plan'],
+            'plan' => ['id' => 'Planan01', 'etag' => '"r0d74609254833564eb64100cd5eaad8c"', 'name' => 'Sample plan'],
             'householdId' => null,
             'startedOn' => self::on('-10 days'),
             'paidThrough' => self::on('+20 days'),

@@ -56,10 +56,10 @@ final class FakeProgramRepository implements ProgramRepository
     ): ProgramDetails {
         $program = new ProgramDetails(
             count($this->programs) + 1,
-            PublicId::fromBits(random_bytes(16))->value,
+            PublicId::fromStream(random_bytes(...))->value,
             $name,
             $description,
-            [new PricingLevelDetails((count($this->programs) + 1) * 10, PublicId::fromBits(random_bytes(16))->value, 0, null, null, $memberPrice, $nonmemberPrice, $materialsFee, null, false)],
+            [new PricingLevelDetails((count($this->programs) + 1) * 10, PublicId::fromStream(random_bytes(...))->value, 0, null, null, $memberPrice, $nonmemberPrice, $materialsFee, null, false)],
             $lengthSeconds,
             $seats,
             new WhoCanCome($audience, $ageLines),

@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/profile/dateOfBirth`: give one's own date of birth, once (docs/design.md PRM-10,
+ * `PUT /portal/profile/date-of-birth`: give one's own date of birth, once (docs/design.md PRM-10,
  * `changePersonDateOfBirth` on one's own record). The day is sent as typed, and left empty as none; nothing
  * is checked here that the API checks. The change goes with the version tag of the record the form was drawn
  * with ({@see RecordTags}). A refusal goes back to the form's own page ({@see ShowDateOfBirthForm}) in the

@@ -24,7 +24,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /portal/onboarding/{personId}/programFields`: Confirm or Edit's save on the step of a field the
+ * `PATCH /portal/onboarding/{personId}/program-fields`: Confirm or Edit's save on the step of a field the
  * program lists (docs/design.md MEM-22, MEM-13, setPersonProgramFields): sets the one field named
  * ({@see FIELD}, its token) through the program the person's page was opened from ({@see OnboardingFrom}),
  * with the value sent: the date of birth, the emergency contact, or the value of one of the

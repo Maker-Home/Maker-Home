@@ -243,7 +243,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
 
         $registrant = $this->app->make(RegistrationResources::class)->registrants($at['event'], [$at['registration']])[0];
         $writer = $this->app->make(ResponseWriter::class);
-        $attendee = new Caller(CredentialType::Token, $at['person']->publicId(), PublicId::fromBits(random_bytes(16)), [TokenScope::Everything]);
+        $attendee = new Caller(CredentialType::Token, $at['person']->publicId(), PublicId::fromStream(random_bytes(...)), [TokenScope::Everything]);
         $this->assertSame([false, false], [array_key_exists('emailHint', $writer->fields($registrant, $attendee)), array_key_exists('guardianOnRecord', $writer->fields($registrant, $attendee))], 'Absent for a caller who does not read the roster.');
     }
 

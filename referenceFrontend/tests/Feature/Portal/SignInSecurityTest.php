@@ -28,15 +28,15 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->scriptSecurity();
 
-        $page = $this->get('/portal/security/signIn');
+        $page = $this->get('/portal/security/sign-in');
 
         self::assertPortalPage($page);
         $page->assertSee('data-testid="signInSecurity"', false)->assertSee('member@example.org')->assertSee('You have a password.');
         $page->assertSee('href="http://localhost/portal/security/password"', false)->assertSee('Edit password');
-        $page->assertSee('href="http://localhost/portal/security/signInAddress"', false)->assertSee('>Edit email</a>', false);
+        $page->assertSee('href="http://localhost/portal/security/sign-in-address"', false)->assertSee('>Edit email</a>', false);
         $page->assertSee('<div class="fw-bold">Email</div>', false)->assertDontSee('Sign-in email')->assertDontSee('Your second factors');
         $page->assertSeeInOrder(['data-testid="signInSecurity"', 'data-testid="secondFactors"', '>Add an authenticator app</button>', '>Add a passkey or security key</button>', 'You have no second factor.', 'data-testid="recoveryCodeCount"'], false);
-        $page->assertSee('<form method="post" action="http://localhost/portal/security/passkeySetUps" data-mh-page data-testid="addPasskeyForm">', false);
+        $page->assertSee('<form method="post" action="http://localhost/portal/security/passkey-set-ups" data-mh-page data-testid="addPasskeyForm">', false);
         $page->assertSee('<form method="post" action="'.route('portal.secondFactors.begin').'" data-mh-shown-once>', false);
         $this->assertDoesNotMatchRegularExpression('#data-testid="addPasskeyForm">\s*<input type="hidden" name="_token"[^>]*>\s*<input#', (string) $page->getContent(), 'The button that adds a passkey sends no field.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications'), 'Reading asks no reauthentication.');
@@ -47,7 +47,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->scriptSecurity();
 
-        $this->get('/portal/security/signIn')->assertOk();
+        $this->get('/portal/security/sign-in')->assertOk();
 
         $calls = $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/signInSecurity');
         $this->assertCount(1, $calls);
@@ -60,7 +60,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->scriptSecurity(['hasPassword' => false, 'signInAddress' => null]);
 
-        $page = $this->get('/portal/security/signIn');
+        $page = $this->get('/portal/security/sign-in');
 
         $page->assertSee('You have no password. You can set one.')->assertSee('Set a password')->assertSee('None');
     }
@@ -70,7 +70,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 404, A::refusal('notFound', 'There is no such person.'));
 
-        self::assertPortalPage($this->get('/portal/security/signIn')->assertSee('There is no such person.'), 404);
+        self::assertPortalPage($this->get('/portal/security/sign-in')->assertSee('There is no such person.'), 404);
     }
 
     public function test_a_page_read_by_a_browser_the_server_no_longer_knows_offers_to_sign_in_again_and_comes_back_to_it(): void
@@ -80,15 +80,15 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->api->respond('POST', '/api/v1/frontendSignIns/signOuts', 204);
         $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->signInSessionId, 204);
 
-        $page = $this->get('/portal/security/signIn');
+        $page = $this->get('/portal/security/sign-in');
 
         $page->assertSee('Please sign in again.')->assertSee('data-testid="signInAgainWay"', false)->assertSee('>Sign in again</button>', false);
-        $page->assertSee('<form id="'.SignOut::FORM_ID.'" method="post" action="/signOut" data-mh-sign-out hidden>', false)->assertSee('name="returnTo" value="/portal/security/signIn" form="'.SignOut::FORM_ID.'"', false);
+        $page->assertSee('<form id="'.SignOut::FORM_ID.'" method="post" action="/sign-out" data-mh-sign-out hidden>', false)->assertSee('name="returnTo" value="/portal/security/sign-in" form="'.SignOut::FORM_ID.'"', false);
 
-        $this->post('/signOut', ['returnTo' => '/portal/security/signIn'])->assertRedirect('/signIn?returnTo=%2Fportal%2Fsecurity%2FsignIn');
+        $this->post('/sign-out', ['returnTo' => '/portal/security/sign-in'])->assertRedirect('/sign-in?returnTo=%2Fportal%2Fsecurity%2Fsign-in');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendSignIns/signOuts'), 'The frontend\'s sign-in is ended at the server.');
         $this->api->respond('POST', '/api/v1/frontendSignIns/passkeyChallenges', 200, A::passkeySignInChallenge());
-        $this->get('/signIn')->assertOk();
+        $this->get('/sign-in')->assertOk();
     }
 
     public function test_signing_out_to_sign_in_again_never_goes_off_the_frontend(): void
@@ -97,7 +97,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->api->respond('POST', '/api/v1/frontendSignIns/signOuts', 204);
         $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->signInSessionId, 204);
 
-        $this->post('/signOut', ['returnTo' => '//elsewhere.example.org/'])->assertRedirect(route('public.home'));
+        $this->post('/sign-out', ['returnTo' => '//elsewhere.example.org/'])->assertRedirect(route('public.home'));
     }
 
     public function test_the_page_lists_every_second_factor_apps_first_each_with_its_type_and_remove(): void
@@ -106,7 +106,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->scriptSecurity();
         $this->scriptFactors(self::factors([self::app('phoneApp', 'Phone app'), self::app('tabletApp', 'Tablet app', A::MOMENT)], [self::passkey('laptopKey', 'Laptop', true, A::MOMENT), self::passkey('fobKey', 'Fob', true)], 7));
 
-        $page = $this->get('/portal/security/signIn');
+        $page = $this->get('/portal/security/sign-in');
 
         self::assertPortalPage($page);
         $page->assertSeeInOrder(['<th scope="col">Name</th>', '<th scope="col">Type</th>', '<th scope="col">Added</th>', '<th scope="col">Last used</th>'], false);
@@ -128,7 +128,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->scriptSecurity();
         $this->scriptFactors(self::factors([], [self::passkey('phonePasskey', 'Phone', true), self::passkey('serverPasskey', 'Old laptop', false)], 10));
 
-        $page = $this->withCookie(BrowserHandle::COOKIE, 'aBrowserHandleOfFortyLettersAndDigits123')->get('/portal/security/signIn');
+        $page = $this->withCookie(BrowserHandle::COOKIE, 'aBrowserHandleOfFortyLettersAndDigits123')->get('/portal/security/sign-in');
 
         $call = $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/secondFactors')[0];
         $this->assertArrayHasKey(ApiTransport::FIRST_PARTY, $call['headers']);
@@ -144,7 +144,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->scriptSecurity();
         $this->scriptFactors(self::factors([], [self::passkey('newPasskey', 'Phone', true), self::passkey('oldPasskey', 'Old key', true, null, false)], 10));
 
-        $page = $this->get('/portal/security/signIn');
+        $page = $this->get('/portal/security/sign-in');
 
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="passkeySecondFactorOnly"'), 'Only the passkey that is a second factor alone says so.');
         $page->assertSeeInOrder(['Old key', 'This one works as a second factor only. A passkey you add now signs you in by itself.'], false);
@@ -156,7 +156,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->scriptSecurity();
         $this->scriptFactors(self::factors([], [], 0, true));
 
-        $page = $this->get('/portal/security/signIn');
+        $page = $this->get('/portal/security/sign-in');
 
         self::assertPortalPage($page);
         $page->assertSeeInOrder(['data-testid="setUpDue"', 'data-testid="signInSecurity"'], false);
@@ -171,7 +171,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->scriptSecurity();
         $this->scriptFactors(self::factors([], [], 0, true));
 
-        $page = $this->get('/portal/security/signIn');
+        $page = $this->get('/portal/security/sign-in');
 
         $page->assertSee('data-testid="setUpDue"', false)->assertSee('You have an admin role. Your admin access starts once you set up a second factor: add an authenticator app or a passkey or security key below.')->assertDontSee('attendance');
     }
@@ -182,7 +182,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->scriptSecurity();
         $this->scriptFactors(self::factors([self::app('phoneApp', 'Phone app')], [], 0));
 
-        $page = $this->get('/portal/security/signIn');
+        $page = $this->get('/portal/security/sign-in');
 
         $page->assertSee('data-testid="noRecoveryCodes"', false)->assertSee('You have no recovery codes left.')->assertSee('Generate new recovery codes');
         $page->assertDontSee('You have 0 recovery codes left.')->assertDontSee('data-testid="codesNeedAFactor"', false)->assertDontSee('data-testid="setUpDue"', false);
@@ -194,7 +194,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->scriptSecurity();
         $this->scriptFactors(self::factors([], [self::passkey('fobKey', 'Fob', true)], 1));
 
-        $this->get('/portal/security/signIn')->assertSee('You have one recovery code left.');
+        $this->get('/portal/security/sign-in')->assertSee('You have one recovery code left.');
     }
 
     public function test_continue_is_offered_only_while_a_sign_in_waits_for_the_set_up(): void
@@ -203,7 +203,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->scriptSecurity();
         $this->withSession([FinishSecondFactors::AFTER_SET_UP => '/admin']);
 
-        $page = $this->get('/portal/security/signIn');
+        $page = $this->get('/portal/security/sign-in');
 
         self::assertPortalPage($page);
         $page->assertSee('<a class="btn btn-primary" href="'.route('portal.secondFactors.done').'" data-testid="secondFactorsDone">Continue</a>', false);
@@ -214,7 +214,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->scriptSecurity();
 
-        $page = $this->get('http://127.0.0.1/portal/security/signIn')->assertOk();
+        $page = $this->get('http://127.0.0.1/portal/security/sign-in')->assertOk();
 
         $page->assertSeeInOrder(['>Add a passkey or security key</button>', 'data-testid="passkeysNumberAddress"', 'You have no second factor.'], false);
     }
@@ -224,7 +224,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->scriptSecurity();
 
-        $this->get('/portal/security/signIn')->assertDontSee('data-testid="passkeysNumberAddress"', false);
+        $this->get('/portal/security/sign-in')->assertDontSee('data-testid="passkeysNumberAddress"', false);
     }
 
     public function test_a_read_of_the_second_factors_the_server_refuses_is_the_refusal_page_in_its_words(): void
@@ -233,7 +233,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->scriptSecurity();
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 429, A::refusal('overLimit', 'Too many requests just now.'));
 
-        self::assertPortalPage($this->get('/portal/security/signIn')->assertSee('Too many requests just now.'), 429);
+        self::assertPortalPage($this->get('/portal/security/sign-in')->assertSee('Too many requests just now.'), 429);
     }
 
     public function test_a_refused_add_is_drawn_at_the_top_of_the_card_of_second_factors(): void
@@ -243,9 +243,9 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->scriptFactors(self::factors([self::app('phoneApp', 'Phone app')], [], 10));
         $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/passkeySetUps', 429, A::refusal('overLimit', 'Too many requests just now.'));
 
-        $this->from('/portal/security/signIn')->post('/portal/security/passkeySetUps')->assertRedirect('http://localhost/portal/security/signIn');
+        $this->from('/portal/security/sign-in')->post('/portal/security/passkey-set-ups')->assertRedirect('http://localhost/portal/security/sign-in');
 
-        $this->assertMatchesRegularExpression('#data-testid="secondFactors".*data-testid="refusal".*Too many requests just now\..*Phone app.*data-testid="recoveryCodeCount"#s', (string) $this->get('/portal/security/signIn')->getContent());
+        $this->assertMatchesRegularExpression('#data-testid="secondFactors".*data-testid="refusal".*Too many requests just now\..*Phone app.*data-testid="recoveryCodeCount"#s', (string) $this->get('/portal/security/sign-in')->getContent());
     }
 
     public function test_the_pages_own_tab_redraws_every_part_it_draws(): void
@@ -254,7 +254,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->scriptSecurity();
         $this->scriptFactors(self::factors([], [], 0, true));
 
-        $html = (string) $this->get('/portal/security/signIn')->getContent();
+        $html = (string) $this->get('/portal/security/sign-in')->getContent();
 
         $this->assertMatchesRegularExpression('#data-mh-target="tabHead tabStrip tabPanel" data-mh-tab\s+id="tab-portal-security-signIn"\s*aria-current="page"\s*>How you sign in</a>#', $html);
         $panel = InPlace::part($html, 'tabPanel');
@@ -271,7 +271,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->scriptSecurity();
 
-        $this->get('/portal/security/secondFactors')->assertNotFound();
+        $this->get('/portal/security/second-factors')->assertNotFound();
         $this->get('/portal/security/passkeys')->assertNotFound();
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/secondFactors'));
     }

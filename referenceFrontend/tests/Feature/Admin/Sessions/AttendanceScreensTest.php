@@ -147,8 +147,8 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $page->assertSeeTextInOrder(['Amy Arrived', 'Late', 'Mark completed', 'Bob Absent', 'No-show', 'Check in']);
         $page->assertSee('href="'.self::person('amy').'" data-mh-modal data-mh-tour-target="rowMore" data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false)->assertSee('href="'.self::person('bob').'" data-mh-modal data-mh-tour-target="rowMore" data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false);
         $page->assertDontSeeText('Held Unpaid');
-        $page->assertSee('src="/photos/people/Ph0to0000000000000000001/photo?v=0123456789abcdef"', false);
-        $page->assertSee('action="'.self::person('bob').'/checkIn"', false);
+        $page->assertSee('src="/photos/people/Ph0to001/photo?v=0123456789abcdef"', false);
+        $page->assertSee('action="'.self::person('bob').'/check-in"', false);
         $page->assertSeeTextInOrder(['Submit attendance', '1 checked in, 0 completed, 1 did not come.']);
         $page->assertDontSee('data-testid="attendanceSubmitted"', false);
         $page->assertDontSee('data-testid="submitPaying"', false);
@@ -177,11 +177,11 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $registrant = self::registrant('amy', 'Amy Arrived');
         $checkIn = self::checkIn('amy', 'Amy Arrived');
         $marks = [
-            ['POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], 'POST', '/api/v1/sessions/'.self::EVENT.'/checkIns', 201, $checkIn, ['registrationId' => A::id('amy')]],
-            ['PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => self::ROW_TAG, 'late' => '1'], 'PATCH', '/api/v1/checkIns/'.A::id('amyC'), 200, $checkIn, ['late' => true]],
-            ['DELETE', self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => self::ROW_TAG], 'DELETE', '/api/v1/checkIns/'.A::id('amyC'), 204, null, null],
-            ['PUT', self::person('amy').'/noShow', [], 'PUT', '/api/v1/registrations/'.A::id('amy').'/noShow', 200, $registrant, null],
-            ['DELETE', self::person('amy').'/noShow', [], 'DELETE', '/api/v1/registrations/'.A::id('amy').'/noShow', 200, $registrant, null],
+            ['POST', self::person('amy').'/check-in', ['idempotencyKey' => str_repeat('a', 32)], 'POST', '/api/v1/sessions/'.self::EVENT.'/checkIns', 201, $checkIn, ['registrationId' => A::id('amy')]],
+            ['PATCH', self::person('amy').'/check-ins/'.A::id('amyC'), ['etag' => self::ROW_TAG, 'late' => '1'], 'PATCH', '/api/v1/checkIns/'.A::id('amyC'), 200, $checkIn, ['late' => true]],
+            ['DELETE', self::person('amy').'/check-ins/'.A::id('amyC'), ['etag' => self::ROW_TAG], 'DELETE', '/api/v1/checkIns/'.A::id('amyC'), 204, null, null],
+            ['PUT', self::person('amy').'/no-show', [], 'PUT', '/api/v1/registrations/'.A::id('amy').'/noShow', 200, $registrant, null],
+            ['DELETE', self::person('amy').'/no-show', [], 'DELETE', '/api/v1/registrations/'.A::id('amy').'/noShow', 200, $registrant, null],
             ['PUT', self::person('amy').'/completion', ['etag' => ''], 'PUT', '/api/v1/registrations/'.A::id('amy').'/completion', 200, $registrant, ['status' => 'completed']],
             ['DELETE', self::person('amy').'/completion', ['etag' => ''], 'DELETE', '/api/v1/registrations/'.A::id('amy').'/completion', 200, $registrant, null],
         ];
@@ -202,7 +202,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $this->api->fallback('POST', '/api/v1/sessions/'.self::EVENT.'/checkIns', 201, self::checkIn('amy', 'Amy Arrived'));
         $this->scriptRoster(self::readable(), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']), self::registrant('bob', 'Bob Absent')], [self::checkIn('amy', 'Amy Arrived')]);
 
-        $this->call('POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::roster()))
+        $this->call('POST', self::person('amy').'/check-in', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::roster()))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::roster());
         $html = (string) $this->get(self::roster(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
 
@@ -217,7 +217,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsRosterMineView, PermissionKey::EventsSessionSubmitAttendance, PermissionKey::EventsAttendanceEdit, PermissionKey::EventsCheckInDelete, PermissionKey::EventsCheckInEdit);
         $this->api->respond('POST', '/api/v1/sessions/'.self::EVENT.'/submitAttendance', 200, self::readable(true, self::at('-1 minute')));
 
-        $this->post(self::roster().'/attendanceSubmission', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::roster())
+        $this->post(self::roster().'/attendance-submission', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::roster())
             ->assertSessionHas(AdminFeedback::DONE, RosterActions::SUBMITTED);
 
         $this->assertSame(str_repeat('b', 32), $this->api->callsTo('POST', '/api/v1/sessions/'.self::EVENT.'/submitAttendance')[0]['headers']['Idempotency-Key'] ?? null);
@@ -232,7 +232,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $page = $this->get(self::roster())->assertOk();
 
         $page->assertSee('data-testid="attendanceSubmitted"', false)->assertSeeText('Attendance submitted')->assertSeeText(self::shown($submitted));
-        $page->assertSee('action="'.self::person('amy').'/checkIn"', false);
+        $page->assertSee('action="'.self::person('amy').'/check-in"', false);
         $page->assertDontSee('data-testid="submitAttendance"', false);
     }
 
@@ -244,7 +244,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $page = $this->get(self::roster())->assertOk();
 
         $page->assertSeeText('Attendance submitted')->assertSeeText('Amy Arrived');
-        $page->assertDontSee('action="'.self::person('amy').'/checkIn"', false)->assertSee('data-testid="rosterRowMore"', false);
+        $page->assertDontSee('action="'.self::person('amy').'/check-in"', false)->assertSee('data-testid="rosterRowMore"', false);
         self::assertControlDisabled($page, 'rosterRowCheckIn');
         $page->assertDontSee('data-testid="submitAttendance"', false);
     }
@@ -259,7 +259,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         self::assertControlDisabled($page, 'rosterRowCheckIn');
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="rosterRowCheckIn"'), 'Each row draws its Check in.');
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="rosterRowMore"'), 'Each row draws its More.');
-        $page->assertDontSee('action="'.self::person('amy').'/checkIn"', false);
+        $page->assertDontSee('action="'.self::person('amy').'/check-in"', false);
     }
 
     public function test_before_submission_the_classs_instructor_who_does_not_manage_events_is_offered_the_marks(): void
@@ -269,7 +269,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $this->scriptRoster(self::readable(true, null, ['instructors' => [$instructor]]), [self::registrant('amy', 'Amy Arrived')]);
         $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT.'/timeEntries', 200, A::list([]));
 
-        $this->get(self::roster())->assertOk()->assertSee('action="'.self::person('amy').'/checkIn"', false)->assertSee('data-testid="rosterRowMore"', false);
+        $this->get(self::roster())->assertOk()->assertSee('action="'.self::person('amy').'/check-in"', false)->assertSee('data-testid="rosterRowMore"', false);
     }
 
     public function test_once_submitted_the_classs_instructor_who_does_not_manage_events_sees_the_marks_and_the_sheet_disabled(): void
@@ -311,7 +311,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $this->api->respond('PATCH', '/api/v1/checkIns/'.A::id('amyC'), 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
 
         $before = (string) $this->get(self::person('amy'))->assertOk()->getContent();
-        $this->from(self::person('amy'))->patch(self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => $drawn['etag'], 'late' => '1', 'fromSheet' => '1'])->assertRedirect(self::person('amy'));
+        $this->from(self::person('amy'))->patch(self::person('amy').'/check-ins/'.A::id('amyC'), ['etag' => $drawn['etag'], 'late' => '1', 'fromSheet' => '1'])->assertRedirect(self::person('amy'));
         $after = (string) $this->get(self::person('amy'))->assertOk()->getContent();
 
         $hidden = '<input type="hidden" name="etag" value="'.e($drawn['etag']).'">';
@@ -340,7 +340,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $this->api->respond('POST', '/api/v1/sessions/'.self::EVENT.'/checkIns', 409, A::refusal('idempotencyKeyReused', 'That was already sent with different details.'));
         $sent = str_repeat('c', 32);
 
-        $this->from(self::roster())->post(self::person('amy').'/checkIn', ['idempotencyKey' => $sent])->assertRedirect(self::roster());
+        $this->from(self::roster())->post(self::person('amy').'/check-in', ['idempotencyKey' => $sent])->assertRedirect(self::roster());
 
         $this->scriptRoster(self::readable(), [self::registrant('amy', 'Amy Arrived')]);
         $this->get(self::roster())->assertOk()->assertSee('That was already sent with different details.')->assertSee('value="'.$sent.'"', false);
@@ -354,12 +354,12 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $words = 'This class starts Friday, December 4 at 6:00 pm. Check in anyway?';
         $this->api->respond('POST', '/api/v1/sessions/'.self::EVENT.'/checkIns', 409, A::refusal('tooEarly', $words));
 
-        $this->from(self::roster())->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::roster());
+        $this->from(self::roster())->post(self::person('amy').'/check-in', ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::roster());
 
         $this->scriptRoster(self::readable(), [self::registrant('amy', 'Amy Arrived')]);
         $html = (string) $this->get(self::roster())->assertOk()->assertDontSee('data-testid="rosterRowRefused"', false)->getContent();
         $this->assertStringContainsString(e($words), $html);
-        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="'.preg_quote(self::person('amy'), '#').'/checkIn" data-mh-target="'.ShowTeachingCard::ROSTER.'" >.*?name="allowEarly" value="1".*?<button type="submit" class="btn btn-primary">Check in</button>#s', $html);
+        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="'.preg_quote(self::person('amy'), '#').'/check-in" data-mh-target="'.ShowTeachingCard::ROSTER.'" >.*?name="allowEarly" value="1".*?<button type="submit" class="btn btn-primary">Check in</button>#s', $html);
     }
 
     public function test_the_events_page_offers_take_attendance_and_says_when_it_was_submitted(): void
@@ -393,7 +393,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
 
         $page = $this->get('/admin/sessions/'.self::EVENT.'/attendance')->assertOk();
 
-        $page->assertSee('/attendance/attendanceSubmission', false);
+        $page->assertSee('/attendance/attendance-submission', false);
         $this->assertStringNotContainsString('disabled title="'.NoPermission::WORDS.'" data-testid="submitBox"', (string) $page->getContent());
     }
 
@@ -405,7 +405,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $page = $this->get('/admin/sessions/'.self::EVENT.'/attendance')->assertOk();
 
         self::assertControlDisabled($page, 'submitBox');
-        $page->assertDontSee('/attendance/attendanceSubmission', false);
+        $page->assertDontSee('/attendance/attendance-submission', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessions/'.self::EVENT.'/walkInCodes'));
     }
 
@@ -475,14 +475,14 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $amy = self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']);
         $this->scriptRoster($session, [$amy], [self::checkIn('amy', 'Amy Arrived')]);
 
-        $this->get(self::person('amy'))->assertOk()->assertSee('href="'.self::person('amy').'/didNotComplete"', false);
+        $this->get(self::person('amy'))->assertOk()->assertSee('href="'.self::person('amy').'/did-not-complete"', false);
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT.'/registrations', 200, A::list([$amy]));
-        $form = $this->get(self::person('amy').'/didNotComplete');
+        $form = $this->get(self::person('amy').'/did-not-complete');
         self::assertAdminPage($form);
         $form->assertSeeTextInOrder(['Did not complete', 'Amy Arrived', 'Note for whoever teaches them next', 'Save'])->assertSee('<input type="hidden" name="etag" value="'.e($amy['etag']).'">', false);
 
         $this->api->respond('PUT', '/api/v1/registrations/'.A::id('amy').'/completion', 200, ['etag' => '"r592d2149f714d41ee98d16aa86cd0a55"', ...$amy, 'notCompletedAt' => A::MOMENT, 'completionNote' => 'Needs the router part again.']);
-        $this->from(self::person('amy').'/didNotComplete')->put(self::person('amy').'/didNotComplete', ['etag' => $amy['etag'], 'note' => 'Needs the router part again.'])->assertRedirect(self::roster());
+        $this->from(self::person('amy').'/did-not-complete')->put(self::person('amy').'/did-not-complete', ['etag' => $amy['etag'], 'note' => 'Needs the router part again.'])->assertRedirect(self::roster());
         $this->assertSame(['status' => 'incomplete', 'note' => 'Needs the router part again.'], $this->api->callsTo('PUT', '/api/v1/registrations/'.A::id('amy').'/completion')[0]['body']);
     }
 
@@ -503,7 +503,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $page->assertDontSee('data-testid="rosterRowCheckIn"', false)->assertDontSeeText('Mark completed');
         $sheet = $this->get(self::person('zed'))->assertOk();
         self::assertAdminPage($sheet);
-        $sheet->assertSeeTextInOrder(['Zed Waiting', 'Waiting to sign: Liability agreement.', 'Undo'])->assertSee('action="'.self::person('zed').'/checkIns/'.A::id('zedC').'"', false);
+        $sheet->assertSeeTextInOrder(['Zed Waiting', 'Waiting to sign: Liability agreement.', 'Undo'])->assertSee('action="'.self::person('zed').'/check-ins/'.A::id('zedC').'"', false);
     }
 
     public function test_the_admins_roster_names_the_classs_documents_and_offers_a_code_for_each_left_to_sign(): void
@@ -531,7 +531,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $waiting = static fn (): array => [[self::registrant('zed', 'Zed Waiting', ['etag' => '"r8afd5d698b331956c412de9e59c85cb5"', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]], 'emailHint' => 'z•••@e•••.org'])], [self::checkIn('zed', 'Zed Waiting', ['etag' => '"reca3c58f9743459a25c43e2c9323e53e"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])]];
         $this->scriptRoster(self::readable(), ...$waiting());
         $made = '/api/v1/checkIns/'.A::id('zedC').'/signatureRequests';
-        $at = self::person('zed').'/checkIns/'.A::id('zedC').'/signatureRequests';
+        $at = self::person('zed').'/check-ins/'.A::id('zedC').'/signature-requests';
         $request = ['id' => A::id('code'), 'etag' => '"rc2c27e4185254871332ad297ae966443"', 'status' => 'open', 'expiresAt' => self::at('+10 minutes'), 'agreement' => null, 'place' => null, 'forName' => 'Zed Waiting', 'stillToSign' => ['person'], 'signers' => ['person'],
             'session' => ['id' => self::EVENT, 'etag' => '"r3ae85300dbe1d0344dc80149c42bcae6"', 'title' => 'Sample session', 'startsAt' => self::at('-1 hour'), 'toSign' => []], 'checkInId' => A::id('zedC'), 'delivery' => 'code',
             'createdBy' => null, 'createdAt' => self::at('now'), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null];
@@ -547,7 +547,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $html = (string) $this->get(self::roster())->assertOk()->getContent();
         $this->assertStringContainsString('<span data-mh-walk-in-code="'.e('http://localhost/sign?request='.A::id('code').'&secret=AdminSecretAdminSecretAdminSecretAdminSec1').'"></span>', $html);
         $this->assertStringContainsString('<li>For Zed Waiting only. The code lasts 10 minutes.</li>', $html);
-        $this->assertStringContainsString('<form method="post" action="'.self::roster().'/signingCode" id="signingClose" data-mh-target="'.ShowTeachingCard::ROSTER.'">', $html);
+        $this->assertStringContainsString('<form method="post" action="'.self::roster().'/signing-code" id="signingClose" data-mh-target="'.ShowTeachingCard::ROSTER.'">', $html);
         $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'id="signingPanel"'), 'Above the roster.');
         $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
 
@@ -557,7 +557,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $sheet->assertSeeTextInOrder(['Zed Waiting', 'Email the link', 'Send to z•••@e•••.org', 'Or another email address', 'Send', 'Undo']);
         $sheet->assertSee('<form method="post" action="'.$at.'" class="mb-3" data-testid="rosterSheetEmailLink">', false);
 
-        $this->delete(self::roster().'/signingCode')->assertStatus(303)->assertRedirect(self::roster());
+        $this->delete(self::roster().'/signing-code')->assertStatus(303)->assertRedirect(self::roster());
     }
 
     public function test_an_admin_who_may_not_take_attendance_sees_show_code_to_sign_and_send_drawn_disabled(): void
@@ -603,8 +603,8 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $page->assertSeeTextInOrder(['Amy Arrived', '1 of 2 guests here', 'Bob Waiting', 'with 1 guest']);
         $amy = $this->get(self::person('amy'))->assertOk();
         $amy->assertSeeTextInOrder(['Amy Arrived', 'Guests here: 1 of 2', 'Fewer', 'More', 'Late', 'Left early', 'Undo check-in']);
-        $amy->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'" class="mh-roster__form" data-testid="rosterSheetGuestsFewer"', false)
-            ->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'" class="mh-roster__form" data-testid="rosterSheetGuestsMore"', false);
+        $amy->assertSee('action="'.self::person('amy').'/check-ins/'.A::id('amyC').'" class="mh-roster__form" data-testid="rosterSheetGuestsFewer"', false)
+            ->assertSee('action="'.self::person('amy').'/check-ins/'.A::id('amyC').'" class="mh-roster__form" data-testid="rosterSheetGuestsMore"', false);
     }
 
     public function test_the_admins_sheet_draws_no_check_id_and_no_photo_and_their_old_addresses_are_not_found(): void
@@ -614,17 +614,17 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $this->scriptGuests();
         $this->scriptGuests();
 
-        $this->get(self::roster())->assertOk()->assertDontSee('data-mh-camera', false)->assertDontSee('/identityCheck', false)->assertDontSee('/privatePhoto', false);
+        $this->get(self::roster())->assertOk()->assertDontSee('data-mh-camera', false)->assertDontSee('/identityCheck', false)->assertDontSee('/private-photo', false);
         foreach (['amy', 'bob'] as $who) {
             $this->get(self::person($who))->assertOk()->assertDontSeeText('Check ID')->assertDontSeeText('Photo')
-                ->assertDontSee('/identityCheck', false)->assertDontSee('/privatePhoto', false);
+                ->assertDontSee('/identityCheck', false)->assertDontSee('/private-photo', false);
         }
         $before = count($this->api->callsBesideTheOrganization());
-        $this->get(self::person('amy').'/identityCheck')->assertNotFound();
-        $this->get(self::person('amy').'/privatePhoto')->assertNotFound();
+        $this->get(self::person('amy').'/identity-check')->assertNotFound();
+        $this->get(self::person('amy').'/private-photo')->assertNotFound();
         // A form sent to an address no route has is answered as any such address is: not allowed.
-        $this->post(self::person('amy').'/identityCheck', ['documentType' => 'passport', 'idempotencyKey' => str_repeat('g', 32)])->assertStatus(405);
-        $this->put(self::person('amy').'/privatePhoto', [])->assertStatus(405);
+        $this->post(self::person('amy').'/identity-check', ['documentType' => 'passport', 'idempotencyKey' => str_repeat('g', 32)])->assertStatus(405);
+        $this->put(self::person('amy').'/private-photo', [])->assertStatus(405);
         $this->assertCount($before, $this->api->callsBesideTheOrganization(), 'The old addresses call nothing.');
     }
 
@@ -637,7 +637,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $this->get(self::roster())->assertOk()->assertSeeText('Attendance submitted')->assertSeeText('1 of 2 guests here')->assertSee('data-testid="rosterRowMore"', false);
         $sheet = $this->get(self::person('amy'))->assertOk();
         $sheet->assertDontSee('name="guestsPresent"', false)->assertSeeText('Late');
-        $sheet->assertSee('action="'.self::person('amy').'/checkIns/'.A::id('amyC').'"', false);
+        $sheet->assertSee('action="'.self::person('amy').'/check-ins/'.A::id('amyC').'"', false);
     }
 
     public function test_the_page_says_under_its_title_which_roster_type_its_instructors_use_where_it_is_not_the_standard_roster(): void

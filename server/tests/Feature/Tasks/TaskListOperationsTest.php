@@ -144,9 +144,9 @@ final class TaskListOperationsTest extends TasksTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/taskLists/unreachable', ['posting' => ['mode' => 'dailySummary', 'destinations' => [['pluginId' => $emailOnly->id->value, 'destination' => 'placeholderChannel']]]], $manager['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperationFromRead('PATCH', '/api/v1/taskLists/unreachable', ['roleIds' => [$this->ids->next()->value.'x']], $manager['headers'])
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['roleIds.0']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['roleIds.0']]]);
         $this->callOperationFromRead('PATCH', '/api/v1/taskLists/unreachable', ['posting' => ['mode' => 'dailySummary', 'destinations' => [['pluginId' => $emailOnly->id->value.'x', 'destination' => 'placeholderChannel']]]], $manager['headers'])
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['posting.destinations.0.pluginId']]]);
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['posting.destinations.0.pluginId']]]);
         $this->callOperationFromRead('PATCH', '/api/v1/taskLists/unreachable', [], $manager['headers'])->assertStatus(400);
         $this->callOperationFromRead('PATCH', '/api/v1/taskLists/unreachable', ['roleIds' => [], 'colour' => 'red'], $manager['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);

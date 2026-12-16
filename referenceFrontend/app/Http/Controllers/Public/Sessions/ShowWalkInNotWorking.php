@@ -8,7 +8,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /walkIn/notWorking`: the page a session walk-in code leads to when it no longer works
+ * The page a session walk-in code answers with, at its own address, when it no longer works
  * (docs/design.md EVT-40): it ran out, another person used it, it was never one. It calls nothing.
  */
 final readonly class ShowWalkInNotWorking

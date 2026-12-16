@@ -63,14 +63,15 @@ final class SessionPicturePageTest extends PortalTestCase
     {
         $this->api->respond('GET', '/api/v1/sessions/'.A::id('openNight'), 200, self::openNight(true));
 
-        $response = $this->get('/sessions/'.A::id('openNight'))->assertOk();
+        $page = $this->sessionPage('/sessions/'.A::id('openNight'));
+        $response = $this->get($page)->assertOk();
 
         $html = (string) $response->getContent();
         $this->assertMatchesRegularExpression('#id="eventPanelTitle">Open night</h1>.*<img class="mh-session-picture mh-session-page__picture" src="'.preg_quote(self::url(), '#').'" width="640" height="360" alt="" data-testid="eventPicture">#s', $html);
         $head = (string) strstr($html, '</head>', true);
         $this->assertStringContainsString('<meta property="og:title" content="Open night">', $head);
         $this->assertStringContainsString('<meta property="og:type" content="website">', $head);
-        $this->assertStringContainsString('<meta property="og:url" content="http://localhost/sessions/'.A::id('openNight').'">', $head);
+        $this->assertStringContainsString('<meta property="og:url" content="http://localhost'.$page.'">', $head);
         $this->assertStringContainsString('<meta property="og:image" content="http://localhost'.self::url().'">', $head);
         $this->assertStringContainsString('<meta property="og:image:width" content="640">', $head);
         $this->assertStringContainsString('<meta property="og:image:height" content="360">', $head);
@@ -90,7 +91,7 @@ final class SessionPicturePageTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/plans', 200, A::list([]));
 
         foreach (['openNight' => 'Open night', 'members' => 'Members night'] as $word => $title) {
-            $response = $this->get('/sessions/'.A::id($word))->assertOk();
+            $response = $this->get($this->sessionPage('/sessions/'.A::id($word)))->assertOk();
             $response->assertSee('<meta property="og:title" content="'.$title.'">', false)->assertDontSee('og:image', false)->assertDontSee('data-testid="eventPicture"', false);
         }
     }
@@ -100,7 +101,7 @@ final class SessionPicturePageTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->respond('GET', '/api/v1/sessions/'.A::id('openNight'), 200, self::forMembers());
 
-        $response = $this->get('/sessions/'.A::id('openNight'))->assertOk();
+        $response = $this->get($this->sessionPage('/sessions/'.A::id('openNight')))->assertOk();
 
         $response->assertSee('<img class="mh-session-picture mh-session-page__picture" src="'.self::sessionUrl().'" width="640" height="360" alt="" data-testid="eventPicture">', false);
         $response->assertDontSee('og:image', false)->assertDontSee('src="'.self::url().'"', false);
@@ -111,9 +112,9 @@ final class SessionPicturePageTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/sessions/'.A::id('openNight'), 200, self::openNight(true));
         $this->api->respond('GET', '/api/v1/sessions/'.A::id('openNight'), 200, self::openNight(true));
 
-        $visitor = $this->get('/sessions/'.A::id('openNight'))->assertOk();
+        $visitor = $this->get($this->sessionPage('/sessions/'.A::id('openNight')))->assertOk();
         $this->signInAsMember();
-        $member = $this->get('/sessions/'.A::id('openNight'))->assertOk();
+        $member = $this->get($this->sessionPage('/sessions/'.A::id('openNight')))->assertOk();
 
         $visitor->assertSee('src="'.self::url().'" width="640"', false);
         $member->assertSee('src="'.self::sessionUrl().'" width="640"', false);

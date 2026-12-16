@@ -11,6 +11,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
 use App\Models\Referrals\ReferralCode;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Referrals\ReferralCodeText;
 use App\Support\Referrals\ReferralSettings;
 use App\Support\Refusal;
@@ -27,7 +29,7 @@ use Psr\Log\LoggerInterface;
 final readonly class ReferralCodes
 {
     /** The path and query of the frontend's join page that carry a code, after the frontend's address. */
-    public const string JOIN_PATH = '/join?referral=';
+    public const string JOIN_PATH = FrontendPaths::JOIN_WITH_REFERRAL;
 
     /** The lock of one person's code, followed by the person's row key. */
     private const string PERSON_LOCK = 'referrals.code.person.';
@@ -122,8 +124,8 @@ final readonly class ReferralCodes
      */
     public function linkOf(string $code): ?string
     {
-        $frontend = $this->frontendHome->origin() ?? '';
+        $frontend = FrontendLinks::of($this->frontendHome);
 
-        return $frontend === '' ? null : $frontend.self::JOIN_PATH.$code;
+        return $frontend->isSet() ? $frontend->to(self::JOIN_PATH.$code) : null;
     }
 }

@@ -24,7 +24,7 @@ use Tests\Support\PluginAnswers;
  */
 final class PluginPageTest extends IntegrationScreenTestCase
 {
-    private const string PLUGIN_ID = 'PluginId0000000000000T';
+    private const string PLUGIN_ID = 'Plug000T';
 
     private const string PLUGIN_PATH = '/api/v1/plugins/'.self::PLUGIN_ID;
 
@@ -58,8 +58,8 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('href="'.url(self::PAGE).'?'.$kept.'">Test plugin</a>', $list, 'A row leads to the page with the list\'s address.');
         $this->assertSame(['state' => 'inUse'], $this->onlyCallTo('GET', self::PLUGIN_PATH.'/neighbors')['query'], 'The neighbors are asked under the list\'s filter.');
         $head = InPlace::part($html, 'pluginHead');
-        $this->assertStringContainsString('href="'.url('/admin/plugins/PluginId0000000000000A').'?'.$kept.'" rel="prev"', $head);
-        $this->assertStringContainsString('href="'.url('/admin/plugins/PluginId0000000000000Z').'?'.$kept.'" rel="next"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/plugins/Plug000A').'?'.$kept.'" rel="prev"', $head);
+        $this->assertStringContainsString('href="'.url('/admin/plugins/Plug000Z').'?'.$kept.'" rel="next"', $head);
         $this->assertStringContainsString('2 of 3', $head);
         $this->assertStringContainsString('data-mh-record-form="'.ShowPlugin::FORM_ID.'"', $head);
         $this->assertSame(1, substr_count($html, 'data-testid="pluginState"'), 'The status is said once, in the head.');
@@ -316,8 +316,8 @@ final class PluginPageTest extends IntegrationScreenTestCase
     {
         return [
             'etag' => '"rf3bc321ade091197facebffa883f5a44"',
-            'previous' => ['id' => 'PluginId0000000000000A', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'A sample before'],
-            'next' => ['id' => 'PluginId0000000000000Z', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'A sample after'],
+            'previous' => ['id' => 'Plug000A', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'A sample before'],
+            'next' => ['id' => 'Plug000Z', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'A sample after'],
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ];
     }

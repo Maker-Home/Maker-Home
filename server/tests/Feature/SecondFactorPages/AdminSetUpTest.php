@@ -29,7 +29,7 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
         $for = $this->people->person();
         [$exitCode, $output] = $this->runCommand('mh:admin:add', ['address' => $address, '--name' => 'Sample Admin', '--for' => $for->public_id]);
         $this->assertSame(0, $exitCode, $output);
-        $this->assertSame(1, preg_match('#https://\S+/signIn/links?\?secret=([A-Za-z0-9_-]{43})#', $output, $printed), $output);
+        $this->assertSame(1, preg_match('#https://\S+/(?:signIn/links|sign-in/link)\?secret=([A-Za-z0-9_-]{43})#', $output, $printed), $output);
 
         $this->follow($this->browse('GET', '/signIn/links?secret='.($printed[1] ?? '')));
         $led = $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);

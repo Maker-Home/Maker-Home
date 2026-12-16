@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/affiliationTypes/{affiliationTypeId}`: rename an affiliation type for a lower price (docs/design.md MEM-23, changeAffiliationType),
+ * `PATCH /admin/affiliation-types/{affiliationTypeId}`: rename an affiliation type for a lower price (docs/design.md MEM-23, changeAffiliationType),
  * and go back to the list. The affiliations and discounts that name it show its new name from then on. A refusal
  * goes back to the form with the API's words and the name as it was typed. It goes with the version tag of
  * the type's row as the list drew it ({@see RecordTags}).

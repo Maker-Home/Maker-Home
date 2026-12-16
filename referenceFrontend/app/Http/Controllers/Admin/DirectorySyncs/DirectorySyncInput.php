@@ -21,6 +21,7 @@ use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\MailingListWords;
 use App\Support\Admin\RefererPage;
 use App\Support\Api\ShownRefusal;
+use App\Support\Ids;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
@@ -281,7 +282,7 @@ final readonly class DirectorySyncInput
     public static function addedTo(Request $request, UrlGenerator $urls): string
     {
         $programId = FormInput::filled($request, MailingListInput::recordField(PeopleSetRecordType::Program));
-        if (FormInput::text($request, self::FIXED) !== '1' || $programId === null || preg_match('/^[A-Za-z0-9]{22,64}$/', $programId) !== 1) {
+        if (FormInput::text($request, self::FIXED) !== '1' || $programId === null || preg_match(Ids::REGEX, $programId) !== 1) {
             return $urls->route('admin.directorySyncs.index');
         }
 
@@ -300,7 +301,7 @@ final readonly class DirectorySyncInput
     public static function backTo(Request $request, UrlGenerator $urls, string $otherwise): string
     {
         $programId = FormInput::filled($request, MailingListInput::recordField(PeopleSetRecordType::Program));
-        if ($programId === null || preg_match('/^[A-Za-z0-9]{22,64}$/', $programId) !== 1) {
+        if ($programId === null || preg_match(Ids::REGEX, $programId) !== 1) {
             return $otherwise;
         }
 

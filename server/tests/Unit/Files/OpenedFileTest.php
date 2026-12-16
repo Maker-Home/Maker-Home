@@ -108,7 +108,7 @@ final class OpenedFileTest extends TestCase
      */
     private function opened(\SplFileObject $kept, string $recorded, ?string $key): OpenedFile
     {
-        return new OpenedFile('F1leId00000000000000aa', StoredFileType::Pdf, strlen($recorded), hash('sha256', $recorded), $kept, $key);
+        return new OpenedFile('F1leId00', StoredFileType::Pdf, strlen($recorded), hash('sha256', $recorded), $kept, $key);
     }
 
     /**

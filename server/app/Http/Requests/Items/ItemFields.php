@@ -8,6 +8,7 @@ use App\Enums\Items\IncludedUnitType;
 use App\Enums\Items\ItemPriceTerm;
 use App\Http\Requests\Certifications\CertificationFields;
 use App\Http\Requests\Memberships\PlanFields;
+use App\Support\Api\InputIdNames;
 use App\Support\Items\IncludedUnitInput;
 use App\Support\Items\ItemPriceInput;
 use App\Support\Memberships\Money;
@@ -52,7 +53,7 @@ final class ItemFields
     public const int MOST_UNITS_INCLUDED = 10_000;
 
     /** A role's id. */
-    public const string ROLE_ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    public const string ROLE_ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /** The field of a row of included units that names the record of each type. */
     private const array INCLUDED_ID_FIELDS = ['plan' => 'planId', 'role' => 'roleId', 'certification' => 'certificationId'];

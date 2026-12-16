@@ -30,6 +30,7 @@ use App\Services\Programs\ProgramInstructors;
 use App\Services\Sessions\Practice\PracticeRoster;
 use App\Services\Sessions\Practice\PracticeState;
 use App\Support\InstructorPay\PayTerms;
+use App\Support\PublicId;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Sessions\PracticeIds;
@@ -154,7 +155,7 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
         $before = $this->counts();
 
         foreach ($this->everyPracticeWrite($teacher) as $what => [$method, $uri, $body, $status, $list]) {
-            $headers = [...$as, 'Idempotency-Key' => 'practice-'.$this->unknownId()->value];
+            $headers = [...$as, 'Idempotency-Key' => 'practice-'.self::idempotencyKey()];
             $answer = $list === null ? $this->callOperationFromRead($method, $uri, $body, $headers) : $this->fromRow($method, $uri, $body, $headers, $list);
             $this->assertSame($status, $answer->getStatusCode(), $what.': '.$answer->getContent());
         }
@@ -214,7 +215,7 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
         ];
         $answers = ['real' => [], 'practice' => [], 'real words' => [], 'practice words' => []];
         foreach ($sessions as $which => [$as, $class, $waiting, $sample]) {
-            $key = fn (): array => [...$as, 'Idempotency-Key' => 'practice-'.$this->unknownId()->value];
+            $key = fn (): array => [...$as, 'Idempotency-Key' => 'practice-'.self::idempotencyKey()];
             $codes = [];
             for ($press = 0; $press < 3; $press++) {
                 $codes[] = $this->callOperation('POST', $class.'/walkInCodes', null, $key());
@@ -244,7 +245,7 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
         $asks = PracticeState::MOST_REIMBURSEMENTS + 3;
 
         for ($ask = 1; $ask <= $asks; $ask++) {
-            $this->callOperation('POST', '/api/v1/people/'.$teacher->public_id.'/reimbursementRequests', ['amount' => ['amount' => $ask, 'currency' => 'USD'], 'description' => 'Glue '.$ask, 'method' => 'paidOut', 'sessionId' => PracticeIds::EVENT, 'receiptsBase64' => [base64_encode(self::png())]], [...$as, 'Idempotency-Key' => 'practice-'.$this->unknownId()->value])->assertStatus(201);
+            $this->callOperation('POST', '/api/v1/people/'.$teacher->public_id.'/reimbursementRequests', ['amount' => ['amount' => $ask, 'currency' => 'USD'], 'description' => 'Glue '.$ask, 'method' => 'paidOut', 'sessionId' => PracticeIds::EVENT, 'receiptsBase64' => [base64_encode(self::png())]], [...$as, 'Idempotency-Key' => 'practice-'.self::idempotencyKey()])->assertStatus(201);
         }
 
         $listed = $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/reimbursementRequests?sessionId='.PracticeIds::EVENT.'&returnTotalSize=true', headers: $as)->assertStatus(200);
@@ -459,13 +460,13 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
             'Add a walk-in' => ['POST', self::EVENT.'/walkInCodes', null, 201, null],
             'Start session' => ['POST', self::EVENT.'/timeEntries/'.$teacher->public_id.'/start', null, 200, null],
             'Ask to cancel' => ['POST', self::EVENT.'/changeRequests', ['type' => 'cancel', 'reason' => 'Practice'], 201, null],
-            'Withdraw' => ['DELETE', '/api/v1/sessionChangeRequests/'.PracticeIds::numbered('Change', 1), null, 200, self::EVENT.'/changeRequests'],
+            'Withdraw' => ['DELETE', '/api/v1/sessionChangeRequests/'.PracticeIds::numbered(PracticeIds::CHANGE, 1), null, 200, self::EVENT.'/changeRequests'],
             'Message the class' => ['POST', self::EVENT.'/message', ['subject' => 'Practice', 'body' => 'Practice words.'], 200, null],
             'Reply' => ['POST', '/api/v1/registrations/'.PracticeRoster::registrationId(PracticeRoster::WROTE).'/messages', ['text' => 'Yes, bring them.'], 201, null],
             'Links' => ['PUT', self::EVENT.'/links', ['links' => [['title' => 'Slides', 'description' => '', 'url' => 'https://example.org/slides']]], 200, null],
             'Edit the program' => ['PATCH', '/api/v1/programs/'.PracticeIds::PROGRAM.'/text', ['description' => 'Practice words.'], 200, null],
             'Ask for a reimbursement' => ['POST', '/api/v1/people/'.$teacher->public_id.'/reimbursementRequests', ['amount' => ['amount' => 100, 'currency' => 'USD'], 'description' => 'Glue', 'method' => 'paidOut', 'sessionId' => PracticeIds::EVENT, 'receiptsBase64' => [base64_encode(self::png())]], 201, null],
-            'Withdraw the reimbursement' => ['DELETE', '/api/v1/reimbursementRequests/'.PracticeIds::numbered('Reimburse', 1), null, 200, '/api/v1/people/'.$teacher->public_id.'/reimbursementRequests?sessionId='.PracticeIds::EVENT],
+            'Withdraw the reimbursement' => ['DELETE', '/api/v1/reimbursementRequests/'.PracticeIds::numbered(PracticeIds::REIMBURSEMENT, 1), null, 200, '/api/v1/people/'.$teacher->public_id.'/reimbursementRequests?sessionId='.PracticeIds::EVENT],
             'Undo the check-in' => ['DELETE', '/api/v1/checkIns/'.PracticeRoster::checkInId(PracticeRoster::SAMPLE), null, 204, self::EVENT.'/checkIns'],
             'End session' => ['POST', self::EVENT.'/timeEntries/'.$teacher->public_id.'/end', null, 200, null],
             'Submit attendance' => ['POST', self::EVENT.'/submitAttendance', null, 200, null],
@@ -486,7 +487,7 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
      */
     private function fromRow(string $method, string $uri, ?array $body, array $as, string $list): TestResponse
     {
-        $id = (string) preg_replace('~^/api/v1/[A-Za-z]+/([A-Za-z0-9]{22}).*$~', '$1', $uri);
+        $id = (string) preg_replace('~^/api/v1/[A-Za-z]+/([A-Za-z0-9]{'.PublicId::LENGTH.'}).*$~', '$1', $uri);
         $tag = collect((array) $this->callOperation('GET', $list, headers: $as)->json('items'))->firstWhere('id', $id)['etag'] ?? null;
 
         return $this->callOperation($method, $uri, $body, [...$as, 'If-Match' => (string) $tag]);
@@ -499,7 +500,7 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
      */
     private function paritySteps(): array
     {
-        $key = fn (array $as): array => [...$as, 'Idempotency-Key' => 'practice-'.$this->unknownId()->value];
+        $key = fn (array $as): array => [...$as, 'Idempotency-Key' => 'practice-'.self::idempotencyKey()];
         $checkIn = fn (PracticeCalls $on, string $who, array $as): TestResponse => $this->callOperation('POST', $on->session.'/checkIns', ['registrationId' => $on->registrations[$who]], $as);
         $checkInOf = fn (PracticeCalls $on, string $who, array $as): string => (string) collect((array) $this->callOperation('GET', $on->session.'/checkIns', headers: $as)->json('items'))->firstWhere('registrationId', $on->registrations[$who])['id'];
 

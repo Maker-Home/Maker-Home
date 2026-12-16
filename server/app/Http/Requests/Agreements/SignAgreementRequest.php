@@ -16,7 +16,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The id of the document that must be signed, the agreement signed.', field: 'documentId')]
 #[Describes('The number of the version read and signed, which must be the agreement\'s current version.', field: 'versionNumber')]
 #[Describes('The name, as typed by whoever signs: the person, or their guardian signing for them. One line that holds at least one letter, of any script.', field: 'nameAsSigned', checkedBeyondRules: true)]
-#[Example(['documentId' => '3vQ8mW2pK7rT1xY5zB9nC4', 'versionNumber' => 1, 'nameAsSigned' => 'Example Person'])]
+#[Example(['documentId' => '3vQ8mW2p', 'versionNumber' => 1, 'nameAsSigned' => 'Example Person'])]
 final class SignAgreementRequest extends ApiRequest
 {
     /**

@@ -24,9 +24,9 @@ use Psr\Clock\ClockInterface;
 /**
  * Add picture on the page a review's link opens (docs/design.md EVT-47, SEC-32): the picture chosen, sent with
  * the link's token and the form's idempotency key, while the review is open and unsent, from its form
- * ({@see ShowAddSessionReviewLinkPicture}), opened in the modal. The card is drawn again; a refusal goes back to the
- * form in the server's words, the key kept. A link that no longer works leads to
- * the page that says so.
+ * ({@see ShowAddSessionReviewLinkPicture}), opened in the modal. The card is drawn again; a refusal goes back
+ * to the form in the server's words, the key kept. A link that no longer works goes back to the review's page,
+ * which says so.
  */
 final readonly class AddSessionReviewLinkPicture
 {
@@ -74,7 +74,7 @@ final readonly class AddSessionReviewLinkPicture
             if (SendSessionReviewLink::spent($added)) {
                 $this->tokens->forget($sessionReviewId, $type);
 
-                return $this->outcome->showKept($this->urls->route('sessionReviewLinks.notWorking', [], false));
+                return $this->outcome->showKept($page);
             }
 
             $form = $this->urls->route('sessionReviewLinks.pictures.new', ['sessionReviewId' => $sessionReviewId], false);

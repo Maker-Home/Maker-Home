@@ -46,7 +46,7 @@ final class FrontendOriginsTest extends TestCase
 
     public function test_an_entry_that_is_not_the_address_of_a_site_stops_loudly(): void
     {
-        foreach (['https://members.example.org/signIn', 'ftp://members.example.org', 'members.example.org', 'https://user:pass@members.example.org', 'https://members.example.org?a=1', 'https://members.example.org,'] as $listed) {
+        foreach (['https://members.example.org/sign-in', 'ftp://members.example.org', 'members.example.org', 'https://user:pass@members.example.org', 'https://members.example.org?a=1', 'https://members.example.org,'] as $listed) {
             try {
                 self::wiring($listed)->frontendOrigins();
                 $this->fail("{$listed} is refused.");

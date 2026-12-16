@@ -26,9 +26,10 @@ use App\Http\Controllers\Admin\Places\ShowPlace;
 use App\Http\Controllers\Admin\Places\ShowRetireArea;
 use App\Http\Middleware\BackToPlaces;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 foreach (['tool' => 'tools', 'area' => 'areas'] as $type => $plural) {
     Route::prefix('admin/'.$plural)->middleware([RequireSignIn::ALIAS, BackToPlaces::class.':admin.'.$plural.'.'])->name('admin.'.$plural.'.')->group(function () use ($id, $type): void {
@@ -44,8 +45,8 @@ foreach (['tool' => 'tools', 'area' => 'areas'] as $type => $plural) {
             Route::post('/{placeId}/stewards', AddAreaSteward::class)->defaults('type', $type)->where('placeId', $id)->name('stewards.add');
             Route::delete('/{placeId}/stewards/{personId}/{roleGrantId}', RemoveAreaSteward::class)->defaults('type', $type)->where(['placeId' => $id, 'personId' => $id, 'roleGrantId' => $id])->name('stewards.remove');
         }
-        Route::get('/{placeId}/outOfService', ShowMarkPlace::class)->defaults('type', $type)->where('placeId', $id)->name('outOfService');
-        Route::put('/{placeId}/outOfService', MarkPlace::class)->defaults('type', $type)->where('placeId', $id)->name('mark');
-        Route::delete('/{placeId}/outOfService', PlaceAct::class)->defaults('type', $type)->defaults('act', 'returnToService')->where('placeId', $id)->name('returnToService');
+        Route::get('/{placeId}/out-of-service', ShowMarkPlace::class)->defaults('type', $type)->where('placeId', $id)->name('outOfService');
+        Route::put('/{placeId}/out-of-service', MarkPlace::class)->defaults('type', $type)->where('placeId', $id)->name('mark');
+        Route::delete('/{placeId}/out-of-service', PlaceAct::class)->defaults('type', $type)->defaults('act', 'returnToService')->where('placeId', $id)->name('returnToService');
     });
 }

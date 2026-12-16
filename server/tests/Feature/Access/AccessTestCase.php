@@ -232,7 +232,7 @@ abstract class AccessTestCase extends ApiTestCase
      */
     protected function formerPrintedCode(): string
     {
-        return 'mhc_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43);
+        return 'mhc_'.substr(str_repeat($this->ids->next()->value, 6), 0, 43);
     }
 
     /**

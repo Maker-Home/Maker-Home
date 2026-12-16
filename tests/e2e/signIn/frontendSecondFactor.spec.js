@@ -45,7 +45,7 @@ async function recoveryCodeForm(page) {
  * @param {import('@playwright/test').Page} page The page.
  */
 async function expectTheStep(page) {
-    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn/secondFactor')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/sign-in/second-factor')));
     await expect(page.getByTestId('secondFactorStep')).toBeVisible();
 }
 
@@ -80,8 +80,8 @@ test('a password alone does not sign in a person with an app, and a code from it
     await expectTheStep(page);
     await openPage(page, new URL(page.url()).pathname + new URL(page.url()).search);
     await page.goto('/portal');
-    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
-    await expect(page.locator('form[action$="/signIn/password"]')).toBeVisible();
+    await expect(page).toHaveURL(startsWith(frontendUrl('/sign-in')));
+    await expect(page.locator('form[action$="/sign-in/password"]')).toBeVisible();
 
     await givePassword(page, made.address, PASSWORD);
     await expectTheStep(page);
@@ -109,7 +109,7 @@ test('a recovery code signs in once, and used again it is refused and not drawn 
     await expect(page.getByTestId('recoveryCodeForm').getByLabel('Recovery code', { exact: true })).toHaveValue('');
     expect(await page.content(), 'the code typed is nowhere in the page').not.toContain(code);
     await page.goto('/portal');
-    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/sign-in')));
 });
 
 test('a wrong code is refused and drawn back empty, and the right one then signs in', async ({ page, request }) => {
@@ -132,7 +132,7 @@ test('a role holder with no second factor is led to set one up, sees the codes o
     const made = await runFixture(request, 'signInPages', 'systemAdminWithoutSecondFactor', { password: PASSWORD });
 
     await signInWithPassword(page, made.address, PASSWORD, '/admin');
-    await expect(page).toHaveURL(frontendUrl('/portal/security/signIn'));
+    await expect(page).toHaveURL(frontendUrl('/portal/security/sign-in'));
     await expect(page.getByTestId('secondFactors')).toBeVisible();
     await expect(page.getByTestId('setUpDue')).toBeVisible();
     expect(await runFixture(request, 'secondFactorPages', 'rolePowersLive', { address: made.address })).toBe(false);
@@ -158,9 +158,9 @@ test('a passkey made on the frontend signs in there, and the server\'s own pages
     test.setTimeout(30_000);
     await addVirtualAuthenticator(page, context);
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
-    await signInWithPassword(page, made.address, PASSWORD, '/portal/security/signIn');
-    await expect(page).toHaveURL(frontendUrl('/portal/security/signIn'));
-    await openPage(page, '/portal/security/signIn');
+    await signInWithPassword(page, made.address, PASSWORD, '/portal/security/sign-in');
+    await expect(page).toHaveURL(frontendUrl('/portal/security/sign-in'));
+    await openPage(page, '/portal/security/sign-in');
 
     // Two presses: the button on How you sign in, then Create passkey on the one step that names it.
     await page.getByRole('button', { name: 'Add a passkey or security key' }).click();
@@ -174,7 +174,7 @@ test('a passkey made on the frontend signs in there, and the server\'s own pages
     await expect(page.getByTestId('recoveryCodes').getByRole('listitem')).toHaveCount(10);
     const recoveryCodes = await page.getByTestId('recoveryCodes').getByRole('listitem').allInnerTexts();
     await doneButton(page).click();
-    await expect(page).toHaveURL(frontendUrl('/portal/security/signIn'));
+    await expect(page).toHaveURL(frontendUrl('/portal/security/sign-in'));
     await expect(page.getByTestId('secondFactors')).toContainText('This browser');
     await expect(page.getByTestId('passkeysNotHere')).toHaveCount(0);
 

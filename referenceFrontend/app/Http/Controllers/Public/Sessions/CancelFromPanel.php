@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Sessions;
 
 use App\Http\Controllers\Portal\Registrations\Cancellations;
-use Illuminate\Contracts\Routing\UrlGenerator;
+use App\Support\Addresses\Addresses;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -18,11 +18,11 @@ final readonly class CancelFromPanel
 {
     /**
      * @param  Cancellations  $cancellations  Cancels.
-     * @param  UrlGenerator  $urls  The session's page.
+     * @param  Addresses  $addresses  The pages of a program and of a session.
      */
     public function __construct(
         private Cancellations $cancellations,
-        private UrlGenerator $urls,
+        private Addresses $addresses,
     ) {}
 
     /**
@@ -34,6 +34,6 @@ final readonly class CancelFromPanel
      */
     public function __invoke(Request $request, string $sessionId, string $registrationId): RedirectResponse
     {
-        return $this->cancellations->cancel($request, $registrationId, MemberSide::CANCEL_FORM, $this->urls->route('sessions.show', ['sessionId' => $sessionId]));
+        return $this->cancellations->cancel($request, $registrationId, MemberSide::CANCEL_FORM, $this->addresses->sessionById($sessionId));
     }
 }

@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/taskLists/{taskListKey}/tasks/{taskId}/unassign`: Unassign in a row's More (docs/design.md
+ * `POST /admin/task-lists/{taskListKey}/tasks/{taskId}/unassign`: Unassign in a row's More (docs/design.md
  * QUE-2, clearTaskAssignee): anyone who works the task list unassigns a task, whoever it is assigned to.
  * It goes with the task's version tag, and a refusal is drawn in the task's row.
  */

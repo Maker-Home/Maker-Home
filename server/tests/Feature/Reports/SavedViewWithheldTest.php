@@ -30,7 +30,7 @@ final class SavedViewWithheldTest extends ReportsTestCase
         [$maker, $as] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $this->grantPermissionsTo($maker, [Permission::MembersPersonView]);
         $body = ['reportKey' => $sample->key(), 'name' => 'Red ones', 'parameters' => ['colour' => 'red'], 'shared' => false];
-        $path = '/api/v1/savedViews/'.$this->callOperation('POST', '/api/v1/savedViews', $body, [...$as, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+        $path = '/api/v1/savedViews/'.$this->callOperation('POST', '/api/v1/savedViews', $body, [...$as, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201)->json('id');
         $grant = $this->stored(RoleGrant::class)->where('person_id', $maker->id)->orderByDesc('id')->firstOrFail();
         $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, ActedBy::system())));
         $as = $this->signedInAgain($maker);

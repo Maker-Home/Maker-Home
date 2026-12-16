@@ -28,6 +28,7 @@ use App\Support\Billing\BillingAccount;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Term;
 use App\Support\Memberships\NewMembership;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -784,7 +785,7 @@ final class BillingDaysTest extends MembershipsTestCase
         $this->begin($membership, $this->fixture->day(-3));
 
         $row = $this->stored(AccountBillingDay::class)->where('person_id', $membership->payer_person_id)->sole();
-        $this->assertSame(22, strlen($row->public_id));
+        $this->assertSame(PublicId::LENGTH, strlen($row->public_id));
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'accountBillingDay')->where('record_public_id', $row->public_id)->where('action', 'created')->count());
     }
 

@@ -144,8 +144,8 @@ final class ClientOperationsTest extends SignInTestCase
                 ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['redirectUris.0']]]);
         }
         $this->prove($admin, 'registerClient', []);
-        $this->callOperation('POST', '/api/v1/clients', ['name' => 'Development frontend', 'redirectUris' => ['https://frontend.localhost:8191/signIn/return']], $admin['headers'])
-            ->assertStatus(201)->assertJsonPath('client.redirectUris', ['https://frontend.localhost:8191/signIn/return']);
+        $this->callOperation('POST', '/api/v1/clients', ['name' => 'Development frontend', 'redirectUris' => ['https://frontend.localhost:8191/sign-in/return']], $admin['headers'])
+            ->assertStatus(201)->assertJsonPath('client.redirectUris', ['https://frontend.localhost:8191/sign-in/return']);
         $this->assertSame([$client['redirectUri']], (new Client)->newQuery()->whereKey($client['client']->public_id)->firstOrFail()->redirect_uris);
     }
 

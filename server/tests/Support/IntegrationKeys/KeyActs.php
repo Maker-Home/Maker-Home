@@ -61,7 +61,7 @@ trait KeyActs
     protected function besideFrontendKey(array $as): array
     {
         $given = FrontendCredentials::fresh();
-        $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
+        $this->app->make(FrontendFixture::class)->registered($given->clientId, $given->clientSecret, $given->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/sign-in/return');
 
         return [...$as, 'MH-Integration-Key' => $given->frontendKey];
     }

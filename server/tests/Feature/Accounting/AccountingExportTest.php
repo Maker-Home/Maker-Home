@@ -320,7 +320,7 @@ final class AccountingExportTest extends IntegrationsTestCase
         $this->books->scope = new AccountingScope([], 'company-one');
         [$adminId, $as] = $this->person([Permission::MoneyAccountingPostingRetry]);
         $this->permissions->authorize($adminId, $otherPerson);
-        $this->callOperation('POST', '/api/v1/people/'.$otherPerson->value.'/accountingPayees', ['type' => 'customer', 'reference' => $kept['customer']['reference'], 'name' => 'Someone'], [...$as, 'Idempotency-Key' => 'payee-'.$otherPerson->value])
+        $this->callOperation('POST', '/api/v1/people/'.$otherPerson->value.'/accountingPayees', ['type' => 'customer', 'reference' => $kept['customer']['reference'], 'name' => 'Someone'], [...$as, 'Idempotency-Key' => 'payee-'.self::idempotencyKey()])
             ->assertStatus(409)->assertJsonPath('error.code', 'takenByAnother');
     }
 

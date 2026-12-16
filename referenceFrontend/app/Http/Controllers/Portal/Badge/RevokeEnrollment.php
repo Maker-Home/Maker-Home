@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /portal/security/badgeEnrollments/{badgeEnrollmentId}`: revoke one of one's own phones, from
+ * `DELETE /portal/security/badge-enrollments/{badgeEnrollmentId}`: revoke one of one's own phones, from
  * Phones with your badge on the security page, so its next code is refused (docs/design.md ACC-28,
  * POR-5, `revokeBadgeEnrollment`). Where it is the phone in hand, the badge's script forgets its key as
  * the form is sent.

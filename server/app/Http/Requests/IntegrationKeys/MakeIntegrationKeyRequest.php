@@ -7,6 +7,7 @@ namespace App\Http\Requests\IntegrationKeys;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PermissionListFields;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\IntegrationKeys\AllowedNetworks;
@@ -35,10 +36,10 @@ use Psr\Clock\ClockInterface;
 final class MakeIntegrationKeyRequest extends ApiRequest
 {
     /** The shape of a client's public id. */
-    private const string CLIENT_ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    private const string CLIENT_ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /** The shape of a piece of hardware's public id. */
-    private const string HARDWARE_ID_PATTERN = 'regex:/^[A-Za-z0-9]{22}$/';
+    private const string HARDWARE_ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /**
      * The fields.

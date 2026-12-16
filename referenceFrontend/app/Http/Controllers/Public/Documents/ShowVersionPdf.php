@@ -30,12 +30,16 @@ use Illuminate\Http\Response;
  * opaque origin with no script. A refusal is drawn as a page in the API's words, with its status, in the
  * page shell as a kiosk, with no menu and no link but Back to the page the person came from where the
  * Referer names a page of this frontend (its path alone, never its query), so a person at a check-in
- * tablet cannot leave the signing from it.
+ * tablet cannot leave the signing from it; as a public page it carries its own address as its canonical and a
+ * sentence of description (POR-24).
  */
 final readonly class ShowVersionPdf
 {
     /** The page's title where the API refuses. */
     public const string TITLE = 'Agreement';
+
+    /** The page's sentence for search engines where the API refuses. */
+    public const string DESCRIPTION = 'The PDF of a version of a document.';
 
     /** The type a PDF is given as. */
     public const string PDF = 'application/pdf';
@@ -67,7 +71,7 @@ final readonly class ShowVersionPdf
         if ($file instanceof Refusal) {
             $shown = $this->refusals->forPerson($file, 'readDocumentVersionPdf');
 
-            return new Response($this->views->make('public.documents.refused', ['title' => self::TITLE, 'refusal' => $shown, 'back' => RefererPage::path($request)])->render(), AdminResponses::statusOf($shown));
+            return new Response($this->views->make('public.documents.refused', ['title' => self::TITLE, 'canonical' => $request->url(), 'description' => self::DESCRIPTION, 'refusal' => $shown, 'back' => RefererPage::path($request)])->render(), AdminResponses::statusOf($shown));
         }
         $type = strtolower(trim(explode(';', $file->mediaType)[0]));
 

@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/creditPayouts/{creditPayoutOrderId}/confirmation`: confirm a payout ordered
+ * `POST /admin/credit-payouts/{creditPayoutOrderId}/confirmation`: confirm a payout ordered
  * (docs/design.md PAY-41, SEC-59, confirmCreditPayout), so the person's credit is spent by its amount.
  * The API asks a recent reauthentication, whose dialog names the amount and the person, so the first
  * answer may draw it over the order's page, and its one answer sends the press again. A confirmation

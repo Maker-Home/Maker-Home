@@ -68,7 +68,7 @@ final class LinksTriedAgainTest extends NotificationsTestCase
         $this->assertSame(1, $tried, 'The first try is left for the job to try again.');
         $carried = $this->outbox->to($old);
         $this->assertCount(1, $carried, 'The second try brings a link.');
-        $this->assertMatchesRegularExpression('#/signIn/links?\?secret=[A-Za-z0-9_-]{43}#', $carried[0]->text, 'The link is carried, wherever it lands.');
+        $this->assertMatchesRegularExpression('#/(?:signIn/links|sign-in/link)\?secret=[A-Za-z0-9_-]{43}#', $carried[0]->text, 'The link is carried, wherever it lands.');
         $this->assertSame([['email', 'failed'], ['email', 'sent']], $this->channelStates($person), 'The first message, whose link nobody will have, is not left waiting.');
     }
 

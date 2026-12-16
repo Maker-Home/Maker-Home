@@ -18,11 +18,12 @@ use App\Http\Controllers\Admin\NoShows\ListBlocks;
 use App\Http\Controllers\Admin\NoShows\ShowAppeal;
 use App\Http\Controllers\Admin\NoShows\ShowBlock;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
-Route::prefix('admin/noShows')->middleware(RequireSignIn::ALIAS)->name('admin.noShows.')->group(function () use ($id): void {
+Route::prefix('admin/no-shows')->middleware(RequireSignIn::ALIAS)->name('admin.noShows.')->group(function () use ($id): void {
     Route::get('/', ListBlocks::class)->name('index');
     Route::put('/registrations/{registrationId}/excuse', ExcuseNoShow::class)->where('registrationId', $id)->name('excuse');
     Route::delete('/registrations/{registrationId}/excuse', ClearNoShowExcuse::class)->where('registrationId', $id)->name('excuse.clear');

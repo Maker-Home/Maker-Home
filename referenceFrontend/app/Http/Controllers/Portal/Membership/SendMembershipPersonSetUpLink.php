@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/memberships/{membershipId}/people/{personId}/setUpLinks`, and the admin's at the same address under
+ * `POST /portal/memberships/{membershipId}/people/{personId}/set-up-links`, and the admin's at the same address under
  * `/admin`: Send again beside a person who has not signed in (docs/design.md MEM-2, D273,
  * `sendMembershipPersonSetUpLink`), with an email address where one is typed, to give a child added with none
  * one, from the form that asks it ({@see ShowSendSetUpLink}), which a refusal goes back to. The form sends its key

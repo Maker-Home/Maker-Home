@@ -24,18 +24,17 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /membershipInvitation/{membershipInvitationId}/response`: Accept or Decline on the invitation's page
+ * `POST /membership-invitation/{membershipInvitationId}/response`: Accept or Decline on the invitation's page
  * (docs/design.md MEM-2, D271): Accept sends `acceptMembershipInvitation` with the date of birth typed, and,
- * where the page said a membership of the person's own ends, the refund the page showed, sent as it is: the server
- * refunds that or refuses it with the refund it would make now, and the page is drawn again from a fresh read with
- * those words at its top. Decline sends `declineMembershipInvitation`, with nothing. With the link's token it first reads the invitation, for who invited them to which
- * plan, then answers it. The answer is
- * kept in this browser's session for the invitation's page, since the link no longer works after it, and the
- * link's token is forgotten. A refusal goes back to the page in plain words with the date typed; one after which
- * the link does not work leads to the page that says so. Where the browser holds no token for the invitation,
- * the page says to open the link again.
- * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
- * change made since is refused in the server's words.
+ * where the page said a membership of the person's own ends, the refund the page showed, sent as it is: the
+ * server refunds that or refuses it with the refund it would make now, and the page is drawn again from a
+ * fresh read with those words at its top. Decline sends `declineMembershipInvitation`, with nothing. With the
+ * link's token it first reads the invitation, for who invited them to which plan, then answers it. The answer
+ * is kept in this browser's session for the invitation's page, since the link no longer works after it, and
+ * the link's token is forgotten. A refusal goes back to the page in plain words with the date typed; one after
+ * which the link does not work goes back to the page, which then says so. Where the browser holds no token for
+ * the invitation, the page says to open the link again. The press goes with the version tag of the record the
+ * form was drawn from ({@see RecordTags}), and a change made since is refused in the server's words.
  */
 final readonly class AnswerMembershipInvitation
 {
@@ -97,7 +96,9 @@ final readonly class AnswerMembershipInvitation
             if (in_array(RefusalCode::tryFrom($answered->error->code), self::NOT_WORKING, true)) {
                 $this->tokens->forget($membershipInvitationId, $type);
 
-                return $this->outcome->showKept($this->urls->route('membershipInvitation.notWorking', [], false));
+                $this->outcome->keep(ShowMembershipInvitation::NOT_WORKING, ['id' => $membershipInvitationId]);
+
+                return $this->outcome->showKept($page);
             }
 
             return $this->outcome->refusedShown($request, $this->refusals->forPerson($answered, $accept ? 'acceptMembershipInvitation' : 'declineMembershipInvitation'), ShowMembershipInvitation::FORM, $page);

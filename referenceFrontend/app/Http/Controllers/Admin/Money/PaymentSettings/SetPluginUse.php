@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/paymentSettings/uses`: one press of a switch of the matrix's card (docs/design.md ADM-18,
+ * `POST /admin/payment-settings/uses`: one press of a switch of the matrix's card (docs/design.md ADM-18,
  * PAY-4): a plugin's switch in a column set to Yes or No. A Yes is added last in its column's order, which
  * its Priority changes (SetPluginPriorities). The form carries the matrix as the card drew it; the press sends it whole, with that one change, by
  * setSetting, under the version tag the card was drawn with, which asks a reauthentication each time

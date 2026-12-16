@@ -276,7 +276,7 @@ final class AccessFailureLimitTest extends AccessTestCase
         $nonmember = $this->people->person();
         $this->signedAgreements->current($nonmember);
         $registration = $this->app->make(RegistrationFixture::class)->byAdmin($session, $nonmember, $this->people->person());
-        $text = SessionPassText::parse('mhp_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43)) ?? throw new \LogicException('The text has the shape of a pass.');
+        $text = SessionPassText::parse('mhp_'.substr(str_repeat($this->ids->next()->value, 6), 0, 43)) ?? throw new \LogicException('The text has the shape of a pass.');
         $this->app->make(SessionPasses::class)->issueKnown($registration, $text);
 
         return $this->checked($text->text(), $as);

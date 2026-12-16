@@ -53,7 +53,7 @@ abstract class ViolationsTestCase extends PeopleOperationsTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         if ($method === 'POST' && preg_match('#^/api/v1/people/[^/]+/violations$#', $uri) === 1 && ! isset($headers[KeepIdempotency::HEADER])) {
-            $headers[KeepIdempotency::HEADER] = 'record-'.$this->ids->next()->value;
+            $headers[KeepIdempotency::HEADER] = 'record-'.self::idempotencyKey();
         }
 
         return parent::callOperation($method, $uri, $body, $headers);

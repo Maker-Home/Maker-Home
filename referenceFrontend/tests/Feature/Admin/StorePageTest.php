@@ -104,9 +104,9 @@ final class StorePageTest extends AdminScreenTestCase
         $this->assertSame([
             'GET /api/v1/tokens/current include',
             'GET /api/v1/organization',
-            'GET /api/v1/items/totexxxxxxxxxxxxxxxxxx include',
+            'GET /api/v1/items/totexxxx include',
             'GET /api/v1/savedViews limit,mine,reportKey',
-            'GET /api/v1/items/totexxxxxxxxxxxxxxxxxx/neighbors',
+            'GET /api/v1/items/totexxxx/neighbors',
             'GET /api/v1/taxTable',
             'GET /api/v1/plans limit',
             'GET /api/v1/recurringItems itemId,limit',

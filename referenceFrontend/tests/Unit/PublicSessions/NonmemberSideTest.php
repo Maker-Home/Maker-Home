@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace Tests\Unit\PublicSessions;
 
+use App\ApiClient\ApiClient;
 use App\Http\Controllers\Public\Sessions\HeldPurchases;
 use App\Http\Controllers\Public\Sessions\NonmemberSide;
 use App\Http\Controllers\Public\Sessions\NonmemberSides;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Checkout\KeptCheckout;
+use App\Support\Addresses\Addresses;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
+use Tests\Support\FakeApiTransport;
 
 /**
  * The nonmember's side in words (docs/design.md EVT-4, D214, D243): its title by state and the seats
@@ -121,6 +126,6 @@ final class NonmemberSideTest extends TestCase
         $urls = $this->createStub(UrlGenerator::class);
         $urls->method('route')->willReturnCallback(static fn (string $name, mixed $parameters = []): string => '/sessions/'.(is_array($parameters) && is_string($parameters['sessionId'] ?? null) ? $parameters['sessionId'] : ''));
 
-        return new HeldPurchases($sessionStore, new CheckoutSessions($sessionStore), $urls);
+        return new HeldPurchases($sessionStore, new CheckoutSessions($sessionStore), new Addresses($urls, new OrganizationTime(new ApiClient(new FakeApiTransport([]))), new Request));
     }
 }

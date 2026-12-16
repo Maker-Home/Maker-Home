@@ -76,7 +76,7 @@ final class OwnRecordLimitsTest extends MembershipsTestCase
         [$admin, $as] = $this->systemAdmin();
         $own = $this->fixture->inGoodStanding(holder: $admin);
 
-        $this->callOperation('POST', '/api/v1/memberships/'.$own->public_id.'/freeMonthGrants', ['months' => 1, 'reason' => self::REASON], [...$as, 'Idempotency-Key' => 'own-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/memberships/'.$own->public_id.'/freeMonthGrants', ['months' => 1, 'reason' => self::REASON], [...$as, 'Idempotency-Key' => 'own-'.self::idempotencyKey()])
             ->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
 
         $this->assertSame(0, $this->stored(FreeMonthGrant::class)->where('membership_id', $own->id)->count());

@@ -11,9 +11,10 @@ declare(strict_types=1);
 use App\Http\Controllers\Admin\Messages\ListMessages;
 use App\Http\Controllers\Admin\Messages\ShowMessage;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/messages')->middleware(RequireSignIn::ALIAS)->name('admin.messages.')->group(function () use ($id): void {
     Route::get('/', ListMessages::class)->name('index');

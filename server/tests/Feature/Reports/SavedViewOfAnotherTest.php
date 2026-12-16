@@ -251,7 +251,7 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
     {
         $body = ['reportKey' => $reportKey, 'name' => $name, 'parameters' => $parameters === [] ? new \stdClass : $parameters, 'shared' => $shared, ...($sort === null ? [] : ['sort' => $sort])];
 
-        return (string) $this->callOperation('POST', '/api/v1/savedViews', $body, [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+        return (string) $this->callOperation('POST', '/api/v1/savedViews', $body, [...$maker, 'Idempotency-Key' => self::idempotencyKey()])->assertStatus(201)->json('id');
     }
 
     /**

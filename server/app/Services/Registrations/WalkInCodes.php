@@ -31,6 +31,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Registrations\MadeWalkInCode;
 use App\Support\Registrations\RegistrationSettings;
@@ -112,7 +113,7 @@ final readonly class WalkInCodes
      */
     public function find(string $publicId): ?WalkInCode
     {
-        return preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1 ? WalkInCode::query()->where('public_id', $publicId)->first() : null;
+        return PublicId::isWellFormed($publicId) ? WalkInCode::query()->where('public_id', $publicId)->first() : null;
     }
 
     /**

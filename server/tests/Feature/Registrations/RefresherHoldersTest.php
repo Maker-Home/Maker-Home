@@ -85,7 +85,7 @@ final class RefresherHoldersTest extends WaitlistTestCase
         [, $asAdmin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
         $member = $this->member();
 
-        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'Holds it from elsewhere.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'Holds it from elsewhere.', 'withoutCharge' => true], [...$asAdmin, 'Idempotency-Key' => 'admin-'.self::idempotencyKey()])
             ->assertStatus(201);
     }
 
@@ -138,6 +138,6 @@ final class RefresherHoldersTest extends WaitlistTestCase
      */
     private function register(Person $person, Session $session, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $person)], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $person)], [...$as, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
     }
 }

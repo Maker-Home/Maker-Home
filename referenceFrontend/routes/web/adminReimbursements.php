@@ -18,13 +18,14 @@ use App\Http\Controllers\Admin\Reimbursements\ShowReimbursementList;
 use App\Http\Controllers\Admin\Reimbursements\ShowReimbursementsToPay;
 use App\Http\Controllers\Admin\Reimbursements\VoidReimbursement;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(function () use ($id): void {
     Route::get('/reimbursements', ShowReimbursementList::class)->defaults('tab', ReimbursementLists::WAITING)->name('reimbursements.index');
-    Route::get('/reimbursements/toPay', ShowReimbursementsToPay::class)->name('reimbursements.toPay');
+    Route::get('/reimbursements/to-pay', ShowReimbursementsToPay::class)->name('reimbursements.toPay');
     Route::get('/reimbursements/all', ShowReimbursementList::class)->defaults('tab', ReimbursementLists::ALL)->name('reimbursements.all');
     foreach (['approve' => ApproveReimbursement::class, 'decline' => DeclineReimbursement::class, 'void' => VoidReimbursement::class] as $answer => $send) {
         Route::get('/reimbursements/{reimbursementRequestId}/'.$answer, ShowReimbursementAnswer::class)->where('reimbursementRequestId', $id)->defaults('answer', $answer)->name('reimbursements.'.$answer.'Form');

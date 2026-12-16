@@ -148,7 +148,7 @@ final class SessionAccessTest extends SessionsTestCase
         $saw = $this->tool('Saw');
         $body = [...$this->timesBody(), 'access' => self::body([$shop], [[$saw, false]], 600, 1800, false)];
 
-        $response = $this->callOperationFromRead('POST', $this->sessionsOf('Open evening '.$this->unknownId()->value, [$this->ground->category()->id]), $body, [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $response = $this->callOperationFromRead('POST', $this->sessionsOf('Open evening '.$this->unknownId()->value, [$this->ground->category()->id]), $body, [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])->assertStatus(201);
 
         $response->assertJsonPath('access', [
             'areas' => [['id' => $shop, 'name' => $this->names[$shop]]],
@@ -239,7 +239,7 @@ final class SessionAccessTest extends SessionsTestCase
     {
         $first = $this->eventSession();
         [, $all] = $this->seeingAdmin();
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$all, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$first->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$all, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201);
         $run = [$this->fresh($first), ...$this->stored(Session::class)->where('first_of_run_session_id', $first->id)->orderBy('id')->get()->all()];
         $this->assertCount(3, $run);
         $seen = $this->area('Seen');
@@ -282,7 +282,7 @@ final class SessionAccessTest extends SessionsTestCase
             'name' => 'Program '.$this->unknownId()->value,
             'lengthSeconds' => 3600,
             'access' => self::body([$seen, $unseen], [[$unseenTool, true]], 0, 0, false),
-        ], [...$all, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(201);
+        ], [...$all, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(201);
         $path = '/api/v1/programs/'.$program->json('id');
 
         $this->callOperationFromRead('PATCH', $path, ['access' => self::body([$unseen, $seen], [[$unseenTool, true]], 0, 0, false)], $as)->assertStatus(200)
@@ -318,7 +318,7 @@ final class SessionAccessTest extends SessionsTestCase
                 'name' => 'Program '.$this->unknownId()->value,
                 'lengthSeconds' => 3600,
                 'access' => self::body([], [[$toolId, false]], 900, 900, true),
-            ], [...$as, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(422)
+            ], [...$as, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(422)
                 ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['access.tools.0.toolId']]]);
         }
         $this->assertSame([$this->toolKey($seenTool)], $this->stored(SessionAccessTool::class)->where('session_id', $session->id)->pluck('tool_id')->all(), 'Seeing every tool by standing names none on a class.');
@@ -435,7 +435,7 @@ final class SessionAccessTest extends SessionsTestCase
         $this->assertInstanceOf(Session::class, $class);
         // A guest limit stored before every class asked agreements, which nothing takes now (R569).
         $this->app->make(MigrationWindow::class)->during(static fn (): int => DB::table('sessions')->where('id', $class->id)->update(['guest_limit' => 2]));
-        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$class->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$class->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201);
         $run = [$this->fresh($class), ...$this->stored(Session::class)->where('first_of_run_session_id', $class->id)->orderBy('id')->get()->all()];
         $this->assertSame([2, 2, 2], array_map(fn (Session $one): int => (int) $this->fresh($one)->guest_limit, $run));
         $required = $this->app->make(Certifications::class)->create(new CertificationDetails('Laser safety '.$this->unknownId()->value, '', null, null, 60, 90, [], null, null));
@@ -463,7 +463,7 @@ final class SessionAccessTest extends SessionsTestCase
             'name' => 'Laser class '.$this->unknownId()->value,
             'lengthSeconds' => 3600,
             'access' => self::body([$door], [[$laser, false]], 1200, 300, false, [$door => 5400]),
-        ], [...$as, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(201);
+        ], [...$as, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(201);
         $access = $program->json('access');
         $this->assertSame([['area' => ['id' => $door, 'name' => $this->names[$door]], 'unlockSeconds' => 5400]], ApiTestCase::withoutTags($access['unlockAreas']));
         $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$program->json('id'), ['access' => self::body([$door, $this->unknownId()->value], [], 0, 0, true)], $as)->assertStatus(422)
@@ -472,7 +472,7 @@ final class SessionAccessTest extends SessionsTestCase
             ->assertJsonStructure(['error' => ['fields' => ['access.tools', 'access.startsBeforeSeconds']]]);
         $this->callOperation('GET', '/api/v1/programs/'.$program->json('id'), headers: $as)->assertStatus(200)->assertJsonPath('access', $access);
 
-        $session = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->json('id').'/sessions', ['startsAt' => self::iso($this->at(4))], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $session = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->json('id').'/sessions', ['startsAt' => self::iso($this->at(4))], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])->assertStatus(201);
         $session->assertJsonPath('access', $access)->assertJsonPath('access.areas.0.id', $door)->assertJsonPath('access.tools.0.instructorFirst', false)->assertJsonPath('access.startsBeforeSeconds', 1200)
             ->assertJsonPath('access.unlockAreas.0.unlockSeconds', 5400);
         $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$program->json('id'), ['access' => self::body([$door], [[$laser, false]], 1200, 300, false, [$door => 3600])], $as)->assertStatus(200)
@@ -482,7 +482,7 @@ final class SessionAccessTest extends SessionsTestCase
             ->assertJsonPath('access.areas.0.id', $other)->assertJsonPath('access.tools', [])->assertJsonPath('access.unlockAreas', []);
 
         $this->callOperation('GET', '/api/v1/sessions/'.$session->json('id'), headers: $as)->assertStatus(200)->assertJsonPath('access', $access);
-        $later = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->json('id').'/sessions', [...$this->timesBody()], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $later = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->json('id').'/sessions', [...$this->timesBody()], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])->assertStatus(201);
         $later->assertJsonPath('access.areas.0.id', $other)->assertJsonPath('access.startsBeforeSeconds', 0)->assertJsonPath('access.unlockAreas', []);
     }
 
@@ -495,12 +495,12 @@ final class SessionAccessTest extends SessionsTestCase
         $set = $this->sendAccess('/api/v1/sessions/'.$session->public_id, self::body([$area], [[$tool, true]], 300, 600, false, [$area => 7200]), $as)->assertStatus(200)->json('access');
         $this->assertSame([['area' => ['id' => $area, 'name' => $this->names[$area]], 'unlockSeconds' => 7200]], ApiTestCase::withoutTags($set['unlockAreas']));
 
-        $this->callOperationFromRead('POST', '/api/v1/programs/'.$this->programIdOf($session).'/sessions', ['fromSessionId' => $session->public_id, ...$this->timesBody(9)], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('access', $set);
-        $repeats = $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('POST', '/api/v1/programs/'.$this->programIdOf($session).'/sessions', ['fromSessionId' => $session->public_id, ...$this->timesBody(9)], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])->assertStatus(201)->assertJsonPath('access', $set);
+        $repeats = $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201);
         $this->assertSame([$set, $set], array_column((array) $repeats->json('items'), 'access'));
         $category = $this->ground->category();
 
-        $this->callOperationFromRead('POST', $this->sessionsOf('Fresh', [$category->id]), [...$this->timesBody()], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)
+        $this->callOperationFromRead('POST', $this->sessionsOf('Fresh', [$category->id]), [...$this->timesBody()], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])->assertStatus(201)
             ->assertJsonPath('access', ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []]);
     }
 
@@ -541,7 +541,7 @@ final class SessionAccessTest extends SessionsTestCase
             'name' => 'Wood class '.$this->unknownId()->value,
             'lengthSeconds' => 3600,
             'access' => self::body([$door], [], 900, 900, true, [$door => 1800]),
-        ], [...$as, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(201)
+        ], [...$as, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(201)
             ->assertJsonPath('access.unlockAreas', [['area' => ['id' => $door, 'name' => $this->names[$door]], 'unlockSeconds' => 1800]]);
         $path = '/api/v1/programs/'.$program->json('id');
 
@@ -573,7 +573,7 @@ final class SessionAccessTest extends SessionsTestCase
             ->assertJsonStructure(['error' => ['fields' => ['access.unlockAreas.0.unlockSeconds']]]);
         $this->assertSame([], $this->unlocksOf($session));
 
-        $program = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Door class '.$this->unknownId()->value, 'lengthSeconds' => 3600], [...$as, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(201);
+        $program = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Door class '.$this->unknownId()->value, 'lengthSeconds' => 3600], [...$as, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(201);
         $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$program->json('id'), ['access' => [...$whole, 'unlockAreas' => [['areaId' => $hall, 'unlockSeconds' => 600]]]], $as)->assertStatus(400)
             ->assertJsonPath('error.fields', ['access.unlockAreas.0.areaId' => 'A door kept unlocked is one of the doors it opens.']);
     }
@@ -589,9 +589,9 @@ final class SessionAccessTest extends SessionsTestCase
         $this->sendAccess('/api/v1/sessions/'.$session->public_id, $tooLong, $as)->assertStatus(400)
             ->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.message', $words)->assertJsonPath('error.fields', ['access.unlockAreas.0.unlockSeconds' => $words]);
         $this->assertSame([], $this->unlocksOf($session));
-        $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Long class '.$this->unknownId()->value, 'lengthSeconds' => 3600, 'access' => $tooLong], [...$as, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(400)
+        $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Long class '.$this->unknownId()->value, 'lengthSeconds' => 3600, 'access' => $tooLong], [...$as, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(400)
             ->assertJsonPath('error.fields', ['access.unlockAreas.0.unlockSeconds' => $words]);
-        $program = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Long class '.$this->unknownId()->value, 'lengthSeconds' => 3600], [...$as, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(201);
+        $program = $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => 'Long class '.$this->unknownId()->value, 'lengthSeconds' => 3600], [...$as, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(201);
         $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$program->json('id'), ['access' => $tooLong], $as)->assertStatus(400)
             ->assertJsonPath('error.fields', ['access.unlockAreas.0.unlockSeconds' => $words]);
 
@@ -671,7 +671,7 @@ final class SessionAccessTest extends SessionsTestCase
             'lengthSeconds' => 3600,
             'pricingLevels' => [['memberPrice' => ['amount' => 0, 'currency' => $currency], 'nonmemberPrice' => ['amount' => 0, 'currency' => $currency]]],
             'access' => self::body([$door], [], 900, 900, true, [$door => 3600]),
-        ], [...$as, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+        ], [...$as, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(201)->json('id');
         $instructor = $this->people->withSignIn();
         $this->assertTrue($this->app->make(ProgramInstructors::class)->add(null, $this->stored(Program::class)->where('public_id', $programId)->firstOrFail(), $instructor));
         $book = $this->app->make(SessionRepository::class);

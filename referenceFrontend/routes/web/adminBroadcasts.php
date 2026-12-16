@@ -23,9 +23,10 @@ use App\Http\Controllers\Admin\Broadcasts\ShowBroadcast;
 use App\Http\Controllers\Admin\Broadcasts\ShowBroadcastForm;
 use App\Http\Controllers\Admin\Broadcasts\ShowSendBroadcast;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/broadcasts')->middleware(RequireSignIn::ALIAS)->name('admin.broadcasts.')->group(function () use ($id): void {
     Route::get('/', ListBroadcasts::class)->name('index');

@@ -117,7 +117,7 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
      */
     protected function press(string $checkInId, array $as, ?string $key = null, array $body = ['delivery' => 'code']): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/checkIns/'.$checkInId.'/signatureRequests', $body, [...$as, 'Idempotency-Key' => $key ?? 'sign-code-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/checkIns/'.$checkInId.'/signatureRequests', $body, [...$as, 'Idempotency-Key' => $key ?? 'sign-code-'.self::idempotencyKey()]);
     }
 
     /**
@@ -146,7 +146,7 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
         $version = $this->app->make(TestAgreements::class)->currentVersions([$this->placeAgreement])[$this->placeAgreement->id];
         $body = ['secret' => (string) $made->json('secret'), 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer', ...$more];
 
-        return $this->callOperationFromRead('POST', '/api/v1/signatureRequests/'.$made->json('id').'/agreementSignatures', $body, ['Idempotency-Key' => $key ?? 'sign-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/signatureRequests/'.$made->json('id').'/agreementSignatures', $body, ['Idempotency-Key' => $key ?? 'sign-'.self::idempotencyKey()]);
     }
 
     /**
@@ -168,7 +168,7 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
     {
         $count = DB::table('hook_outbox')->where('name', HookName::AgreementSigned->value)->whereRaw("ids->>'personId' = ?", [$person->public_id])->count();
         $this->assertGreaterThan(0, $count, 'The signature is announced.');
-        $this->app->make(CheckInOnceSigned::class)->handle(new HookAnnouncement(PublicId::fromBits(random_bytes(16)), HookName::AgreementSigned, 1, new \DateTimeImmutable, ['personId' => $person->public_id], [], [], null, null, null));
+        $this->app->make(CheckInOnceSigned::class)->handle(new HookAnnouncement(PublicId::fromStream(random_bytes(...)), HookName::AgreementSigned, 1, new \DateTimeImmutable, ['personId' => $person->public_id], [], [], null, null, null));
     }
 
     /**

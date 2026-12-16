@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/recoveryCases/{recoveryCaseId}/hold`: hold a case of a failed payment (docs/design.md
+ * `PUT /admin/recovery-cases/{recoveryCaseId}/hold`: hold a case of a failed payment (docs/design.md
  * PAY-26, holdRecoveryCase) with a reason and, for a promise to pay, the day the payment is expected. A
  * reason left empty, or a day that is not one, sends nothing, and the form says so. On to the case's
  * page as it was opened; a refusal goes back to the form in the API's words, with what was typed put

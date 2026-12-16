@@ -7,6 +7,7 @@ namespace App\Console\Commands\Dev;
 use App\Enums\EnvironmentName;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Dev\DevelopmentSite;
+use App\Support\FrontendPaths;
 use App\Support\SignInPages\SampleAdmin;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -68,10 +69,10 @@ final class CheckSignInCommand extends Command
     public const string WEB_SERVICE = 'mh-web';
 
     /** The frontend page the sign-in returns to, and the page that shows a person signed in. */
-    public const string PORTAL = '/portal';
+    public const string PORTAL = FrontendPaths::PORTAL;
 
     /** Where the frontend's form sends a password. */
-    public const string PASSWORD_FORM = '/signIn/password';
+    public const string PASSWORD_FORM = FrontendPaths::SIGN_IN_PASSWORD;
 
     /** How long one request may take, in seconds. */
     private const int TIMEOUT_SECONDS = 15;
@@ -149,10 +150,10 @@ final class CheckSignInCommand extends Command
     {
         try {
             $step = 'The frontend\'s sign-in form';
-            $form = $this->send($http, 'GET', $frontend.'/signIn?returnTo='.rawurlencode(self::PORTAL));
+            $form = $this->send($http, 'GET', $frontend.FrontendPaths::SIGN_IN.'?returnTo='.rawurlencode(self::PORTAL));
             $secret = $form->status() === 200 ? self::formSecret($form->body(), $frontend.self::PASSWORD_FORM) : null;
             if ($secret === null) {
-                return $this->failed($step, $frontend.'/signIn answered '.$this->described($form, $frontend).', not the page with the password form.');
+                return $this->failed($step, $frontend.FrontendPaths::SIGN_IN.' answered '.$this->described($form, $frontend).', not the page with the password form.');
             }
             $this->passed($step, 'shown, with the password form.');
 
@@ -167,19 +168,19 @@ final class CheckSignInCommand extends Command
 
             $step = 'A signed-in page';
             $portal = $this->send($http, 'GET', $landing);
-            $signOutSecret = $portal->status() === 200 ? self::formSecret($portal->body(), $frontend.'/signOut') : null;
+            $signOutSecret = $portal->status() === 200 ? self::formSecret($portal->body(), $frontend.FrontendPaths::SIGN_OUT) : null;
             if ($signOutSecret === null) {
                 return $this->failed($step, self::PORTAL.' answered '.$this->described($portal, $frontend).', not the portal signed in.');
             }
             $this->passed($step, 'the portal shows the sample admin signed in.');
 
             $step = 'Signing out';
-            $signOut = $this->send($http, 'POST', $frontend.'/signOut', ['_token' => $signOutSecret]);
+            $signOut = $this->send($http, 'POST', $frontend.FrontendPaths::SIGN_OUT, ['_token' => $signOutSecret]);
             if (! in_array($this->redirectTo($signOut, $frontend), [$frontend, $frontend.'/'], true)) {
                 return $this->failed($step, 'the frontend answered the sign-out with '.$this->described($signOut, $frontend).', not a redirect to its home page: the server was not told of it.');
             }
             $after = $this->redirectTo($this->send($http, 'GET', $frontend.self::PORTAL), $frontend);
-            if ($after === null || ! str_starts_with($after, $frontend.'/signIn?')) {
+            if ($after === null || ! str_starts_with($after, $frontend.FrontendPaths::SIGN_IN.'?')) {
                 return $this->failed($step, 'after the sign-out '.self::PORTAL.' '.($after === null ? 'did not ask for a sign-in' : 'redirected to '.self::withoutQuery($after)).', so the sample admin is still signed in.');
             }
             $this->passed($step, 'the frontend signed the sample admin out at the server, and the portal asks for a sign-in again.');

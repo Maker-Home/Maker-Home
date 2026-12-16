@@ -31,7 +31,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit, Permission::MessagesMailingListView]);
         $body = ['name' => 'Newsletter '.$this->unknownId()->value, 'type' => 'subscribed', 'openToPublic' => true];
-        $headers = [...$as, 'Idempotency-Key' => 'list-'.$this->unknownId()->value];
+        $headers = [...$as, 'Idempotency-Key' => 'list-'.self::idempotencyKey()];
 
         $this->callOperation('POST', '/api/v1/mailingLists', $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $first = $this->callOperation('POST', '/api/v1/mailingLists', $body, $headers)->assertStatus(201);
@@ -48,7 +48,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit]);
         $plan = $this->fixture->plan();
-        $made = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/mailingLists', $body, [...$as, 'Idempotency-Key' => 'list-'.$this->unknownId()->value]);
+        $made = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/mailingLists', $body, [...$as, 'Idempotency-Key' => 'list-'.self::idempotencyKey()]);
         $before = DB::table('mailing_lists')->count();
 
         $made(['name' => 'Members', 'type' => 'computed'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet']]]);

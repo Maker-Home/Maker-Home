@@ -10,13 +10,13 @@ namespace Tests\Feature\Admin\Hooks;
  */
 trait HookAnswers
 {
-    private const string SUBSCRIPTION_ID = 'SubscriptionId00000001';
+    private const string SUBSCRIPTION_ID = 'Subscrip';
 
     private const string SUBSCRIPTION_PATH = '/api/v1/webhookSubscriptions/'.self::SUBSCRIPTION_ID;
 
-    private const string DELIVERY_ID = 'DeliveryId000000000001';
+    private const string DELIVERY_ID = 'Deli0001';
 
-    private const string INCOMING_ID = 'IncomingId000000000001';
+    private const string INCOMING_ID = 'Incoming';
 
     /**
      * A subscription as `readWebhookSubscription` answers it.
@@ -49,7 +49,7 @@ trait HookAnswers
             'id' => self::DELIVERY_ID,
             'etag' => '"r90017b3c3ad9c5dac932109d7826de51"',
             'webhookSubscriptionId' => self::SUBSCRIPTION_ID,
-            'hookId' => 'HookId0000000000000001',
+            'hookId' => 'HookId00',
             'hookName' => 'person.created',
             'state' => 'failed',
             'attempts' => 3,
@@ -70,7 +70,7 @@ trait HookAnswers
         return ['etag' => '"r47a96d4e917777fd5a6282022ab49f5a"', ...[
             'id' => self::INCOMING_ID,
             'etag' => '"r47a96d4e917777fd5a6282022ab49f5a"',
-            'pluginId' => 'PluginId00000000000001',
+            'pluginId' => 'PluginId',
             'receivedAt' => self::at('-5 minutes'),
             'state' => 'refused',
             'attempts' => 1,

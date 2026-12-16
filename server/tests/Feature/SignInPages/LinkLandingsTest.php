@@ -36,7 +36,7 @@ final class LinkLandingsTest extends SignInPagesTestCase
             return $this->landings()->landing($stated);
         });
 
-        $this->assertSame($stated.'/signIn/link', $landing);
+        $this->assertSame($stated.'/sign-in/link', $landing);
     }
 
     public function test_a_stated_origin_no_longer_of_a_live_frontend_falls_back_to_the_frontend_on_file(): void
@@ -61,7 +61,7 @@ final class LinkLandingsTest extends SignInPagesTestCase
             $this->landings()->landing('not an origin'),
         ]);
 
-        $this->assertSame(array_fill(0, 4, $onFile.'/signIn/link'), $landings);
+        $this->assertSame(array_fill(0, 4, $onFile.'/sign-in/link'), $landings);
     }
 
     public function test_with_none_stated_the_earliest_frontend_on_file_is_the_landing(): void
@@ -74,7 +74,7 @@ final class LinkLandingsTest extends SignInPagesTestCase
             $this->frontend();
         }, fn (): ?string => $this->landings()->landing(null));
 
-        $this->assertSame($earliest.'/signIn/link', $landing);
+        $this->assertSame($earliest.'/sign-in/link', $landing);
     }
 
     public function test_with_none_stated_and_none_on_file_the_landing_is_the_servers_own(): void
@@ -94,7 +94,7 @@ final class LinkLandingsTest extends SignInPagesTestCase
             $live = $this->frontend()->origin;
         }, fn (): ?string => $this->landings()->landing(null));
 
-        $this->assertSame($live.'/signIn/link', $landing);
+        $this->assertSame($live.'/sign-in/link', $landing);
     }
 
     public function test_a_reset_asked_on_the_pages_lands_on_the_return_address_the_browser_came_through(): void

@@ -81,7 +81,7 @@ final class ListBarTourTest extends AdminTestCase
     {
         $this->holding(...self::SEES_ALL);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
-        $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01')]));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('Planan01')]));
 
         return (string) $this->get($url)->assertOk()->getContent();
     }

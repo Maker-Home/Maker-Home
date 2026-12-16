@@ -27,19 +27,19 @@ use Tests\Support\PricingLevelAnswers;
 final class NoShowAppealScreensTest extends SessionsScreenTestCase
 {
     /** The appeal the tests open. */
-    private const string APPEAL = 'AppealAppealAppealAp01';
+    private const string APPEAL = 'AppealAp';
 
     /** The block the no-show called for. */
-    private const string BLOCK = 'BlockBlockBlockBlock01';
+    private const string BLOCK = 'BlockBlo';
 
     /** The no-show appealed. */
-    private const string NO_SHOW = 'RegistrationRegistra01';
+    private const string NO_SHOW = 'Registra';
 
     /** The person who appealed. */
-    private const string PERSON = 'PersonPersonPersonPe01';
+    private const string PERSON = 'PersPe01';
 
     /** The page of the appeal. */
-    private const string PAGE = '/admin/noShows/appeals/'.self::APPEAL;
+    private const string PAGE = '/admin/no-shows/appeals/'.self::APPEAL;
 
     /** The appeal at the API. */
     private const string API_APPEAL = '/api/v1/noShowAppeals/'.self::APPEAL;
@@ -136,19 +136,19 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
         $from = 'http://localhost'.self::PAGE;
         $sent = ['reason' => 'Their car broke down.', 'noShowAppealId' => self::APPEAL, 'grantsAppeal' => '1', 'etag' => '"r0a0b0c0d0e0f00112233445566778899"'];
 
-        $this->call('PUT', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', $sent, [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
+        $this->call('PUT', '/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', $sent, [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $from);
         $this->scriptAppeal(self::appeal(['status' => 'granted']));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#data-testid="appealStatus">\s*Granted#', InPlace::part($html, 'appealFacts'));
         $this->assertStringNotContainsString('data-testid="done"', $html);
 
-        $this->call('PUT', '/admin/noShows/'.self::BLOCK.'/end', $sent, [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
+        $this->call('PUT', '/admin/no-shows/'.self::BLOCK.'/end', $sent, [], [], InPlace::pressed(ShowAppeal::WHOLE, $from))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $from);
         $this->scriptAppeal(self::appeal(['status' => 'granted', 'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'ended']]));
         $this->assertStringNotContainsString('data-testid="done"', (string) $this->get(self::PAGE, InPlace::read(ShowAppeal::WHOLE))->assertOk()->getContent());
 
-        $this->put('/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Another no-show.', 'noShowAppealId' => self::APPEAL])->assertRedirect($from);
+        $this->put('/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'reason' => 'Another no-show.', 'noShowAppealId' => self::APPEAL])->assertRedirect($from);
         $this->scriptAppeal(self::appeal(['status' => 'granted']));
         $this->assertStringNotContainsString('data-testid="done"', (string) $this->get(self::PAGE)->assertOk()->getContent(), 'A row\'s Excuse on the page is shown by the page drawn again.');
     }
@@ -207,7 +207,7 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
         $this->api->respond('GET', '/api/v1/people/'.self::PERSON, 200, ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'displayName' => 'Sample Appealing']);
         $this->api->respond('GET', '/api/v1/people/'.self::PERSON.'/noShows', 200, A::list([
             self::noShow(['appeal' => ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'status' => 'pending']]),
-            self::noShow(['appeal' => ['id' => 'AppealAppealAppealAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"', 'status' => 'declined']], 'RegistrationRegistra02'),
+            self::noShow(['appeal' => ['id' => 'AppeAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"', 'status' => 'declined']], 'Regira02'),
         ]));
         $this->api->respond('GET', '/api/v1/registrationBlocks', 200, A::list([]));
 
@@ -223,13 +223,13 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
         $item = ['taskListKey' => 'noShows', 'since' => self::at('-1 day'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'accountingPosting' => null, 'violationReview' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'sessionListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null];
         $this->api->respond('GET', '/api/v1/taskLists/noShows/tasks', 200, A::list([
             ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'record' => ['type' => 'noShowAppeal', 'id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"'], 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], ...$item],
-            ['id' => 'AppealAppealAppealAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"', 'record' => ['type' => 'noShowAppeal', 'id' => 'AppealAppealAppealAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"'], 'person' => null, ...$item],
+            ['id' => 'AppeAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"', 'record' => ['type' => 'noShowAppeal', 'id' => 'AppeAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"'], 'person' => null, ...$item],
         ]));
         $this->api->respond('GET', '/api/v1/taskLists', 200, A::list([['key' => 'noShows', 'etag' => '"r13460c75bb3959d0c3e76e83242dfac0"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false]]));
 
-        $this->get('/admin/taskLists/noShows')->assertOk()->assertSeeInOrder(['Sample Appealing',
-            'href="http://localhost'.self::PAGE.'" data-testid="itemLeadsTo">The appeal</a>', 'id="item-AppealAppealAppealAp02"',
-            'href="http://localhost/admin/noShows/appeals/AppealAppealAppealAp02" data-testid="itemLeadsTo">Appeal</a>'], false);
+        $this->get('/admin/task-lists/noShows')->assertOk()->assertSeeInOrder(['Sample Appealing',
+            'href="http://localhost'.self::PAGE.'" data-testid="itemLeadsTo">The appeal</a>', 'id="item-AppeAp02"',
+            'href="http://localhost/admin/no-shows/appeals/AppeAp02" data-testid="itemLeadsTo">Appeal</a>'], false);
     }
 
     public function test_back_alone_says_where_it_leads_to_the_block_the_person_or_the_page_it_was_opened_from(): void
@@ -244,13 +244,13 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
         $this->api->forgetResponses();
         $this->holding(...self::EVERY);
         $this->scriptAppeal(self::appeal());
-        $taskList = '/admin/taskLists/needsAttention';
+        $taskList = '/admin/task-lists/needsAttention';
         $this->withHeader('referer', 'http://localhost'.$taskList)->get(self::PAGE)
             ->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode($taskList));
         $this->withHeader('referer', '');
         $fromTaskList = InPlace::part((string) $this->get(self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode($taskList))->assertOk()->getContent(), 'appealHead');
 
-        $this->assertStringContainsString('href="http://localhost/admin/noShows/'.self::BLOCK.'" title="Back to the block" data-testid="back"', $toBlock);
+        $this->assertStringContainsString('href="http://localhost/admin/no-shows/'.self::BLOCK.'" title="Back to the block" data-testid="back"', $toBlock);
         $this->assertStringContainsString('href="http://localhost/admin/people/'.self::PERSON.'" title="Back to Sample Appealing" data-testid="back"', $toPerson);
         $this->assertStringContainsString('href="'.e($taskList).'" title="Back to '.OpenedFrom::ELSEWHERE.'" data-testid="back"', $fromTaskList);
         foreach ([$toBlock, $toPerson, $fromTaskList] as $head) {
@@ -284,7 +284,7 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
     public function test_each_press_of_an_appeal_comes_back_to_the_page_as_it_was_opened(): void
     {
         $this->holding(...self::EVERY);
-        $opened = 'http://localhost'.self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/noShows/'.self::BLOCK);
+        $opened = 'http://localhost'.self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/no-shows/'.self::BLOCK);
         $this->api->fallback('POST', self::API_APPEAL.'/decline', 200, self::appeal(['status' => 'declined']));
         $this->api->fallback('POST', '/api/v1/registrations/'.self::NO_SHOW.'/excuseNoShow', 200, self::excusedRegistration());
         $this->api->fallback('POST', '/api/v1/registrationBlocks/'.self::BLOCK.'/end', 200, self::endedBlock());
@@ -292,8 +292,8 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
 
         foreach ([
             ['POST', self::PAGE.'/decline', ['reason' => 'Late again.', 'etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('e', 32)]],
-            ['PUT', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', $sent],
-            ['PUT', '/admin/noShows/'.self::BLOCK.'/end', $sent],
+            ['PUT', '/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', $sent],
+            ['PUT', '/admin/no-shows/'.self::BLOCK.'/end', $sent],
         ] as [$method, $path, $body]) {
             $this->assertSame($opened, $this->from($opened)->{strtolower($method)}($path, $body)->headers->get('Location'), "{$method} {$path} comes back to the page as it was opened.");
         }
@@ -314,8 +314,8 @@ final class NoShowAppealScreensTest extends SessionsScreenTestCase
         $drawn = [];
         foreach ([
             'decline' => ['POST', self::PAGE.'/decline', ['reason' => 'Late.', 'etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'idempotencyKey' => str_repeat('e', 32)], 'appealActs'],
-            'end block' => ['PUT', '/admin/noShows/'.self::BLOCK.'/end', $sent, 'appealActs'],
-            'excuse' => ['PUT', '/admin/noShows/registrations/'.self::NO_SHOW.'/excuse', $sent, 'appealActs'],
+            'end block' => ['PUT', '/admin/no-shows/'.self::BLOCK.'/end', $sent, 'appealActs'],
+            'excuse' => ['PUT', '/admin/no-shows/registrations/'.self::NO_SHOW.'/excuse', $sent, 'appealActs'],
         ] as $press => [$method, $path, $body, $part]) {
             $this->from($page)->{strtolower($method)}($path, $body)->assertRedirect($page);
             $this->scriptAppeal(self::appeal());

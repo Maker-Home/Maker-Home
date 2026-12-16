@@ -48,7 +48,7 @@ final class AreaClashTest extends SessionsTestCase
 
         $program = $this->eventProgram($title, [$category->id]);
 
-        $refused = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['place' => ['type' => 'area'], 'startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 22)), 'areas' => [['areaId' => $area->id]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value]);
+        $refused = $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['place' => ['type' => 'area'], 'startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 22)), 'areas' => [['areaId' => $area->id]]], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()]);
 
         $refused->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonStructure(['error' => ['fields' => ['areas']]]);
         $this->assertStringContainsString('First held', (string) $refused->json('error.message'));
@@ -125,9 +125,9 @@ final class AreaClashTest extends SessionsTestCase
         $retired = $this->ground->area('Area two', retired: true);
         $category = $this->ground->category();
 
-        $this->callOperationFromRead('POST', $this->sessionsOf('In a retired area', [$category->id]), ['place' => ['type' => 'area'], 'startsAt' => self::iso($this->at(6, 12)), 'endsAt' => self::iso($this->at(6, 14)), 'areas' => [['areaId' => $retired->id]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', $this->sessionsOf('In a retired area', [$category->id]), ['place' => ['type' => 'area'], 'startsAt' => self::iso($this->at(6, 12)), 'endsAt' => self::iso($this->at(6, 14)), 'areas' => [['areaId' => $retired->id]]], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['areas.0.areaId']]]);
-        $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'event', 'name' => 'In a retired category', 'categoryIds' => [$this->ground->category('Old', retired: true)->id]], [...$as, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'event', 'name' => 'In a retired category', 'categoryIds' => [$this->ground->category('Old', retired: true)->id]], [...$as, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['categoryIds']]]);
     }
 
@@ -170,7 +170,7 @@ final class AreaClashTest extends SessionsTestCase
         $made = $this->callOperationFromRead('POST', $this->sessionsOf('In two areas', [$category->id]), ['place' => ['type' => 'area'], 'startsAt' => self::iso($this->at(3, 18)), 'endsAt' => self::iso($this->at(3, 21)), 'areas' => [
             ['areaId' => $classroom->id, 'startsAt' => self::iso($this->at(3, 18)), 'endsAt' => self::iso($this->at(3, 19))],
             ['areaId' => $shop->id, 'startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21))],
-        ]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        ]], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])->assertStatus(201);
 
         $made->assertJsonPath('place.area.id', $classroom->id)
             ->assertJsonPath('areas.0.area.id', $classroom->id)->assertJsonPath('areas.0.endsAt', self::iso($this->at(3, 19)))
@@ -202,7 +202,7 @@ final class AreaClashTest extends SessionsTestCase
         $program = $this->eventProgram('Parts', [$category->id]);
         $path = '/api/v1/programs/'.$program->id.'/sessions';
         $body = fn (array $areas): array => ['place' => ['type' => 'area'], 'startsAt' => self::iso($this->at(3, 18)), 'endsAt' => self::iso($this->at(3, 20)), 'areas' => $areas];
-        $key = fn (): array => [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value];
+        $key = fn (): array => [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()];
 
         $this->callOperationFromRead('POST', $path, $body([['areaId' => $area->id, 'startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21))]]), $key())
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['areas.0.endsAt']]]);
@@ -224,8 +224,8 @@ final class AreaClashTest extends SessionsTestCase
             ['areaId' => $shop->id, 'startsAt' => self::iso($start->modify('+1 hour')), 'endsAt' => self::iso($start->modify('+3 hours'))],
         ];
         $start = $this->at(3, 18);
-        $first = (string) $this->callOperationFromRead('POST', $this->sessionsOf('Run in two areas', [$category->id], ['registration' => SessionRegistration::None]), ['place' => ['type' => 'area'], 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+3 hours')), 'areas' => $areas($start)], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->json('id');
-        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$first.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $first = (string) $this->callOperationFromRead('POST', $this->sessionsOf('Run in two areas', [$category->id], ['registration' => SessionRegistration::None]), ['place' => ['type' => 'area'], 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+3 hours')), 'areas' => $areas($start)], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])->assertStatus(201)->json('id');
+        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/sessions/'.$first.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.self::idempotencyKey()])->assertStatus(201)->json('items');
         $parts = fn (string $id): array => array_map(static fn (array $row): array => [$row['area']['id'], $row['startsAt'], $row['endsAt']], (array) $this->callOperation('GET', '/api/v1/sessions/'.$id, headers: $as)->assertStatus(200)->json('areas'));
         $later = $start->modify('+14 days');
 

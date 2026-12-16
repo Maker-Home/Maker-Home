@@ -72,8 +72,8 @@ final class HiddenSessionRefusedTest extends SessionsTestCase
 
         foreach (['a visitor' => [], 'a member' => $member, 'a reader of every event' => $reader] as $who => $headers) {
             $this->callOperation('GET', '/api/v1/sessions/'.$none, headers: $headers)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-            $this->callOperation('POST', '/api/v1/sessions/'.$none.'/purchases', $headers === [] ? $this->visitor() : [], [...$headers, 'Idempotency-Key' => 'buy-'.$this->unknownId()->value])->assertStatus(404);
-            $this->callOperation('POST', '/api/v1/sessions/'.$none.'/waitlistEntries', $headers === [] ? ['email' => $this->visitor()['email']] : [], [...$headers, 'Idempotency-Key' => 'join-'.$this->unknownId()->value])->assertStatus(404);
+            $this->callOperation('POST', '/api/v1/sessions/'.$none.'/purchases', $headers === [] ? $this->visitor() : [], [...$headers, 'Idempotency-Key' => 'buy-'.self::idempotencyKey()])->assertStatus(404);
+            $this->callOperation('POST', '/api/v1/sessions/'.$none.'/waitlistEntries', $headers === [] ? ['email' => $this->visitor()['email']] : [], [...$headers, 'Idempotency-Key' => 'join-'.self::idempotencyKey()])->assertStatus(404);
         }
     }
 
@@ -159,7 +159,7 @@ final class HiddenSessionRefusedTest extends SessionsTestCase
      */
     private function buy(Session $session, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/purchases', $headers === [] ? $this->visitor() : [], [...$headers, 'Idempotency-Key' => 'buy-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/purchases', $headers === [] ? $this->visitor() : [], [...$headers, 'Idempotency-Key' => 'buy-'.self::idempotencyKey()]);
     }
 
     /**
@@ -171,6 +171,6 @@ final class HiddenSessionRefusedTest extends SessionsTestCase
      */
     private function join(Session $session, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/waitlistEntries', $headers === [] ? ['email' => $this->visitor()['email']] : [], [...$headers, 'Idempotency-Key' => 'join-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/waitlistEntries', $headers === [] ? ['email' => $this->visitor()['email']] : [], [...$headers, 'Idempotency-Key' => 'join-'.self::idempotencyKey()]);
     }
 }

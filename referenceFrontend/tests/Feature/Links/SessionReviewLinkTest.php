@@ -34,13 +34,13 @@ final class SessionReviewLinkTest extends PortalTestCase
     private const string API_REVIEW = '/api/v1/sessionReviews/'.R::REVIEW;
 
     /** The page. */
-    private const string PAGE = '/sessionReviews/'.R::REVIEW;
+    private const string PAGE = '/session-reviews/'.R::REVIEW;
 
     public function test_the_landing_exchanges_the_secret_and_goes_on_to_an_address_without_it(): void
     {
         $this->api->respond('POST', '/api/v1/linkSessions', 201, ['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'sessionReview', 'recordId' => R::REVIEW]);
 
-        $this->get('/sessionReviews/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertRedirect(self::PAGE)->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->get('/session-reviews/open?secret='.self::LINK_SECRET)->assertStatus(303)->assertRedirect(self::PAGE)->assertHeader('Referrer-Policy', 'no-referrer');
 
         $session = (string) json_encode($this->app->make(Session::class)->all());
         $this->assertStringContainsString(self::LINK_TOKEN, $session);
@@ -103,14 +103,13 @@ final class SessionReviewLinkTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', self::API_REVIEW), 'Nothing is read once the review has ended.');
     }
 
-    public function test_a_link_that_no_longer_stands_leads_to_the_page_that_says_so_with_a_way_to_sign_in(): void
+    public function test_a_link_that_no_longer_stands_is_said_so_on_its_page_with_a_way_to_sign_in(): void
     {
         $this->holdToken();
         $this->api->respond('GET', self::API_REVIEW, 401, A::refusal('noCredential', 'Sign in first.'));
 
-        $this->get(self::PAGE)->assertRedirect('/sessionReviews/notWorking');
-        $this->get('/sessionReviews/notWorking')->assertOk()->assertSeeText(ShowSessionReviewLinkNotWorking::WORDS)
-            ->assertSee('href="http://localhost/signIn?returnTo=%2Fportal%2Fregistrations"', false);
+        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="sessionReviewLinkNotWorking"', false)->assertSeeText(ShowSessionReviewLinkNotWorking::WORDS)
+            ->assertSee('href="http://localhost/sign-in?returnTo=%2Fportal%2Fregistrations"', false);
         $this->assertNull(session(LinkTokens::SESSION.'.sessionReview '.R::REVIEW));
     }
 
@@ -123,7 +122,7 @@ final class SessionReviewLinkTest extends PortalTestCase
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
         $this->assertStringContainsString(e(SessionReviewPictureWords::grant('Sample organization')), $page);
-        $this->assertStringContainsString('src="/sessionReviews/'.R::REVIEW.'/pictures/'.$picture.'"', $page, 'Its reader holds no person\'s credentials, so the thumbnail is read with the link\'s token.');
+        $this->assertStringContainsString('src="/session-reviews/'.R::REVIEW.'/pictures/'.$picture.'"', $page, 'Its reader holds no person\'s credentials, so the thumbnail is read with the link\'s token.');
         $this->api->respondWithFile('GET', '/api/v1/sessionReviewPictures/'.$picture, "\x89PNG\r\n\x1a\n".str_repeat("\0", 16), 'image/png', 'picture.png');
         $thumbnail = $this->get(self::PAGE.'/pictures/'.$picture)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/sessionReviewPictures/'.$picture), 'Read with the link\'s token, which the page holds.');

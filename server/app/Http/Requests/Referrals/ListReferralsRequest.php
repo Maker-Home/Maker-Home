@@ -6,6 +6,7 @@ namespace App\Http\Requests\Referrals;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
+use App\Support\Api\InputIdNames;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
@@ -25,7 +26,7 @@ final class ListReferralsRequest extends ApiRequest
     use ReferralStatuses;
 
     /** How a person's id is written. */
-    private const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    private const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /**
      * The filters, then the page.

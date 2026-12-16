@@ -11,6 +11,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Portal\PortalResponses;
 use App\Support\Admin\FormFaults;
+use App\Support\Ids;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -41,7 +42,7 @@ final readonly class ShowProgramText
     public const string FROM_EVENT = 'sessionId';
 
     /** An id as the API gives one. */
-    private const string ID = '/^[A-Za-z0-9]{22}$/';
+    private const string ID = Ids::REGEX;
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.

@@ -29,10 +29,10 @@ final class LogScreenTest extends SystemScreenTestCase
 
         $response->assertSee('<span class="badge bg-warning-lt">Warning</span>', false)->assertSee('A delivery was retried &lt;b&gt;later&lt;/b&gt;', false);
         $response->assertSee('<summary class="link-primary">2 details</summary>', false);
-        $response->assertSeeInOrder(['<details data-testid="logContext">', '"subscriptionId": "Sub00000000000000000000001"', '"attempt": 2', '</details>'], false);
-        $response->assertSee('href="http://localhost/admin/log?requestId=Request0000000000000000001"', false);
-        $response->assertSee('href="http://localhost/admin/audit?requestId=Request0000000000000000001"', false);
-        $response->assertSee('href="http://localhost/admin/log?id=Line000000000000000000001"', false);
+        $response->assertSeeInOrder(['<details data-testid="logContext">', '"subscriptionId": "Sub00000"', '"attempt": 2', '</details>'], false);
+        $response->assertSee('href="http://localhost/admin/log?requestId=Request0"', false);
+        $response->assertSee('href="http://localhost/admin/audit?requestId=Request0"', false);
+        $response->assertSee('href="http://localhost/admin/log?id=Line0000"', false);
         // The link's name holds the moment it shows, so a person who reads it can say it (WCAG 2.5.3).
         $response->assertDontSee('aria-label="This line alone"', false)->assertSee('<span class="visually-hidden">, this line alone</span>', false);
         self::assertNothingInline($response);
@@ -76,14 +76,14 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->organizationIn('America/New_York');
         $this->respond('GET', '/api/v1/logEntries', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => 'more']);
 
-        $html = (string) $this->get('/admin/log?from=2001-01-01&to=2001-02-01&level=error&personId='.self::PERSON_ID.'&id=Line000000000000000000001')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/log?from=2001-01-01&to=2001-02-01&level=error&personId='.self::PERSON_ID.'&id=Line0000')->assertOk()->getContent();
 
-        $this->assertSame(['from' => '2001-01-01T05:00:00Z', 'to' => '2001-02-01T05:00:00Z', 'personId' => self::PERSON_ID, 'id' => 'Line000000000000000000001', 'level' => 'error', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
+        $this->assertSame(['from' => '2001-01-01T05:00:00Z', 'to' => '2001-02-01T05:00:00Z', 'personId' => self::PERSON_ID, 'id' => 'Line0000', 'level' => 'error', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
         $this->assertStringContainsString('>When: Jan 1, 2001 – Jan 31, 2001<', $html);
         $this->assertStringContainsString('>Level: Error and above<', $html);
         $this->assertStringContainsString('>Done by: '.self::PERSON_ID.'<', $html);
-        $this->assertMatchesRegularExpression('#data-testid="pill-id".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set"\s+aria-current="true"\s*>Line id: Line000000000000000000001<#s', $html, 'A filter added under Add filter is drawn as its pill.');
-        $this->assertStringContainsString('href="http://localhost/admin/log?from=2001-01-01&amp;to=2001-02-01&amp;level=error&amp;personId='.self::PERSON_ID.'&amp;id=Line000000000000000000001&amp;cursor=more"', $html, 'The next page keeps the filters.');
+        $this->assertMatchesRegularExpression('#data-testid="pill-id".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set"\s+aria-current="true"\s*>Line id: Line0000<#s', $html, 'A filter added under Add filter is drawn as its pill.');
+        $this->assertStringContainsString('href="http://localhost/admin/log?from=2001-01-01&amp;to=2001-02-01&amp;level=error&amp;personId='.self::PERSON_ID.'&amp;id=Line0000&amp;cursor=more"', $html, 'The next page keeps the filters.');
         $this->assertStringContainsString('href="http://localhost/admin/log" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults" data-testid="clearAll"', $html);
     }
 
@@ -95,21 +95,21 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->respond('GET', '/api/v1/jobQueueItems', 200, ['items' => [[
             'id' => 'Task000000000000001',
             'etag' => '"r8c4b66faf3727d290d568cb6ec35c0bb"', 'type' => 'hook.deliver', 'state' => 'failed', 'attempts' => 3, 'nextAttemptAt' => null,
-            'lastError' => 'The address answered 500.', 'requestId' => 'Request0000000000000000001', 'createdAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600),
+            'lastError' => 'The address answered 500.', 'requestId' => 'Request0', 'createdAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600),
         ]], 'previousCursor' => null, 'nextCursor' => null]);
 
         $log = (string) $this->get('/admin/log')->assertOk()->getContent();
         $taskList = (string) $this->get('/admin/jobs/queue')->assertOk()->getContent();
-        $line = (string) $this->get('/admin/log?id=Line000000000000000000001')->assertOk()->getContent();
-        $request = (string) $this->get('/admin/log?requestId=Request0000000000000000001')->assertOk()->getContent();
+        $line = (string) $this->get('/admin/log?id=Line0000')->assertOk()->getContent();
+        $request = (string) $this->get('/admin/log?requestId=Request0')->assertOk()->getContent();
 
-        $this->assertStringContainsString('href="http://localhost/admin/log?id=Line000000000000000000001"', $log, 'A line\'s time.');
-        $this->assertStringContainsString('href="http://localhost/admin/log?requestId=Request0000000000000000001"', $log, 'A line\'s request.');
-        $this->assertStringContainsString('href="http://localhost/admin/log?requestId=Request0000000000000000001">See the log</a>', $taskList, 'The background task\'s See the log.');
-        $this->assertStringContainsString('href="http://localhost/admin/audit?requestId=Request0000000000000000001">In the audit trail</a>', $log);
-        $this->assertStringContainsString('>Line id: Line000000000000000000001<', $line);
-        $this->assertStringContainsString('>Request id: Request0000000000000000001<', $request);
-        $this->assertSame([['returnTotalSize' => 'true'], ['id' => 'Line000000000000000000001', 'returnTotalSize' => 'true'], ['requestId' => 'Request0000000000000000001', 'returnTotalSize' => 'true']], array_map(self::queryOf(...), $this->sent('GET', '/api/v1/logEntries')));
+        $this->assertStringContainsString('href="http://localhost/admin/log?id=Line0000"', $log, 'A line\'s time.');
+        $this->assertStringContainsString('href="http://localhost/admin/log?requestId=Request0"', $log, 'A line\'s request.');
+        $this->assertStringContainsString('href="http://localhost/admin/log?requestId=Request0">See the log</a>', $taskList, 'The background task\'s See the log.');
+        $this->assertStringContainsString('href="http://localhost/admin/audit?requestId=Request0">In the audit trail</a>', $log);
+        $this->assertStringContainsString('>Line id: Line0000<', $line);
+        $this->assertStringContainsString('>Request id: Request0<', $request);
+        $this->assertSame([['returnTotalSize' => 'true'], ['id' => 'Line0000', 'returnTotalSize' => 'true'], ['requestId' => 'Request0', 'returnTotalSize' => 'true']], array_map(self::queryOf(...), $this->sent('GET', '/api/v1/logEntries')));
     }
 
     public function test_an_address_the_reader_mends_is_answered_with_a_redirect_before_anything_is_read(): void
@@ -129,7 +129,7 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->refuse('GET', '/api/v1/logEntries', 400, 'invalidArgument', 'Check the search.', ['requestId' => 'This is not a request id.']);
 
-        $html = (string) $this->get('/admin/log?requestId=Request0000000000000000001')->assertStatus(400)->getContent();
+        $html = (string) $this->get('/admin/log?requestId=Request0')->assertStatus(400)->getContent();
 
         $this->assertLessThan(strpos($html, 'Check the search.'), strpos($html, 'data-testid="listBar"'), 'The bar stays above, to change the filter.');
         $this->assertLessThan(strpos($html, 'Check the search.'), strpos($html, 'data-testid="logEntries"'));
@@ -143,9 +143,9 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->organizationIn();
         $this->respond('GET', '/api/v1/logEntries', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
-        $this->get('/admin/log?id=LineLineLineLineLine01')->assertOk();
+        $this->get('/admin/log?id=LineLine')->assertOk();
 
-        $this->assertSame(['id' => 'LineLineLineLineLine01', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
+        $this->assertSame(['id' => 'LineLine', 'returnTotalSize' => 'true'], self::queryOf($this->sent('GET', '/api/v1/logEntries')[0]));
     }
 
     public function test_reading_without_a_recent_reauthentication_draws_the_dialog_and_opens_the_same_search_again_once_it_is_given(): void
@@ -172,17 +172,17 @@ final class LogScreenTest extends SystemScreenTestCase
         $this->refuse('GET', '/api/v1/logEntries', 403, 'reauthenticationNeeded', 'Please prove it is you again before doing this.');
         $this->refuse('POST', '/api/v1/frontendReauthentications', 401, 'signInNeeded', 'Sign in again to carry on.');
         $this->respond('POST', '/api/v1/frontendSignIns/signOuts', 204);
-        $this->respond('DELETE', '/api/v1/people/'.self::PERSON_ID.'/signInSessions/Session000000000000000001', 204);
+        $this->respond('DELETE', '/api/v1/people/'.self::PERSON_ID.'/signInSessions/Sess0001', 204);
 
         $refused = $this->get('/admin/log?level=error');
 
         $refused->assertStatus(303);
-        $this->assertSame('/signIn?returnTo=%2Fconfirm%2Fagain', $refused->headers->get('Location'));
+        $this->assertSame('/sign-in?returnTo=%2Fconfirm', $refused->headers->get('Location'));
         $this->assertCount(1, $this->sent('POST', '/api/v1/frontendSignIns/signOuts'), 'The frontend\'s sign-in was ended.');
         $this->assertSame(['GET', '/admin/log', ['level' => 'error']], [session(Reauthentications::AFTER_SIGN_IN_KEY.'.method'), session(Reauthentications::AFTER_SIGN_IN_KEY.'.path'), session(Reauthentications::AFTER_SIGN_IN_KEY.'.input')]);
 
         $this->signInHolding(PermissionKey::SystemLogEntryView);
-        $this->get('/confirm/again')->assertRedirect('/admin/log?level=error');
+        $this->get('/confirm')->assertRedirect('/admin/log?level=error');
         $this->assertNull(session(Reauthentications::AFTER_SIGN_IN_KEY));
     }
 
@@ -212,13 +212,13 @@ final class LogScreenTest extends SystemScreenTestCase
     private static function line(): array
     {
         return [
-            'id' => 'Line000000000000000000001',
+            'id' => 'Line0000',
             'etag' => '"rb4aaec88fe9aefac1fed8be35907f747"',
             'at' => gmdate('Y-m-d\TH:i:s\Z', time() - 30),
             'level' => 'warning',
             'message' => 'A delivery was retried <b>later</b>',
-            'requestId' => 'Request0000000000000000001',
-            'context' => ['subscriptionId' => 'Sub00000000000000000000001', 'attempt' => 2],
+            'requestId' => 'Request0',
+            'context' => ['subscriptionId' => 'Sub00000', 'attempt' => 2],
             'fingerprint' => null,
         ];
     }

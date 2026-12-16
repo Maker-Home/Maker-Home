@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"makerhome/referenceWallDisplay/internal/ids"
 	"net/http"
 	"net/url"
 	"strings"
@@ -133,10 +134,10 @@ func (c *Client) fetch(ctx context.Context, path, address string) (Picture, erro
 	return Picture{Type: kind, Bytes: body}, nil
 }
 
-// isID is whether a text has the form of an id the API gives, letters and digits alone, 22 to 64 of
+// isID is whether a text has the form of an id the API gives, letters and digits alone, ids.Length of
 // them, so it can stand in a path and an address on the page as it is.
 func isID(text string) bool {
-	if len(text) < 22 || len(text) > 64 {
+	if len(text) != ids.Length {
 		return false
 	}
 	return strings.IndexFunc(text, func(r rune) bool {

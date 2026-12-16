@@ -30,9 +30,10 @@ use App\Http\Controllers\Admin\Hardware\UpdateAllHardware;
 use App\Http\Controllers\Admin\Hardware\UpdateHardware;
 use App\Http\Controllers\Admin\Hardware\UploadHardwareRelease;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/hardware')->middleware(RequireSignIn::ALIAS)->name('admin.hardware.')->group(function () use ($id): void {
     Route::get('/', ListHardware::class)->name('index');

@@ -13,11 +13,12 @@ use App\Http\Controllers\Portal\Household\CancelHouseholdRegistration;
 use App\Http\Controllers\Portal\Household\ShowHousehold;
 use App\Http\Controllers\Portal\Household\ShowHouseholdPerson;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('portal/household')->middleware(RequireSignIn::ALIAS)->name('portal.household')->group(function (): void {
     Route::get('/', ShowHousehold::class);
-    Route::get('/people/{personId}', ShowHouseholdPerson::class)->where('personId', '[A-Za-z0-9]{22}')->name('.person');
+    Route::get('/people/{personId}', ShowHouseholdPerson::class)->where('personId', Ids::PATTERN)->name('.person');
     Route::post('/people/{personId}/registrations/{registrationId}/cancellation', CancelHouseholdRegistration::class)
-        ->where(['personId' => '[A-Za-z0-9]{22}', 'registrationId' => '[A-Za-z0-9]{22,64}'])->name('.person.cancel');
+        ->where(['personId' => Ids::PATTERN, 'registrationId' => Ids::PATTERN])->name('.person.cancel');
 });

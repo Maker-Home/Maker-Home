@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Agreements;
 
 use App\Http\Requests\OneLine;
+use App\Support\Api\InputIdNames;
 
 /**
  * The rules the agreements part's form requests share (docs/design.md AGR-1, AGR-2, SEC-17): the shape of
@@ -13,8 +14,8 @@ use App\Http\Requests\OneLine;
  */
 final class AgreementFields
 {
-    /** The public id of a document that must be signed: 22 letters and digits. */
-    public const string DOCUMENT_ID_PATTERN = 'regex:/^[0-9A-Za-z]{22}$/';
+    /** The public id of a document that must be signed: a public id. */
+    public const string DOCUMENT_ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /** The most characters a name has. */
     public const string NAME_MAX = 'max:200';
@@ -26,7 +27,7 @@ final class AgreementFields
     public const string DAY_FORMAT = 'date_format:Y-m-d';
 
     /** A person's public id, as the body names a guardian. */
-    public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+    public const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
     /** A name as signed is one line. */
     public const string ONE_LINE = OneLine::PATTERN;

@@ -200,7 +200,7 @@ abstract class FrontendSignInTestCase extends SecondFactorPagesTestCase
      */
     protected function returnUrl(): string
     {
-        return $this->frontend->origin.'/signIn/return';
+        return $this->frontend->origin.'/sign-in/return';
     }
 
     /**
@@ -244,7 +244,7 @@ abstract class FrontendSignInTestCase extends SecondFactorPagesTestCase
     {
         $tail = strtolower(Str::random(10));
         $origin = 'https://frontend-'.$tail.'.example.org';
-        $registered = $this->app->make(ClientService::class)->register('Frontend '.$tail, [$origin.'/signIn/return']);
+        $registered = $this->app->make(ClientService::class)->register('Frontend '.$tail, [$origin.'/sign-in/return']);
         $made = $this->app->make(IntegrationKeyService::class)->make(
             'Frontend '.$tail,
             [Permission::SystemCallerAddressState, Permission::SystemSignInPass],

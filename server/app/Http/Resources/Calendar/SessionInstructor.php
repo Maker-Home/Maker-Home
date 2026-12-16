@@ -16,7 +16,7 @@ use App\Support\PublicId;
  * holds is decided by the session and not by the caller's relationship to the person: a session's page names
  * its instructors to everyone who may read the session whole, so a person signing up sees who teaches it.
  */
-#[Example(['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person', 'photoUrl' => 'https://server.example.org/api/v1/sessions/Ev7mZx2NvR9tLb4WpY8sHd/instructors/Kq7mZx2NvR9tLb4WpY8sHd/photo?v=3f9a1c2b7d4e5f60'])]
+#[Example(['id' => 'Kq7m8sHd', 'name' => 'Example Person', 'photoUrl' => 'https://server.example.org/api/v1/sessions/Ev7mZx2N/instructors/Kq7m8sHd/photo?v=3f9a1c2b7d4e5f60'])]
 final readonly class SessionInstructor
 {
     /**

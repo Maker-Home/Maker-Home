@@ -11,9 +11,10 @@ declare(strict_types=1);
 use App\Http\Controllers\Admin\People\RecordIdentityCheck;
 use App\Http\Controllers\Admin\People\ShowRecordIdentityCheck;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('admin/people/{personId}')->middleware(RequireSignIn::ALIAS)->where(['personId' => '[A-Za-z0-9]{22}'])->name('admin.people.')->group(function (): void {
-    Route::get('/identityChecks/new', ShowRecordIdentityCheck::class)->name('identityChecks.create');
-    Route::post('/identityChecks', RecordIdentityCheck::class)->name('identityChecks.store');
+Route::prefix('admin/people/{personId}')->middleware(RequireSignIn::ALIAS)->where(['personId' => Ids::PATTERN])->name('admin.people.')->group(function (): void {
+    Route::get('/identity-checks/new', ShowRecordIdentityCheck::class)->name('identityChecks.create');
+    Route::post('/identity-checks', RecordIdentityCheck::class)->name('identityChecks.store');
 });

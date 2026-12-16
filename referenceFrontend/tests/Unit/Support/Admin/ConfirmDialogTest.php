@@ -46,7 +46,7 @@ final class ConfirmDialogTest extends TestCase
     {
         $begun = new BegunReauthentication('Proof01', '"rff4110582aaa1982cd7727bbcd0d8073"', 'Create a personal access token.', ['Person01', 'Another record'], [AuthenticationWay::RecoveryCode], false, null, false, new \DateTimeImmutable);
 
-        $dialog = ConfirmDialog::begun('state', self::form(), '/portal/security', '/portal/security/personalTokens', $begun);
+        $dialog = ConfirmDialog::begun('state', self::form(), '/portal/security', '/portal/security/personal-tokens', $begun);
 
         $this->assertSame([ConfirmDialog::OWN_RECORD, 'Another record'], $dialog->records);
         $this->assertSame(['Your own account', 'Person02'], ConfirmDialog::recordsFor(['Person01', 'Person02'], 'Person01'));

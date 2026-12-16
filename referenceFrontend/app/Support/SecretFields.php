@@ -67,11 +67,12 @@ final class SecretFields
      * The pages a link lands on with its secret in the query, the landing of a session walk-in code
      * (docs/design.md EVT-40), the landings of a code and a link to sign at a class's check-in (AGR-6), the session pass's page, whose
      * pass is in the address after `#` (EVT-33), and the pages a pay link, a mailing list's links, a no-show's
-     * appeal link (EVT-22) and a session review's link (EVT-47) open after it, which send no referrer either (docs/design.md SEC-32).
+     * appeal link (EVT-22), a session review's link (EVT-47), a waiting list's link (EVT-31) and the code of a
+     * dearer option (EVT-44) open after it, which send no referrer either (docs/design.md SEC-32).
      *
      * @var list<string>
      */
-    public const array LINK_LANDINGS = ['signin/link', 'confirm/link', 'pay', 'pay/*', 'lists/*', 'membershipinvitation', 'membershipinvitation/*', 'noshowappeals/*', 'classreviews/*', 'walkin', 'sign', 'sign/open', 'registrations/pass'];
+    public const array LINK_LANDINGS = ['sign-in/link', 'confirm/link', 'pay', 'pay/*', 'lists/*', 'membership-invitation', 'membership-invitation/*', 'no-show-appeals/*', 'session-reviews/*', 'waitlist/*', 'option-payment/*', 'walk-in', 'sign', 'sign/open', 'registrations/pass'];
 
     /**
      * The pages that take a sign-in secret: signing in, the dialog that confirms it is you, and the
@@ -79,7 +80,7 @@ final class SecretFields
      *
      * @var list<string>
      */
-    public const array SECRET_PAGES = ['signin', 'signin/*', 'confirm', 'confirm/*', 'portal/security/*'];
+    public const array SECRET_PAGES = ['sign-in', 'sign-in/*', 'confirm', 'confirm/*', 'portal/security/*'];
 
     /**
      * Whether a request is one whose address carries a link's secret: a link's landing page, or any

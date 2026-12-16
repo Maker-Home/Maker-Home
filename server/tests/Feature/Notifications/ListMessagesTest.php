@@ -156,12 +156,12 @@ final class ListMessagesTest extends AttendanceTestCase
         [, $asStudent] = $this->signedIn(person: $student);
         [, $asTeacher] = $this->signedIn(person: $teacher);
         foreach ([[$asStudent, 'Do I bring my own glasses?'], [$asTeacher, 'Yes, bring them.']] as [$as, $text]) {
-            $written = $this->callOperation('POST', '/api/v1/registrations/'.$registration->public_id.'/messages', ['text' => $text], [...$as, 'Idempotency-Key' => 'message-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+            $written = $this->callOperation('POST', '/api/v1/registrations/'.$registration->public_id.'/messages', ['text' => $text], [...$as, 'Idempotency-Key' => 'message-'.self::idempotencyKey()])->assertStatus(201)->json('id');
             $this->asJob(fn (): bool => $this->app->make(RegistrationMessageNotices::class)->send($written));
         }
         [$admin, $asAdmin] = $this->signedIn([Permission::MembersAdminMessageCreate, Permission::MembersPersonView]);
         $this->app->forgetInstance(SendAdminMessageRequest::class);
-        $written = $this->callOperation('POST', '/api/v1/people/'.$student->public_id.'/adminMessages', ['text' => 'Your badge is ready.', 'sentAs' => 'admin'], [...$asAdmin, 'Idempotency-Key' => 'adminMessage-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+        $written = $this->callOperation('POST', '/api/v1/people/'.$student->public_id.'/adminMessages', ['text' => 'Your badge is ready.', 'sentAs' => 'admin'], [...$asAdmin, 'Idempotency-Key' => 'adminMessage-'.self::idempotencyKey()])->assertStatus(201)->json('id');
         $this->asJob(fn (): bool => $this->app->make(AdminMessageNotices::class)->send($written));
         $entry = new NotificationEntry(
             key: 'test.listed'.ucfirst(strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop')),

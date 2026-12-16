@@ -68,9 +68,9 @@ final class NothingSecretKeptTest extends TestCase
         $answer = self::ANSWERS[$way];
         $this->api->respond('POST', self::ANSWER, 200, ['state' => 'signedIn']);
 
-        $page = $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => $way, 'answer' => $answer]);
+        $page = $this->post('/sign-in/second-factor', ['step' => 'signIn', 'way' => $way, 'answer' => $answer]);
 
-        $page->assertRedirect('/signIn/finish');
+        $page->assertRedirect('/sign-in/finish');
         $this->assertKeptNowhere($answer, $page);
     }
 
@@ -81,7 +81,7 @@ final class NothingSecretKeptTest extends TestCase
         $this->api->respond('POST', self::ANSWER, 400, A::refusal('invalidArgument', 'Check the fields marked.', ['answer' => 'That is not right. Try again.']));
         $this->api->respond('POST', self::BEGIN, 200, ['state' => 'secondFactorNeeded', 'ways' => ['authenticatorCode', 'recoveryCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
 
-        $page = $this->post('/signIn/secondFactor', ['step' => 'link', 'way' => $way, 'answer' => $answer]);
+        $page = $this->post('/sign-in/second-factor', ['step' => 'link', 'way' => $way, 'answer' => $answer]);
 
         $page->assertStatus(422)->assertSee('That is not right. Try again.');
         $this->assertKeptNowhere($answer, $page);
@@ -94,7 +94,7 @@ final class NothingSecretKeptTest extends TestCase
         config(['app.debug' => true]);
         $this->api->respondOutsideTheContract('POST', self::ANSWER, 200, ['notAState' => true]);
 
-        $page = ReportedFailures::keepingArguments(fn (): TestResponse => $this->post('/signIn/secondFactor', ['step' => 'signIn', 'way' => $way, 'answer' => $answer]));
+        $page = ReportedFailures::keepingArguments(fn (): TestResponse => $this->post('/sign-in/second-factor', ['step' => 'signIn', 'way' => $way, 'answer' => $answer]));
 
         $page->assertStatus(500)->assertSee('data-testid="errorPage"', false);
         $this->assertTrue(ReportedFailures::keptArguments($this->log->entries()), 'The trace keeps the arguments of the calls.');

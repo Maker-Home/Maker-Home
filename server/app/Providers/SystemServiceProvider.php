@@ -33,6 +33,7 @@ use App\Services\System\Health;
 use App\Services\System\OrganizationLogoPathResolver;
 use App\Services\System\OrganizationLogos;
 use App\Services\System\PluginInterfaces;
+use App\Services\System\PublicIdRewrite;
 use App\Services\System\Specification;
 use App\Services\System\StoredLog;
 use App\Services\Tasks\Details\SystemFaults;
@@ -40,6 +41,7 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\PathRecords;
 use App\Support\Database\DatabaseCopies;
 use App\Support\Files\FilePurposes;
+use App\Support\FrontendLinks;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicIdGenerator;
 use App\Support\SettingDeclarations;
@@ -127,6 +129,9 @@ final class SystemServiceProvider extends ServiceProvider
             config(["logging.channels.{$channel}.tap" => [...(is_array($taps) ? $taps : []), AttachStoredLog::class, ...($alerted ? [AttachAlert::class] : [])]]);
         }
         $this->app->singleton(Alerts::class, ChannelAlerts::class);
+        // The one reader of the frontend's address, which every link to a page of the frontend is made from.
+        $this->app->singleton(FrontendLinks::class);
+        $this->app->singleton(PublicIdRewrite::class);
         $this->app->singleton(ShutdownSteps::class, static function (Application $app): ShutdownSteps {
             $steps = new ShutdownSteps;
             $steps->add(static function () use ($app): void {

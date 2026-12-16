@@ -9,6 +9,8 @@ use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\MailingLists\ListSubscriptionRequest;
 use App\Models\MailingLists\MessageAddress;
 use App\Services\SignInPages\FrontendHome;
+use App\Support\FrontendLinks;
+use App\Support\FrontendPaths;
 use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
 
@@ -29,10 +31,10 @@ use App\Support\SignIn\LinkSubject;
 final readonly class SubscriptionLinks
 {
     /** The path of the frontend's page a link that confirms a sign-up opens. */
-    public const string CONFIRM_PATH = '/lists/confirm';
+    public const string CONFIRM_PATH = FrontendPaths::LIST_CONFIRM;
 
     /** The path of the frontend's page a link that manages an address's subscriptions opens. */
-    public const string MANAGE_PATH = '/lists/manage';
+    public const string MANAGE_PATH = FrontendPaths::LIST_MANAGE;
 
     /** The path, under the API's address, of the one-click unsubscribe a mail application sends. */
     public const string ONE_CLICK_PATH = '/api/v1/addressSubscriptions/unsubscribe';
@@ -72,7 +74,7 @@ final readonly class SubscriptionLinks
      */
     public function manageLink(string $address): ?array
     {
-        if ($this->frontend() === '') {
+        if (! $this->frontend()->isSet()) {
             return null;
         }
         $secret = $this->issue(SinglePurposeLinkType::ManageSubscriptions, $this->subscriptions->address($address)->public_id);
@@ -143,7 +145,7 @@ final readonly class SubscriptionLinks
      */
     private function issue(SinglePurposeLinkType $type, string $recordId): ?string
     {
-        if ($this->frontend() === '') {
+        if (! $this->frontend()->isSet()) {
             return null;
         }
         $secret = $this->links->issue($type, $recordId);
@@ -159,14 +161,14 @@ final readonly class SubscriptionLinks
      */
     private function pageUrl(string $path, #[\SensitiveParameter] string $secret): string
     {
-        return $this->frontend().$path.'?secret='.rawurlencode($secret);
+        return $this->frontend()->to($path, ['secret' => $secret]);
     }
 
     /**
-     * The first-party frontend's origin, with no slash at its end; empty while none is registered (SLK-8).
+     * The links of the frontend.
      */
-    private function frontend(): string
+    private function frontend(): FrontendLinks
     {
-        return $this->frontendHome->origin() ?? '';
+        return FrontendLinks::of($this->frontendHome);
     }
 }

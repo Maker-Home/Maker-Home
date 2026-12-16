@@ -19,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/sessions/{sessionId}/changeRequests/{sessionChangeRequestId}/decline`: Decline, from its form
+ * `POST /admin/sessions/{sessionId}/change-requests/{sessionChangeRequestId}/decline`: Decline, from its form
  * ({@see ShowDeclineChangeRequest}) (`declineSessionChangeRequest`, docs/design.md EVT-11), with the reason
  * the instructor is told and the form's idempotency key. The request's page then says "Request declined"
  * once; a refusal goes back to the form in the server's words, what was typed kept. It goes with the

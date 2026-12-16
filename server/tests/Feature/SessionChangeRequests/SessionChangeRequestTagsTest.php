@@ -32,7 +32,7 @@ final class SessionChangeRequestTagsTest extends SessionChangeRequestsTestCase
             return function () use ($method, $suffix, $body, $byTeacher): array {
                 [$session, $teacher] = $this->taughtClass();
                 [, $asTeacher] = $this->signedIn(person: $teacher);
-                $id = (string) $this->ask($session, ['type' => 'cancel', 'reason' => 'I am away.'], [...$asTeacher, 'Idempotency-Key' => 'ask-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+                $id = (string) $this->ask($session, ['type' => 'cancel', 'reason' => 'I am away.'], [...$asTeacher, 'Idempotency-Key' => 'ask-'.self::idempotencyKey()])->assertStatus(201)->json('id');
 
                 return [
                     'method' => $method,

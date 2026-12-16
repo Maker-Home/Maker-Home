@@ -52,6 +52,8 @@ final class OldWordAllowlist
             '/[A-Za-z]*[Aa]tProvider[A-Za-z]*/',
             '/[A-Za-z_]*(?:[Pp]rovider|PROVIDER)_?(?:[Rr]eference|REFERENCE|[Ss]tatus|[Tt]ransactions?|TRANSACTIONS?|[Ff]ault|FAULT|Id\b)[A-Za-z_]*/',
             '/[A-Za-z]*[Pp]rovider(?:Payments|Charges)[A-Za-z]*/',
+            // The same name of a payment provider's reference in a path of the frontend, in a path's words.
+            '#/provider-reference\b#',
             '/\b(?:createProvider|listProviders|fromProvider)\b/',
             '/\bPROVIDER_(?:TERMS|MONTHS|APART)\b/',
             // A payment provider held by a test or an import: a fake payment gateway, a company's own terms.

@@ -26,9 +26,10 @@ use App\Http\Controllers\Admin\Demand\ShowSessionRequests;
 use App\Http\Controllers\Admin\Demand\ShowSetProgram;
 use App\Http\Controllers\Admin\Demand\ShowSuggestionMessages;
 use App\Http\Middleware\RequireSignIn;
+use App\Support\Ids;
 use Illuminate\Support\Facades\Route;
 
-$id = '[A-Za-z0-9]{22,64}';
+$id = Ids::PATTERN;
 
 Route::prefix('admin/demand')->middleware(RequireSignIn::ALIAS)->name('admin.demand.')->group(function () use ($id): void {
     Route::get('/', ShowDemand::class)->name('index');
