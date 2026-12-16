@@ -165,7 +165,7 @@ final readonly class RegistrationChecks
     public function firstRefusal(Session $session, array $people, ?Person $registrar, int $guestCount = 0, bool $certificationsAsked = true, bool $lock = false, bool $walkIn = false, bool $offerOfPerson = false, ?RegistrationCheckReads $reads = null): ?Refusal
     {
         $reads = self::readsOf($session, $reads);
-        $refusal = $this->open($session, $walkIn) ?? $this->blockedRefusal($people, $registrar, ! $certificationsAsked, reads: $reads)
+        $refusal = $this->open($session, $walkIn, $reads) ?? $this->blockedRefusal($people, $registrar, ! $certificationsAsked, reads: $reads)
             ?? $this->suspendedRefusal($people, $registrar, ! $certificationsAsked, $reads);
         if ($refusal !== null) {
             return $refusal;
@@ -260,7 +260,7 @@ final readonly class RegistrationChecks
      */
     public function firstRefusalOfTyped(Session $session, array $attendees, bool $buyerAttends, int $guestCount = 0, ?SessionWaitlistEntry $offer = null, bool $walkIn = false, ?string $email = null): ?Refusal
     {
-        $refusal = $this->open($session, $walkIn) ?? $this->emailRefusal($email);
+        $refusal = $this->open($session, $walkIn, self::readsOf($session, null)) ?? $this->emailRefusal($email);
         if ($refusal !== null) {
             return $refusal;
         }
@@ -347,7 +347,7 @@ final readonly class RegistrationChecks
      */
     public function openRefusal(Session $session, bool $walkIn = false): ?Refusal
     {
-        return $this->open($session, $walkIn);
+        return $this->open($session, $walkIn, self::readsOf($session, null));
     }
 
     /**
@@ -856,8 +856,9 @@ final readonly class RegistrationChecks
      *
      * @param  Session  $session  The session.
      * @param  bool  $walkIn  Whether a walk-in code lets the person in.
+     * @param  RegistrationCheckReads  $reads  The reads of the call, whose rules say how people register, read once for a page of sessions.
      */
-    private function open(Session $session, bool $walkIn): ?Refusal
+    private function open(Session $session, bool $walkIn, RegistrationCheckReads $reads): ?Refusal
     {
         if ($session->state() === SessionState::Canceled) {
             return new Refusal(RefusalCode::SessionCanceled, 'This event was canceled, so nobody can register for it.', 'The event was canceled.');
@@ -868,7 +869,7 @@ final readonly class RegistrationChecks
         if ($session->state() === SessionState::Draft) {
             return new Refusal(RefusalCode::RegistrationClosed, 'Registration opens once the event is published.', 'The event is a draft.');
         }
-        $registration = $this->sessions->registrationOf($session);
+        $registration = $this->rulesIn($reads, $session)->program->registration;
         if ($registration !== SessionRegistration::Here) {
             return new Refusal(RefusalCode::RegistrationNotHere, 'Nobody registers for this event. Just come.', "The event's registration is {$registration->value}.");
         }

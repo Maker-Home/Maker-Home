@@ -38,9 +38,11 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\MemoryLogger;
 use Tests\Support\Reports\SampleReport;
 use Tests\Support\Reports\SortedSampleReport;
@@ -78,6 +80,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
     public function test_the_hourly_job_sends_a_role_its_report_as_the_system_for_its_maker_with_nobody_acting(): void
     {
         $this->realNotifier();
+        $this->app->make(MarkedFrontends::class)->noneOnFile();
         $role = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         [$maker, $schedule] = $this->scheduleToRole('peopleList', $role, ReportScheduleFrequency::Daily);
         [$first, $second] = $this->holders($role, 2);
@@ -90,7 +93,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         foreach ([$first, $second] as $holder) {
             $told = $this->outbox->to($this->emailOf($holder));
             $this->assertCount(1, $told, 'Each holder is told once, however often the job runs.');
-            $this->assertStringNotContainsString('/admin/', $told[0]->text, 'With no frontend address the notice carries no path alone.');
+            $this->assertStringNotContainsString('/admin/', $told[0]->text, 'With no first-party frontend on file the notice carries no link (SLK-8).');
         }
         $export = $this->stored(Export::class)->where('report_schedule', $schedule->public_id)->sole();
         $this->assertSame([ExportPath::Schedule, $maker->id, $day], [$export->path, $export->person_id, $export->schedule_day], 'The export names the schedule, its day and its maker.');
@@ -263,6 +266,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
     public function test_a_post_of_a_report_that_holds_personal_data_carries_no_count_and_a_place_no_transport_posts_to_is_refused(): void
     {
         $plugin = $this->realNotifier();
+        $origin = $this->app->make(MarkedFrontends::class)->onFile('https://reports-'.strtolower(Str::random(10)).'.example.org');
         $chatless = $this->transport(['carriesEmail']);
         [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $this->people->person();
@@ -280,7 +284,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $posts = $this->outbox->to($destination);
         $this->assertCount(1, $posts);
         $this->assertDoesNotMatchRegularExpression('/\d+ rows/', $posts[0]->text, 'How many people stand so is not told to everyone in the destination.');
-        $this->assertStringNotContainsString('/admin/', $posts[0]->text);
+        $this->assertStringContainsString(' '.$origin.'/admin/reports', $posts[0]->text, 'The post links to the reports page by the whole address of the first-party frontend on file (SLK-8).');
     }
 
     public function test_the_daily_purge_removes_old_downloads_files_and_runs_as_the_system_with_nobody_acting(): void

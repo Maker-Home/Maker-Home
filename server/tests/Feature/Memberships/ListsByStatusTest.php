@@ -26,6 +26,7 @@ use App\Services\Memberships\StatusCandidates;
 use App\Support\ActedBy;
 use App\Support\Memberships\GraceExtensionSettings;
 use App\Support\Memberships\NewMembership;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -263,27 +264,45 @@ final class ListsByStatusTest extends MembershipsTestCase
         $first = count($this->copiedPeople) + 1;
         $made = array_map(static fn (\stdClass $row): int => (int) $row->id, DB::select(<<<'SQL'
             insert into people (public_id, display_name, legal_name, use_gravatar, created_at, updated_at)
-            select substr(md5(random()::text || number::text), 1, 22), ? || ' ' || lpad(number::text, 5, '0'), ? || ' ' || lpad(number::text, 5, '0'), false, now(), now()
-            from generate_series(?::integer, ?::integer) as number
+            select given.public_id, ? || ' ' || lpad((? + given.at - 1)::text, 5, '0'), ? || ' ' || lpad((? + given.at - 1)::text, 5, '0'), false, now(), now()
+            from unnest(?::text[]) with ordinality as given(public_id, at)
+            order by given.at
             returning id
-            SQL, [$word, $word, $first, $first + $count - 1]));
+            SQL, [$word, $first, $word, $first, self::publicIds($count)]));
         $this->copiedPeople = array_values([...$this->copiedPeople, ...$made]);
         if ($template === null) {
             return;
         }
+        $spans = $this->stored(MembershipPeriod::class)->where('membership_id', $template->id)->count();
         DB::statement(<<<'SQL'
             with held as (
                 insert into memberships (public_id, person_id, plan_id, payer_person_id, billed_by, ends_on, canceled_at, biller_since, created_at, updated_at)
-                select substr(md5(random()::text || made.id::text), 1, 22), made.id, template.plan_id, made.id, template.billed_by, coalesce(?::date, template.ends_on), template.canceled_at, template.biller_since, now(), now()
-                from unnest(?::bigint[]) as made(id) cross join memberships template
+                select made.public_id, made.id, template.plan_id, made.id, template.billed_by, coalesce(?::date, template.ends_on), template.canceled_at, template.biller_since, now(), now()
+                from unnest(?::bigint[], ?::text[]) as made(id, public_id) cross join memberships template
                 where template.id = ?
                 returning id
             )
             insert into membership_periods (public_id, membership_id, starts_on, paid_through, recorded_by, created_at, updated_at)
-            select substr(md5(random()::text || held.id::text || span.id::text), 1, 22), held.id, span.starts_on, span.paid_through, span.recorded_by, now(), now()
+            select (?::text[])[row_number() over ()], held.id, span.starts_on, span.paid_through, span.recorded_by, now(), now()
             from held cross join membership_periods span
             where span.membership_id = ?
-            SQL, [$endsOn, '{'.implode(',', $made).'}', $template->id, $template->id]);
+            SQL, [$endsOn, '{'.implode(',', $made).'}', self::publicIds(count($made)), $template->id, self::publicIds(count($made) * $spans), $template->id]);
+    }
+
+    /**
+     * Public ids for rows written in SQL, each as the system draws one (PublicId::LENGTH characters, never a
+     * reserved one), as a PostgreSQL array of text.
+     *
+     * @param  int  $count  How many.
+     */
+    private static function publicIds(int $count): string
+    {
+        $ids = [];
+        for ($made = 0; $made < $count; $made++) {
+            $ids[] = PublicId::fromStream(random_bytes(...))->value;
+        }
+
+        return '{'.implode(',', $ids).'}';
     }
 
     /**
