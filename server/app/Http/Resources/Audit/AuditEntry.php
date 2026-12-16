@@ -34,7 +34,7 @@ final readonly class AuditEntry
      * @param  AuditRecord  $record  The record.
      * @param  list<AuditChange>  $changes  Each field's change.
      * @param  AuditOrigin  $from  Where the request came from (SEC-54).
-     * @param  ?PublicId  $requestId  The request it was made in (LOG-2).
+     * @param  ?string  $requestId  The request it was made in (LOG-2): a request id, never a record's (`RequestIds`).
      */
     public function __construct(
         public PublicId $id,
@@ -46,7 +46,7 @@ final readonly class AuditEntry
         public AuditRecord $record,
         public array $changes,
         public AuditOrigin $from,
-        public ?PublicId $requestId,
+        public ?string $requestId,
     ) {}
 
     /**
@@ -84,7 +84,7 @@ final readonly class AuditEntry
                 $change->shown && $change->hasAfter ? $change->after : null,
             ), $entry->changes),
             new AuditOrigin($actor->statedAddress, $actor->connectionAddress, $actor->addressVouchedBy, self::idOrNull($actor->vouchingIntegrationKeyId)),
-            self::idOrNull($actor->requestId),
+            $actor->requestId,
         );
     }
 

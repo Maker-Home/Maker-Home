@@ -7,6 +7,7 @@ namespace App\Http\Resources\Audit;
 use App\Enums\System\LogLevel;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use App\Support\RequestIds;
 use Carbon\CarbonImmutable;
 
 /**
@@ -20,7 +21,7 @@ final readonly class LogEntry
      * @param  \DateTimeInterface  $at  When it was logged.
      * @param  LogLevel  $level  Its level.
      * @param  string  $message  The message.
-     * @param  ?PublicId  $requestId  The request it belongs to.
+     * @param  ?string  $requestId  The request it belongs to: a request id, never a record's (`RequestIds`).
      * @param  array<string, mixed>  $context  The named context fields of the line.
      * @param  ?string  $fingerprint  For a line at error, what it shares with the errors that are one task of the system faults list, by which the list takes them; null for any other line, and one kept before lines had fingerprints.
      */
@@ -29,7 +30,7 @@ final readonly class LogEntry
         public \DateTimeInterface $at,
         public LogLevel $level,
         public string $message,
-        public ?PublicId $requestId,
+        public ?string $requestId,
         public array $context,
         public ?string $fingerprint,
     ) {}
@@ -48,7 +49,7 @@ final readonly class LogEntry
         if ($id instanceof Refusal) {
             throw new \LogicException('A line of the stored log has an id.');
         }
-        $requestId = $row->request_id === null ? null : PublicId::fromText($row->request_id);
+        $requestId = is_string($row->request_id) && RequestIds::isWellFormed($row->request_id) ? $row->request_id : null;
         $decoded = json_decode($row->context, true, 64, JSON_THROW_ON_ERROR);
         $context = [];
         foreach (is_array($decoded) ? $decoded : [] as $name => $value) {
@@ -60,7 +61,7 @@ final readonly class LogEntry
             CarbonImmutable::parse($row->at)->utc(),
             LogLevel::from($row->level),
             $row->message,
-            $requestId instanceof Refusal ? null : $requestId,
+            $requestId,
             $context,
             $row->fingerprint,
         );

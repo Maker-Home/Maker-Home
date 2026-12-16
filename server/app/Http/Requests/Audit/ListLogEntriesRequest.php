@@ -12,6 +12,7 @@ use App\Services\Lists\DayRanges;
 use App\Support\Contract\DayRange;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
+use App\Support\RequestIds;
 use App\Support\System\LogFilter;
 use Illuminate\Validation\Validator;
 
@@ -54,7 +55,7 @@ final class ListLogEntriesRequest extends ApiRequest
             'from' => ['sometimes', 'string', 'date_format:'.ListAuditEntriesRequest::MOMENT_FORMATS],
             'to' => ['sometimes', 'string', 'date_format:'.ListAuditEntriesRequest::MOMENT_FORMATS],
             ...$this->presetRules(),
-            'requestId' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
+            'requestId' => ['sometimes', 'string', 'regex:'.RequestIds::PATTERN],
             'personId' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
             'id' => ['sometimes', 'string', ListAuditEntriesRequest::ID_PATTERN],
             'fingerprint' => ['sometimes', 'string', 'regex:/^[0-9a-f]{64}$/'],

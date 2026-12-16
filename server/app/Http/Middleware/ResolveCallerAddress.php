@@ -11,8 +11,8 @@ use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
 use App\Support\FirstParty\FirstPartyCall;
-use App\Support\PublicId;
 use App\Support\Refusal;
+use App\Support\RequestIds;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository as Context;
@@ -36,9 +36,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class ResolveCallerAddress
 {
-    /** The shape of a request id a frontend may state: letters and digits, from the length of the server's own ids to 64, so a frontend's own longer id is taken. */
-    private const string REQUEST_ID_PATTERN = '/^[A-Za-z0-9]{'.PublicId::LENGTH.',64}$/';
-
     /**
      * @param  CallerAddress  $addresses  The caller-address function.
      * @param  Context  $context  Laravel's Context.
@@ -71,7 +68,7 @@ final readonly class ResolveCallerAddress
         $this->context->add(LogContextKey::AddressVouchedBy->value, $details->vouchedBy->value);
         $this->context->add(LogContextKey::VouchingIntegrationKeyId->value, $details->vouchingIntegrationKeyId?->value);
         $stated = $request->headers->get(TraceRequest::HEADER);
-        if ($details->vouchingIntegrationKeyId !== null && is_string($stated) && preg_match(self::REQUEST_ID_PATTERN, $stated) === 1) {
+        if ($details->vouchingIntegrationKeyId !== null && is_string($stated) && RequestIds::isWellFormed($stated)) {
             $this->context->add(LogContextKey::FrontendRequestId->value, $stated);
         }
 

@@ -6,6 +6,7 @@ namespace App\Support\JobQueue;
 
 use App\Support\PublicId;
 use App\Support\Refusal;
+use App\Support\RequestIds;
 
 /**
  * The facts the queue keeps in a job's payload, under its own key: the item's id, its type, the request
@@ -93,7 +94,7 @@ final readonly class QueuedJobDetails
         return new self(
             $block['id'],
             $block['type'],
-            is_string($requestId) && ! PublicId::fromText($requestId) instanceof Refusal ? $requestId : null,
+            is_string($requestId) && RequestIds::isWellFormed($requestId) ? $requestId : null,
             is_string($forPersonId) && ! PublicId::fromText($forPersonId) instanceof Refusal ? $forPersonId : null,
             is_int($attempts) ? $attempts : null,
             is_string($lastError) ? $lastError : null,

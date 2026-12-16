@@ -9,6 +9,7 @@ use App\Enums\System\LogLevel;
 use App\Support\Database\DatabaseFailure;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use App\Support\RequestIds;
 use Monolog\LogRecord;
 
 /**
@@ -62,7 +63,8 @@ final readonly class LogLine
     public static function fromRecord(LogRecord $record): self
     {
         $details = $record->extra;
-        $requestId = self::publicIdOrNull($details[LogContextKey::RequestId->value] ?? null);
+        $requestIdText = $details[LogContextKey::RequestId->value] ?? null;
+        $requestId = is_string($requestIdText) && RequestIds::isWellFormed($requestIdText) ? $requestIdText : null;
         $actor = $details[LogContextKey::Actor->value] ?? null;
         $personId = is_string($actor) && str_starts_with($actor, 'person:') ? self::publicIdOrNull(substr($actor, strlen('person:'))) : null;
         unset($details[LogContextKey::RequestId->value]);

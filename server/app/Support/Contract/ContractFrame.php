@@ -404,7 +404,7 @@ TEXT;
         'requestId' => [
             'description' => 'The id that ties this request to every log line, plugin call, hook, job and audit entry it led to (LOG-2). A frontend may send its own request\'s id in this header; from a frontend\'s key it is kept in the log beside the server\'s.',
             'schema' => [
-                '$ref' => '#/components/schemas/id',
+                '$ref' => '#/components/schemas/requestId',
             ],
         ],
         'browserSession' => [
@@ -579,6 +579,12 @@ TEXT;
             'type' => 'string',
             'pattern' => '^[A-Za-z0-9]{'.PublicId::LENGTH.'}$',
             'description' => 'A string of '.PublicId::LENGTH.' letters and digits drawn from the system\'s random source. Never a counter and never a database key (SEC-10).',
+            'examples' => ['Kq7m8sHd'],
+        ],
+        'requestId' => [
+            'type' => 'string',
+            'pattern' => '^[A-Za-z0-9]{'.PublicId::LENGTH.',64}$',
+            'description' => 'A request\'s id (LOG-2): letters and digits, from '.PublicId::LENGTH.' to 64 of them, since a frontend may state its own longer id. It names no record.',
             'examples' => ['Kq7m8sHd'],
         ],
         'datePreset' => [

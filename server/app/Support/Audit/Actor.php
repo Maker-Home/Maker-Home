@@ -10,6 +10,7 @@ use App\Enums\AddressVoucher;
 use App\Enums\CredentialType;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use App\Support\RequestIds;
 
 /**
  * Who acted, and how, as every audit entry records it (docs/design.md AUD-1, AUD-4, AUD-5, OPS-31, LOG-2).
@@ -36,7 +37,7 @@ final readonly class Actor
      * @param  ActorOrigin  $origin  Where the work started.
      * @param  ActorType  $type  Who did it.
      * @param  CredentialType  $credentialType  Through which credential.
-     * @param  ?string  $requestId  The request id (LOG-2); required for a request.
+     * @param  ?string  $requestId  The request id (LOG-2, {@see RequestIds}); required for a request.
      * @param  ?string  $personId  The person acting; required for a person.
      * @param  ?string  $integrationKeyId  The integration key acting; required for a key.
      * @param  ?string  $forPersonId  The person the work was done for; required for the command line.
@@ -80,7 +81,10 @@ final readonly class Actor
         public ?string $frontendKeyId = null,
         public ?string $frontendOrigin = null,
     ) {
-        foreach (['requestId' => $requestId, 'personId' => $personId, 'integrationKeyId' => $integrationKeyId,
+        if ($requestId !== null && ! RequestIds::isWellFormed($requestId)) {
+            throw new \InvalidArgumentException("An actor's requestId has the shape of a request id.");
+        }
+        foreach (['personId' => $personId, 'integrationKeyId' => $integrationKeyId,
             'forPersonId' => $forPersonId, 'vouchingIntegrationKeyId' => $vouchingIntegrationKeyId, 'signInSessionId' => $signInSessionId,
             'frontendKeyId' => $frontendKeyId] as $name => $id) {
             if ($id !== null && PublicId::fromText($id) instanceof Refusal) {

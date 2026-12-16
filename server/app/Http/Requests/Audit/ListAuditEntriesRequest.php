@@ -15,6 +15,7 @@ use App\Support\Audit\AuditFilter;
 use App\Support\Contract\DayRange;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
+use App\Support\RequestIds;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Validator;
 
@@ -81,7 +82,7 @@ final class ListAuditEntriesRequest extends ApiRequest
             'recordId' => ['sometimes', 'string', self::ID_PATTERN],
             'type' => ['sometimes', 'in:'.implode(',', array_map(static fn (AuditEntryType $type): string => $type->value, AuditEntryType::cases()))],
             'operationId' => ['sometimes', 'string', 'max:80'],
-            'requestId' => ['sometimes', 'string', self::ID_PATTERN],
+            'requestId' => ['sometimes', 'string', 'regex:'.RequestIds::PATTERN],
             'aboutPersonId' => ['sometimes', 'string', self::ID_PATTERN],
             'settingKey' => ['sometimes', 'string', 'max:100', 'regex:/^[a-z][A-Za-z0-9]*$/'],
             ...$this->pageRules(),

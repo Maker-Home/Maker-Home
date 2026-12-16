@@ -60,4 +60,14 @@ final class ActorTest extends TestCase
         $this->expectExceptionMessage($reason);
         $make();
     }
+
+    public function test_a_request_id_has_the_shape_of_a_request_id_and_not_of_a_public_id(): void
+    {
+        foreach ([str_repeat('a', 22), str_repeat('f', 32), 'Kq7m8sHd'] as $requestId) {
+            $actor = new Actor(ActorOrigin::Request, ActorType::System, CredentialType::None, $requestId, cause: 'publicOperation', connectionAddress: '198.51.100.4');
+            $this->assertSame($requestId, $actor->requestId);
+        }
+        $this->expectException(\InvalidArgumentException::class);
+        new Actor(ActorOrigin::Request, ActorType::System, CredentialType::None, 'short1', cause: 'publicOperation', connectionAddress: '198.51.100.4');
+    }
 }

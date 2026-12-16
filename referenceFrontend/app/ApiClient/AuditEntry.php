@@ -24,7 +24,7 @@ final readonly class AuditEntry
      * @param  AuditRecord  $record  The record.
      * @param  list<AuditChange>  $changes  Each field's change.
      * @param  AuditOrigin  $from  Where the request came from (SEC-54).
-     * @param  string|null  $requestId  The request it was made in (LOG-2).
+     * @param  string|null  $requestId  The request it was made in (LOG-2): a request id, never a record's (`RequestIds`).
      */
     public function __construct(
         public string $id,
