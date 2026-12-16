@@ -163,13 +163,13 @@ export async function fillStepPage(page, admin) {
  */
 export async function signIn(page, person, path = '/admin') {
     await page.goto(path);
-    await expect(page).toHaveURL(startsWith(`${stage.frontendUrl}/signIn`));
+    await expect(page).toHaveURL(startsWith(`${stage.frontendUrl}/sign-in`));
     const form = page.locator('form[action$="/sign-in/password"]');
     await form.getByLabel('Email address').fill(person.address);
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();
     if (person.authenticatorSecret !== undefined) {
-        await expect(page).toHaveURL(startsWith(`${stage.frontendUrl}/signIn/secondFactor`));
+        await expect(page).toHaveURL(startsWith(`${stage.frontendUrl}/sign-in/second-factor`));
         await giveSecondFactor(page, person);
     }
     await expect(page).toHaveURL(`${stage.frontendUrl}${path}`);
