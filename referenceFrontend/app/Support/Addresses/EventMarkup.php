@@ -105,7 +105,8 @@ final class EventMarkup
 
     /**
      * The place: the organization's for a session in one of its areas, the session's own where it is held
-     * elsewhere; null for one held online or with no place.
+     * elsewhere, its words alone standing as the address where it has no structured one; null for one held online or
+     * with no place.
      *
      * @param  Session  $session  The session.
      * @param  Organization  $organization  The organization.
@@ -118,7 +119,11 @@ final class EventMarkup
             return null;
         }
         if ($place->type === SessionPlaceType::Elsewhere) {
-            return $place->address === null ? null : ['@type' => 'Place', 'name' => $place->words ?? $place->address->lines[0] ?? $organization->name, 'address' => self::address($place->address)];
+            if ($place->address === null) {
+                return $place->words === null ? null : ['@type' => 'Place', 'name' => $place->words, 'address' => ['@type' => 'PostalAddress', 'streetAddress' => $place->words]];
+            }
+
+            return ['@type' => 'Place', 'name' => $place->words ?? $place->address->lines[0] ?? $organization->name, 'address' => self::address($place->address)];
         }
         $lines = array_values(array_filter($organization->postalAddress, static fn (string $line): bool => trim($line) !== ''));
 

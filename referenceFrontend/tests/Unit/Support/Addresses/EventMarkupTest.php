@@ -14,7 +14,7 @@ use Tests\Support\CalendarAnswers as C;
 /**
  * A session's Event markup (docs/design.md POR-24), as Google's guidance for events lists its properties: a
  * session open to everyone is scheduled, a canceled one keeps its start and says so, a full one is sold out,
- * and a session for members has none.
+ * a session elsewhere with words alone is placed by them, and a session for members has none.
  */
 final class EventMarkupTest extends TestCase
 {
@@ -56,6 +56,13 @@ final class EventMarkupTest extends TestCase
         $markup = self::markupOf(['seats' => ['limit' => 8, 'left' => 0, 'status' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null]]);
 
         $this->assertSame('https://schema.org/SoldOut', $markup['offers']['availability'] ?? null);
+    }
+
+    public function test_a_session_elsewhere_with_words_and_no_structured_address_is_placed_by_its_words(): void
+    {
+        $markup = self::markupOf(['place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The park, 1 Green Lane, Sample City']]);
+
+        $this->assertSame(['@type' => 'Place', 'name' => 'The park, 1 Green Lane, Sample City', 'address' => ['@type' => 'PostalAddress', 'streetAddress' => 'The park, 1 Green Lane, Sample City']], $markup['location'] ?? null);
     }
 
     public function test_a_session_for_members_has_none(): void
