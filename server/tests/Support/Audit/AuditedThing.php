@@ -17,15 +17,17 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A record that exists only for the audit path's tests: one column of each audit class, and the
- * usual public id and timestamps. Its table is made by {@see AuditTestTables}. It stands for a person
- * of its own, whose contact email is answered as a person's email is; a test that registers it with
- * the person field records reads that email by the class of a person's profile.
+ * usual public id and timestamps, which are excluded without being declared. Its table is made by
+ * {@see AuditTestTables}. It stands for a person of its own, whose contact email is answered as a
+ * person's email is; a test that registers it with the person field records reads that email by the
+ * class of a person's profile.
  *
  * @property int $id
  * @property string $public_id
  * @property string $name
  * @property ?string $contact_email
  * @property ?string $secret_hash
+ * @property ?string $looked_up_at When something was last looked up for it: bookkeeping, excluded.
  */
 #[Unguarded]
 #[Table('audit_test_things')]
@@ -47,8 +49,7 @@ final class AuditedThing extends Model implements AuditedRecord
             'name' => AuditClass::Ordinary,
             'contact_email' => AuditClass::Sensitive,
             'secret_hash' => AuditClass::Secret,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
+            'looked_up_at' => AuditClass::Excluded,
         ];
     }
 

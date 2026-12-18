@@ -56,8 +56,6 @@ final class PersonPrivatePhoto extends Model implements AuditedRecord, RecordOfP
             'taken_by_person_id' => AuditClass::Ordinary,
             'taken_by_integration_key_id' => AuditClass::Ordinary,
             'taken_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -83,6 +81,15 @@ final class PersonPrivatePhoto extends Model implements AuditedRecord, RecordOfP
             'taken_by_person_id' => AuditReference::toRecord(Person::class),
             'taken_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a private photo through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

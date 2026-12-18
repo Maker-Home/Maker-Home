@@ -20,11 +20,20 @@ interface AuditedRecord
 {
     /**
      * The audit class of every column of the model's table but its row key (AUD-9), declared once, on the
-     * model. A column without one is refused at the save, and a test fails for it.
+     * model; the created-at and updated-at Laravel writes need none ({@see auditColumnClasses()}). A
+     * column without one is refused at the save, and a test fails for it.
      *
      * @return array<string, AuditClass> Column name to its class.
      */
     public static function auditClasses(): array;
+
+    /**
+     * The audit class of every column as the audit path reads it (AUD-9): the model's own declaration,
+     * with its created-at and updated-at columns excluded where it declares no class for them.
+     *
+     * @return array<string, AuditClass> Column name to its class.
+     */
+    public static function auditColumnClasses(): array;
 
     /**
      * What each column that refers to another row refers to (SEC-10): every column named `<thing>_id`
@@ -52,6 +61,14 @@ interface AuditedRecord
      * @return list<string> Column names, each of the class ordinary.
      */
     public static function auditNamingFields(): array;
+
+    /**
+     * The column that refers to the record this row belongs to, for a row the trail names through that record
+     * (AUD-7): an invoice's line by its invoice, a session's instructor by its session. It is one of
+     * {@see auditReferences()}, and the record it refers to has a name of its own. Null for a record the trail
+     * names by its own name or by one its part works out.
+     */
+    public static function auditParent(): ?string;
 
     /**
      * The type of record, as the trail names it: `person`, `membership`.

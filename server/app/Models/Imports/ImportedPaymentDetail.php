@@ -56,8 +56,6 @@ final class ImportedPaymentDetail extends Model implements AuditedRecord
             'provider_reference' => AuditClass::Ordinary,
             'card_last_digits' => AuditClass::Sensitive,
             'source_allocations' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -72,6 +70,15 @@ final class ImportedPaymentDetail extends Model implements AuditedRecord
         return [
             'payment_id' => AuditReference::toRecord(Payment::class),
         ];
+    }
+
+    /**
+     * The trail names an imported payment's details through the payment (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'payment_id';
     }
 
     /**

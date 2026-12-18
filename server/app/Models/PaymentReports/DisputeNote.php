@@ -57,8 +57,6 @@ final class DisputeNote extends Model implements AuditedRecord
             'written_by_person_id' => AuditClass::Ordinary,
             'written_by_integration_key_id' => AuditClass::Ordinary,
             'words' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -75,6 +73,15 @@ final class DisputeNote extends Model implements AuditedRecord
             'written_by_person_id' => AuditReference::toRecord(Person::class),
             'written_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a note on a dispute through its dispute (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'dispute_id';
     }
 
     /**

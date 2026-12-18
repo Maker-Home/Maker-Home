@@ -62,8 +62,6 @@ final class BadgeEnrollment extends Model implements AuditedRecord, RecordOfPers
             'public_key' => AuditClass::Ordinary,
             'device_id' => AuditClass::Ordinary,
             'revoked_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -80,6 +78,15 @@ final class BadgeEnrollment extends Model implements AuditedRecord, RecordOfPers
             'person_id' => AuditReference::toRecord(Person::class),
             'device_id' => AuditReference::withheld(),
         ];
+    }
+
+    /**
+     * The trail names a badge enrollment through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

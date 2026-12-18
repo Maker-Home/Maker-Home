@@ -61,7 +61,7 @@ final class ChangeActivityTest extends MembershipsTestCase
         }
     }
 
-    public function test_a_write_of_left_out_fields_alone_is_a_change_that_names_no_field(): void
+    public function test_a_write_of_the_timestamp_alone_is_no_change_and_gives_no_line(): void
     {
         [, $as] = $this->signedIn(self::AUDITOR);
         $person = $this->people->person();
@@ -70,7 +70,7 @@ final class ChangeActivityTest extends MembershipsTestCase
 
         $response = $this->changes($person, $as)->assertStatus(200);
 
-        $response->assertJsonPath('items.0.what', 'changed')->assertJsonPath('items.0.details.fields', '');
+        $this->assertSame(['created'], $response->json('items.*.what'));
     }
 
     public function test_a_reading_of_the_record_gives_no_line(): void

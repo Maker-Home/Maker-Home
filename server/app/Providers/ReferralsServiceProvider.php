@@ -9,6 +9,9 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Referrals\JoinReferrals;
 use App\Contracts\Referrals\PersonReferrals;
 use App\Jobs\Referrals\SettleReferrals;
+use App\Models\Referrals\Referral;
+use App\Models\Referrals\ReferralCode;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Referrals\JoinReferralService;
 use App\Services\Referrals\PersonReferralService;
 use App\Services\Referrals\ReferralCodes;
@@ -65,6 +68,10 @@ final class ReferralsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A referral is named by its two people, never its code.
+        $recordNames->addNamedBy(Referral::class, $recordNames->joining(Referral::class, 'referrer_person_id', ' referred ', 'referred_person_id'));
+        $recordNames->addThroughParent(ReferralCode::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ReferralSettings::declarations() as $declaration) {
             $settings->declare($declaration);

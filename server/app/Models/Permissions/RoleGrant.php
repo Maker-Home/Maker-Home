@@ -74,8 +74,6 @@ final class RoleGrant extends Model implements AuditedRecord, RecordOfPerson
             'ends_at' => AuditClass::Ordinary,
             'limit_type' => AuditClass::Ordinary,
             'limit_record' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -93,6 +91,15 @@ final class RoleGrant extends Model implements AuditedRecord, RecordOfPerson
             'granted_by_person_id' => AuditReference::toRecord(Person::class),
             'granted_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names the row through its role (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'role_id';
     }
 
     /**

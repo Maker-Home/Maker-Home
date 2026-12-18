@@ -59,8 +59,6 @@ final class ChatAccount extends Model implements AuditedRecord, RecordOfPerson
             'plugin_id' => AuditClass::Ordinary,
             'account' => AuditClass::Sensitive,
             'linked_by' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -76,6 +74,15 @@ final class ChatAccount extends Model implements AuditedRecord, RecordOfPerson
             'person_id' => AuditReference::toRecord(Person::class),
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
         ];
+    }
+
+    /**
+     * The trail names the row through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

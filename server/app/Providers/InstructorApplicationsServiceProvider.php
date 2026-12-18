@@ -12,6 +12,7 @@ use App\Enums\Catalogue\TaskListKey;
 use App\Http\Controllers\Api\InstructorApplications\ListPersonInstructorApplications;
 use App\Http\Resources\InstructorApplications\InstructorApplication as InstructorApplicationResource;
 use App\Models\InstructorApplications\InstructorApplication;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\InstructorApplications\InstructorApplicationLists;
 use App\Services\InstructorApplications\InstructorApplicationNotices;
 use App\Services\InstructorApplications\InstructorApplicationPathResolver;
@@ -67,6 +68,9 @@ final class InstructorApplicationsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // An application is named by its person and its program.
+        $recordNames->addNamedBy(InstructorApplication::class, $recordNames->joining(InstructorApplication::class, 'person_id', ' for ', 'program_id'));
         $this->app->make(PathRecords::class)->register('instructorApplicationId', fn (): PathRecordResolver => $this->app->make(InstructorApplicationPathResolver::class));
         $this->app->make(PathRecords::class)->registerResource('instructorApplicationId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'instructorApplicationId', InstructorApplication::class, ListPersonInstructorApplications::class, fn (InstructorApplication $application): InstructorApplicationResource => $this->app->make(InstructorApplicationResources::class)->of([$application])[0]));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(InstructorApplicationReferenceHolder::class));

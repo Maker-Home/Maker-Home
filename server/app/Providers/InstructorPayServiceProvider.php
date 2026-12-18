@@ -12,6 +12,17 @@ use App\Contracts\Sessions\SessionEnding;
 use App\Contracts\Sessions\TimedSessions;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
+use App\Models\InstructorPay\PersonEarning;
+use App\Models\InstructorPay\PersonEarningApproval;
+use App\Models\InstructorPay\PersonPayment;
+use App\Models\InstructorPay\PersonPaymentLine;
+use App\Models\InstructorPay\PersonPaymentVoid;
+use App\Models\InstructorPay\ProgramPayArrangement;
+use App\Models\InstructorPay\SessionPayArrangement;
+use App\Models\InstructorPay\SessionPayShare;
+use App\Models\InstructorPay\SubmittedPayArrangement;
+use App\Models\InstructorPay\SubmittedPayShare;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\InstructorPay\EarningDetailsListener;
 use App\Services\InstructorPay\EarningFigures;
 use App\Services\InstructorPay\EarningsAtSubmission;
@@ -106,6 +117,13 @@ final class InstructorPayServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // An earning and a share are named by their person and their session, a payment by its day and its person.
+        $recordNames->addNamedBy(PersonEarning::class, $recordNames->joining(PersonEarning::class, 'person_id', ' for ', 'session_id'));
+        $recordNames->addNamedBy(SessionPayShare::class, $recordNames->joining(SessionPayShare::class, 'person_id', ' for ', 'session_id'));
+        $recordNames->addNamedBy(SubmittedPayShare::class, $recordNames->joining(SubmittedPayShare::class, 'person_id', ' for ', 'session_id'));
+        $recordNames->addNamedBy(PersonPayment::class, $recordNames->withReference(PersonPayment::class, static fn (PersonPayment $payment): string => 'Paid '.AuditRecordNames::dayWords($payment->paid_on), ' to ', 'person_id'));
+        $recordNames->addThroughParent(PersonEarningApproval::class, PersonPaymentLine::class, PersonPaymentVoid::class, ProgramPayArrangement::class, SessionPayArrangement::class, SubmittedPayArrangement::class);
         $this->app->make(SessionEndings::class)->register(fn (): SessionEnding => $this->app->make(PayAtSubmission::class));
         $this->app->make(SessionEndings::class)->registerLast(fn (): SessionEnding => $this->app->make(EarningsAtSubmission::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PayShareReferenceHolder::class));

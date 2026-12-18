@@ -74,7 +74,7 @@ final class RegistrationBlock extends Model implements AuditedRecord, RecordOfPe
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'registration_id', 'state', 'decided_by_person_id', 'decided_by_integration_key_id', 'decided_at', 'days', 'starts_at', 'ends_at', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_announced_at', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'registration_id', 'state', 'decided_by_person_id', 'decided_by_integration_key_id', 'decided_at', 'days', 'starts_at', 'ends_at', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_announced_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
         $classes['decline_reason'] = AuditClass::Sensitive;
@@ -99,6 +99,15 @@ final class RegistrationBlock extends Model implements AuditedRecord, RecordOfPe
             'ended_by_person_id' => AuditReference::toRecord(Person::class),
             'ended_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a block on registering through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

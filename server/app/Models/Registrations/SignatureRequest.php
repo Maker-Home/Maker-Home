@@ -91,8 +91,6 @@ final class SignatureRequest extends Model implements AuditedRecord
             'sent_to_person_id' => AuditClass::Ordinary,
             'credential_type' => AuditClass::Ordinary,
             'expires_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -113,6 +111,15 @@ final class SignatureRequest extends Model implements AuditedRecord
             'made_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'sent_to_person_id' => AuditReference::toRecord(Person::class),
         ];
+    }
+
+    /**
+     * The trail names a request to sign through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

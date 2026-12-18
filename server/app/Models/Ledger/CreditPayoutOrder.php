@@ -68,8 +68,6 @@ final class CreditPayoutOrder extends Model implements AuditedRecord, RecordOfPe
             'note' => AuditClass::Ordinary,
             'ordered_by_person_id' => AuditClass::Ordinary,
             'ordered_by_integration_key_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

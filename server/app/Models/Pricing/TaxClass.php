@@ -53,8 +53,6 @@ final class TaxClass extends Model implements AuditedRecord, Referable
             'name' => AuditClass::Ordinary,
             'taxed' => AuditClass::Ordinary,
             'advised_by' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

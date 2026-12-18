@@ -69,8 +69,6 @@ final class ContactPoint extends Model implements AuditedRecord
             'for_sign_in' => AuditClass::Ordinary,
             'confirmed_at' => AuditClass::Ordinary,
             'suppression_reason' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -83,6 +81,15 @@ final class ContactPoint extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * The trail names a contact detail through its person, never by its value (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

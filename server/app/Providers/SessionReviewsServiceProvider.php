@@ -11,7 +11,10 @@ use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Controllers\Api\SessionReviews\ReadSessionReviewPicture;
 use App\Http\Resources\SessionReviews\SessionReviewPicture as SessionReviewPictureResource;
 use App\Listeners\SessionReviews\AskForSessionReviews;
+use App\Models\SessionReviews\SessionReview;
 use App\Models\SessionReviews\SessionReviewPicture;
+use App\Models\SessionReviews\SessionReviewQuestion;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\SessionReviews\RegistrationSessionReviews;
 use App\Services\SessionReviews\ReviewAskedReceivers;
 use App\Services\SessionReviews\SessionReviewLinks;
@@ -79,6 +82,10 @@ final class SessionReviewsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A review is named by its session, never its person.
+        $recordNames->addNamedBy(SessionReview::class, $recordNames->byReference(SessionReview::class, 'session_id'));
+        $recordNames->addThroughParent(SessionReviewPicture::class, SessionReviewQuestion::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (SessionReviewSettings::declarations() as $declaration) {
             $settings->declare($declaration);

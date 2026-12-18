@@ -55,8 +55,6 @@ final class MembershipPeriod extends Model implements AuditedRecord
             'starts_on' => AuditClass::Ordinary,
             'paid_through' => AuditClass::Ordinary,
             'recorded_by' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -69,6 +67,15 @@ final class MembershipPeriod extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['membership_id' => AuditReference::toRecord(Membership::class)];
+    }
+
+    /**
+     * The trail names a paid period through its membership (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'membership_id';
     }
 
     /**

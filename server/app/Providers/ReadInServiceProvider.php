@@ -9,6 +9,12 @@ use App\Contracts\Reports\ReportDefinition;
 use App\Jobs\ReadIn\ReadExternalSales;
 use App\Jobs\ReadIn\ReadPayouts;
 use App\Jobs\ReadIn\ReadProviderTransactions;
+use App\Models\ReadIn\ExternalSale;
+use App\Models\ReadIn\ExternalSaleRefund;
+use App\Models\ReadIn\Payout;
+use App\Models\ReadIn\PayoutItem;
+use App\Models\ReadIn\ProviderTransaction;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\ReadIn\ExternalSaleReading;
 use App\Services\ReadIn\ExternalSales;
 use App\Services\ReadIn\ExternalSalesReport;
@@ -24,6 +30,8 @@ use App\Services\ReadIn\ReadInReferenceHolder;
 use App\Services\ReadIn\Reconciliation;
 use App\Services\ReadIn\ReconciliationDifferencesReport;
 use App\Services\Reports\ReportDefinitions;
+use App\Support\Ledger\LedgerAmounts;
+use App\Support\Memberships\Money;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
 use Illuminate\Console\Scheduling\Schedule;
@@ -73,6 +81,12 @@ final class ReadInServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A sale is named by its amount and its day, a payout and a transaction by the payment company's own id for each.
+        $recordNames->addNamedBy(ExternalSale::class, AuditRecordNames::each(static fn (ExternalSale $sale): string => LedgerAmounts::words(new Money($sale->amount, $sale->currency)).' on '.AuditRecordNames::dayWords($sale->sold_on)));
+        $recordNames->addNamedBy(Payout::class, AuditRecordNames::each(static fn (Payout $payout): string => $payout->provider_reference));
+        $recordNames->addNamedBy(ProviderTransaction::class, AuditRecordNames::each(static fn (ProviderTransaction $transaction): string => $transaction->provider_reference));
+        $recordNames->addThroughParent(ExternalSaleRefund::class, PayoutItem::class);
         $jobs = $this->app->make(SchedulableJobs::class);
         $jobs->register(ReadPayouts::class);
         $jobs->register(ReadExternalSales::class);

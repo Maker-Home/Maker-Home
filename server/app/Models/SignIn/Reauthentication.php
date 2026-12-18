@@ -65,8 +65,6 @@ final class Reauthentication extends Model implements AuditedRecord
             'expires_at' => AuditClass::Ordinary,
             'given_at' => AuditClass::Ordinary,
             'given_with' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

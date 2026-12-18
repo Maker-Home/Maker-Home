@@ -21,6 +21,10 @@ use App\Jobs\Sessions\MakeRecurringSessions;
 use App\Jobs\Sessions\RecordWhatSessionsRanAt;
 use App\Models\Sessions\PricingLevel;
 use App\Models\Sessions\Session;
+use App\Models\Sessions\SessionAccessArea;
+use App\Models\Sessions\SessionAccessTool;
+use App\Models\Sessions\SessionArea;
+use App\Models\Sessions\SessionInstructor;
 use App\Models\Sessions\SessionLink;
 use App\Services\Audit\AuditRecordNames;
 use App\Services\Includes\RecordIncludes;
@@ -193,6 +197,7 @@ final class SessionsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(AuditRecordNames::class)->add(SessionLink::class, PricingLevel::class);
+        $this->app->make(AuditRecordNames::class)->addThroughParent(SessionInstructor::class, SessionArea::class, SessionAccessArea::class, SessionAccessTool::class);
         // An event is named by its title, which a class reads from its program until it is recorded.
         $this->app->make(AuditRecordNames::class)->addNamedBy(Session::class, function (array $sessions): array {
             /** @var list<Session> $sessions */

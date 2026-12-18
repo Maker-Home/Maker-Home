@@ -22,6 +22,8 @@ use App\Http\Middleware\ResolveCallerAddress;
 use App\Jobs\System\PostMissedAlerts;
 use App\Jobs\System\PurgeExpiredCache;
 use App\Jobs\System\PurgeLogEntries;
+use App\Models\System\OrganizationLogo;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Audit\WorkingStore;
 use App\Services\Files\StoredFiles;
 use App\Services\Integrations\PluginDependents;
@@ -212,6 +214,9 @@ final class SystemServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // The logo is named by its size.
+        $recordNames->addNamedBy(OrganizationLogo::class, AuditRecordNames::each(static fn (OrganizationLogo $logo): string => $logo->width.' × '.$logo->height));
         $this->app->make(PathRecords::class)->register('organizationLogoId', fn (): PathRecordResolver => $this->app->make(OrganizationLogoPathResolver::class));
         $this->app->make(FilePurposes::class)->declare(OrganizationLogos::purpose());
         $declarations = $this->app->make(SettingDeclarations::class);

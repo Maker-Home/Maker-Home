@@ -65,8 +65,6 @@ final class RecurringItemPeriod extends Model implements AuditedRecord
             'invoice_line_id' => AuditClass::Ordinary,
             'item_included_unit_id' => AuditClass::Ordinary,
             'membership_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -84,6 +82,15 @@ final class RecurringItemPeriod extends Model implements AuditedRecord
             'item_included_unit_id' => AuditReference::toRecord(ItemIncludedUnit::class),
             'membership_id' => AuditReference::toRecord(Membership::class),
         ];
+    }
+
+    /**
+     * The trail names a period of an extra service held through its extra service held (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'recurring_item_id';
     }
 
     /**

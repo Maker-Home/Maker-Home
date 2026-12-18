@@ -83,6 +83,9 @@ final class ViolationsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A violation is named by its person and its type, never what happened.
+        $recordNames->addNamedBy(Violation::class, $recordNames->joining(Violation::class, 'person_id', ': ', 'violation_type_id'));
         $this->app->make(AuditRecordNames::class)->add(ViolationType::class);
         $paths = $this->app->make(PathRecords::class);
         $paths->register('violationTypeId', fn (): PathRecordResolver => $this->app->make(ViolationTypePathResolver::class));

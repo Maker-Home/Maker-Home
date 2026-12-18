@@ -57,8 +57,6 @@ final class ImportedDocument extends Model implements AuditedRecord
             'source_reference' => AuditClass::Ordinary,
             'source_changed_at' => AuditClass::Ordinary,
             'brought' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

@@ -94,8 +94,6 @@ final class Broadcast extends Model implements AuditedRecord, LimitedRecord, Ref
             'canceled_at' => AuditClass::Ordinary,
             'made_by_integration_key_id' => AuditClass::Ordinary,
             'ordered_by_integration_key_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

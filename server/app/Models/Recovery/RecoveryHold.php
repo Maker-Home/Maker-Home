@@ -65,8 +65,6 @@ final class RecoveryHold extends Model implements AuditedRecord
             'released_by_person_id' => AuditClass::Ordinary,
             'released_by_integration_key_id' => AuditClass::Ordinary,
             'released_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -85,6 +83,15 @@ final class RecoveryHold extends Model implements AuditedRecord
             'released_by_person_id' => AuditReference::toRecord(Person::class),
             'released_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a hold on a recovery case through its case (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'recovery_case_id';
     }
 
     /**

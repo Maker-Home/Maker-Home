@@ -48,8 +48,6 @@ final class MembershipPurchase extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'purchase_id' => AuditClass::Ordinary,
             'plan_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -65,6 +63,15 @@ final class MembershipPurchase extends Model implements AuditedRecord
             'purchase_id' => AuditReference::toRecord(Purchase::class),
             'plan_id' => AuditReference::toRecord(Plan::class),
         ];
+    }
+
+    /**
+     * The trail names a membership bought through its purchase (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'purchase_id';
     }
 
     /**

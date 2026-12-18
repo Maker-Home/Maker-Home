@@ -55,8 +55,6 @@ final class InvoiceRenewal extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'membership_id' => AuditClass::Ordinary,
             'renews_by_invoice' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -71,6 +69,15 @@ final class InvoiceRenewal extends Model implements AuditedRecord
         return [
             'membership_id' => AuditReference::toRecord(Membership::class),
         ];
+    }
+
+    /**
+     * The trail names an invoice renewal through its membership (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'membership_id';
     }
 
     /**

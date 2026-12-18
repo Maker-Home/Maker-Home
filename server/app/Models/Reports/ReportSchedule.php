@@ -73,8 +73,6 @@ final class ReportSchedule extends Model implements AuditedRecord
             'role_id' => AuditClass::Ordinary,
             'destination_plugin' => AuditClass::Ordinary,
             'destination' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

@@ -42,8 +42,6 @@ class AuditedLink extends Model implements AuditedRecord
             'label' => AuditClass::Ordinary,
             'audited_thing_id' => AuditClass::Ordinary,
             'job_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

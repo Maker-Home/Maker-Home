@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Audit;
 
+use App\Enums\ActorOrigin;
 use App\Enums\AuditEntryType;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\DayRangeFields;
@@ -21,7 +22,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of searching the audit trail (docs/design.md AUD-7): a span of time or a preset of days, who
- * acted, the integration key or personal token it was done with, the record, the type of entry, the
+ * acted, where the work that acted started, the integration key or personal token it was done with, the record, the type of entry, the
  * operation, the request, the person the entries are about and the system setting they are about, each
  * optional, and the page.
  */
@@ -29,6 +30,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Only entries before this time.', field: 'to')]
 #[Describes(DayRange::DESCRIPTION, field: 'datePreset', checkedBeyondRules: true)]
 #[Describes('Only what this person did.', field: 'actorPersonId')]
+#[Describes('Only what work that started in one of these places did, by their values with a comma between, as `request,commandLine`: `request` for a call to the API or a sign-in page, `commandLine` for a command run on the server, `job` for a queued or scheduled job and `import` for an import (AUD-4). Left out for every origin.', field: 'actorOrigin')]
 #[Describes('Only what was done with this integration key.', field: 'integrationKeyId')]
 #[Describes('Only what was done with this personal token, revoked or ended since or not.', field: 'personalTokenId')]
 #[Describes('Only entries about this type of record. Used with recordId.', field: 'recordType')]
@@ -43,6 +45,7 @@ use Illuminate\Validation\Validator;
 #[Filter('datePreset', reads: 'at')]
 #[DayRange(from: 'from', to: 'to', preset: 'datePreset', moments: true)]
 #[Filter('actorPersonId', reads: 'actor')]
+#[Filter('actorOrigin', reads: 'actor')]
 #[Filter('integrationKeyId', reads: 'credential')]
 #[Filter('personalTokenId', reads: 'credential')]
 #[Filter('recordType', reads: 'record')]
@@ -60,6 +63,9 @@ final class ListAuditEntriesRequest extends ApiRequest
     /** The formats a moment is accepted in: ISO 8601 with an offset or `Z`, whole seconds, milliseconds or microseconds. */
     public const string MOMENT_FORMATS = 'Y-m-d\TH:i:sP,Y-m-d\TH:i:sp,Y-m-d\TH:i:s.vP,Y-m-d\TH:i:s.vp,Y-m-d\TH:i:s.uP,Y-m-d\TH:i:s.up';
 
+    /** One origin of the work that acted, as `actorOrigin` names it. */
+    private const string ORIGIN = '(?:request|commandLine|job|import)';
+
     /** What a public id is. */
     public const string ID_PATTERN = 'regex:'.InputIdNames::ID_PATTERN;
 
@@ -76,6 +82,7 @@ final class ListAuditEntriesRequest extends ApiRequest
             'to' => ['sometimes', 'string', 'date_format:'.self::MOMENT_FORMATS],
             ...$this->presetRules(),
             'actorPersonId' => ['sometimes', 'string', self::ID_PATTERN],
+            'actorOrigin' => ['sometimes', 'string', 'max:64', 'regex:/^'.self::ORIGIN.'(?:,'.self::ORIGIN.')*$/'],
             'integrationKeyId' => ['sometimes', 'string', self::ID_PATTERN],
             'personalTokenId' => ['sometimes', 'string', self::ID_PATTERN],
             'recordType' => ['sometimes', 'string', 'max:60'],
@@ -148,6 +155,7 @@ final class ListAuditEntriesRequest extends ApiRequest
             from: $from,
             to: $to,
             actorPersonId: $this->text('actorPersonId'),
+            actorOrigins: self::actorOrigins($this->text('actorOrigin')),
             integrationKeyId: $this->text('integrationKeyId'),
             personalTokenId: $this->text('personalTokenId'),
             recordType: $this->text('recordType'),
@@ -161,6 +169,20 @@ final class ListAuditEntriesRequest extends ApiRequest
             mergedRecordIds: $mergedRecordIds,
             recordNamed: self::settingNamed($this->text('settingKey')),
         );
+    }
+
+    /**
+     * The origins `actorOrigin` names, each once, in the order of the origins; none for every origin. The
+     * audit trail's report reads its parameter of the same name the same way.
+     *
+     * @param  ?string  $sent  The field as sent and accepted; null where it was not.
+     * @return list<ActorOrigin>
+     */
+    public static function actorOrigins(?string $sent): array
+    {
+        $named = $sent === null ? [] : explode(',', $sent);
+
+        return array_values(array_filter(ActorOrigin::cases(), static fn (ActorOrigin $origin): bool => in_array($origin->value, $named, true)));
     }
 
     /**

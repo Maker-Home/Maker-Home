@@ -49,8 +49,6 @@ final class TaskListRole extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'task_list_id' => AuditClass::Ordinary,
             'role_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -66,6 +64,15 @@ final class TaskListRole extends Model implements AuditedRecord
             'task_list_id' => AuditReference::toRecord(TaskList::class),
             'role_id' => AuditReference::toRecord(Role::class),
         ];
+    }
+
+    /**
+     * The trail names a role that sees a task list through its task list (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'task_list_id';
     }
 
     /**

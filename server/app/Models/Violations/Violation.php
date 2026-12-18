@@ -114,8 +114,6 @@ final class Violation extends Model implements AuditedRecord, LimitedRecord, Rec
             'reviewed_by_person_id' => AuditClass::Ordinary,
             'reviewed_by_integration_key_id' => AuditClass::Ordinary,
             'review' => AuditClass::Sensitive,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

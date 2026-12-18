@@ -560,6 +560,9 @@ final readonly class AuditReader
                 $query->where($column, $value);
             }
         }
+        if ($filter->actorOrigins !== []) {
+            $query->whereIn('actor_origin', array_map(static fn (ActorOrigin $origin): string => $origin->value, $filter->actorOrigins));
+        }
         if ($filter->personalTokenId !== null) {
             // A personal token is a sign-in session of its own, which its calls' entries name (API-18).
             $query->where('sign_in_session_id', $filter->personalTokenId)->where('credential_type', CredentialType::PersonalToken->value);
@@ -772,7 +775,8 @@ final readonly class AuditReader
                 // An ordinary change with neither value is a withheld reference: it changed, no value kept.
                 AuditClass::Ordinary => array_key_exists('before', $change) || array_key_exists('after', $change) ? $change : null,
                 AuditClass::Sensitive => $values[$change['valueId'] ?? ''] ?? null,
-                AuditClass::Secret => null,
+                // An excluded field never enters an entry; one would show that it changed, as a secret does.
+                AuditClass::Secret, AuditClass::Excluded => null,
             };
             $changes[] = $shownValues === null
                 ? new AuditFieldChange($change['field'], $class, false)

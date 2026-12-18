@@ -16,7 +16,9 @@ use App\Enums\People\PersonInclude;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\NoShows\AnnounceRegistrationBlocksEnded;
+use App\Models\NoShows\NoShowAppeal;
 use App\Models\NoShows\RegistrationBlock;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Includes\RecordIncludes;
 use App\Services\NoShows\BlockedRegistrationNotices;
 use App\Services\NoShows\DecidingAdmin;
@@ -125,6 +127,8 @@ final class NoShowsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(NoShowAppeal::class, RegistrationBlock::class);
         $this->app->make(RecordIncludes::class)->add(PersonInclude::NoShows, fn (): RecordInclude => $this->app->make(PersonNoShowsInclude::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (NoShowSettings::declarations() as $declaration) {

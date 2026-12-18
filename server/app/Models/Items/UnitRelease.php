@@ -64,8 +64,6 @@ final class UnitRelease extends Model implements AuditedRecord
             'confirmed_by_integration_key_id' => AuditClass::Ordinary,
             'confirmed_at' => AuditClass::Ordinary,
             'note' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -83,6 +81,15 @@ final class UnitRelease extends Model implements AuditedRecord
             'confirmed_by_person_id' => AuditReference::toRecord(Person::class),
             'confirmed_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a release of a unit through its extra service held (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'recurring_item_id';
     }
 
     /**

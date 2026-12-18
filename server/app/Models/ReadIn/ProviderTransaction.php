@@ -66,8 +66,6 @@ final class ProviderTransaction extends Model implements AuditedRecord
             'currency' => AuditClass::Ordinary,
             'amount' => AuditClass::Ordinary,
             'happened_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -82,6 +80,17 @@ final class ProviderTransaction extends Model implements AuditedRecord
         return [
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
         ];
+    }
+
+    /**
+     * The payment company's reference names the transaction in every entry, where its public id does not.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public static function auditNamingFields(): array
+    {
+        return ['provider_reference'];
     }
 
     /**

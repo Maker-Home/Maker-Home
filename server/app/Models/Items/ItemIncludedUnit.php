@@ -66,8 +66,6 @@ final class ItemIncludedUnit extends Model implements AuditedRecord
             'certification_id' => AuditClass::Ordinary,
             'units' => AuditClass::Ordinary,
             'offered' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -85,6 +83,15 @@ final class ItemIncludedUnit extends Model implements AuditedRecord
             'role_id' => AuditReference::toRecord(Role::class),
             'certification_id' => AuditReference::toRecord(Certification::class),
         ];
+    }
+
+    /**
+     * The trail names units of an extra service included through its extra service (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'item_id';
     }
 
     /**

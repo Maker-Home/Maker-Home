@@ -61,8 +61,6 @@ final class SignInAddressCheck extends Model implements AuditedRecord
             'new_address' => AuditClass::Sensitive,
             'by_system_admin' => AuditClass::Ordinary,
             'used_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -79,6 +77,15 @@ final class SignInAddressCheck extends Model implements AuditedRecord
             'seen_by_person_id' => AuditReference::toRecord(Person::class),
             'seen_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a sign-in email confirmation through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

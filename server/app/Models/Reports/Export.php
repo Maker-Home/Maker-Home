@@ -70,8 +70,6 @@ final class Export extends Model implements AuditedRecord
             'people_count' => AuditClass::Ordinary,
             'report_schedule' => AuditClass::Ordinary,
             'schedule_day' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

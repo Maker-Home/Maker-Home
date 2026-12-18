@@ -51,8 +51,6 @@ final class PlanGracePeriod extends Model implements AuditedRecord
             'plan_id' => AuditClass::Ordinary,
             'grace_period_seconds' => AuditClass::Ordinary,
             'applies_from' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -65,6 +63,15 @@ final class PlanGracePeriod extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['plan_id' => AuditReference::toRecord(Plan::class)];
+    }
+
+    /**
+     * The trail names a grace period of a plan through its plan (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'plan_id';
     }
 
     /**

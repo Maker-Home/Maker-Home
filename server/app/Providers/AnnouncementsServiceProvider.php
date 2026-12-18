@@ -11,6 +11,8 @@ use App\Http\Controllers\Api\Announcements\ReadAnnouncement;
 use App\Http\Resources\Announcements\Announcement as AnnouncementResource;
 use App\Jobs\Announcements\KeepPins;
 use App\Models\Announcements\Announcement;
+use App\Models\Announcements\AnnouncementPin;
+use App\Models\Announcements\PinnedDestination;
 use App\Services\Announcements\AnnouncementList;
 use App\Services\Announcements\AnnouncementPathResolver;
 use App\Services\Announcements\AnnouncementReferenceHolder;
@@ -59,6 +61,8 @@ final class AnnouncementsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(AnnouncementPin::class, PinnedDestination::class);
         $this->app->make(AuditRecordNames::class)->add(Announcement::class);
         $paths = $this->app->make(PathRecords::class);
         $paths->register('announcementId', fn (): PathRecordResolver => $this->app->make(AnnouncementPathResolver::class));

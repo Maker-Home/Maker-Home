@@ -62,8 +62,6 @@ final class Dispute extends Model implements AuditedRecord, RecordOfPerson
             'provider_reference' => AuditClass::Ordinary,
             'charge_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

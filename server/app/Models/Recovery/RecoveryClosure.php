@@ -60,8 +60,6 @@ final class RecoveryClosure extends Model implements AuditedRecord
             'closed_by_integration_key_id' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
             'closed_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -78,6 +76,15 @@ final class RecoveryClosure extends Model implements AuditedRecord
             'closed_by_person_id' => AuditReference::toRecord(Person::class),
             'closed_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a closure of a recovery case through its case (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'recovery_case_id';
     }
 
     /**

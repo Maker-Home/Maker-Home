@@ -99,8 +99,6 @@ final class IntegrationKey extends Model implements AuditedRecord, Referable
             'revoked_at' => AuditClass::Ordinary,
             'hardware_id' => AuditClass::Ordinary,
             'allowed_networks' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

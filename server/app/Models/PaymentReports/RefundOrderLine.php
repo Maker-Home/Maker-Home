@@ -57,8 +57,6 @@ final class RefundOrderLine extends Model implements AuditedRecord
             'invoice_line_id' => AuditClass::Ordinary,
             'position' => AuditClass::Ordinary,
             'amount' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -74,6 +72,15 @@ final class RefundOrderLine extends Model implements AuditedRecord
             'refund_order_id' => AuditReference::toRecord(RefundOrder::class),
             'invoice_line_id' => AuditReference::toRecord(InvoiceLine::class),
         ];
+    }
+
+    /**
+     * The trail names a line of a refund request through its refund request (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'refund_order_id';
     }
 
     /**

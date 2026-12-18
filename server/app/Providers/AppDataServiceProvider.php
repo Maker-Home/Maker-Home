@@ -7,9 +7,11 @@ namespace App\Providers;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\SignIn\CurrentTokenInclude;
+use App\Models\AppData\AppData;
 use App\Services\AppData\AppDataInclude;
 use App\Services\AppData\AppDataReferenceHolder;
 use App\Services\AppData\AppDataService;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Includes\RecordIncludes;
 use App\Support\AppData\AppDataCaller;
 use App\Support\People\PersonReferenceHolders;
@@ -40,6 +42,8 @@ final class AppDataServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(AppData::class);
         $this->app->make(RecordIncludes::class)->add(CurrentTokenInclude::AppData, fn (): RecordInclude => $this->app->make(AppDataInclude::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AppDataReferenceHolder::class));
     }

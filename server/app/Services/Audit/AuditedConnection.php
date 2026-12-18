@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Audit;
 
+use App\Enums\AuditAction;
+use App\Enums\AuditClass;
+use App\Enums\AuditEntryType;
 use App\Support\Audit\AuditPathViolation;
+use App\Support\Audit\ChangedRecord;
+use App\Support\Audit\PendingChange;
 use App\Support\Audit\PendingEntry;
 use App\Support\Audit\RecordServices;
 use Closure;
@@ -24,9 +29,18 @@ use Illuminate\Database\PostgresConnection;
  * outermost transaction starts with none. As the outermost transaction is about to commit, Laravel's own
  * `committing` step runs, which both `transaction()` and `commit()` take, so a commit cannot skip it:
  * its listeners run first, so a record one of them saves is held too; then the records the held entries
- * are about are handed to the listeners of changed records ({@see ChangedRecordsDispatcher}), each under a
+ * are about, with those written with no entry (a write of excluded columns alone), are handed to the
+ * listeners of changed records ({@see ChangedRecordsDispatcher}), each under a
  * savepoint of its own; and then the held entries are written to the trail inside the transaction
  * ({@see AuditChainWriter}). Nothing runs between that write and the commit itself.
+ *
+ * One record is one entry per transaction where it is made: an entry of a record updated whose newest
+ * held entry is the same record's creation, at the same level and by the same actor, is folded into
+ * that one, each field the update holds taking the place of the field's value after in the creation, or
+ * added to it, so the record is recorded once, as created with the values that committed, at the moment
+ * it was created. At another level, as inside a savepoint that may yet be rolled back, or by another
+ * actor, the two stay two, and once another entry of the record is held after its creation, as a
+ * released savepoint's update is, every later update stays its own entry. A removal is never folded.
  *
  * A record write whose statement was sent but whose entry was never held (the save failed after its
  * statement, or something else used the statement's opening) marks its level, and a mark is dropped with
@@ -42,6 +56,12 @@ final class AuditedConnection extends PostgresConnection
 {
     /** @var list<array{level: int, entry: PendingEntry}> The open transaction's entries, oldest first. */
     private array $pendingEntries = [];
+
+    /** @var array<string, int> The position in the held entries of the newest held entry of each record, by its type and public id. */
+    private array $newestHeld = [];
+
+    /** @var list<array{level: int, record: ChangedRecord}> The records written with no entry, as a touch writes, oldest first. */
+    private array $changedWithoutEntry = [];
 
     /** @var list<int> The level of each record write that was sent and holds no entry. */
     private array $unrecordedWrites = [];
@@ -88,7 +108,10 @@ final class AuditedConnection extends PostgresConnection
     }
 
     /**
-     * Hold an entry until the transaction it was made in commits.
+     * Hold an entry until the transaction it was made in commits: an update of a record whose newest held
+     * entry is its creation, held at this level by the same actor, is folded into the creation instead
+     * (see the class). The newest held entry is found through an index, so holding costs the same however
+     * many entries the transaction holds.
      *
      * @param  PendingEntry  $entry  The entry.
      *
@@ -96,10 +119,99 @@ final class AuditedConnection extends PostgresConnection
      */
     public function holdAuditEntry(PendingEntry $entry): void
     {
-        if ($this->transactionLevel() === 0) {
+        $level = $this->transactionLevel();
+        if ($level === 0) {
             throw new \LogicException('An audit entry is held only inside a transaction.');
         }
-        $this->pendingEntries[] = ['level' => $this->transactionLevel(), 'entry' => $entry];
+        $key = self::recordKey($entry);
+        $newest = $this->newestHeld[$key] ?? null;
+        if ($newest !== null && $entry->type === AuditEntryType::Change && $entry->action === AuditAction::Updated) {
+            $held = $this->pendingEntries[$newest];
+            $created = $held['entry'];
+            if ($held['level'] === $level
+                && $created->type === AuditEntryType::Change
+                && $created->action === AuditAction::Created
+                && get_object_vars($created->actor) === get_object_vars($entry->actor)) {
+                $this->pendingEntries[$newest]['entry'] = self::folded($created, $entry);
+
+                return;
+            }
+        }
+        $this->pendingEntries[] = ['level' => $level, 'entry' => $entry];
+        $this->newestHeld[$key] = array_key_last($this->pendingEntries);
+    }
+
+    /**
+     * The key a held entry's record is found by in the index of the newest held entry of each record.
+     *
+     * @param  PendingEntry  $entry  The entry.
+     */
+    private static function recordKey(PendingEntry $entry): string
+    {
+        return $entry->recordType."\0".$entry->recordPublicId;
+    }
+
+    /**
+     * Build the index of the newest held entry of each record again, after held entries were dropped.
+     */
+    private function indexHeldEntries(): void
+    {
+        $this->newestHeld = [];
+        foreach ($this->pendingEntries as $index => $held) {
+            $this->newestHeld[self::recordKey($held['entry'])] = $index;
+        }
+    }
+
+    /**
+     * A creation with a later update of the same record folded into it: each field of the update takes
+     * the place of that field's value after, or is added, as a field the record was made with; the
+     * creation's moment stands. A secret field set to nothing is left out, as a creation leaves it.
+     *
+     * @param  PendingEntry  $created  The held entry of the record's creation.
+     * @param  PendingEntry  $updated  The entry of its update.
+     */
+    private static function folded(PendingEntry $created, PendingEntry $updated): PendingEntry
+    {
+        $changes = [];
+        foreach ($created->changes as $change) {
+            $changes[$change->field] = $change;
+        }
+        foreach ($updated->changes as $change) {
+            if ($change->auditClass === AuditClass::Secret && $change->after === null) {
+                unset($changes[$change->field]);
+
+                continue;
+            }
+            $changes[$change->field] = new PendingChange($change->field, $change->auditClass, false, null, true, $change->after);
+        }
+
+        return new PendingEntry(
+            $created->type,
+            $created->action,
+            $created->actor,
+            $created->at,
+            $created->recordType,
+            $created->recordPublicId,
+            $created->recordTable,
+            array_values($changes),
+        );
+    }
+
+    /**
+     * Hold a record that a write changed with no entry, as a write of its excluded columns alone does,
+     * until the transaction commits: it is handed to the listeners of changed records with those the
+     * entries name, and is dropped with a rolled-back savepoint like an entry.
+     *
+     * @param  ChangedRecord  $record  The record.
+     *
+     * @throws \LogicException When no transaction is open.
+     */
+    public function holdChangedRecord(ChangedRecord $record): void
+    {
+        if ($this->transactionLevel() === 0) {
+            throw new \LogicException('A changed record is held only inside a transaction.');
+        }
+        $this->changedWithoutEntry[] = ['level' => $this->transactionLevel(), 'record' => $record];
     }
 
     /**
@@ -180,9 +292,9 @@ final class AuditedConnection extends PostgresConnection
 
                 throw $failure;
             }
-            if ($this->pendingEntries !== [] && $this->unrecordedWrites === []) {
+            if (($this->pendingEntries !== [] || $this->changedWithoutEntry !== []) && $this->unrecordedWrites === []) {
                 try {
-                    $this->recordServices()->changedRecords->hand($this, array_column($this->pendingEntries, 'entry'));
+                    $this->recordServices()->changedRecords->hand($this, array_column($this->pendingEntries, 'entry'), array_column($this->changedWithoutEntry, 'record'));
                 } catch (\Throwable $failure) {
                     // A listener's own failure is caught where it runs; this is the database's.
                     $this->rollBackWhole();
@@ -196,11 +308,16 @@ final class AuditedConnection extends PostgresConnection
         }
         if ($event === 'beganTransaction' && $this->transactionLevel() === 1) {
             $this->pendingEntries = [];
+            $this->newestHeld = [];
+            $this->changedWithoutEntry = [];
             $this->unrecordedWrites = [];
         } elseif ($event === 'committed') {
             $level = $this->transactionLevel();
             foreach ($this->pendingEntries as $index => $held) {
                 $this->pendingEntries[$index]['level'] = min($held['level'], $level);
+            }
+            foreach ($this->changedWithoutEntry as $index => $held) {
+                $this->changedWithoutEntry[$index]['level'] = min($held['level'], $level);
             }
             $this->unrecordedWrites = array_map(static fn (int $marked): int => min($marked, $level), $this->unrecordedWrites);
         }
@@ -222,6 +339,11 @@ final class AuditedConnection extends PostgresConnection
             $this->pendingEntries,
             static fn (array $held): bool => $held['level'] <= $toLevel,
         ));
+        $this->indexHeldEntries();
+        $this->changedWithoutEntry = array_values(array_filter(
+            $this->changedWithoutEntry,
+            static fn (array $held): bool => $held['level'] <= $toLevel,
+        ));
         $this->unrecordedWrites = array_values(array_filter($this->unrecordedWrites, static fn (int $marked): bool => $marked <= $toLevel));
         parent::performRollBack($toLevel);
     }
@@ -238,11 +360,13 @@ final class AuditedConnection extends PostgresConnection
 
             throw new AuditPathViolation('A record was written without its audit entry, so the transaction was rolled back (AUD-1).');
         }
+        $this->changedWithoutEntry = [];
         if ($this->pendingEntries === []) {
             return;
         }
         $entries = array_column($this->pendingEntries, 'entry');
         $this->pendingEntries = [];
+        $this->newestHeld = [];
         try {
             $this->recordServices()->chainWriter->append($this, $entries);
         } catch (\Throwable $failure) {

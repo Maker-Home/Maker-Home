@@ -66,7 +66,7 @@ final class TeachingOffer extends Model implements AuditedRecord, RecordOfPerson
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'program_id', 'session_id', 'starts', 'note', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'program_id', 'session_id', 'starts', 'note', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 

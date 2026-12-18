@@ -47,8 +47,6 @@ final class BroadcastList extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'broadcast_id' => AuditClass::Ordinary,
             'mailing_list_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -64,6 +62,15 @@ final class BroadcastList extends Model implements AuditedRecord
             'broadcast_id' => AuditReference::toRecord(Broadcast::class),
             'mailing_list_id' => AuditReference::toRecord(MailingList::class),
         ];
+    }
+
+    /**
+     * The trail names a mailing list of a broadcast through its broadcast (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'broadcast_id';
     }
 
     /**

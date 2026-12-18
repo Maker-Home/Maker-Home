@@ -62,8 +62,6 @@ final class RecoveryCaseNote extends Model implements AuditedRecord
             'words' => AuditClass::Ordinary,
             'contact' => AuditClass::Ordinary,
             'written_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -80,6 +78,15 @@ final class RecoveryCaseNote extends Model implements AuditedRecord
             'written_by_person_id' => AuditReference::toRecord(Person::class),
             'written_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a note on a recovery case through its case (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'recovery_case_id';
     }
 
     /**

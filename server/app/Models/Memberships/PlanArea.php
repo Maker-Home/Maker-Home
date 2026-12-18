@@ -49,8 +49,6 @@ final class PlanArea extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'plan_id' => AuditClass::Ordinary,
             'area_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -63,6 +61,15 @@ final class PlanArea extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['plan_id' => AuditReference::toRecord(Plan::class), 'area_id' => AuditReference::toRecord(Area::class)];
+    }
+
+    /**
+     * The trail names an area a plan gives through its plan (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'plan_id';
     }
 
     /**

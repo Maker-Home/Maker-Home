@@ -52,7 +52,7 @@ final class SessionPayShare extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'session_id', 'person_id', 'percent', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'session_id', 'person_id', 'percent'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 

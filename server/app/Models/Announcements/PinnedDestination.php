@@ -71,8 +71,6 @@ final class PinnedDestination extends Model implements AuditedRecord
             'failed_at' => AuditClass::Ordinary,
             'failure_reason' => AuditClass::Ordinary,
             'ended_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -87,6 +85,15 @@ final class PinnedDestination extends Model implements AuditedRecord
         return [
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
         ];
+    }
+
+    /**
+     * The trail names a pinned destination through its plugin (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'plugin_id';
     }
 
     /**

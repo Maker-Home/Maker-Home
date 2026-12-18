@@ -11,7 +11,11 @@ use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Controllers\Api\MailingLists\ReadMailingList;
 use App\Http\Resources\MailingLists\MailingListView;
+use App\Models\MailingLists\ListSubscription;
+use App\Models\MailingLists\ListSubscriptionRequest;
+use App\Models\MailingLists\ListUnsubscribe;
 use App\Models\MailingLists\MailingList;
+use App\Models\MailingLists\MessageAddress;
 use App\Services\Audit\AuditRecordNames;
 use App\Services\MailingLists\AddressSubscriptionsResource;
 use App\Services\MailingLists\ListSubscriptions;
@@ -19,6 +23,7 @@ use App\Services\MailingLists\MailingListPathResolver;
 use App\Services\MailingLists\MailingListRecipients;
 use App\Services\MailingLists\MailingListRepository;
 use App\Services\MailingLists\MailingListResources;
+use App\Services\MailingLists\MessageAddressNames;
 use App\Services\MailingLists\SubscriptionChoices;
 use App\Services\MailingLists\SubscriptionLinks;
 use App\Services\MailingLists\SubscriptionResources;
@@ -57,6 +62,7 @@ final class MailingListsServiceProvider extends ServiceProvider
         $this->app->singleton(AddressSubscriptionsResource::class);
         $this->app->singleton(ListSubscriptions::class);
         $this->app->singleton(MailingListResources::class);
+        $this->app->singleton(MessageAddressNames::class);
         $this->app->singleton(MailingListRepository::class);
         $this->app->singleton(MailingListPathResolver::class);
         $this->app->singleton(MailingListRecipients::class);
@@ -70,6 +76,13 @@ final class MailingListsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(ListSubscription::class, ListSubscriptionRequest::class, ListUnsubscribe::class);
+        // An address is named by the person whose email address it is, never by the address.
+        $recordNames->addNamedBy(MessageAddress::class, function (array $addresses): array {
+            /** @var list<MessageAddress> $addresses */
+            return $this->app->make(MessageAddressNames::class)->of($addresses);
+        });
         $this->app->make(AuditRecordNames::class)->add(MailingList::class);
         $paths = $this->app->make(PathRecords::class);
         $paths->register('mailingListId', fn (): PathRecordResolver => $this->app->make(MailingListPathResolver::class));

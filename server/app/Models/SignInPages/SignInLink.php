@@ -88,8 +88,6 @@ final class SignInLink extends Model implements AuditedRecord
             'used_by_browser' => AuditClass::Secret,
             'started_sign_in_session_id' => AuditClass::Ordinary,
             'went_to' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -109,6 +107,15 @@ final class SignInLink extends Model implements AuditedRecord
             'sign_in_address_change_id' => AuditReference::toRecord(SignInAddressChange::class),
             'started_sign_in_session_id' => AuditReference::toRecord(SignInSession::class),
         ];
+    }
+
+    /**
+     * The trail names a sign-in link through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

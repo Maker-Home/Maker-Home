@@ -68,8 +68,6 @@ final class TextConsent extends Model implements AuditedRecord, RecordOfPerson
             'given_at' => AuditClass::Ordinary,
             'withdrawn_at' => AuditClass::Ordinary,
             'ending' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -82,6 +80,15 @@ final class TextConsent extends Model implements AuditedRecord, RecordOfPerson
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * The trail names a consent to text messages through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

@@ -96,8 +96,6 @@ final class Purchase extends Model implements AuditedRecord
             'canceled_at' => AuditClass::Ordinary,
             'unfulfilled_reason' => AuditClass::Ordinary,
             'invoice_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

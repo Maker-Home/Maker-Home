@@ -86,7 +86,8 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
 
     /**
      * Each column's audit class. A personal token's name, the device and the network address a session
-     * was made from say something of the person, so they are sensitive (AUD-9).
+     * was made from say something of the person, so they are sensitive (AUD-9). When a password sign-in on
+     * a development machine was proven is excluded: it is the development stand-in for the second factor.
      *
      * @return array<string, AuditClass>
      */
@@ -104,14 +105,12 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
             'emailed_link_proven_at' => AuditClass::Ordinary,
             'authenticator_code_proven_at' => AuditClass::Ordinary,
             'passkey_proven_at' => AuditClass::Ordinary,
-            'development_sign_in_proven_at' => AuditClass::Ordinary,
+            'development_sign_in_proven_at' => AuditClass::Excluded,
             'expires_at' => AuditClass::Ordinary,
             'ended_at' => AuditClass::Ordinary,
             'end_reason' => AuditClass::Ordinary,
             'address' => AuditClass::Sensitive,
             'scopes' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -124,6 +123,15 @@ final class SignInSession extends Model implements AuditedRecord, OAuthenticatab
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * The trail names the row through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

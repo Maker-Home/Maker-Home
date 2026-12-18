@@ -105,7 +105,7 @@ final class ReimbursementRequest extends Model implements AuditedRecord, RecordO
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'session_id', 'amount', 'currency', 'description', 'method', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'approved_amount', 'earning_id', 'credit_id', 'expense_account_reference', 'expense_account_name', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'session_id', 'amount', 'currency', 'description', 'method', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'approved_amount', 'earning_id', 'credit_id', 'expense_account_reference', 'expense_account_name'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 

@@ -51,8 +51,6 @@ final class RecoveryCode extends Model implements AuditedRecord
             'person_id' => AuditClass::Ordinary,
             'fingerprint' => AuditClass::Secret,
             'used_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -65,6 +63,15 @@ final class RecoveryCode extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * The trail names a recovery code through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

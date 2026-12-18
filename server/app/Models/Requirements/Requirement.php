@@ -63,8 +63,6 @@ final class Requirement extends Model implements AuditedRecord
             'type' => AuditClass::Ordinary,
             'document_id' => AuditClass::Ordinary,
             'accepts' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

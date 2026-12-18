@@ -91,8 +91,6 @@ final class RecurringItem extends Model implements AuditedRecord, RecordPaidByPe
             'assigned_by_integration_key_id' => AuditClass::Ordinary,
             'assigned_without_charge' => AuditClass::Ordinary,
             'assignment_reason' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

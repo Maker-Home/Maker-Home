@@ -54,8 +54,6 @@ final class ItemPicture extends Model implements AuditedRecord
             'position' => AuditClass::Ordinary,
             'width' => AuditClass::Ordinary,
             'height' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -68,6 +66,15 @@ final class ItemPicture extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['item_id' => AuditReference::toRecord(Item::class)];
+    }
+
+    /**
+     * The trail names a picture of an extra service through its extra service (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'item_id';
     }
 
     /**

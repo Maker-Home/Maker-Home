@@ -60,8 +60,6 @@ final class CreditVoid extends Model implements AuditedRecord
             'reason' => AuditClass::Ordinary,
             'voided_by_person_id' => AuditClass::Ordinary,
             'voided_by_integration_key_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -78,6 +76,15 @@ final class CreditVoid extends Model implements AuditedRecord
             'voided_by_person_id' => AuditReference::toRecord(Person::class),
             'voided_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a void of credit through its credit (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'credit_id';
     }
 
     /**

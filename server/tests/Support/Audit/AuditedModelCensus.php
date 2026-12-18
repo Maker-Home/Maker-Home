@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Support\Audit;
 
 use App\Contracts\AuditedRecord;
+use App\Enums\AuditClass;
 use App\Enums\WorkingTable;
+use App\Services\Audit\AuditRecordNames;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 
@@ -28,6 +30,51 @@ final class AuditedModelCensus
 {
     /** The only actions a record table's foreign key may take. */
     private const array QUIET_ACTIONS = ['no action', 'restrict'];
+
+    /**
+     * Each record model the audit trail cannot name (docs/design.md AUD-7): one registered with the name reader
+     * in none of its three ways, and one named through its parent whose parent column is not one of its
+     * references to a record or not an ordinary field, or whose parent's type has no name of its own.
+     *
+     * @param  list<class-string<Model&AuditedRecord>>  $models  The models.
+     * @param  AuditRecordNames  $names  The name reader, with every part's registrations.
+     * @return list<string>
+     */
+    public static function nameFindings(array $models, AuditRecordNames $names): array
+    {
+        $findings = [];
+        foreach ($models as $class) {
+            $type = (new $class)->getAuditRecordType();
+            if (! $names->has($type)) {
+                $findings[] = $class::auditParent() === null
+                    ? "{$class}: is not named in the audit trail; register it with AuditRecordNames or declare auditParent()"
+                    : "{$class}: declares a parent but is not registered to be named through it";
+
+                continue;
+            }
+            if (! $names->namedThroughParent($type)) {
+                continue;
+            }
+            $column = (string) $class::auditParent();
+            $parent = $class::auditReferences()[$column]->record ?? null;
+            if ($parent === null) {
+                $findings[] = "{$class}: its parent column {$column} is not one of its references to a record";
+
+                continue;
+            }
+            if (($class::auditColumnClasses()[$column] ?? null) !== AuditClass::Ordinary) {
+                $findings[] = "{$class}: its parent column {$column} is not ordinary, so its parent would name what the trail keeps apart";
+
+                continue;
+            }
+            $parentType = (new $parent)->getAuditRecordType();
+            if (! $names->has($parentType) || $names->namedThroughParent($parentType)) {
+                $findings[] = "{$class}: its parent {$parent} has no name of its own";
+            }
+        }
+
+        return $findings;
+    }
 
     /**
      * Every record model under `app/Models/`.
@@ -66,7 +113,7 @@ final class AuditedModelCensus
         foreach ($models as $class) {
             $model = new $class;
             $columns = array_diff(Schema::getColumnListing($model->getTable()), [$model->getKeyName()]);
-            $declared = array_keys($class::auditClasses());
+            $declared = array_keys($class::auditColumnClasses());
             foreach (array_diff($columns, $declared) as $column) {
                 $findings[] = "{$class}: {$column} has no audit class";
             }

@@ -50,8 +50,6 @@ final class OrganizationLogo extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'width' => AuditClass::Ordinary,
             'height' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

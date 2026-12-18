@@ -85,8 +85,6 @@ final class LegacySubscription extends Model implements AuditedRecord, RecordOfP
             'ended_at' => AuditClass::Ordinary,
             'ended_on' => AuditClass::Ordinary,
             'end_note' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -103,6 +101,17 @@ final class LegacySubscription extends Model implements AuditedRecord, RecordOfP
             'person_id' => AuditReference::toRecord(Person::class),
             'membership_id' => AuditReference::toRecord(Membership::class),
         ];
+    }
+
+    /**
+     * The payment company's reference names the subscription in every entry, where its public id does not.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public static function auditNamingFields(): array
+    {
+        return ['provider_reference'];
     }
 
     /**

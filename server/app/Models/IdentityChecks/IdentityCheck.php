@@ -63,8 +63,6 @@ final class IdentityCheck extends Model implements AuditedRecord, RecordOfPerson
             'checked_by_person_id' => AuditClass::Ordinary,
             'checked_by_integration_key_id' => AuditClass::Ordinary,
             'checked_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -81,6 +79,15 @@ final class IdentityCheck extends Model implements AuditedRecord, RecordOfPerson
             'checked_by_person_id' => AuditReference::toRecord(Person::class),
             'checked_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names an ID check through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

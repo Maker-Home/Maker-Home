@@ -55,8 +55,6 @@ final class AreaHoursPeriod extends Model implements AuditedRecord
             'day_of_week' => AuditClass::Ordinary,
             'opens_minute' => AuditClass::Ordinary,
             'closes_minute' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -69,6 +67,15 @@ final class AreaHoursPeriod extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['area_id' => AuditReference::toRecord(Area::class)];
+    }
+
+    /**
+     * The trail names a period of open hours through its area (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'area_id';
     }
 
     /**

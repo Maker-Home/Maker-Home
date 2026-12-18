@@ -66,7 +66,7 @@ final class MembershipInvitation extends Model implements AuditedRecord, RecordO
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'membership_id', 'age_band', 'invited_by_person_id', 'invited_by_integration_key_id', 'expires_at', 'accepted_at', 'declined_at', 'canceled_at', 'person_id', 'ended_membership_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'membership_id', 'age_band', 'invited_by_person_id', 'invited_by_integration_key_id', 'expires_at', 'accepted_at', 'declined_at', 'canceled_at', 'person_id', 'ended_membership_id'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
         foreach (['legal_name', 'email'] as $column) {
@@ -91,6 +91,15 @@ final class MembershipInvitation extends Model implements AuditedRecord, RecordO
             'person_id' => AuditReference::toRecord(Person::class),
             'ended_membership_id' => AuditReference::toRecord(Membership::class),
         ];
+    }
+
+    /**
+     * The trail names an invitation to a membership through its membership (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'membership_id';
     }
 
     /**

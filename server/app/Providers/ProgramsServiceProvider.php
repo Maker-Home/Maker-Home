@@ -16,7 +16,16 @@ use App\Contracts\Sessions\ProgramInstructorList;
 use App\Contracts\Sessions\ProgramRepository;
 use App\Enums\Catalogue\SearchGroup;
 use App\Models\Programs\Program;
+use App\Models\Programs\ProgramAccessArea;
+use App\Models\Programs\ProgramAccessTool;
+use App\Models\Programs\ProgramActiveInstructor;
+use App\Models\Programs\ProgramAgeLine;
+use App\Models\Programs\ProgramCategory;
+use App\Models\Programs\ProgramDocument;
+use App\Models\Programs\ProgramEditableField;
 use App\Models\Programs\ProgramLink;
+use App\Models\Programs\ProgramPicture;
+use App\Models\Programs\ProgramRequiredCertification;
 use App\Services\Audit\AuditRecordNames;
 use App\Services\Files\StoredFiles;
 use App\Services\Programs\InstructorNeeds;
@@ -123,6 +132,7 @@ final class ProgramsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(AuditRecordNames::class)->add(Program::class, ProgramLink::class);
+        $this->app->make(AuditRecordNames::class)->addThroughParent(ProgramAccessArea::class, ProgramAccessTool::class, ProgramActiveInstructor::class, ProgramAgeLine::class, ProgramCategory::class, ProgramDocument::class, ProgramEditableField::class, ProgramPicture::class, ProgramRequiredCertification::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ProgramSettings::declarations() as $declaration) {
             $settings->declare($declaration);

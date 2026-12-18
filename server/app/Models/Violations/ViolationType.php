@@ -61,8 +61,6 @@ final class ViolationType extends Model implements AuditedRecord, Referable
             'person_is_told' => AuditClass::Ordinary,
             'usual_consequence' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

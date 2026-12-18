@@ -67,7 +67,7 @@ final class MembershipPlanChange extends Model implements AuditedRecord, RecordO
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'membership_id', 'from_plan_id', 'to_plan_id', 'state', 'effective_on', 'invoice_id', 'charge_id', 'refund_order_id', 'requested_by_person_id', 'requested_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'membership_id', 'from_plan_id', 'to_plan_id', 'state', 'effective_on', 'invoice_id', 'charge_id', 'refund_order_id', 'requested_by_person_id', 'requested_by_integration_key_id'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -92,6 +92,15 @@ final class MembershipPlanChange extends Model implements AuditedRecord, RecordO
             'requested_by_person_id' => AuditReference::toRecord(Person::class),
             'requested_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a change of plan through its membership (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'membership_id';
     }
 
     /**

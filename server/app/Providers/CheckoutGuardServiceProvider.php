@@ -8,6 +8,8 @@ use App\Contracts\ActorContext;
 use App\Contracts\PathRecordResource;
 use App\Contracts\Payments\CheckoutGuard;
 use App\Jobs\CheckoutGuard\PurgeCheckoutAttemptCounts;
+use App\Models\CheckoutGuard\CheckoutPause;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\CheckoutGuard\CheckoutAttemptCounts;
 use App\Services\CheckoutGuard\CheckoutChallenges;
 use App\Services\CheckoutGuard\CheckoutConditions;
@@ -60,6 +62,9 @@ final class CheckoutGuardServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A pause is named by why it was made.
+        $recordNames->addNamedBy(CheckoutPause::class, AuditRecordNames::each(static fn (CheckoutPause $pause): string => $pause->reason));
         $this->app->make(PathRecords::class)->registerResource(CheckoutStateResource::NAME, fn (): PathRecordResource => $this->app->make(CheckoutStateResource::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (CheckoutGuardSettings::declarations() as $declaration) {

@@ -78,7 +78,7 @@ final class SessionRequest extends Model implements AuditedRecord, LimitedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'program_id', 'suggested_name', 'suggested_description', 'weekdays', 'times_of_day', 'ended_at', 'ended_as', 'ended_by_person_id', 'end_reason', 'session_id', 'ended_by_integration_key_id', 'area_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'program_id', 'suggested_name', 'suggested_description', 'weekdays', 'times_of_day', 'ended_at', 'ended_as', 'ended_by_person_id', 'end_reason', 'session_id', 'ended_by_integration_key_id', 'area_id'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 

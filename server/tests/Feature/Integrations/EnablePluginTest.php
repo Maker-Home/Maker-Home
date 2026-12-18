@@ -33,8 +33,10 @@ final class EnablePluginTest extends IntegrationsTestCase
         $inUse->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'inUse')->assertJsonPath('id', $plugin->id->value);
         $this->assertSame('no-store', $inUse->headers->get('Cache-Control'));
         $this->assertSame(PluginState::InUse, $this->plugin($plugin->name())->state);
-        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'pluginRecord')
-            ->where('record_public_id', $plugin->id->value)->orderBy('sequence')->pluck('action')->all());
+        $entries = DB::table('audit_entries')->where('record_type', 'pluginRecord')
+            ->where('record_public_id', $plugin->id->value)->orderBy('sequence')->get(['action', 'changes'])->all();
+        $this->assertSame(['created'], array_column($entries, 'action'), 'The record made and enabled in one transaction is one entry.');
+        $this->assertStringContainsString('"after": "inUse"', (string) $entries[0]->changes);
     }
 
     public function test_a_plugin_built_for_another_version_is_refused(): void

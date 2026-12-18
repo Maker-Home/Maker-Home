@@ -75,8 +75,6 @@ final class StoredFile extends Model implements AuditedRecord
             'kept_size_bytes' => AuditClass::Ordinary,
             'kept_sha256' => AuditClass::Ordinary,
             'encrypted_key' => AuditClass::Secret,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

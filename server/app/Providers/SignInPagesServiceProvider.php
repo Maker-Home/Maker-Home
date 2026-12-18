@@ -14,6 +14,9 @@ use App\Contracts\SignInPages\GuessHolds;
 use App\Contracts\SignInPages\RecoveryStamps;
 use App\Contracts\SignInPages\SetUpLinks;
 use App\Listeners\SignInPages\ConfirmTypedMessageAddress;
+use App\Models\SignInPages\Password;
+use App\Models\SignInPages\SignInLink;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Services\SignInPages\AdminAdditions;
 use App\Services\SignInPages\ClientOrigins;
@@ -136,6 +139,8 @@ final class SignInPagesServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(Password::class, SignInLink::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (SignInPagesSettings::declarations() as $declaration) {
             $settings->declare($declaration);

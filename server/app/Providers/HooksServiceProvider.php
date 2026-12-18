@@ -16,6 +16,7 @@ use App\Http\Resources\Hooks\WebhookSubscription as WebhookSubscriptionResource;
 use App\Jobs\Hooks\PurgeHookLog;
 use App\Listeners\Hooks\FailDeliveryOfFailedJob;
 use App\Models\Hooks\WebhookSubscription;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Hardware\HardwareHealth;
 use App\Services\Hardware\HardwareKeySend;
 use App\Services\Hooks\CheckedBuildingHttp;
@@ -102,6 +103,9 @@ final class HooksServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A subscription is named by the host of its URL, never its path or query, else by its hardware.
+        $recordNames->addNamedBy(WebhookSubscription::class, $recordNames->withReference(WebhookSubscription::class, static fn (WebhookSubscription $subscription): ?string => $subscription->url === null ? null : (parse_url($subscription->url, PHP_URL_HOST) ?: null), ' for ', 'hardware_id'));
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (OutboundHttpSettings::declarations() as $declaration) {

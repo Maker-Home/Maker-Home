@@ -35,6 +35,7 @@ final class AuditTestTables
                 $table->text('name');
                 $table->text('contact_email')->nullable();
                 $table->text('secret_hash')->nullable();
+                $table->text('looked_up_at')->nullable();
                 $table->timestampsTz(6);
             });
         }

@@ -59,8 +59,6 @@ final class InvoiceLinePriceChange extends Model implements AuditedRecord
             'amount' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
             'rule' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

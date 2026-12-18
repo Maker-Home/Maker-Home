@@ -52,8 +52,6 @@ final class MembershipPeriodCorrection extends Model implements AuditedRecord
             'membership_period_id' => AuditClass::Ordinary,
             'paid_through' => AuditClass::Ordinary,
             'recorded_by' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

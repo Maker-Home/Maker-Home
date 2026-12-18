@@ -79,8 +79,6 @@ final class Plan extends Model implements AuditedRecord, Referable
             'public_can_buy' => AuditClass::Ordinary,
             'description' => AuditClass::Ordinary,
             'first_term_program_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

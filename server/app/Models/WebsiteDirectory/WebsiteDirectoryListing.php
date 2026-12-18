@@ -55,8 +55,6 @@ final class WebsiteDirectoryListing extends Model implements AuditedRecord
             'listed' => AuditClass::Ordinary,
             'show_photo' => AuditClass::Ordinary,
             'show_certifications' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -69,6 +67,15 @@ final class WebsiteDirectoryListing extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * The trail names a listing in the website directory through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

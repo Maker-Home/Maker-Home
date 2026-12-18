@@ -7638,6 +7638,7 @@ final class ApiPool
      * @param  \DateTimeImmutable|null  $to  Only entries before this time.
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $actorPersonId  Only what this person did.
+     * @param  string|null  $actorOrigin  Only what work that started in one of these places did, by their values with a comma between, as `request,commandLine`: `request` for a call to the API or a sign-in page, `commandLine` for a command run on the server, `job` for a queued or scheduled job and `import` for an import (AUD-4). Left out for every origin.
      * @param  string|null  $integrationKeyId  Only what was done with this integration key.
      * @param  string|null  $personalTokenId  Only what was done with this personal token, revoked or ended since or not.
      * @param  string|null  $recordType  Only entries about this type of record. Used with recordId.
@@ -7652,7 +7653,7 @@ final class ApiPool
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<AuditEntryList>
      */
-    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $actorPersonId = null, ?string $integrationKeyId = null, ?string $personalTokenId = null, ?string $recordType = null, ?string $recordId = null, ?AuditEntryType $type = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $actorPersonId = null, ?string $actorOrigin = null, ?string $integrationKeyId = null, ?string $personalTokenId = null, ?string $recordType = null, ?string $recordId = null, ?AuditEntryType $type = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($from !== null) {
@@ -7666,6 +7667,9 @@ final class ApiPool
         }
         if ($actorPersonId !== null) {
             $query['actorPersonId'] = $actorPersonId;
+        }
+        if ($actorOrigin !== null) {
+            $query['actorOrigin'] = $actorOrigin;
         }
         if ($integrationKeyId !== null) {
             $query['integrationKeyId'] = $integrationKeyId;

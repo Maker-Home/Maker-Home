@@ -58,8 +58,6 @@ final class RenewalResumption extends Model implements AuditedRecord
             'membership_id' => AuditClass::Ordinary,
             'resumed_by_person_id' => AuditClass::Ordinary,
             'resumed_by_integration_key_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -76,6 +74,15 @@ final class RenewalResumption extends Model implements AuditedRecord
             'resumed_by_person_id' => AuditReference::toRecord(Person::class),
             'resumed_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a resumption of renewals through its membership (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'membership_id';
     }
 
     /**

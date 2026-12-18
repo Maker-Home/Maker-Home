@@ -66,7 +66,7 @@ final class SessionChangeRequest extends Model implements AuditedRecord, Instruc
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'session_id', 'requested_by_person_id', 'type', 'starts_at', 'ends_at', 'areas', 'reason', 'state', 'decided_by_person_id', 'decided_by_integration_key_id', 'decided_at', 'decline_reason', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'session_id', 'requested_by_person_id', 'type', 'starts_at', 'ends_at', 'areas', 'reason', 'state', 'decided_by_person_id', 'decided_by_integration_key_id', 'decided_at', 'decline_reason'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -87,6 +87,15 @@ final class SessionChangeRequest extends Model implements AuditedRecord, Instruc
             'decided_by_person_id' => AuditReference::toRecord(Person::class),
             'decided_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a request to change a session through its session (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'session_id';
     }
 
     /**

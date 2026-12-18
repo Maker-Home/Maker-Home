@@ -34,8 +34,6 @@ final class UndeclaredThing extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'name' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 }

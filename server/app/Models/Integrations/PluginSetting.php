@@ -66,8 +66,6 @@ final class PluginSetting extends Model implements AuditedRecord, Referable
             'key' => AuditClass::Ordinary,
             'value' => AuditClass::Ordinary,
             'encrypted_value' => AuditClass::Secret,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

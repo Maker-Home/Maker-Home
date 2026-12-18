@@ -76,7 +76,7 @@ final readonly class AuditEntry
             new AuditActor($actor->type, $person($actor->personId), $actor->integrationKeyId === null ? null : self::mention($names, (new IntegrationKey)->getAuditRecordType(), $actor->integrationKeyId), $person($actor->forPersonId), $actor->cause),
             new AuditCredential($actor->credentialType, self::scopesOf($actor->scope), self::personalToken($actor, $tokenNames)),
             $actor->operationId,
-            new AuditRecord($entry->recordType, self::idOrNull($entry->recordPublicId()), $entry->recordName() ?? self::tokenNameOf($entry, $tokenNames) ?? $names->name($entry->recordType, $entry->recordId)),
+            new AuditRecord($entry->recordType, self::idOrNull($entry->recordPublicId()), $entry->recordName() ?? self::tokenNameOf($entry, $tokenNames) ?? $names->nameIn($entry->recordType, $entry->recordId, $entry->changes), self::parentOf($names, $entry)),
             array_map(static fn (AuditFieldChange $change): AuditChange => new AuditChange(
                 $change->field,
                 $change->auditClass,
@@ -174,6 +174,21 @@ final readonly class AuditEntry
         $record = $names->record($recordType, $id);
 
         return $record === null ? Reference::byId(self::id($id), $id) : Reference::of($record);
+    }
+
+    /**
+     * The record an entry's record belongs to, where its type is named through it and it is on file.
+     *
+     * @param  RecordNames  $names  The records read for the page.
+     * @param  AuditEntryView  $entry  The entry.
+     *
+     * @throws \LogicException When the parent's id is not a public id.
+     */
+    private static function parentOf(RecordNames $names, AuditEntryView $entry): ?AuditRecordParent
+    {
+        $parent = $names->parent($entry->recordType, $entry->recordId);
+
+        return $parent === null ? null : new AuditRecordParent($parent->type, self::id($parent->id), $parent->name);
     }
 
     /**

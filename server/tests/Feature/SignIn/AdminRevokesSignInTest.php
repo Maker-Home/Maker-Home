@@ -352,7 +352,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
 
     /**
      * Assert that the act is in the person's history under the admin, through the trail's own read, with the
-     * token's name where the record is a personal token's.
+     * token's name where the record is a personal token's, and the person the session is theirs as its parent.
      *
      * @param  Person  $admin  Who acted.
      * @param  Person  $person  Whose history it is.
@@ -368,7 +368,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
 
         $this->assertCount(1, $found);
         $this->assertSame($admin->public_id, $found[0]['actor']['person']['id'] ?? null);
-        $this->assertSame(['type' => 'signInSession', 'id' => $session->public_id, 'name' => $name], ApiTestCase::withoutTags($found[0]['record']));
+        $this->assertSame(['type' => 'signInSession', 'id' => $session->public_id, 'name' => $name, 'parent' => ['type' => 'person', 'id' => $person->public_id, 'name' => $person->display_name]], ApiTestCase::withoutTags($found[0]['record']));
     }
 
     /**

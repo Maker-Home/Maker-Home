@@ -66,8 +66,6 @@ final class TaskResolution extends Model implements AuditedRecord
             'resolved_by_person_id' => AuditClass::Ordinary,
             'resolved_by_integration_key_id' => AuditClass::Ordinary,
             'resolved_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

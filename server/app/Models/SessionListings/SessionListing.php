@@ -68,7 +68,7 @@ final class SessionListing extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'session_id', 'plugin_id', 'chosen_posted', 'external_reference', 'url', 'posted_digest', 'posted_at', 'posted_by_person_id', 'posted_by_integration_key_id', 'canceled_at', 'by_hand', 'failure', 'round', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'session_id', 'plugin_id', 'chosen_posted', 'external_reference', 'url', 'posted_digest', 'posted_at', 'posted_by_person_id', 'posted_by_integration_key_id', 'canceled_at', 'by_hand', 'failure', 'round'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -89,6 +89,15 @@ final class SessionListing extends Model implements AuditedRecord
             'posted_by_person_id' => AuditReference::toRecord(Person::class),
             'posted_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a listing of a session through its session (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'session_id';
     }
 
     /**

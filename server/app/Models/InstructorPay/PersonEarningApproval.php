@@ -50,7 +50,7 @@ final class PersonEarningApproval extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_earning_id', 'approved_by_person_id', 'approved_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_earning_id', 'approved_by_person_id', 'approved_by_integration_key_id'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -70,6 +70,15 @@ final class PersonEarningApproval extends Model implements AuditedRecord
             'approved_by_person_id' => AuditReference::toRecord(Person::class),
             'approved_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names an approval of an earning through its earning (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_earning_id';
     }
 
     /**

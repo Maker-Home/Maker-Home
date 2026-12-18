@@ -74,8 +74,6 @@ final class InvoiceLine extends Model implements AuditedRecord
             'term_ends_on' => AuditClass::Ordinary,
             'tax_class_key' => AuditClass::Ordinary,
             'gives_back_of_line_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -91,6 +89,26 @@ final class InvoiceLine extends Model implements AuditedRecord
             'invoice_id' => AuditReference::toRecord(Invoice::class),
             'gives_back_of_line_id' => AuditReference::toRecord(self::class),
         ];
+    }
+
+    /**
+     * The trail names a line through its invoice (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'invoice_id';
+    }
+
+    /**
+     * A line's words name it beside its invoice, so a line that is gone still reads (AUD-7).
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public static function auditNamingFields(): array
+    {
+        return ['words'];
     }
 
     /**

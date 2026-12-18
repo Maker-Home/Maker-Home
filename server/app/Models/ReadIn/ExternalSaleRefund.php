@@ -61,8 +61,6 @@ final class ExternalSaleRefund extends Model implements AuditedRecord
             'donation' => AuditClass::Ordinary,
             'refunded_at' => AuditClass::Ordinary,
             'refunded_on' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -77,6 +75,15 @@ final class ExternalSaleRefund extends Model implements AuditedRecord
         return [
             'external_sale_id' => AuditReference::toRecord(ExternalSale::class),
         ];
+    }
+
+    /**
+     * The trail names a refund of an outside sale through its sale (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'external_sale_id';
     }
 
     /**

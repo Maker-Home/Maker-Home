@@ -20,6 +20,7 @@ use App\Support\Audit\Actor;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\Audit\AuditReference;
 use App\Support\Audit\AuditValue;
+use App\Support\Audit\ChangedRecord;
 use App\Support\Audit\DeleteGuards;
 use App\Support\Audit\PendingChange;
 use App\Support\Audit\PendingEntry;
@@ -48,7 +49,10 @@ use Psr\Clock\ClockInterface;
  * ({@see DeleteGuards}). It then opens the guard for the one statement the save
  * sends, and after it, holds an entry on the connection with each field's change: every column for a
  * record made, every stored column for one removed, only the columns written that the write really
- * changed for one updated, never the row key. A save that changes nothing holds no entry. When the
+ * changed for one updated, never the row key and never an excluded column (a row's created-at and
+ * updated-at, and a column its model declares excluded). A save that changes nothing, or nothing but
+ * excluded columns, holds no entry and still writes; one that wrote an excluded column is still handed to
+ * the listeners of changed records, so a touch of a record tells them it changed. When the
  * statement was sent but the save then failed or was cancelled, or its entry could not be made, so no
  * entry is held, the connection is told, and the transaction cannot commit at that level. Every field is named by the camelCase of its column, the name
  * the API gives it (`secret_hash` is `secretHash`). A column that refers to another row is kept as the
@@ -116,7 +120,7 @@ final readonly class AuditPath
         $connection = $this->connectionOf($model);
         $actor = $this->requireContext($connection);
         $table = $this->tableOf($model);
-        $classes = $record::auditClasses();
+        $classes = $record::auditColumnClasses();
         $references = $record::auditReferences();
         $keyName = $model->getKeyName();
         /** @var array<string, mixed> $original */
@@ -198,9 +202,34 @@ final readonly class AuditPath
         }
         if ($entry !== null) {
             $connection->holdAuditEntry($entry);
+        } elseif ($action === AuditAction::Updated && self::changedExcluded($model, $record, $stored)) {
+            // No entry, but what follows a change of the record still hears of it, as a touch asks.
+            $connection->holdChangedRecord(new ChangedRecord($record->getAuditRecordType(), (string) AuditValue::of($original['public_id'] ?? null)));
         }
 
         return true;
+    }
+
+    /**
+     * Whether an update wrote a new value to an excluded column: a write of bookkeeping alone, which
+     * holds no entry.
+     *
+     * @param  Model  $model  The record, after its statement.
+     * @param  AuditedRecord  $record  The same record, as a record.
+     * @param  ?array<string, mixed>  $stored  The row as stored before the update.
+     *
+     * @throws \InvalidArgumentException When a value has no stored form.
+     */
+    private static function changedExcluded(Model $model, AuditedRecord $record, ?array $stored): bool
+    {
+        $classes = $record::auditColumnClasses();
+        foreach ($model->getDirty() as $field => $value) {
+            if (($classes[$field] ?? null) === AuditClass::Excluded && AuditValue::of($stored[$field] ?? null) !== AuditValue::of($value)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -219,7 +248,7 @@ final readonly class AuditPath
      */
     private function entryOf(Model $model, AuditedRecord $record, AuditAction $action, Actor $actor, AuditedConnection $connection, string $table, ?array $stored): ?PendingEntry
     {
-        $classes = $record::auditClasses();
+        $classes = $record::auditColumnClasses();
         $references = $record::auditReferences();
         $keyName = $model->getKeyName();
         $attributes = $model->getAttributes();
@@ -235,6 +264,10 @@ final readonly class AuditPath
             }
             // Every column was checked before the write; one a model event added after is kept as a secret.
             $class = $classes[$field] ?? AuditClass::Secret;
+            // Bookkeeping is never a change, so a write of nothing else holds no entry.
+            if ($class === AuditClass::Excluded) {
+                continue;
+            }
             $before = $stored === null ? null : AuditValue::of($stored[$field] ?? null);
             $after = $action === AuditAction::Deleted ? null : AuditValue::of($attributes[$field] ?? null);
             if ($action === AuditAction::Updated && $before === $after) {
@@ -316,7 +349,7 @@ final readonly class AuditPath
         if (! is_string($publicId) || $publicId === '') {
             throw new AuditPathViolation($model::class.' was set without its public id, so its entry could not name the record.');
         }
-        $classes = $record::auditClasses();
+        $classes = $record::auditColumnClasses();
         $key = $model->getKey();
         if (! is_int($key) && ! is_string($key)) {
             throw new AuditPathViolation($model::class.' was set without its row key, so the stored row cannot be read.');
@@ -326,6 +359,9 @@ final readonly class AuditPath
         foreach ($columns as $column) {
             if (! isset($classes[$column])) {
                 throw new AuditPathViolation($model::class.' declares no audit class for '.$column.' (AUD-9).');
+            }
+            if ($classes[$column] === AuditClass::Excluded) {
+                continue;
             }
             $value = AuditValue::of($stored[$column] ?? null);
             $changes[] = new PendingChange(Str::camel($column), $classes[$column], true, $value, true, $value);

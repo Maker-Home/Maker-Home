@@ -59,7 +59,7 @@ final class SessionRequestMessage extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'session_request_id', 'written_by_person_id', 'written_by_integration_key_id', 'written_as', 'text', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'session_request_id', 'written_by_person_id', 'written_by_integration_key_id', 'written_as', 'text'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -79,6 +79,15 @@ final class SessionRequestMessage extends Model implements AuditedRecord
             'written_by_person_id' => AuditReference::toRecord(Person::class),
             'written_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a message on a request through its request (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'session_request_id';
     }
 
     /**

@@ -48,8 +48,6 @@ final class Guardianship extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'guardian_person_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

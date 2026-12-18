@@ -61,8 +61,6 @@ final class ItemPrice extends Model implements AuditedRecord
             'price_amount' => AuditClass::Ordinary,
             'price_currency' => AuditClass::Ordinary,
             'offered' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -75,6 +73,15 @@ final class ItemPrice extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['item_id' => AuditReference::toRecord(Item::class)];
+    }
+
+    /**
+     * The trail names a term of an extra service through its extra service (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'item_id';
     }
 
     /**

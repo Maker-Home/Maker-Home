@@ -129,7 +129,7 @@ final class Registration extends Model implements AuditedRecord, PointedHardware
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'session_id', 'pricing_level_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'no_show_excused_by_integration_key_id', 'registered_by_integration_key_id', 'not_completed_at', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'session_id', 'pricing_level_id', 'person_id', 'registered_by_person_id', 'price_for', 'price_amount', 'price_currency', 'invoice_id', 'without_charge', 'reason', 'confirmed_at', 'canceled_at', 'canceled_by_person_id', 'canceled_by_integration_key_id', 'cancel_reason', 'refund_order_id', 'purchase_id', 'address_confirmed_at', 'guest_count', 'completed_at', 'certification_on_its_way', 'completion_took_effect_at', 'walk_in_code_id', 'full_refund_until', 'no_show_acknowledged_at', 'no_show_acknowledged_by_person_id', 'no_show_excused_at', 'no_show_excused_by_person_id', 'no_show_excused_by_integration_key_id', 'registered_by_integration_key_id', 'not_completed_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
         $classes['no_show_excuse_reason'] = AuditClass::Sensitive;

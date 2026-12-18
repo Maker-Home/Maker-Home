@@ -69,7 +69,7 @@ final class PricingLevel extends Model implements AuditedRecord, Referable
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'program_id', 'session_id', 'position', 'name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'registration_limit', 'retired_at', 'seat_tax_class_key', 'seat_tax_class_advised_by', 'materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'program_id', 'session_id', 'position', 'name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'registration_limit', 'retired_at', 'seat_tax_class_key', 'seat_tax_class_advised_by', 'materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 

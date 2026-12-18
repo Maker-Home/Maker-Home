@@ -66,8 +66,6 @@ final class CheckoutPause extends Model implements AuditedRecord
             'reason' => AuditClass::Ordinary,
             'paused_at' => AuditClass::Ordinary,
             'resumed_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

@@ -89,7 +89,7 @@ final class Session extends Model implements AuditedRecord, PointedHardwareRecor
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'title', 'description', 'program_id', 'audience', 'private', 'note', 'starts_at', 'ends_at', 'place_type', 'online_link', 'place_words', 'seat_limit', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_session_id', 'recurrence', 'cancel_hours_before', 'cancellation_fee_percent', 'registration_closes_hours_before', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'title', 'description', 'program_id', 'audience', 'private', 'note', 'starts_at', 'ends_at', 'place_type', 'online_link', 'place_words', 'seat_limit', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_session_id', 'recurrence', 'cancel_hours_before', 'cancellation_fee_percent', 'registration_closes_hours_before', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 

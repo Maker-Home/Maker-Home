@@ -10,7 +10,9 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\People\PersonInclude;
+use App\Models\Badges\BadgeEnrollment;
 use App\Services\Access\CredentialResolvers;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Badges\BadgeEnrollmentPathResolver;
 use App\Services\Badges\BadgeEnrollmentReferenceHolder;
 use App\Services\Badges\BadgeEnrollments;
@@ -55,6 +57,8 @@ final class BadgesServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(BadgeEnrollment::class);
         $this->app->make(RecordIncludes::class)->add(PersonInclude::BadgeEnrollments, fn (): RecordInclude => $this->app->make(BadgeEnrollmentsInclude::class));
         $this->app->make(CredentialResolvers::class)->add(AccessCredentialType::Badge, fn (): CredentialResolver => $this->app->make(BadgeResolver::class));
         $this->app->make(PathRecords::class)->register('badgeEnrollmentId', fn (): PathRecordResolver => $this->app->make(BadgeEnrollmentPathResolver::class));

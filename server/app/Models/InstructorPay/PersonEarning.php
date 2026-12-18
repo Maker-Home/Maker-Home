@@ -174,7 +174,7 @@ final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'session_id', 'type', 'amount', 'currency', 'corrects_earning_id', 'reason', 'made_by_person_id', 'made_by_integration_key_id', 'worked_out', 'terms_type', 'terms_amount', 'terms_hours', 'terms_percent', 'terms_materials_fee_counts', 'scheduled_seconds', 'taught_seconds', 'head_count', 'fees_collected', 'share_percent', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'session_id', 'type', 'amount', 'currency', 'corrects_earning_id', 'reason', 'made_by_person_id', 'made_by_integration_key_id', 'worked_out', 'terms_type', 'terms_amount', 'terms_hours', 'terms_percent', 'terms_materials_fee_counts', 'scheduled_seconds', 'taught_seconds', 'head_count', 'fees_collected', 'share_percent'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 

@@ -67,8 +67,6 @@ final class DocumentVersionFile extends Model implements AuditedRecord
             'file_type' => AuditClass::Ordinary,
             'size_bytes' => AuditClass::Ordinary,
             'stored_file_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -84,6 +82,15 @@ final class DocumentVersionFile extends Model implements AuditedRecord
             'document_version_id' => AuditReference::toRecord(DocumentVersion::class),
             'stored_file_id' => AuditReference::toRecord(StoredFile::class),
         ];
+    }
+
+    /**
+     * The trail names a file of a version through its version (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'document_version_id';
     }
 
     /**

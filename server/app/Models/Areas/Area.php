@@ -89,8 +89,6 @@ final class Area extends Model implements AuditedRecord, LimitedRecord, Referabl
             'out_of_service_by_person_id' => AuditClass::Ordinary,
             'out_of_service_by_integration_key_id' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

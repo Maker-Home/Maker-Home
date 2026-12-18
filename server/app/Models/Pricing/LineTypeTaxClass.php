@@ -53,8 +53,6 @@ final class LineTypeTaxClass extends Model implements AuditedRecord
             'line_type' => AuditClass::Ordinary,
             'tax_class_id' => AuditClass::Ordinary,
             'advised_by' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -67,6 +65,15 @@ final class LineTypeTaxClass extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['tax_class_id' => AuditReference::toRecord(TaxClass::class)];
+    }
+
+    /**
+     * The trail names a charge type's tax class through its tax class (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'tax_class_id';
     }
 
     /**

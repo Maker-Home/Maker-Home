@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reports;
 
+use App\Contracts\ActorContext;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\ListAccessRecordsRequest;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
@@ -21,8 +22,13 @@ use App\Support\Ledger\LedgerReferences;
 use App\Support\Reports\ReportParameter;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\LedgerFixture;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Audit\AuditedThing;
+use Tests\Support\Audit\AuditTestTables;
+use Tests\Support\Audit\Things;
+use Tests\Support\FakeActorContext;
 
 /**
  * The lists of invoices, of payments and of the audit trail as reports (docs/design.md REP-3, ADM-1,
@@ -160,6 +166,24 @@ final class ListReportsTest extends ReportsTestCase
         $this->assertStringNotContainsString($person->display_name, $content, 'A sensitive value is never in the report.');
         $this->assertStringNotContainsString((string) $person->date_of_birth, $content);
         $this->assertSame([null], array_unique(array_column((array) $response->json('result.rows'), 'personId')), 'A row is about nobody, as the list shows every entry to whoever it lets in.');
+    }
+
+    public function test_the_audit_trail_report_takes_the_lists_filter_by_who_acted(): void
+    {
+        AuditTestTables::ensure();
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemAuditEntryView]);
+        $actors = $this->app->make(ActorContext::class);
+        $thing = $actors->actingAs(FakeActorContext::job(), static fn (): AuditedThing => DB::transaction(static fn (): AuditedThing => Things::create(['name' => 'made by a job'])));
+        $actors->actingAs(FakeActorContext::person($this->ids->next()->value), static fn (): bool => DB::transaction(static fn (): bool => $thing->forceFill(['name' => 'changed by a person'])->save()));
+        $filters = ['recordType' => $thing->getAuditRecordType(), 'recordId' => $thing->public_id];
+
+        foreach (['request,commandLine' => 'person', 'job,import' => 'system'] as $origins => $actor) {
+            $rows = $this->rows($this->runReport('auditTrail', [...$filters, 'actorOrigin' => $origins], $admin));
+            $listed = (array) $this->callOperation('GET', '/api/v1/auditEntries?'.http_build_query([...$filters, 'actorOrigin' => $origins]), null, $admin)->assertStatus(200)->json('items');
+            $this->assertSame([$actor], array_column($rows, 'actor'));
+            $this->assertSame(array_column($listed, 'id'), array_column($rows, 'id'));
+        }
+        $this->assertCount(2, $this->rows($this->runReport('auditTrail', $filters, $admin)));
     }
 
     public function test_each_list_report_takes_exactly_its_lists_filters(): void

@@ -71,7 +71,7 @@ final class CheckIn extends Model implements AuditedRecord, PointedHardwareRecor
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'registration_id', 'arrived_at', 'checked_in_at', 'late', 'left_early', 'credential_type', 'guests_present', 'checked_in_by_person_id', 'checked_in_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'registration_id', 'arrived_at', 'checked_in_at', 'late', 'left_early', 'credential_type', 'guests_present', 'checked_in_by_person_id', 'checked_in_by_integration_key_id'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -91,6 +91,15 @@ final class CheckIn extends Model implements AuditedRecord, PointedHardwareRecor
             'checked_in_by_person_id' => AuditReference::toRecord(Person::class),
             'checked_in_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a check-in through its registration (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'registration_id';
     }
 
     /**

@@ -62,8 +62,6 @@ final class MethodRemoval extends Model implements AuditedRecord
             'ordered_at' => AuditClass::Ordinary,
             'sent_at' => AuditClass::Ordinary,
             'done_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -79,6 +77,15 @@ final class MethodRemoval extends Model implements AuditedRecord
             'payment_method_id' => AuditReference::toRecord(PaymentMethod::class),
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
         ];
+    }
+
+    /**
+     * The trail names a removal of a saved payment method through its method (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'payment_method_id';
     }
 
     /**

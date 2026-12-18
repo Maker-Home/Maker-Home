@@ -57,8 +57,6 @@ final class RoleNeededCertification extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'role_id' => AuditClass::Ordinary,
             'certification_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -74,6 +72,15 @@ final class RoleNeededCertification extends Model implements AuditedRecord
             'role_id' => AuditReference::toRecord(Role::class),
             'certification_id' => AuditReference::toRecord(Certification::class),
         ];
+    }
+
+    /**
+     * The trail names a certification a role needs through its role (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'role_id';
     }
 
     /**

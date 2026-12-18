@@ -74,6 +74,7 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
 
     /**
      * Each column's audit class: the address, the parameters and what it said are a person's details (AUD-9).
+     * When its state last changed is excluded: the state's own change is the entry, with its time.
      *
      * @return array<string, AuditClass>
      */
@@ -90,7 +91,7 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
             'plugin_id' => AuditClass::Ordinary,
             'external_message_ref' => AuditClass::Ordinary,
             'state' => AuditClass::Ordinary,
-            'state_changed_at' => AuditClass::Ordinary,
+            'state_changed_at' => AuditClass::Excluded,
             'sent_at' => AuditClass::Ordinary,
             'parameters' => AuditClass::Sensitive,
             'dedupe_key' => AuditClass::Ordinary,
@@ -100,8 +101,6 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
             'reply_token_fingerprint' => AuditClass::Ordinary,
             'subject' => AuditClass::Sensitive,
             'body' => AuditClass::Sensitive,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -118,6 +117,15 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
             'broadcast_id' => AuditReference::toRecord(Broadcast::class),
         ];
+    }
+
+    /**
+     * The trail names the row through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

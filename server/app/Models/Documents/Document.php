@@ -86,8 +86,6 @@ final class Document extends Model implements AgreementManagedRecord, AuditedRec
             'signing_required_for_access' => AuditClass::Ordinary,
             'signing_lifetime_days' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

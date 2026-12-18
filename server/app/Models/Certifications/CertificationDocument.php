@@ -52,8 +52,6 @@ final class CertificationDocument extends Model implements AuditedRecord
             'certification_id' => AuditClass::Ordinary,
             'document_id' => AuditClass::Ordinary,
             'position' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -66,6 +64,15 @@ final class CertificationDocument extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['certification_id' => AuditReference::toRecord(Certification::class), 'document_id' => AuditReference::toRecord(Document::class)];
+    }
+
+    /**
+     * The trail names a page of a certification through its certification (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'certification_id';
     }
 
     /**

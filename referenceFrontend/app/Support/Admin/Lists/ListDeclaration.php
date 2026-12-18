@@ -135,7 +135,9 @@ final readonly class ListDeclaration
      * The list's filters and search as its report takes them, by the same names, for a saved view
      * (docs/design.md REP-3): each field of the query but the order and the page, a yes or no as
      * the report writes it, and a day of a range taken as moments as the moment it begins in the
-     * organization's time zone, in ISO 8601 with its offset; a range's preset as the preset, by its value.
+     * organization's time zone, in ISO 8601 with its offset; a range's preset as the preset, by its value;
+     * and a choice that is the address's own as the field it sends, with what its value, or its default
+     * where the address holds none, sends ({@see ListFilter::sentAs()}).
      *
      * @param  ListQuery  $query  The list's query, as its reader kept it.
      * @param  \DateTimeZone  $zone  The organization's time zone.
@@ -146,6 +148,9 @@ final readonly class ListDeclaration
         $parameters = [];
         foreach ($query->withoutPage() as $field => $value) {
             $filter = $field === self::SORT ? null : $this->filterOf($field);
+            if ($filter?->sentAs !== null) {
+                continue;
+            }
             $moment = $filter !== null && $filter->moments && $field !== $filter->preset ? $query->moment($field, $zone) : null;
             if ($filter !== null) {
                 $parameters[$field] = match (true) {
@@ -155,6 +160,12 @@ final readonly class ListDeclaration
                 };
             }
         }
+        foreach ($this->filters as $filter) {
+            $sent = $filter->sentAs === null ? null : $filter->sent($query->get($filter->field));
+            if ($sent !== null) {
+                $parameters[(string) $filter->sentAs] = $sent;
+            }
+        }
 
         return $parameters;
     }
@@ -162,8 +173,9 @@ final readonly class ListDeclaration
     /**
      * The address's query of a saved view of the list's report: its parameters by the list's own fields,
      * a yes or no as the address writes it, a moment of a range taken as moments as the day it falls on
-     * in the organization's time zone, and its order. It is not read yet: the list's reader keeps of it
-     * only what the list allows.
+     * in the organization's time zone, a field a choice of the address's own sends as the choice that sends
+     * its value, or, where the view holds none, the choice that sends nothing, and its order. It is not read
+     * yet: the list's reader keeps of it only what the list allows.
      *
      * @param  array<string, string>  $parameters  The view's parameters, by name.
      * @param  ?string  $sort  The view's order; null for the list's own.
@@ -181,6 +193,14 @@ final readonly class ListDeclaration
             } elseif ($filter !== null) {
                 $address = array_search($value, self::REPORT_YES_OR_NO, true);
                 $query[$name] = $filter->type === ListFilterType::YesOrNo && is_string($address) ? $address : $value;
+            }
+        }
+        foreach ($this->filters as $filter) {
+            if ($filter->sentAs !== null) {
+                $choice = array_search($parameters[$filter->sentAs] ?? null, $filter->sends, true);
+                if (is_string($choice)) {
+                    $query[$filter->field] = $choice;
+                }
             }
         }
         if ($sort !== null) {

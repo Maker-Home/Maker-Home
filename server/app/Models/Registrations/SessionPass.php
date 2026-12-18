@@ -56,7 +56,6 @@ final class SessionPass extends Model implements AuditedRecord
             'fingerprint' => AuditClass::Secret,
             'issued_at' => AuditClass::Ordinary,
             'replaced_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -71,6 +70,15 @@ final class SessionPass extends Model implements AuditedRecord
         return [
             'registration_id' => AuditReference::toRecord(Registration::class),
         ];
+    }
+
+    /**
+     * The trail names a session pass through its registration (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'registration_id';
     }
 
     /**

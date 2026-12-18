@@ -59,8 +59,6 @@ final class PaymentAllocation extends Model implements AuditedRecord
             'credit_id' => AuditClass::Ordinary,
             'from_line_id' => AuditClass::Ordinary,
             'amount' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -78,6 +76,15 @@ final class PaymentAllocation extends Model implements AuditedRecord
             'credit_id' => AuditReference::toRecord(Credit::class),
             'from_line_id' => AuditReference::toRecord(InvoiceLine::class),
         ];
+    }
+
+    /**
+     * The trail names an allocation through the payment it applies (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'payment_id';
     }
 
     /**

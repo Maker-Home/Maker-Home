@@ -68,8 +68,6 @@ final class AdminMessage extends Model implements AuditedRecord
             'text' => AuditClass::Ordinary,
             'sent_as' => AuditClass::Ordinary,
             'sender_shown' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -86,6 +84,15 @@ final class AdminMessage extends Model implements AuditedRecord
             'written_by_person_id' => AuditReference::toRecord(Person::class),
             'written_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a message from an admin through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

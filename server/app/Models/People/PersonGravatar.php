@@ -41,7 +41,8 @@ final class PersonGravatar extends Model implements AuditedRecord, RecordOfPerso
     use WritesMoments;
 
     /**
-     * Each column's audit class: the hash of the address is a secret, so no entry holds it.
+     * Each column's audit class: the hash of the address is a secret, so no entry holds it. When the
+     * service was last asked is excluded: it is bookkeeping of the lookup, which the record's other fields say.
      *
      * @return array<string, AuditClass>
      */
@@ -53,9 +54,7 @@ final class PersonGravatar extends Model implements AuditedRecord, RecordOfPerso
             'person_id' => AuditClass::Ordinary,
             'address_hash' => AuditClass::Secret,
             'picture_sha256' => AuditClass::Ordinary,
-            'checked_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
+            'checked_at' => AuditClass::Excluded,
         ];
     }
 
@@ -77,6 +76,15 @@ final class PersonGravatar extends Model implements AuditedRecord, RecordOfPerso
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * The trail names the row through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

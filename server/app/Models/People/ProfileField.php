@@ -63,8 +63,6 @@ final class ProfileField extends Model implements AuditedRecord, Referable
             'visibility' => AuditClass::Ordinary,
             'in_website_directory' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

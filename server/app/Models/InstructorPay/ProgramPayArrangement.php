@@ -59,6 +59,15 @@ final class ProgramPayArrangement extends Model implements AuditedRecord
     }
 
     /**
+     * The trail names a program's pay arrangement through its program (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'program_id';
+    }
+
+    /**
      * The columns' PHP types.
      *
      * @return array<string, string>

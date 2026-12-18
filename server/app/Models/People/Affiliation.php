@@ -67,8 +67,6 @@ final class Affiliation extends Model implements AuditedRecord, RecordOfPerson
             'ended_by_person_id' => AuditClass::Ordinary,
             'ended_by_integration_key_id' => AuditClass::Ordinary,
             'end_reason' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

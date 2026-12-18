@@ -50,8 +50,6 @@ final class PurchaseMade extends Model implements AuditedRecord
             'position' => AuditClass::Ordinary,
             'type' => AuditClass::Ordinary,
             'made_reference' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -66,6 +64,15 @@ final class PurchaseMade extends Model implements AuditedRecord
         return [
             'purchase_id' => AuditReference::toRecord(Purchase::class),
         ];
+    }
+
+    /**
+     * The trail names what a purchase made through its purchase (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'purchase_id';
     }
 
     /**

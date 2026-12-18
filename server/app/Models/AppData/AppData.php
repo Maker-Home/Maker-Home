@@ -53,8 +53,6 @@ final class AppData extends Model implements AuditedRecord
             'person_id' => AuditClass::Ordinary,
             'client_id' => AuditClass::Ordinary,
             'data' => AuditClass::Secret,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -67,6 +65,15 @@ final class AppData extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class), 'client_id' => AuditReference::toRecord(Client::class)];
+    }
+
+    /**
+     * The trail names an app's data through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

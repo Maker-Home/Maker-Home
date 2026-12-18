@@ -9,7 +9,12 @@ use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Models\Areas\Area;
+use App\Models\Areas\AreaAgeLine;
+use App\Models\Areas\AreaCertification;
+use App\Models\Areas\AreaHoursPeriod;
 use App\Models\Tools\Tool;
+use App\Models\Tools\ToolAgeLine;
+use App\Models\Tools\ToolCertification;
 use App\Services\Areas\AreaAccessHours;
 use App\Services\Areas\AreaHours;
 use App\Services\Areas\AreaList;
@@ -71,6 +76,8 @@ final class PlacesServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(AreaAgeLine::class, AreaCertification::class, AreaHoursPeriod::class, ToolAgeLine::class, ToolCertification::class);
         $this->app->make(AuditRecordNames::class)->add(Area::class, Tool::class);
         $paths = $this->app->make(PathRecords::class);
         foreach ([PlaceRecordResource::TOOL, PlaceRecordResource::AREA] as $parameter) {

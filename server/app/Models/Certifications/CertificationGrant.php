@@ -69,8 +69,6 @@ final class CertificationGrant extends Model implements AuditedRecord
             'granted_at' => AuditClass::Ordinary,
             'period_starts_on' => AuditClass::Ordinary,
             'unmet_requirements' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -88,6 +86,15 @@ final class CertificationGrant extends Model implements AuditedRecord
             'granted_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'session_id' => AuditReference::toRecord(Session::class),
         ];
+    }
+
+    /**
+     * The trail names a grant through the holding it grants (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'certification_holding_id';
     }
 
     /**

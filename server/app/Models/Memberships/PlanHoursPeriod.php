@@ -54,8 +54,6 @@ final class PlanHoursPeriod extends Model implements AuditedRecord
             'day_of_week' => AuditClass::Ordinary,
             'opens_minute' => AuditClass::Ordinary,
             'closes_minute' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -68,6 +66,15 @@ final class PlanHoursPeriod extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['plan_id' => AuditReference::toRecord(Plan::class)];
+    }
+
+    /**
+     * The trail names a period of a plan's hours through its plan (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'plan_id';
     }
 
     /**

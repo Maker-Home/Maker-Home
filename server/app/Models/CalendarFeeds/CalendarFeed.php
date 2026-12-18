@@ -51,8 +51,6 @@ final class CalendarFeed extends Model implements AuditedRecord, RecordOfPerson
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'fingerprint' => AuditClass::Secret,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -67,6 +65,15 @@ final class CalendarFeed extends Model implements AuditedRecord, RecordOfPerson
         return [
             'person_id' => AuditReference::toRecord(Person::class),
         ];
+    }
+
+    /**
+     * The trail names a calendar feed through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

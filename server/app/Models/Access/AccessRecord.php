@@ -104,8 +104,6 @@ final class AccessRecord extends Model implements AuditedRecord
             'unlocked_until' => AuditClass::Ordinary,
             'unlocked_by_person_id' => AuditClass::Ordinary,
             'unlocked_by_integration_key_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -127,6 +125,15 @@ final class AccessRecord extends Model implements AuditedRecord
             'unlocked_by_person_id' => AuditReference::toRecord(Person::class),
             'unlocked_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names an access record through the key that asked, never its person or its place, which are sensitive (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'integration_key_id';
     }
 
     /**

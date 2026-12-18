@@ -74,8 +74,6 @@ final class Refund extends Model implements AuditedRecord
             'unapplied_amount' => AuditClass::Ordinary,
             'given_back_on' => AuditClass::Ordinary,
             'brought_by_import' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

@@ -13,6 +13,8 @@ use App\Http\Resources\SessionRequests\SessionRequest as SessionRequestResource;
 use App\Listeners\SessionRequests\ReopenSessionRequestsOfCanceledSession;
 use App\Listeners\SessionRequests\TellSessionRequestsOfPublishedSession;
 use App\Models\SessionRequests\SessionRequest;
+use App\Models\SessionRequests\SessionRequestMessage;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Notifications\MessageOrigins;
 use App\Services\SessionRequests\LastSessions;
 use App\Services\SessionRequests\NextSessions;
@@ -81,6 +83,10 @@ final class SessionRequestsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A request is named by its person and its program.
+        $recordNames->addNamedBy(SessionRequest::class, $recordNames->joining(SessionRequest::class, 'person_id', ' for ', 'program_id'));
+        $recordNames->addThroughParent(SessionRequestMessage::class);
         $this->app->make(PathRecords::class)->register('sessionRequestId', fn (): PathRecordResolver => $this->app->make(SessionRequestPathResolver::class));
         $this->app->make(PathRecords::class)->registerResource('sessionRequestId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'sessionRequestId', SessionRequest::class, ListPersonSessionRequests::class, fn (SessionRequest $request): SessionRequestResource => $this->app->make(SessionRequestResources::class)->of([$request])[0]));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SessionRequestReferenceHolder::class));

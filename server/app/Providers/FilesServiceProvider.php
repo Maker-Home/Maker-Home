@@ -7,6 +7,8 @@ namespace App\Providers;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Integrations\Capability;
 use App\Enums\SettingType;
+use App\Models\Files\StoredFile;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Files\StoragePluginSetting;
 use App\Services\Files\StoredFileKeys;
 use App\Services\Files\StoredFiles;
@@ -65,6 +67,7 @@ final class FilesServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->nameInTheTrail();
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (FilesSettings::declarations() as $declaration) {
@@ -97,5 +100,40 @@ final class FilesServiceProvider extends ServiceProvider
         });
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(StoredFiles::class));
+    }
+
+    /**
+     * Name a stored file in the audit trail by the record it belongs to (docs/design.md AUD-7), which its purpose
+     * names: a person's photo by the person, a document's file by the document. The records are read in one
+     * statement for each type of owner.
+     */
+    private function nameInTheTrail(): void
+    {
+        $names = $this->app->make(AuditRecordNames::class);
+        $names->addNamedBy(StoredFile::class, function (array $files) use ($names): array {
+            /** @var list<StoredFile> $files */
+            $purposes = $this->app->make(FilePurposes::class);
+            $keys = [];
+            foreach ($files as $file) {
+                $owner = $purposes->find($file->purpose)?->owner;
+                if ($owner !== null) {
+                    $keys[$owner][] = $file->owner_id;
+                }
+            }
+            $owners = [];
+            foreach ($keys as $owner => $rowKeys) {
+                $owners[$owner] = $names->namesByRowKey($owner, $rowKeys);
+            }
+            $named = [];
+            foreach ($files as $file) {
+                $owner = $purposes->find($file->purpose)?->owner;
+                $name = $owner === null ? null : ($owners[$owner][$file->owner_id] ?? null);
+                if ($name !== null) {
+                    $named[$file->public_id] = $name;
+                }
+            }
+
+            return $named;
+        });
     }
 }

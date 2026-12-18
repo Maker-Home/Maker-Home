@@ -9,6 +9,8 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Sessions\RecordedTimesRemoval;
 use App\Contracts\Sessions\SessionEnding;
 use App\Contracts\Sessions\TaughtTimes;
+use App\Models\TimeEntries\TimeEntry;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\TimeEntries\TimeEntries;
 use App\Services\TimeEntries\TimeEntriesTable;
 use App\Services\TimeEntries\TimeEntryRecordResource;
@@ -57,6 +59,9 @@ final class TimeEntriesServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A time entry is named by its person and its session.
+        $recordNames->addNamedBy(TimeEntry::class, $recordNames->joining(TimeEntry::class, 'person_id', ' for ', 'session_id'));
         $this->app->make(SessionEndings::class)->register(fn (): SessionEnding => $this->app->make(TimeEntrySessionEnding::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(TimeEntryReferenceHolder::class));
         $this->app->make(PathRecords::class)->registerResource(TimeEntryRecordResource::NAME, fn (): PathRecordResource => $this->app->make(TimeEntryRecordResource::class));

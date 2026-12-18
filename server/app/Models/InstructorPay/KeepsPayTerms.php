@@ -61,7 +61,7 @@ trait KeepsPayTerms
     private static function ordinary(array $others): array
     {
         $classes = [];
-        foreach (['public_id', ...$others, ...self::TERM_COLUMNS, 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', ...$others, ...self::TERM_COLUMNS] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 

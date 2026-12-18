@@ -78,7 +78,7 @@ final class FeedbackReport extends Model implements AuditedRecord, RecordOfPerso
     {
         $classes = [];
         foreach (['public_id', 'person_id', 'report_uuid', 'type', 'message', 'url', 'title', 'referrer', 'widget_version', 'opened_at', 'sent_at', 'page_release',
-            'client', 'errors', 'requests', 'pages', 'attachments', 'release', 'closed_at', 'closed_as', 'closed_by_person_id', 'closed_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
+            'client', 'errors', 'requests', 'pages', 'attachments', 'release', 'closed_at', 'closed_as', 'closed_by_person_id', 'closed_by_integration_key_id'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -98,6 +98,15 @@ final class FeedbackReport extends Model implements AuditedRecord, RecordOfPerso
             'closed_by_person_id' => AuditReference::toRecord(Person::class),
             'closed_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a feedback report through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

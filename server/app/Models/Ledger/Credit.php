@@ -73,8 +73,6 @@ final class Credit extends Model implements AuditedRecord, RecordOfPerson
             'awaiting_decision' => AuditClass::Ordinary,
             'brought_by_import' => AuditClass::Ordinary,
             'source_record' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

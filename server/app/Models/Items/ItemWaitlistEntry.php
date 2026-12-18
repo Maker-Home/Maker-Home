@@ -62,7 +62,7 @@ final class ItemWaitlistEntry extends Model implements AuditedRecord, RecordOfPe
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'item_id', 'person_id', 'offer_expires_at', 'offers_missed', 'ended_at', 'ended_as', 'ended_by_person_id', 'recurring_item_id', 'ended_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'item_id', 'person_id', 'offer_expires_at', 'offers_missed', 'ended_at', 'ended_as', 'ended_by_person_id', 'recurring_item_id', 'ended_by_integration_key_id'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 

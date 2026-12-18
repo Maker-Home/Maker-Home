@@ -53,8 +53,6 @@ final class NotificationWording extends Model implements AuditedRecord
             'version' => AuditClass::Ordinary,
             'subject' => AuditClass::Ordinary,
             'body' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

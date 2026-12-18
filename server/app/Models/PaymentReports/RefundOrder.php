@@ -119,8 +119,6 @@ final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
             'charge_provider_reference' => AuditClass::Ordinary,
             'moves_paid_through_back' => AuditClass::Ordinary,
             'credit_on_failure' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

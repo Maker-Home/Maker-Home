@@ -62,8 +62,6 @@ final class AgreementVersion extends Model implements AuditedRecord
             'text' => AuditClass::Ordinary,
             'takes_effect_at' => AuditClass::Ordinary,
             'sign_again_by' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

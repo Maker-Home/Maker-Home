@@ -51,8 +51,6 @@ final class ProgramAccessArea extends Model implements AuditedRecord
             'program_id' => AuditClass::Ordinary,
             'area_id' => AuditClass::Ordinary,
             'unlock_seconds' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -65,6 +63,15 @@ final class ProgramAccessArea extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['program_id' => AuditReference::toRecord(Program::class), 'area_id' => AuditReference::toRecord(Area::class)];
+    }
+
+    /**
+     * The trail names the row through its program (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'program_id';
     }
 
     /**

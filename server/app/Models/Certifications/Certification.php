@@ -109,8 +109,6 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
             'removes_from_program_channel' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'permissions_within' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

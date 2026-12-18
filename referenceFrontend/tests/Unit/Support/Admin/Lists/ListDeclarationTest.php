@@ -65,6 +65,25 @@ final class ListDeclarationTest extends TestCase
         $this->assertFalse($elsewhere->shown);
     }
 
+    public function test_a_choice_of_the_addresss_own_with_a_default_goes_to_the_report_as_what_it_sends_and_comes_back_from_a_view(): void
+    {
+        $list = new ListDeclaration('admin.things.index', 'listThings', report: 'thingList', filters: [
+            ListFilter::choice('doneBy', 'Done by', ['people' => 'People', 'system' => 'The system', 'everything' => 'Everything'])
+                ->sentAs('origin', ['people' => 'request', 'system' => 'job', 'everything' => null])->byDefault('people'),
+        ]);
+        $zone = new \DateTimeZone(self::ZONE);
+        $parameters = static fn (array $address): array => $list->reportParameters(ListReader::read($list, $address), $zone);
+        $back = static fn (array $view): array => ListReader::read($list, $list->viewQuery($view, null, $zone))->values;
+
+        $this->assertSame([], ListReader::read($list, ['doneBy' => 'people'])->values, 'The address never holds the default.');
+        $this->assertSame(['origin' => 'request'], $parameters([]), 'The report, which has no default, is given what the default sends.');
+        $this->assertSame(['origin' => 'job'], $parameters(['doneBy' => 'system']));
+        $this->assertSame([], $parameters(['doneBy' => 'everything']));
+        $this->assertSame([], $back(['origin' => 'request']));
+        $this->assertSame(['doneBy' => 'system'], $back(['origin' => 'job']));
+        $this->assertSame(['doneBy' => 'everything'], $back([]), 'A view that holds no origin is everything.');
+    }
+
     /**
      * A list with a range of days taken as moments, one kept as days, a yes or no and a payer set elsewhere.
      */

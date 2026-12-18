@@ -12,6 +12,8 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
 use App\Http\Resources\Pricing\DiscountCodeWithClaims;
 use App\Models\Pricing\DiscountCode;
+use App\Models\Pricing\DiscountRedemption;
+use App\Models\Pricing\LineTypeTaxClass;
 use App\Models\Pricing\Tax;
 use App\Models\Pricing\TaxClass;
 use App\Services\Audit\AuditRecordNames;
@@ -95,6 +97,8 @@ final class PricingServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(DiscountRedemption::class, LineTypeTaxClass::class);
         $this->app->make(AuditRecordNames::class)->add(DiscountCode::class, Tax::class, TaxClass::class);
         $this->app->make(QuotableThings::class)->add(InvoiceLineType::MembershipTerm, fn (QuoteAsk $ask): ?DueItem => $this->app->make(PlanQuotes::class)->dueItem($ask));
 

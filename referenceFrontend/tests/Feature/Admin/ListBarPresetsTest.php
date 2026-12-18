@@ -182,7 +182,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $audit = (string) $this->get('/admin/audit?datePreset=thisMonth')->assertOk()->getContent();
 
         $this->assertSame(['checkedAtPreset' => 'yesterday', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/accessRecords')[0]['query']);
-        $this->assertSame(['datePreset' => 'thisMonth', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/auditEntries')[0]['query']);
+        $this->assertSame(['datePreset' => 'thisMonth', 'actorOrigin' => 'request,commandLine', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/auditEntries')[0]['query']);
         $this->assertStringContainsString('>When: Yesterday<', $access);
         $this->assertStringContainsString('>When: This month<', $audit);
     }

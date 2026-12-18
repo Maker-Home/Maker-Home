@@ -64,8 +64,6 @@ final class PricingLevelChangeCharge extends Model implements AuditedRecord
             'invoice_id' => AuditClass::Ordinary,
             'charge_id' => AuditClass::Ordinary,
             'by_staff' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -85,6 +83,15 @@ final class PricingLevelChangeCharge extends Model implements AuditedRecord
             'invoice_id' => AuditReference::toRecord(Invoice::class),
             'charge_id' => AuditReference::toRecord(Charge::class),
         ];
+    }
+
+    /**
+     * The trail names a charge for a change of pricing level through its registration (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'registration_id';
     }
 
     /**

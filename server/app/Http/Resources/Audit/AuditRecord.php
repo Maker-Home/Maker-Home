@@ -17,11 +17,15 @@ final readonly class AuditRecord
      * @param  ?string  $name  The record's name as it stands when the trail is read: a person's display name, a
      *                         session's title, a plan's name, as a reference names it (API-4); for a database
      *                         migration, the migration's name as the trail keeps it; for a personal token's
-     *                         sign-in session, the token's name. Null where the record is gone, or its type has no name.
+     *                         sign-in session, the token's name; for a record that is gone or has no name of its own,
+     *                         the values of its naming fields the entry holds. Null where there is none of these.
+     * @param  ?AuditRecordParent  $parent  The record it belongs to, for a row the trail names through it, such as an
+     *                                      invoice's line through its invoice; null for any other, or where it is gone.
      */
     public function __construct(
         public string $type,
         public ?PublicId $id,
         public ?string $name,
+        public ?AuditRecordParent $parent,
     ) {}
 }

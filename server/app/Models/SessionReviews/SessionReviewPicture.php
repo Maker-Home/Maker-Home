@@ -58,7 +58,7 @@ final class SessionReviewPicture extends Model implements AuditedRecord, Instruc
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'session_review_id', 'width', 'height', 'approved_at', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'session_review_id', 'width', 'height', 'approved_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -74,6 +74,15 @@ final class SessionReviewPicture extends Model implements AuditedRecord, Instruc
     public static function auditReferences(): array
     {
         return ['session_review_id' => AuditReference::toRecord(SessionReview::class)];
+    }
+
+    /**
+     * The trail names a picture of a review through its review (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'session_review_id';
     }
 
     /**

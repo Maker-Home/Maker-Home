@@ -87,8 +87,6 @@ final class AgreementSignature extends Model implements AuditedRecord, RecordOfP
             'signed_by_guardian_not_on_record' => AuditClass::Ordinary,
             'credential_type' => AuditClass::Ordinary,
             'pointed_by_person_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

@@ -17,13 +17,15 @@ final readonly class AuditRecord
      * @param  string  $type  The type of record, such as person or membership.
      * @param  string|null  $id  The record's public id; null for a record that has none: a database migration.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  string|null  $name  The record's name as it stands when the trail is read: a person's display name, a session's title, a plan's name, as a reference names it (API-4); for a database migration, the migration's name as the trail keeps it; for a personal token's sign-in session, the token's name. Null where the record is gone, or its type has no name.
+     * @param  string|null  $name  The record's name as it stands when the trail is read: a person's display name, a session's title, a plan's name, as a reference names it (API-4); for a database migration, the migration's name as the trail keeps it; for a personal token's sign-in session, the token's name; for a record that is gone or has no name of its own, the values of its naming fields the entry holds. Null where there is none of these.
+     * @param  AuditRecordParent|null  $parent  The record it belongs to, for a row the trail names through it, such as an invoice's line through its invoice; null for any other, or where it is gone.
      */
     public function __construct(
         public string $type,
         public ?string $id,
         public string $etag,
         public ?string $name,
+        public ?AuditRecordParent $parent,
     ) {}
 
     /**
@@ -40,6 +42,7 @@ final readonly class AuditRecord
             id: (Decode::field($data, 'id')) === null ? null : Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             name: (Decode::field($data, 'name')) === null ? null : Decode::asString(Decode::field($data, 'name')),
+            parent: (Decode::field($data, 'parent')) === null ? null : AuditRecordParent::fromArray(Decode::asObject(Decode::field($data, 'parent'))),
         );
     }
 
@@ -55,6 +58,7 @@ final readonly class AuditRecord
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
+        $fields['parent'] = $this->parent === null ? null : $this->parent->toArray();
 
         return $fields;
     }

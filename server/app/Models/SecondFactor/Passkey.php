@@ -87,8 +87,6 @@ final class Passkey extends LibraryPasskey implements AuditedRecord, RecordOfPer
             'registered_with_user_verification' => AuditClass::Ordinary,
             'discoverable' => AuditClass::Ordinary,
             'last_used_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -102,6 +100,15 @@ final class Passkey extends LibraryPasskey implements AuditedRecord, RecordOfPer
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class), 'credential_id' => AuditReference::withheld()];
+    }
+
+    /**
+     * The trail names a passkey through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

@@ -97,8 +97,6 @@ final class Person extends Model implements AuditedRecord, AuditedTogether, Refe
             'stated_age' => AuditClass::Sensitive,
             'merged_into_person_id' => AuditClass::Ordinary,
             'use_gravatar' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
         foreach ([...self::POSTAL_COLUMNS, ...self::EMERGENCY_COLUMNS] as $column) {
             $classes[$column] = AuditClass::Sensitive;

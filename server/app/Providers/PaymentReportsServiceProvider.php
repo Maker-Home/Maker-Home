@@ -15,6 +15,12 @@ use App\Enums\Integrations\Capability;
 use App\Enums\SettingType;
 use App\Jobs\PaymentReports\MatchKeptPaymentReports;
 use App\Jobs\PaymentReports\SettlePendingRefunds;
+use App\Models\PaymentReports\Dispute;
+use App\Models\PaymentReports\DisputeEvent;
+use App\Models\PaymentReports\DisputeNote;
+use App\Models\PaymentReports\RefundOrder;
+use App\Models\PaymentReports\RefundOrderLine;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Integrations\PluginDependents;
 use App\Services\PaymentReports\AutomaticRefunds;
 use App\Services\PaymentReports\DisputeNotices;
@@ -43,6 +49,8 @@ use App\Services\SignInPages\ReauthenticationWords;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Ledger\LedgerAmounts;
+use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\PaymentReports\PaymentReportsSettings;
 use App\Support\People\PersonReferenceHolders;
@@ -108,6 +116,11 @@ final class PaymentReportsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A dispute is named by its charge, else its person, and a refund request by its amount and its person.
+        $recordNames->addNamedBy(Dispute::class, $recordNames->byReference(Dispute::class, 'charge_id', 'person_id'));
+        $recordNames->addNamedBy(RefundOrder::class, $recordNames->withReference(RefundOrder::class, static fn (RefundOrder $order): string => LedgerAmounts::words(new Money($order->amount, $order->currency)), ' to ', 'person_id'));
+        $recordNames->addThroughParent(DisputeEvent::class, DisputeNote::class, RefundOrderLine::class);
         foreach (PaymentReportsSettings::declarations() as $declaration) {
             $this->app->make(SettingDeclarations::class)->declare($declaration);
             if ($declaration->type === SettingType::Integer) {

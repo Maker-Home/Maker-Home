@@ -56,7 +56,7 @@ final class ReimbursementReceipt extends Model implements AuditedRecord, RecordO
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'reimbursement_request_id', 'position', 'width', 'height', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'reimbursement_request_id', 'position', 'width', 'height'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -72,6 +72,15 @@ final class ReimbursementReceipt extends Model implements AuditedRecord, RecordO
     public static function auditReferences(): array
     {
         return ['reimbursement_request_id' => AuditReference::toRecord(ReimbursementRequest::class)];
+    }
+
+    /**
+     * The trail names a receipt through its request (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'reimbursement_request_id';
     }
 
     /**

@@ -51,8 +51,6 @@ final class TaskList extends Model implements AuditedRecord, Referable
             'public_id' => AuditClass::Ordinary,
             'task_list_key' => AuditClass::Ordinary,
             'posting_mode' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

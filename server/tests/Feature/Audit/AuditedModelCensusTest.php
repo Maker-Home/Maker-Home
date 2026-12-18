@@ -20,8 +20,9 @@ use Tests\Support\Audit\UnreferencedLink;
 use Tests\TestCase;
 
 /**
- * Every record model declares the audit class of every column of its table (docs/design.md AUD-9), and every
- * one that is referable is registered for the name the trail gives it (AUD-7).
+ * Every record model declares the audit class of every column of its table (docs/design.md AUD-9), every
+ * one that is referable is registered for the name the trail gives it, and every one is named in the trail in
+ * one of the three ways (AUD-7).
  *
  * It holds a rule over the whole contract or the whole code, so it is in the group rules, which `mh test rules`
  * runs before every change is landed.
@@ -29,6 +30,9 @@ use Tests\TestCase;
 #[Group('rules')]
 final class AuditedModelCensusTest extends TestCase
 {
+    /** The record types of the agreements' old tables, whose models only committed migrations may name (CNT-7), so no part registers them for a name. */
+    private const array OLD_TABLES = ['agreement', 'agreementVersion'];
+
     #[\Override]
     protected function setUp(): void
     {
@@ -50,6 +54,24 @@ final class AuditedModelCensusTest extends TestCase
 
         $this->assertContains(Person::class, $referable);
         $this->assertSame([], array_values(array_filter($referable, static fn (string $model): bool => ! $names->has((new $model)->getAuditRecordType()))));
+    }
+
+    public function test_every_record_model_is_named_in_the_trail(): void
+    {
+        $models = array_values(array_filter(AuditedModelCensus::applicationModels(), static fn (string $model): bool => ! in_array((new $model)->getAuditRecordType(), self::OLD_TABLES, true)));
+
+        $this->assertSame([], AuditedModelCensus::nameFindings($models, $this->app->make(AuditRecordNames::class)));
+    }
+
+    public function test_a_model_named_nowhere_and_a_child_of_a_parent_with_no_name_are_found(): void
+    {
+        $names = new AuditRecordNames;
+        $names->addThroughParent(AuditedNote::class);
+
+        $this->assertSame([
+            AuditedThing::class.': is not named in the audit trail; register it with AuditRecordNames or declare auditParent()',
+            AuditedNote::class.': its parent '.AuditedThing::class.' has no name of its own',
+        ], AuditedModelCensus::nameFindings([AuditedThing::class, AuditedNote::class], $names));
     }
 
     public function test_a_model_with_an_undeclared_column_is_found(): void

@@ -50,7 +50,7 @@ final class PersonPaymentLine extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_payment_id', 'person_earning_id', 'previous_line_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_payment_id', 'person_earning_id', 'previous_line_id'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -70,6 +70,15 @@ final class PersonPaymentLine extends Model implements AuditedRecord
             'person_earning_id' => AuditReference::toRecord(PersonEarning::class),
             'previous_line_id' => AuditReference::toRecord(self::class),
         ];
+    }
+
+    /**
+     * The trail names a line of a payment to a person through its payment (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_payment_id';
     }
 
     /**

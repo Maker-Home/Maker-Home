@@ -15,6 +15,8 @@ use App\Enums\Notifications\Timing;
 use App\Models\SecondFactor\Authenticator;
 use App\Models\SecondFactor\Passkey;
 use App\Models\SecondFactor\PasskeyOwner;
+use App\Models\SecondFactor\RecoveryCode;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Notifications\NoticeValues;
 use App\Services\SecondFactor\AuthenticatorSecrets;
 use App\Services\SecondFactor\PasskeyCeremonies;
@@ -107,6 +109,8 @@ final class SecondFactorServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(Authenticator::class, Passkey::class, RecoveryCode::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (SecondFactorSettings::declarations() as $declaration) {
             $settings->declare($declaration);

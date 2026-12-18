@@ -81,8 +81,6 @@ final class PaymentMethod extends Model implements AuditedRecord, RecordOfPerson
             'saved_at' => AuditClass::Ordinary,
             'ended_at' => AuditClass::Ordinary,
             'end_reason' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

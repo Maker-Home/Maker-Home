@@ -53,8 +53,6 @@ final class AreaAgeLine extends Model implements AuditedRecord
             'area_id' => AuditClass::Ordinary,
             'from_age' => AuditClass::Ordinary,
             'line' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -67,6 +65,15 @@ final class AreaAgeLine extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['area_id' => AuditReference::toRecord(Area::class)];
+    }
+
+    /**
+     * The trail names an age rule through its area (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'area_id';
     }
 
     /**

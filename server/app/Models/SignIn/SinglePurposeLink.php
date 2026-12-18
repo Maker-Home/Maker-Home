@@ -64,8 +64,6 @@ final class SinglePurposeLink extends Model implements AuditedRecord
             'address' => AuditClass::Sensitive,
             'fingerprint' => AuditClass::Secret,
             'expires_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -78,6 +76,15 @@ final class SinglePurposeLink extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * The trail names an emailed link through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

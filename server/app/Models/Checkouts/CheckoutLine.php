@@ -52,8 +52,6 @@ final class CheckoutLine extends Model implements AuditedRecord
             'invoice_line_id' => AuditClass::Ordinary,
             'position' => AuditClass::Ordinary,
             'amount' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -69,6 +67,15 @@ final class CheckoutLine extends Model implements AuditedRecord
             'checkout_id' => AuditReference::toRecord(Checkout::class),
             'invoice_line_id' => AuditReference::toRecord(InvoiceLine::class),
         ];
+    }
+
+    /**
+     * The trail names a line of a checkout through its checkout (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'checkout_id';
     }
 
     /**

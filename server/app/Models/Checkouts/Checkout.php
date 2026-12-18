@@ -118,8 +118,6 @@ final class Checkout extends Model implements AuditedRecord
             'failure_reason' => AuditClass::Ordinary,
             'started_by_integration_key_id' => AuditClass::Ordinary,
             'plugin_use' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

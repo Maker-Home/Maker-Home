@@ -55,8 +55,6 @@ final class ProfileFieldValue extends Model implements AuditedRecord
             'person_id' => AuditClass::Ordinary,
             'value' => AuditClass::Sensitive,
             'shown_in_website_directory' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -72,6 +70,15 @@ final class ProfileFieldValue extends Model implements AuditedRecord
             'profile_field_id' => AuditReference::toRecord(ProfileField::class),
             'person_id' => AuditReference::toRecord(Person::class),
         ];
+    }
+
+    /**
+     * The trail names a profile answer through its person, never by its value (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

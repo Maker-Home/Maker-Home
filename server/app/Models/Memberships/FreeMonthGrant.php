@@ -70,8 +70,6 @@ final class FreeMonthGrant extends Model implements AuditedRecord, RecordOfPerso
             'taken_back_at' => AuditClass::Ordinary,
             'taken_back_by_person_id' => AuditClass::Ordinary,
             'taken_back_by_integration_key_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -90,6 +88,15 @@ final class FreeMonthGrant extends Model implements AuditedRecord, RecordOfPerso
             'taken_back_by_person_id' => AuditReference::toRecord(Person::class),
             'taken_back_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a grant of free months through its membership (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'membership_id';
     }
 
     /**

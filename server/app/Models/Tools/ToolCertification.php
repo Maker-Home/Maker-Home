@@ -49,8 +49,6 @@ final class ToolCertification extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'tool_id' => AuditClass::Ordinary,
             'certification_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -63,6 +61,15 @@ final class ToolCertification extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['tool_id' => AuditReference::toRecord(Tool::class), 'certification_id' => AuditReference::toRecord(Certification::class)];
+    }
+
+    /**
+     * The trail names a certification a tool asks through its tool (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'tool_id';
     }
 
     /**

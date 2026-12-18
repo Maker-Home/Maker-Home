@@ -266,7 +266,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $this->assertIsString($before);
         $this->assertIsString($after);
         $this->assertGreaterThan(CarbonImmutable::parse($before), CarbonImmutable::parse($after));
-        $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'role')->where('record_public_id', $role->public_id)->orderBy('sequence')->pluck('action')->all());
+        $this->assertSame(['created'], DB::table('audit_entries')->where('record_type', 'role')->where('record_public_id', $role->public_id)->orderBy('sequence')->pluck('action')->all(), 'The role\'s own fields did not change; its permissions\' rows carry the change.');
     }
 
     public function test_a_person_with_no_role_is_refused_a_role_and_a_permission_s_holders(): void

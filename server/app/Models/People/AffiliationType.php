@@ -49,8 +49,6 @@ final class AffiliationType extends Model implements AuditedRecord, Referable
             'public_id' => AuditClass::Ordinary,
             'name' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

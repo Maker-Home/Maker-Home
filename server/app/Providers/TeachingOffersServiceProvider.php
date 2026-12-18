@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\TeachingOffers\ListPersonTeachingOffers;
 use App\Http\Resources\TeachingOffers\TeachingOffer as TeachingOfferResource;
 use App\Jobs\TeachingOffers\AnnounceTeacherNeeded;
 use App\Models\TeachingOffers\TeachingOffer;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\TeachingOffers\InstructorOfTeachingOffer;
 use App\Services\TeachingOffers\InstructorsOfTeacherNeeded;
 use App\Services\TeachingOffers\NeedsTeacherTaskList;
@@ -87,6 +88,9 @@ final class TeachingOffersServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // An offer is named by its person and its program.
+        $recordNames->addNamedBy(TeachingOffer::class, $recordNames->joining(TeachingOffer::class, 'person_id', ' for ', 'program_id'));
         $this->app->make(PathRecords::class)->register('teachingOfferId', fn (): PathRecordResolver => $this->app->make(TeachingOfferPathResolver::class));
         $this->app->make(PathRecords::class)->registerResource('teachingOfferId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'teachingOfferId', TeachingOffer::class, ListPersonTeachingOffers::class, fn (TeachingOffer $offer): TeachingOfferResource => $this->app->make(TeachingOfferResources::class)->of([$offer])[0]));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(TeachingOfferReferenceHolder::class));

@@ -69,8 +69,6 @@ final class CertificationHolding extends Model implements AuditedRecord, Limited
             'revoked_by_person_id' => AuditClass::Ordinary,
             'revoked_by_integration_key_id' => AuditClass::Ordinary,
             'revocation_reason' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

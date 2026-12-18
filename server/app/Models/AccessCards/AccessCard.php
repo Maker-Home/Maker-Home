@@ -73,8 +73,6 @@ final class AccessCard extends Model implements AuditedRecord, RecordOfPerson, R
             'assigned_by_integration_key_id' => AuditClass::Ordinary,
             'import_link_id' => AuditClass::Ordinary,
             'import_field' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

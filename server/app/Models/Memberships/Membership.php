@@ -91,8 +91,6 @@ final class Membership extends Model implements AuditedRecord, RecordOfPerson
             'assigned_by_person_id' => AuditClass::Ordinary,
             'assigned_by_integration_key_id' => AuditClass::Ordinary,
             'end_reason' => AuditClass::Sensitive,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

@@ -7,6 +7,8 @@ namespace App\Providers;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\People\PersonInclude;
+use App\Models\IdentityChecks\IdentityCheck;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\IdentityChecks\IdentityCheckReferenceHolder;
 use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\IdentityChecks\LegalNameAcceptance;
@@ -41,6 +43,8 @@ final class IdentityChecksServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(IdentityCheck::class);
         $this->app->make(RecordIncludes::class)->add(PersonInclude::IdentityChecks, fn (): RecordInclude => $this->app->make(PersonIdentityChecksInclude::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(IdentityCheckReferenceHolder::class));
     }

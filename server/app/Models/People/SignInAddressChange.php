@@ -70,8 +70,6 @@ final class SignInAddressChange extends Model implements AuditedRecord
             'sign_in_session_id' => AuditClass::Ordinary,
             'ends_other_sessions' => AuditClass::Ordinary,
             'undoes_sign_in_address_change_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -89,6 +87,15 @@ final class SignInAddressChange extends Model implements AuditedRecord
             'sign_in_session_id' => AuditReference::toRecord(SignInSession::class),
             'undoes_sign_in_address_change_id' => AuditReference::toRecord(self::class),
         ];
+    }
+
+    /**
+     * The trail names the row through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

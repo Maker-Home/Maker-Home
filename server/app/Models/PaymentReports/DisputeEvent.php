@@ -60,8 +60,6 @@ final class DisputeEvent extends Model implements AuditedRecord
             'happened_at' => AuditClass::Ordinary,
             'amount' => AuditClass::Ordinary,
             'currency' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -76,6 +74,15 @@ final class DisputeEvent extends Model implements AuditedRecord
         return [
             'dispute_id' => AuditReference::toRecord(Dispute::class),
         ];
+    }
+
+    /**
+     * The trail names an event of a dispute through its dispute (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'dispute_id';
     }
 
     /**

@@ -58,7 +58,7 @@ final class SessionReview extends Model implements AuditedRecord, RecordOfPerson
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'registration_id', 'session_id', 'program_id', 'answered_at', 'quotable', 'quote_answered_at', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'registration_id', 'session_id', 'program_id', 'answered_at', 'quotable', 'quote_answered_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 

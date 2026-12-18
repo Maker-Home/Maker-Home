@@ -19,9 +19,9 @@ use Tests\TestCase;
 
 /**
  * The audit path's one listener point (docs/design.md AUD-1): just before a transaction commits it hands the types
- * and the ids of the records it changed, each once and never a value, to every registered listener; it
- * hands nothing for a change rolled back, a savepoint rolled back or a transaction that changed nothing;
- * what a listener writes commits with the change; and a listener that throws is logged as an error, what
+ * and the ids of the records it changed, each once and never a value, to every registered listener, a
+ * record written with no entry, as a touch is, among them; it hands nothing for a change rolled back, a
+ * savepoint rolled back or a transaction that changed nothing; what a listener writes commits with the change; and a listener that throws is logged as an error, what
  * it wrote is rolled back, the next listener still hears, and the change commits.
  */
 final class ChangedRecordsDispatcherTest extends TestCase
@@ -73,6 +73,18 @@ final class ChangedRecordsDispatcherTest extends TestCase
         $told = serialize($this->first->told);
         $this->assertStringContainsString((string) $made->public_id, $told);
         $this->assertStringNotContainsString($name, $told, 'No value of a record is handed on.');
+    }
+
+    public function test_a_touch_that_writes_no_entry_still_hands_the_record_on(): void
+    {
+        $thing = DB::transaction(static fn (): AuditedThing => Things::create(['name' => 'touched']));
+        $this->first->forget();
+        $this->travel(5)->seconds();
+
+        DB::transaction(static fn (): bool => $thing->touch());
+
+        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $thing->public_id)->count(), 'The touch wrote no entry.');
+        $this->assertEquals([[new ChangedRecord('auditedThing', (string) $thing->public_id)]], $this->first->told);
     }
 
     public function test_a_change_rolled_back_hands_on_nothing(): void

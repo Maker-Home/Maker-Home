@@ -9,7 +9,10 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Integrations\Capability;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Jobs\Checkouts\SettleMethodCheckouts;
+use App\Models\Checkouts\Checkout;
+use App\Models\Checkouts\CheckoutLine;
 use App\Models\Payments\Charge;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Checkouts\CheckoutCallers;
 use App\Services\Checkouts\CheckoutEntries;
 use App\Services\Checkouts\CheckoutEntryStore;
@@ -25,6 +28,8 @@ use App\Services\Integrations\PluginDependents;
 use App\Support\Api\PathRecords;
 use App\Support\Checkouts\CheckoutPurposes;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Ledger\LedgerAmounts;
+use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Settings\ReencryptableStores;
@@ -71,6 +76,10 @@ final class CheckoutsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A checkout is named by its amount and its person.
+        $recordNames->addNamedBy(Checkout::class, $recordNames->withReference(Checkout::class, static fn (Checkout $checkout): string => LedgerAmounts::words(new Money($checkout->amount, $checkout->currency)), ' for ', 'person_id'));
+        $recordNames->addThroughParent(CheckoutLine::class);
         $this->app->make(PathRecords::class)->register('checkoutId', fn (): PathRecordResolver => $this->app->make(CheckoutPathResolver::class));
 
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::Checkout, function (Charge $charge): void {

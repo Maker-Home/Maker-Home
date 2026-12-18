@@ -94,8 +94,6 @@ final class TaskAssignment extends Model implements AuditedRecord
             'record_reference' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'assigned_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -108,6 +106,15 @@ final class TaskAssignment extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * The trail names an assignee of a task through its person assigned (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

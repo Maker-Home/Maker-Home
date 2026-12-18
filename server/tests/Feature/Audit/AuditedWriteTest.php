@@ -102,6 +102,8 @@ final class AuditedWriteTest extends TestCase
         $this->assertArrayHasKey('valueId', $changes['contactEmail']);
         $this->assertArrayNotHasKey('after', $changes['contactEmail']);
         $this->assertArrayNotHasKey('id', $changes, 'The row key never enters an entry.');
+        $this->assertArrayNotHasKey('createdAt', $changes, 'A timestamp is bookkeeping and never enters an entry.');
+        $this->assertArrayNotHasKey('updatedAt', $changes);
     }
 
     public function test_an_update_lists_only_the_fields_it_wrote(): void
@@ -117,7 +119,7 @@ final class AuditedWriteTest extends TestCase
         $entries = $this->entriesOf($thing);
         $this->assertSame(['created', 'updated'], array_column($entries, 'action'));
         $changes = $this->changesByField($entries[1]);
-        $this->assertSame(['name', 'updatedAt'], array_keys($changes));
+        $this->assertSame(['name'], array_keys($changes), 'The updated-at written with it is not a change.');
         $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'before', 'after' => 'after'], ApiTestCase::withoutTags($changes['name']));
     }
 
@@ -128,6 +130,104 @@ final class AuditedWriteTest extends TestCase
         DB::transaction(fn (): bool => $thing->save());
 
         $this->assertCount(1, $this->entriesOf($thing));
+    }
+
+    public function test_a_write_of_the_timestamp_alone_leaves_no_entry_and_commits(): void
+    {
+        $thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'touched']));
+        $this->travel(5)->seconds();
+
+        $before = DB::table('audit_test_things')->where('id', $thing->id)->value('updated_at');
+
+        DB::transaction(fn (): bool => $thing->touch());
+
+        $this->assertCount(1, $this->entriesOf($thing));
+        $this->assertNotSame($before, DB::table('audit_test_things')->where('id', $thing->id)->value('updated_at'), 'The write committed.');
+    }
+
+    public function test_a_column_the_model_declares_excluded_never_enters_an_entry(): void
+    {
+        $thing = DB::transaction(fn (): AuditedThing => Things::create(['name' => 'looked-up', 'looked_up_at' => 'first']));
+        DB::transaction(function () use ($thing): void {
+            $thing->looked_up_at = 'second';
+            $thing->save();
+        });
+        DB::transaction(function () use ($thing): void {
+            $thing->looked_up_at = 'third';
+            $thing->name = 'looked-up-again';
+            $thing->save();
+        });
+        DB::transaction(fn (): ?bool => $thing->delete());
+
+        $entries = $this->entriesOf($thing);
+        $this->assertSame(['created', 'updated', 'deleted'], array_column($entries, 'action'), 'The write of the excluded column alone left none.');
+        foreach ($entries as $entry) {
+            $this->assertArrayNotHasKey('lookedUpAt', $this->changesByField($entry));
+        }
+    }
+
+    public function test_a_record_made_and_changed_in_one_transaction_is_one_entry_with_the_values_that_committed(): void
+    {
+        $thing = DB::transaction(function (): AuditedThing {
+            $thing = Things::create(['name' => 'first']);
+            $thing->name = 'second';
+            $thing->contact_email = 'second@example.org';
+            $thing->save();
+            try {
+                DB::transaction(function () use ($thing): void {
+                    $thing->name = 'rolled back';
+                    $thing->save();
+                    throw new \RuntimeException('The inner work failed.');
+                });
+            } catch (\RuntimeException) {
+            }
+
+            return $thing;
+        });
+
+        $entries = $this->entriesOf($thing);
+        $this->assertSame(['created'], array_column($entries, 'action'));
+        $changes = $this->changesByField($entries[0]);
+        $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'after' => 'second'], ApiTestCase::withoutTags($changes['name']), 'The savepoint rolled back, so the value before it stands.');
+        $this->assertArrayHasKey('valueId', $changes['contactEmail']);
+    }
+
+    public function test_an_update_after_a_released_savepoints_update_of_a_record_made_in_the_transaction_stays_its_own_entry(): void
+    {
+        $thing = DB::transaction(function (): AuditedThing {
+            $thing = Things::create(['name' => 'made']);
+            DB::transaction(function () use ($thing): void {
+                $thing->name = 'inside';
+                $thing->save();
+            });
+            $thing->name = 'committed';
+            $thing->save();
+
+            return $thing;
+        });
+
+        $entries = $this->entriesOf($thing);
+        $this->assertSame(['created', 'updated', 'updated'], array_column($entries, 'action'), 'Once the savepoint\'s update is held, the creation is not the newest entry of the record, so nothing folds past it.');
+        $this->assertSame('made', $this->changesByField($entries[0])['name']['after']);
+        $this->assertSame(['made', 'inside'], [$this->changesByField($entries[1])['name']['before'], $this->changesByField($entries[1])['name']['after']]);
+        $this->assertSame(['inside', 'committed'], [$this->changesByField($entries[2])['name']['before'], $this->changesByField($entries[2])['name']['after']]);
+    }
+
+    public function test_a_record_made_and_changed_by_another_actor_in_one_transaction_is_two_entries(): void
+    {
+        $thing = DB::transaction(function (): AuditedThing {
+            $thing = Things::create(['name' => 'made']);
+            $this->actors->actingAs(FakeActorContext::job(), function () use ($thing): void {
+                $thing->name = 'changed by the system';
+                $thing->save();
+            });
+
+            return $thing;
+        });
+
+        $entries = $this->entriesOf($thing);
+        $this->assertSame(['created', 'updated'], array_column($entries, 'action'));
+        $this->assertSame(['person', 'system'], array_column($entries, 'actor_type'));
     }
 
     public function test_a_delete_records_the_values_before(): void
@@ -377,9 +477,8 @@ final class AuditedWriteTest extends TestCase
         });
 
         $entries = $this->entriesOf($thing);
-        $this->assertSame(['created', 'updated', 'updated', 'updated'], array_column($entries, 'action'));
+        $this->assertSame(['created', 'updated', 'updated'], array_column($entries, 'action'), 'A value already stored is no change, so the last write leaves no entry.');
         $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'second', 'after' => 'third'], ApiTestCase::withoutTags($this->changesByField($entries[2])['name']));
-        $this->assertArrayNotHasKey('name', $this->changesByField($entries[3]), 'A value already stored is no change.');
     }
 
     public function test_an_update_or_a_delete_of_a_row_another_caller_removed_is_refused_and_leaves_no_entry(): void
@@ -431,7 +530,7 @@ final class AuditedWriteTest extends TestCase
         $changes = $this->changesByField($entries[1]);
         $this->assertEquals(['field' => 'name', 'auditClass' => 'ordinary', 'before' => 'partly-loaded'], ApiTestCase::withoutTags($changes['name']));
         $this->assertArrayHasKey('valueId', $changes['contactEmail']);
-        $this->assertArrayHasKey('createdAt', $changes);
+        $this->assertArrayNotHasKey('createdAt', $changes, 'Every stored value but the excluded timestamps.');
     }
 
     public function test_a_change_of_the_row_key_is_refused(): void

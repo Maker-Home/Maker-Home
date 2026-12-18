@@ -61,7 +61,7 @@ final class NoShowAppeal extends Model implements AuditedRecord, RecordOfPerson
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'registration_id', 'declined_at', 'declined_by_person_id', 'declined_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'registration_id', 'declined_at', 'declined_by_person_id', 'declined_by_integration_key_id'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
         $classes['reason'] = AuditClass::Sensitive;
@@ -83,6 +83,15 @@ final class NoShowAppeal extends Model implements AuditedRecord, RecordOfPerson
             'declined_by_person_id' => AuditReference::toRecord(Person::class),
             'declined_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names an appeal of a no-show through its registration (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'registration_id';
     }
 
     /**

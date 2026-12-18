@@ -51,8 +51,6 @@ final class TaskListDestination extends Model implements AuditedRecord
             'task_list_id' => AuditClass::Ordinary,
             'plugin_id' => AuditClass::Ordinary,
             'destination' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -68,6 +66,15 @@ final class TaskListDestination extends Model implements AuditedRecord
             'task_list_id' => AuditReference::toRecord(TaskList::class),
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
         ];
+    }
+
+    /**
+     * The trail names a chat channel of a task list through its task list (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'task_list_id';
     }
 
     /**

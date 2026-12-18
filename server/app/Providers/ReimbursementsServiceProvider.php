@@ -11,7 +11,9 @@ use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Http\Controllers\Api\Reimbursements\ReadReimbursementRequest;
 use App\Http\Resources\Reimbursements\ReimbursementRequest as ReimbursementRequestResource;
+use App\Models\Reimbursements\ReimbursementReceipt;
 use App\Models\Reimbursements\ReimbursementRequest;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Reimbursements\PersonOfReimbursementRequest;
 use App\Services\Reimbursements\ReimbursementReceiptPathResolver;
 use App\Services\Reimbursements\ReimbursementReceipts;
@@ -26,6 +28,8 @@ use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Files\FilePurposes;
+use App\Support\Ledger\LedgerAmounts;
+use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\RecordNames;
 use App\Support\People\PersonReferenceHolders;
@@ -67,6 +71,10 @@ final class ReimbursementsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A request is named by its amount and its person.
+        $recordNames->addNamedBy(ReimbursementRequest::class, $recordNames->withReference(ReimbursementRequest::class, static fn (ReimbursementRequest $request): string => LedgerAmounts::words(new Money($request->amount, $request->currency)), ' for ', 'person_id'));
+        $recordNames->addThroughParent(ReimbursementReceipt::class);
         $this->app->make(FilePurposes::class)->declare(ReimbursementReceipts::purpose());
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ReimbursementRequestReferenceHolder::class));
         $this->app->make(PathRecords::class)->register('reimbursementRequestId', fn (): PathRecordResolver => $this->app->make(ReimbursementRequestPathResolver::class));

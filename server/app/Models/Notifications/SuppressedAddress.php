@@ -52,8 +52,6 @@ final class SuppressedAddress extends Model implements AuditedRecord
             'address' => AuditClass::Sensitive,
             'reason' => AuditClass::Ordinary,
             'message_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

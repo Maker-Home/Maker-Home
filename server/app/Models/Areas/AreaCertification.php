@@ -52,8 +52,6 @@ final class AreaCertification extends Model implements AuditedRecord
             'area_id' => AuditClass::Ordinary,
             'certification_id' => AuditClass::Ordinary,
             'required' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -66,6 +64,15 @@ final class AreaCertification extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['area_id' => AuditReference::toRecord(Area::class), 'certification_id' => AuditReference::toRecord(Certification::class)];
+    }
+
+    /**
+     * The trail names a certification an area asks through its area (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'area_id';
     }
 
     /**

@@ -12,6 +12,7 @@ use App\Enums\Catalogue\HardwareType;
 use App\Http\Controllers\Api\Hardware\ReadHardware;
 use App\Http\Resources\Hardware\Hardware as HardwareResource;
 use App\Models\Hardware\Hardware;
+use App\Models\HardwareReleases\HardwareRelease;
 use App\Services\Audit\AuditRecordNames;
 use App\Services\Files\StoredFiles;
 use App\Services\Hardware\AccessCardReaders;
@@ -125,6 +126,9 @@ final class HardwareServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A release is named by its hardware type and its version.
+        $recordNames->addNamedBy(HardwareRelease::class, AuditRecordNames::each(static fn (HardwareRelease $release): string => $release->hardware_type.' '.$release->version));
         $this->app->make(AuditRecordNames::class)->add(Hardware::class);
         $paths = $this->app->make(PathRecords::class);
         $paths->register('hardwareId', fn (): PathRecordResolver => $this->app->make(HardwarePathResolver::class));

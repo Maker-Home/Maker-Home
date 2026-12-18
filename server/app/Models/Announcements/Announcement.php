@@ -72,8 +72,6 @@ final class Announcement extends Model implements AuditedRecord, Referable
             'posted_by_integration_key_id' => AuditClass::Ordinary,
             'broadcast_id' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

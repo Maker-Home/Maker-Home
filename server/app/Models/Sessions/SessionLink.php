@@ -56,8 +56,6 @@ final class SessionLink extends Model implements AuditedRecord, Referable
             'title' => AuditClass::Ordinary,
             'description' => AuditClass::Ordinary,
             'url' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

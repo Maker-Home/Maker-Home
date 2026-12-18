@@ -45,8 +45,6 @@ final class AuditedNote extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'audited_thing_id' => AuditClass::Ordinary,
             'text' => AuditClass::Sensitive,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -59,6 +57,15 @@ final class AuditedNote extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['audited_thing_id' => AuditReference::toRecord(AuditedThing::class)];
+    }
+
+    /**
+     * The trail names a note through the thing it is written on, for the name reader's tests (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'audited_thing_id';
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Models\Concerns;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditAction;
+use App\Enums\AuditClass;
 use App\Services\Audit\AuditedConnection;
 use App\Services\Audit\AuditPath;
 use App\Support\Audit\AuditPathViolation;
@@ -40,6 +41,30 @@ trait Audited
     }
 
     /**
+     * The model's declared classes, with the created-at and updated-at columns Laravel writes excluded
+     * where the model declares no class for them (AUD-9): the entry carries its own time, so neither says
+     * anything a reader needs. A model whose timestamps are its own declares them itself.
+     *
+     * @return array<string, AuditClass>
+     */
+    #[\Override]
+    public static function auditColumnClasses(): array
+    {
+        $classes = static::auditClasses();
+        $model = (new \ReflectionClass(static::class))->newInstanceWithoutConstructor();
+        if (! $model->usesTimestamps()) {
+            return $classes;
+        }
+        foreach ([$model->getCreatedAtColumn(), $model->getUpdatedAtColumn()] as $column) {
+            if (is_string($column) && ! isset($classes[$column])) {
+                $classes[$column] = AuditClass::Excluded;
+            }
+        }
+
+        return $classes;
+    }
+
+    /**
      * No field of the record is a person's, unless the model declares them.
      */
     #[\Override]
@@ -57,6 +82,15 @@ trait Audited
     public static function auditNamingFields(): array
     {
         return [];
+    }
+
+    /**
+     * No record this row belongs to names it in the trail, unless the model declares the column.
+     */
+    #[\Override]
+    public static function auditParent(): ?string
+    {
+        return null;
     }
 
     /**

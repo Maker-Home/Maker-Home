@@ -6,6 +6,8 @@ namespace App\Providers;
 
 use App\Enums\Purchases\PurchaseType;
 use App\Listeners\Joining\InviteToChatAtJoining;
+use App\Models\Joining\MembershipPurchase;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Joining\ChatInvitations;
 use App\Services\Joining\JoiningNotices;
 use App\Services\Joining\MembershipJoins;
@@ -44,6 +46,8 @@ final class JoiningServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(MembershipPurchase::class);
         $this->app->make(PurchaseTypes::class)->add(PurchaseType::Membership, fn (): MembershipPurchaseType => $this->app->make(MembershipPurchaseType::class));
 
         foreach (JoiningSettings::declarations() as $declaration) {

@@ -13,6 +13,10 @@ use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Jobs\LegacySubscriptions\OpenLateLegacySubscriptionCases;
+use App\Models\LegacySubscriptions\HeldPayment;
+use App\Models\LegacySubscriptions\LegacySubscription;
+use App\Models\LegacySubscriptions\LegacySubscriptionReport;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\LegacySubscriptions\HeldPaymentPathResolver;
 use App\Services\LegacySubscriptions\HeldPaymentRecordResource;
 use App\Services\LegacySubscriptions\HeldPayments;
@@ -91,6 +95,11 @@ final class LegacySubscriptionsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // Each is named by the payment company's own id for it.
+        $recordNames->addNamedBy(HeldPayment::class, AuditRecordNames::each(static fn (HeldPayment $payment): string => $payment->payment_reference));
+        $recordNames->addNamedBy(LegacySubscription::class, AuditRecordNames::each(static fn (LegacySubscription $subscription): ?string => $subscription->provider_reference));
+        $recordNames->addNamedBy(LegacySubscriptionReport::class, AuditRecordNames::each(static fn (LegacySubscriptionReport $report): string => $report->subscription_reference));
         foreach (LegacySubscriptionSettings::declarations() as $declaration) {
             $this->app->make(SettingDeclarations::class)->declare($declaration);
         }

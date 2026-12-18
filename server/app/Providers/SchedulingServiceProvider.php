@@ -13,6 +13,7 @@ use App\Jobs\Scheduling\PurgeSchedulerRuns;
 use App\Jobs\Scheduling\RunDeferredSteps;
 use App\Listeners\Scheduling\RecordSchedulerRuns;
 use App\Models\Scheduling\ScheduledJob as ScheduledJobRecord;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Scheduling\BuiltInSchedule;
 use App\Services\Scheduling\ScheduledDeferredSteps;
 use App\Services\Scheduling\ScheduledJobEvents;
@@ -84,6 +85,9 @@ final class SchedulingServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A scheduled job is named by its job.
+        $recordNames->addNamedBy(ScheduledJobRecord::class, AuditRecordNames::each(static fn (ScheduledJobRecord $job): string => $job->job));
         $schedulable = $this->app->make(SchedulableJobs::class);
         $schedulable->register(PurgeSchedulerRuns::class);
         $schedulable->register(RunDeferredSteps::class);

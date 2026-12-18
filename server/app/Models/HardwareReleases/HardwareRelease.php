@@ -73,8 +73,6 @@ final class HardwareRelease extends Model implements AuditedRecord, LimitedRecor
             'comparable_version' => AuditClass::Ordinary,
             'uploaded_by_person_id' => AuditClass::Ordinary,
             'uploaded_by_integration_key_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

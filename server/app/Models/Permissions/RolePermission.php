@@ -59,8 +59,6 @@ final class RolePermission extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'role_id' => AuditClass::Ordinary,
             'permission' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -73,6 +71,15 @@ final class RolePermission extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['role_id' => AuditReference::toRecord(Role::class)];
+    }
+
+    /**
+     * The trail names the row through its role (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'role_id';
     }
 
     /**

@@ -71,8 +71,6 @@ final class PluginRecord extends Model implements AuditedRecord, Referable
             'manifest_hash' => AuditClass::Ordinary,
             'manifest_abilities' => AuditClass::Ordinary,
             'manifest_services' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

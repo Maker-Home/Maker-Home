@@ -59,8 +59,6 @@ final class CreditRelease extends Model implements AuditedRecord
             'reason' => AuditClass::Ordinary,
             'released_by_person_id' => AuditClass::Ordinary,
             'released_by_integration_key_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -77,6 +75,15 @@ final class CreditRelease extends Model implements AuditedRecord
             'released_by_person_id' => AuditReference::toRecord(Person::class),
             'released_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a release of credit through its credit (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'credit_id';
     }
 
     /**

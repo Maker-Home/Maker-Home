@@ -73,8 +73,6 @@ final class RegistrationMessage extends Model implements AuditedRecord
             'in_reply_to_message_id' => AuditClass::Ordinary,
             'text' => AuditClass::Ordinary,
             'attachments_dropped' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -92,6 +90,15 @@ final class RegistrationMessage extends Model implements AuditedRecord
             'written_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'in_reply_to_message_id' => AuditReference::toRecord(Message::class),
         ];
+    }
+
+    /**
+     * The trail names a message about a registration through its registration (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'registration_id';
     }
 
     /**

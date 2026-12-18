@@ -11,11 +11,17 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\ContactDetailsOwnership;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\ImportType;
 use App\Jobs\Imports\AskImportedMembers;
 use App\Jobs\Imports\MirrorImport;
 use App\Jobs\Imports\PurgeImportRuns;
 use App\Jobs\Imports\StartDueImportRuns;
+use App\Models\Imports\ImportedDocument;
+use App\Models\Imports\ImportedMembershipRecord;
+use App\Models\Imports\ImportedPaymentDetail;
+use App\Models\Imports\ImportLink;
 use App\Services\Areas\Areas;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Categories\Categories;
 use App\Services\Certifications\Certifications;
 use App\Services\Imports\HandLinks;
@@ -153,6 +159,7 @@ final class ImportsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->nameInTheTrail();
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ImportSettings::declarations() as $declaration) {
             $settings->declare($declaration);
@@ -202,5 +209,57 @@ final class ImportsServiceProvider extends ServiceProvider
             $schedule->job(AskImportedMembers::class)->name(AskImportedMembers::key())->daily();
             $schedule->job(StartDueImportRuns::class)->name(StartDueImportRuns::key())->everyMinute();
         });
+    }
+
+    /**
+     * Name the import's records in the audit trail (docs/design.md AUD-7), in the import's own words: a document
+     * and a membership's record by the source's id for them, a link by the source's id and the record it leads
+     * to, and a payment's details through the payment.
+     */
+    private function nameInTheTrail(): void
+    {
+        $names = $this->app->make(AuditRecordNames::class);
+        $names->addNamedBy(ImportedDocument::class, static function (array $documents): array {
+            /** @var list<ImportedDocument> $documents */
+            $named = [];
+            foreach ($documents as $document) {
+                $named[$document->public_id] = ($document->type === ImportType::Payments ? 'Source payment ' : 'Source invoice ').$document->source_reference;
+            }
+
+            return $named;
+        });
+        $names->addNamedBy(ImportedMembershipRecord::class, static function (array $records): array {
+            /** @var list<ImportedMembershipRecord> $records */
+            $named = [];
+            foreach ($records as $record) {
+                $named[$record->public_id] = 'Source membership '.$record->source_reference;
+            }
+
+            return $named;
+        });
+        $names->addNamedBy(ImportLink::class, static function (array $links) use ($names): array {
+            /** @var list<ImportLink> $links */
+            $keys = [];
+            foreach ($links as $link) {
+                $key = $link->getAttribute($link->type->column());
+                if (is_int($key)) {
+                    $keys[$link->type->column()][] = $key;
+                }
+            }
+            $local = [];
+            foreach ($keys as $column => $rowKeys) {
+                $local[$column] = $names->namesByColumn(ImportLink::class, $column, $rowKeys);
+            }
+            $named = [];
+            foreach ($links as $link) {
+                $column = $link->type->column();
+                $key = $link->getAttribute($column);
+                $to = is_int($key) ? ($local[$column][$key] ?? null) : null;
+                $named[$link->public_id] = 'Source '.$link->type->value.' '.$link->source_reference.($to === null ? '' : ' to '.$to);
+            }
+
+            return $named;
+        });
+        $names->addThroughParent(ImportedPaymentDetail::class);
     }
 }

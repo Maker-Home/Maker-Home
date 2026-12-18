@@ -97,8 +97,6 @@ final class DocumentFile extends Model implements AgreementManagedRecord, Audite
             'document_id' => AuditClass::Ordinary,
             'name' => AuditClass::Ordinary,
             'stored_file_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

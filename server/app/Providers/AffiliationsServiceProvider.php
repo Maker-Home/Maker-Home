@@ -49,6 +49,9 @@ final class AffiliationsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // An affiliation is named by its person and its type.
+        $recordNames->addNamedBy(Affiliation::class, $recordNames->joining(Affiliation::class, 'person_id', ': ', 'affiliation_type_id'));
         $this->app->make(AuditRecordNames::class)->add(AffiliationType::class);
         $paths = $this->app->make(PathRecords::class);
         $paths->register('affiliationTypeId', fn (): PathRecordResolver => $this->app->make(AffiliationTypePathResolver::class));

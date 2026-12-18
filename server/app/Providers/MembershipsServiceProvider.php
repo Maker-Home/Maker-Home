@@ -34,8 +34,17 @@ use App\Jobs\Memberships\AnnounceStatusChanges;
 use App\Jobs\Memberships\ApplyScheduledPlanChanges;
 use App\Jobs\Memberships\StartFirstTerms;
 use App\Listeners\Memberships\StartFirstTermOnProgramCompleted;
+use App\Models\Memberships\FreeMonthGrant;
+use App\Models\Memberships\GraceExtension;
 use App\Models\Memberships\Membership;
+use App\Models\Memberships\MembershipInvitation;
+use App\Models\Memberships\MembershipPeriod;
+use App\Models\Memberships\MembershipPeriodCorrection;
+use App\Models\Memberships\MembershipPlanChange;
 use App\Models\Memberships\Plan;
+use App\Models\Memberships\PlanArea;
+use App\Models\Memberships\PlanGracePeriod;
+use App\Models\Memberships\PlanHoursPeriod;
 use App\Models\Payments\Charge;
 use App\Services\Activity\ActivitySources;
 use App\Services\Audit\AuditRecordNames;
@@ -226,7 +235,14 @@ final class MembershipsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A correction to a paid period is named by the period's membership.
+        $recordNames->addNamedBy(MembershipPeriodCorrection::class, $recordNames->byWayOf(MembershipPeriodCorrection::class, 'membership_period_id', 'membership_id'));
+        $recordNames->addThroughParent(FreeMonthGrant::class, GraceExtension::class, MembershipInvitation::class, MembershipPlanChange::class, PlanArea::class, PlanGracePeriod::class, PlanHoursPeriod::class);
         $this->app->make(AuditRecordNames::class)->add(Plan::class);
+        // A membership is named by its person and its plan, and a paid period through its membership.
+        $this->app->make(AuditRecordNames::class)->addNamedBy(Membership::class, $this->app->make(AuditRecordNames::class)->joining(Membership::class, 'person_id', ': ', 'plan_id'));
+        $this->app->make(AuditRecordNames::class)->addThroughParent(MembershipPeriod::class);
         $this->app->make(SearchSources::class)->add(SearchGroup::Plans, fn (): SearchSource => $this->app->make(PlanSearchSource::class));
         $this->app->make(MetricSources::class)->add(fn (): MetricSource => $this->app->make(MembershipMetrics::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Membership, fn (): ActivitySource => $this->app->make(MembershipActivitySource::class));

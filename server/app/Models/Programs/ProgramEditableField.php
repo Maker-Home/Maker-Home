@@ -54,8 +54,6 @@ final class ProgramEditableField extends Model implements AuditedRecord
             'field' => AuditClass::Ordinary,
             'profile_field_id' => AuditClass::Ordinary,
             'position' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -68,6 +66,15 @@ final class ProgramEditableField extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['program_id' => AuditReference::toRecord(Program::class), 'profile_field_id' => AuditReference::toRecord(ProfileField::class)];
+    }
+
+    /**
+     * The trail names the row through its program (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'program_id';
     }
 
     /**

@@ -66,8 +66,6 @@ final class Suspension extends Model implements AuditedRecord
             'suspended_by_integration_key_id' => AuditClass::Ordinary,
             'lifted_by_person_id' => AuditClass::Ordinary,
             'lifted_by_integration_key_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -86,6 +84,15 @@ final class Suspension extends Model implements AuditedRecord
             'lifted_by_person_id' => AuditReference::toRecord(Person::class),
             'lifted_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a suspension through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

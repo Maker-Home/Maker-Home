@@ -79,8 +79,6 @@ final class ExternalSale extends Model implements AuditedRecord
             'location' => AuditClass::Ordinary,
             'channel' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

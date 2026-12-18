@@ -64,8 +64,6 @@ final class AccountBillingDay extends Model implements AuditedRecord
             'household_id' => AuditClass::Ordinary,
             'membership_id' => AuditClass::Ordinary,
             'counted_from' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

@@ -53,8 +53,6 @@ final class Agreement extends Model implements AuditedRecord
             'name' => AuditClass::Ordinary,
             'holds_memberships_from' => AuditClass::Ordinary,
             'signature_lifetime_days' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

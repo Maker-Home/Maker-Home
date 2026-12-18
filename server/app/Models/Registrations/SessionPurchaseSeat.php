@@ -52,8 +52,6 @@ final class SessionPurchaseSeat extends Model implements AuditedRecord
             'session_purchase_id' => AuditClass::Ordinary,
             'pricing_level_id' => AuditClass::Ordinary,
             'seats' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

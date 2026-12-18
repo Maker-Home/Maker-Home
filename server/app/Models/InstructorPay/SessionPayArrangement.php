@@ -59,6 +59,15 @@ final class SessionPayArrangement extends Model implements AuditedRecord
     }
 
     /**
+     * The trail names a session's pay arrangement through its session (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'session_id';
+    }
+
+    /**
      * The columns' PHP types.
      *
      * @return array<string, string>

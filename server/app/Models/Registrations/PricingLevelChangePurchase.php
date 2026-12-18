@@ -58,8 +58,6 @@ final class PricingLevelChangePurchase extends Model implements AuditedRecord
             'session_id' => AuditClass::Ordinary,
             'from_pricing_level_id' => AuditClass::Ordinary,
             'to_pricing_level_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -78,6 +76,15 @@ final class PricingLevelChangePurchase extends Model implements AuditedRecord
             'from_pricing_level_id' => AuditReference::toRecord(PricingLevel::class),
             'to_pricing_level_id' => AuditReference::toRecord(PricingLevel::class),
         ];
+    }
+
+    /**
+     * The trail names a purchase of a change of pricing level through its registration (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'registration_id';
     }
 
     /**

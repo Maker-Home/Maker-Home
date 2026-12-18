@@ -12,6 +12,7 @@ use App\Enums\Catalogue\TaskListKey;
 use App\Http\Controllers\Api\SessionChangeRequests\ReadSessionChangeRequest;
 use App\Http\Resources\SessionChangeRequests\SessionChangeRequest as SessionChangeRequestResource;
 use App\Models\SessionChangeRequests\SessionChangeRequest;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\SessionChangeRequests\InstructorRequestsTaskList;
 use App\Services\SessionChangeRequests\PendingChangeRequests;
 use App\Services\SessionChangeRequests\SessionChangedByInstructorNotice;
@@ -67,6 +68,8 @@ final class SessionChangeRequestsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(SessionChangeRequest::class);
         $this->app->make(PathRecords::class)->register('sessionChangeRequestId', fn (): PathRecordResolver => $this->app->make(SessionChangeRequestPathResolver::class));
         $this->app->make(PathRecords::class)->registerResource('sessionChangeRequestId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'sessionChangeRequestId', SessionChangeRequest::class, ReadSessionChangeRequest::class, fn (SessionChangeRequest $request, Caller $caller): ?SessionChangeRequestResource => $this->app->make(SessionChangeRequestResources::class)->read($request, $caller)));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SessionChangeRequestReferenceHolder::class));

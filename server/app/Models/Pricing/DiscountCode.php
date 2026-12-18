@@ -83,8 +83,6 @@ final class DiscountCode extends Model implements AuditedRecord, Referable
             'ended_at' => AuditClass::Ordinary,
             'affiliation_type_id' => AuditClass::Ordinary,
             'applies_by_itself' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

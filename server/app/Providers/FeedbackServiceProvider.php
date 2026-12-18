@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\Feedback\ReadFeedbackReport;
 use App\Http\Resources\Feedback\FeedbackReport as FeedbackReportResource;
 use App\Jobs\Feedback\DeleteClosedFeedbackFiles;
 use App\Models\Feedback\FeedbackReport;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Feedback\FeedbackFiles;
 use App\Services\Feedback\FeedbackReportPathResolver;
 use App\Services\Feedback\FeedbackReportReader;
@@ -63,6 +64,8 @@ final class FeedbackServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(FeedbackReport::class);
         $this->app->make(PathRecords::class)->register('feedbackReportId', fn (): PathRecordResolver => $this->app->make(FeedbackReportPathResolver::class));
         $this->app->make(PathRecords::class)->registerResource('feedbackReportId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'feedbackReportId', FeedbackReport::class, ReadFeedbackReport::class, fn (FeedbackReport $report): FeedbackReportResource => $this->app->make(FeedbackReportResources::class)->of([$report])[0]));
         $this->app->make(FilePurposes::class)->declare(FeedbackFiles::screenshot());

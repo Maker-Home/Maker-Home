@@ -6,7 +6,7 @@ namespace App\Enums;
 
 /**
  * What an audit entry may hold of a field (docs/design.md AUD-9). Every field of an audited record is in
- * one of the three.
+ * one of the four.
  */
 enum AuditClass: string
 {
@@ -18,4 +18,7 @@ enum AuditClass: string
 
     /** Every other field: its values before and after are in the entry. */
     case Ordinary = 'ordinary';
+
+    /** Bookkeeping the entry's own time or the record's other fields already say: a row's created-at and updated-at, and a column a model declares. It never enters an entry. */
+    case Excluded = 'excluded';
 }

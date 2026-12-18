@@ -75,8 +75,6 @@ final class Client extends PassportClient implements AuditedRecord, Referable
             'redirect_uris' => AuditClass::Ordinary,
             'grant_types' => AuditClass::Ordinary,
             'revoked' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

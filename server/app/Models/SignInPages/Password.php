@@ -52,8 +52,6 @@ final class Password extends Model implements AuditedRecord
             'person_id' => AuditClass::Ordinary,
             'hash' => AuditClass::Secret,
             'temporary_until' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -66,6 +64,15 @@ final class Password extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * The trail names a password through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

@@ -15,7 +15,11 @@ use App\Jobs\Billing\AnnounceComingCharges;
 use App\Jobs\Billing\ChargeDueAccounts;
 use App\Jobs\Billing\OpenUnpaidInvoiceCases;
 use App\Jobs\Billing\VoidEndedTerms;
+use App\Models\Billing\AccountBillingDay;
+use App\Models\Billing\InvoiceRenewal;
+use App\Models\Billing\RenewalResumption;
 use App\Models\Payments\Charge;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Billing\BillingAccounts;
 use App\Services\Billing\BillingDays;
 use App\Services\Billing\BillingNotices;
@@ -106,6 +110,10 @@ final class BillingServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A billing day is named by the person or the household whose account it is.
+        $recordNames->addNamedBy(AccountBillingDay::class, $recordNames->byReference(AccountBillingDay::class, 'person_id', 'household_id'));
+        $recordNames->addThroughParent(InvoiceRenewal::class, RenewalResumption::class);
         $people = $this->app->make(PersonReferenceHolders::class);
         $people->register(fn (): PersonReferenceHolder => $this->app->make(BillingDays::class));
         $people->register(fn (): PersonReferenceHolder => $this->app->make(BillingRunRows::class));

@@ -52,7 +52,7 @@ final class SessionReviewQuestion extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'session_review_id', 'position', 'key', 'text', 'type', 'rating', 'yes', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'session_review_id', 'position', 'key', 'text', 'type', 'rating', 'yes'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
         $classes['words'] = AuditClass::Sensitive;
@@ -69,6 +69,15 @@ final class SessionReviewQuestion extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['session_review_id' => AuditReference::toRecord(SessionReview::class)];
+    }
+
+    /**
+     * The trail names an answer of a review through its review (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'session_review_id';
     }
 
     /**

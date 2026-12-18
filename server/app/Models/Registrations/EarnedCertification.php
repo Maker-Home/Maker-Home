@@ -46,7 +46,7 @@ final class EarnedCertification extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'registration_id', 'certification_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'registration_id', 'certification_id'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -65,6 +65,15 @@ final class EarnedCertification extends Model implements AuditedRecord
             'registration_id' => AuditReference::toRecord(Registration::class),
             'certification_id' => AuditReference::toRecord(Certification::class),
         ];
+    }
+
+    /**
+     * The trail names a certification earned through its registration (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'registration_id';
     }
 
     /**

@@ -50,8 +50,6 @@ final class SessionAccessArea extends Model implements AuditedRecord
             'session_id' => AuditClass::Ordinary,
             'area_id' => AuditClass::Ordinary,
             'unlock_seconds' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -64,6 +62,15 @@ final class SessionAccessArea extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['session_id' => AuditReference::toRecord(Session::class), 'area_id' => AuditReference::toRecord(Area::class)];
+    }
+
+    /**
+     * The trail names the row through its session (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'session_id';
     }
 
     /**

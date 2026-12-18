@@ -59,8 +59,6 @@ final class InvoiceLineTax extends Model implements AuditedRecord
             'name' => AuditClass::Ordinary,
             'rate_millionths' => AuditClass::Ordinary,
             'amount' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

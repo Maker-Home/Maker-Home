@@ -12,7 +12,12 @@ use App\Jobs\Tasks\PostNewTasks;
 use App\Jobs\Tasks\PostTaskListSummaries;
 use App\Listeners\Tasks\MakeStartingTaskLists;
 use App\Listeners\Tasks\MarkFailedJobTries;
+use App\Models\Tasks\TaskAssignment;
 use App\Models\Tasks\TaskList;
+use App\Models\Tasks\TaskListDestination;
+use App\Models\Tasks\TaskListRole;
+use App\Models\Tasks\TaskNote;
+use App\Models\Tasks\TaskResolution;
 use App\Services\Audit\AuditRecordNames;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Tasks\CountedTasks;
@@ -101,6 +106,10 @@ final class TasksServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A resolution is named by its task list.
+        $recordNames->addNamedBy(TaskResolution::class, AuditRecordNames::each(static fn (TaskResolution $resolution): string => $resolution->task_list_key->value));
+        $recordNames->addThroughParent(TaskAssignment::class, TaskNote::class, TaskListDestination::class, TaskListRole::class);
         $this->app->make(AuditRecordNames::class)->add(TaskList::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (TaskSettingNames::declarations() as $declaration) {

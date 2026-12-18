@@ -15,7 +15,7 @@ final readonly class AuditChange
      * The fields, as the contract names them.
      *
      * @param  string  $field  The field, as the API names it.
-     * @param  AuditClass|string  $auditClass  What the entry may hold of the field: of a secret one, that it changed and never its value; of a sensitive one, values kept apart from the entry, which can be removed; of an ordinary one, its values.
+     * @param  AuditClass|string  $auditClass  What the entry may hold of the field: of a secret one, that it changed and never its value; of a sensitive one, values kept apart from the entry, which can be removed; of an ordinary one, its values. An excluded field never enters an entry.
      * @param  string|int|float|bool|null  $before  The value before. Null when there is none to show: for a secret field, for a sensitive one whose values were removed or that the caller may not see, and before the record was made.
      * @param  string|int|float|bool|null  $after  The value after. Null as before is, and after the record was removed.
      */

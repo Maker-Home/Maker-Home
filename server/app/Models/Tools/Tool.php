@@ -83,8 +83,6 @@ final class Tool extends Model implements AuditedRecord, LimitedRecord, Referabl
             'retired_at' => AuditClass::Ordinary,
             'session_mode' => AuditClass::Ordinary,
             'session_seconds' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

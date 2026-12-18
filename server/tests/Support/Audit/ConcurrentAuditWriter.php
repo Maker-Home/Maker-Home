@@ -41,7 +41,7 @@ final class ConcurrentAuditWriter
     }
 
     /**
-     * Boot the application and commit, each transaction making two records and changing the first, one
+     * Boot the application and commit, each transaction making three records, one
      * transaction a round, waiting after each for the partner to commit its own of the round.
      *
      * @param  string  $label  Names the writer's records and its locks of each round.
@@ -70,10 +70,9 @@ final class ConcurrentAuditWriter
         $locks->releaseForSession($gate);
         for ($index = 0; $index < $transactions; $index++) {
             DB::transaction(function () use ($label, $index): void {
-                $first = Things::create(['name' => "{$label}-{$index}-a"]);
+                Things::create(['name' => "{$label}-{$index}-a"]);
                 Things::create(['name' => "{$label}-{$index}-b"]);
-                $first->name = "{$label}-{$index}-a2";
-                $first->save();
+                Things::create(['name' => "{$label}-{$index}-c"]);
             });
             // The next round is held before this one is let go, so the partner never finds a round of this
             // writer's free before the writer has committed it.

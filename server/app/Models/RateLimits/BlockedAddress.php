@@ -68,8 +68,6 @@ final class BlockedAddress extends Model implements AuditedRecord
             'blocked_by_person' => AuditClass::Ordinary,
             'blocked_by_integration_key_id' => AuditClass::Ordinary,
             'ends_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

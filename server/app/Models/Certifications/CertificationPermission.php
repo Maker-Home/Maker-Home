@@ -51,8 +51,6 @@ final class CertificationPermission extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'certification_id' => AuditClass::Ordinary,
             'permission' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -65,6 +63,15 @@ final class CertificationPermission extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['certification_id' => AuditReference::toRecord(Certification::class)];
+    }
+
+    /**
+     * The trail names a permission a certification gives through its certification (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'certification_id';
     }
 
     /**

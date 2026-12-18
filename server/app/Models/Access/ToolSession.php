@@ -81,8 +81,6 @@ final class ToolSession extends Model implements AuditedRecord
             'end_reason' => AuditClass::Ordinary,
             'end_reported_at' => AuditClass::Ordinary,
             'ended_by_access_record_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -102,6 +100,15 @@ final class ToolSession extends Model implements AuditedRecord
             'opened_by_access_record_id' => AuditReference::toRecord(AccessRecord::class),
             'ended_by_access_record_id' => AuditReference::toRecord(AccessRecord::class),
         ];
+    }
+
+    /**
+     * The trail names a tool session through the key that asked, never its person or its place, which are sensitive (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'integration_key_id';
     }
 
     /**

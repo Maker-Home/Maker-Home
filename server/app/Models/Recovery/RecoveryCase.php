@@ -72,8 +72,6 @@ final class RecoveryCase extends Model implements AuditedRecord, RecordOfPerson
             'failed_charge_id' => AuditClass::Ordinary,
             'opened_at' => AuditClass::Ordinary,
             'opened_on' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

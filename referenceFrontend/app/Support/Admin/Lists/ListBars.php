@@ -44,7 +44,8 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * call, another's read once where the person may see people, and otherwise "Unknown person". A filter offered only beside another
  * ({@see ListFilter::onlyWith()}) is drawn disabled where it would stand while the address does not set that
  * other, saying its own words in place of the kit's sentence, which a missing permission still says first;
- * it is dropped from the query where that other is dropped for want of a permission.
+ * it is dropped from the query where that other is dropped for want of a permission. A choice with a default
+ * ({@see ListFilter::byDefault()}) draws its default chosen in place of Any while the address sets none.
  */
 final readonly class ListBars
 {
@@ -504,11 +505,13 @@ final readonly class ListBars
         $read = $filter->type === ListFilterType::Record ? $records($filter) : null;
         $fetched = $filter->type === ListFilterType::Record && $read === null;
         $choices = $filter->type === ListFilterType::Record ? ($read ?? []) : $filter->choices;
-        $radios = [new BarChoice('', self::ANY, $value === null)];
+        // A choice with a default holds it while the address sets none, so its radio sends nothing and stands for Any.
+        $default = $filter->default;
+        $radios = $default === null ? [new BarChoice('', self::ANY, $value === null)] : [];
         foreach ($choices as $choice => $label) {
-            $radios[] = new BarChoice((string) $choice, $label, $value === (string) $choice);
+            $radios[] = (string) $choice === $default ? new BarChoice('', $label, $value === null) : new BarChoice((string) $choice, $label, $value === (string) $choice);
         }
-        $chosen = $value === null ? null : ($choices[$value] ?? null);
+        $chosen = $choices[$value ?? $default ?? ''] ?? null;
         $choicesFrom = $fetched ? new BarLink(self::SHOW_CHOICES, $this->urls->route('admin.listViews.choices', [ListUrl::FIELD => $here, 'field' => $filter->field]), false, false) : null;
 
         return new BarPill($filter->field, $filter->label, $chosen === null ? $filter->label : $filter->label.': '.$chosen, $set, ! $filter->shown, $radios, [], $remove, choicesFrom: $choicesFrom);

@@ -61,8 +61,6 @@ final class Referral extends Model implements AuditedRecord
             'code' => AuditClass::Secret,
             'settled_at' => AuditClass::Ordinary,
             'settlement' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

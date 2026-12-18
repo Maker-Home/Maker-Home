@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\DirectorySyncs\ReadDirectorySync;
 use App\Http\Resources\DirectorySyncs\DirectorySync as DirectorySyncResource;
 use App\Jobs\DirectorySyncs\RunDirectorySyncs;
 use App\Models\DirectorySyncs\DirectorySync;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\DirectorySyncs\ChatChannelListing;
 use App\Services\DirectorySyncs\DirectorySyncMarks;
 use App\Services\DirectorySyncs\DirectorySyncMemberMarks;
@@ -68,6 +69,9 @@ final class DirectorySyncsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A sync is named by its channel's name.
+        $recordNames->addNamedBy(DirectorySync::class, AuditRecordNames::each(static fn (DirectorySync $sync): string => $sync->channel_name));
         $paths = $this->app->make(PathRecords::class);
         $paths->register('directorySyncId', fn (): PathRecordResolver => $this->app->make(DirectorySyncPathResolver::class));
         $paths->registerResource('directorySyncId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'directorySyncId', DirectorySync::class, ReadDirectorySync::class, fn (DirectorySync $channel): DirectorySyncResource => $this->app->make(DirectorySyncResources::class)->one($channel)));

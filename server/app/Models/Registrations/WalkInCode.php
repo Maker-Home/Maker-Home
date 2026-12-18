@@ -61,8 +61,6 @@ final class WalkInCode extends Model implements AuditedRecord, InstructedRecord
             'made_by_person_id' => AuditClass::Ordinary,
             'secret_fingerprint' => AuditClass::Secret,
             'expires_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -78,6 +76,15 @@ final class WalkInCode extends Model implements AuditedRecord, InstructedRecord
             'session_id' => AuditReference::toRecord(Session::class),
             'made_by_person_id' => AuditReference::toRecord(Person::class),
         ];
+    }
+
+    /**
+     * The trail names a walk-in code through its session (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'session_id';
     }
 
     /**

@@ -52,8 +52,6 @@ final class NotificationDestination extends Model implements AuditedRecord
             'notification_key' => AuditClass::Ordinary,
             'plugin_id' => AuditClass::Ordinary,
             'destination' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -66,6 +64,15 @@ final class NotificationDestination extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['plugin_id' => AuditReference::toRecord(PluginRecord::class)];
+    }
+
+    /**
+     * The trail names a chat channel of a notification through its plugin (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'plugin_id';
     }
 
     /**

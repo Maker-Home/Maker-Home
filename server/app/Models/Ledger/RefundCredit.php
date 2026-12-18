@@ -55,8 +55,6 @@ final class RefundCredit extends Model implements AuditedRecord
             'refund_id' => AuditClass::Ordinary,
             'credit_id' => AuditClass::Ordinary,
             'amount' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -72,6 +70,15 @@ final class RefundCredit extends Model implements AuditedRecord
             'refund_id' => AuditReference::toRecord(Refund::class),
             'credit_id' => AuditReference::toRecord(Credit::class),
         ];
+    }
+
+    /**
+     * The trail names credit a refund gave through its refund (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'refund_id';
     }
 
     /**

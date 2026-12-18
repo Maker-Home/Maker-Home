@@ -15,9 +15,24 @@ use App\Enums\Activity\ActivityType;
 use App\Enums\Billing\AccountInclude;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TaskListKey;
+use App\Models\Ledger\Credit;
+use App\Models\Ledger\CreditPayout;
+use App\Models\Ledger\CreditPayoutOrder;
+use App\Models\Ledger\CreditRelease;
+use App\Models\Ledger\CreditVoid;
 use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceAdjustment;
+use App\Models\Ledger\InvoiceLine;
+use App\Models\Ledger\InvoiceLinePriceChange;
+use App\Models\Ledger\InvoiceLineTax;
 use App\Models\Ledger\Payment;
+use App\Models\Ledger\PaymentAllocation;
+use App\Models\Ledger\Refund;
+use App\Models\Ledger\RefundCredit;
+use App\Models\Ledger\RefundLine;
+use App\Models\People\Person;
 use App\Services\Activity\ActivitySources;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Ledger\AccountInvoicesInclude;
 use App\Services\Ledger\AccountPaymentsInclude;
@@ -48,7 +63,9 @@ use App\Services\SignInPages\ReauthenticationWords;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
+use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\LedgerSettings;
+use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Search\SearchSources;
@@ -110,6 +127,15 @@ final class LedgerServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // Credit is named by its amount and its payer, a refund by its payment, and a row of an invoice's line by the line's invoice.
+        $recordNames->addNamedBy(Credit::class, $recordNames->withReference(Credit::class, static fn (Credit $credit): string => LedgerAmounts::words(new Money($credit->amount, $credit->currency)), ' for ', 'payer_person_id'));
+        $recordNames->addNamedBy(CreditPayoutOrder::class, $recordNames->withReference(CreditPayoutOrder::class, static fn (CreditPayoutOrder $order): string => LedgerAmounts::words(new Money($order->amount, $order->currency)), ' to ', 'payer_person_id'));
+        $recordNames->addNamedBy(Refund::class, $recordNames->byReference(Refund::class, 'payment_id'));
+        $recordNames->addNamedBy(InvoiceAdjustment::class, $recordNames->byWayOf(InvoiceAdjustment::class, 'invoice_line_id', 'invoice_id'));
+        $recordNames->addNamedBy(InvoiceLinePriceChange::class, $recordNames->byWayOf(InvoiceLinePriceChange::class, 'invoice_line_id', 'invoice_id'));
+        $recordNames->addNamedBy(InvoiceLineTax::class, $recordNames->byWayOf(InvoiceLineTax::class, 'invoice_line_id', 'invoice_id'));
+        $recordNames->addThroughParent(CreditPayout::class, CreditRelease::class, CreditVoid::class, RefundCredit::class, RefundLine::class);
         $this->app->make(RecordIncludes::class)->add(AccountInclude::Invoices, fn (): RecordInclude => $this->app->make(AccountInvoicesInclude::class));
         $this->app->make(RecordIncludes::class)->add(AccountInclude::Payments, fn (): RecordInclude => $this->app->make(AccountPaymentsInclude::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Invoices, fn (): SearchSource => $this->app->make(InvoiceSearchSource::class));
@@ -133,6 +159,7 @@ final class LedgerServiceProvider extends ServiceProvider
         $this->app->make(ActivitySources::class)->add(ActivityType::Payment, fn (): ActivitySource => $this->app->make(PaymentActivitySource::class, ['caller' => $caller]));
 
         $this->app->make(PersonFieldRecords::class)->add(Invoice::class, Payment::class);
+        $this->nameInTheTrail();
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(LedgerReferenceHolder::class));
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::PaymentsWithNoMember, 'Unmatched payments', [TaskListKey::PaymentsWithNoMember->startingRole()], fn (): TaskListReader => $this->app->make(PaymentsAwaitingDecision::class)));
 
@@ -149,5 +176,36 @@ final class LedgerServiceProvider extends ServiceProvider
         $this->app->afterResolving(ReauthenticationWords::class, function (ReauthenticationWords $words): void {
             $words->describe('creditPayoutOrderId', fn (string $orderId, Caller $caller): ?string => $this->app->make(PayoutReauthenticationWords::class)->words($orderId, $caller));
         });
+    }
+
+    /**
+     * Name the ledger's records in the audit trail (docs/design.md AUD-7): a payment by its amount and the day it
+     * was received, an invoice by its payer and the day it is due, and a line and an allocation through the
+     * invoice and the payment they belong to.
+     */
+    private function nameInTheTrail(): void
+    {
+        $names = $this->app->make(AuditRecordNames::class);
+        $names->addNamedBy(Payment::class, static function (array $payments): array {
+            /** @var list<Payment> $payments */
+            $named = [];
+            foreach ($payments as $payment) {
+                $named[$payment->public_id] = LedgerAmounts::words(new Money($payment->amount, $payment->currency)).' on '.AuditRecordNames::dayWords($payment->received_on);
+            }
+
+            return $named;
+        });
+        $names->addNamedBy(Invoice::class, static function (array $invoices) use ($names): array {
+            /** @var list<Invoice> $invoices */
+            $payers = $names->namesByRowKey(Person::class, array_map(static fn (Invoice $invoice): int => $invoice->payer_person_id, $invoices));
+            $named = [];
+            foreach ($invoices as $invoice) {
+                $due = 'due '.AuditRecordNames::dayWords($invoice->due_on);
+                $named[$invoice->public_id] = isset($payers[$invoice->payer_person_id]) ? $payers[$invoice->payer_person_id].', '.$due : ucfirst($due);
+            }
+
+            return $named;
+        });
+        $names->addThroughParent(InvoiceLine::class, PaymentAllocation::class);
     }
 }

@@ -60,8 +60,6 @@ final class ListUnsubscribe extends Model implements AuditedRecord
             'mailing_list_id' => AuditClass::Ordinary,
             'way' => AuditClass::Ordinary,
             'broadcast_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -78,6 +76,15 @@ final class ListUnsubscribe extends Model implements AuditedRecord
             'mailing_list_id' => AuditReference::toRecord(MailingList::class),
             'broadcast_id' => AuditReference::toRecord(Broadcast::class),
         ];
+    }
+
+    /**
+     * The trail names an unsubscribe through its mailing list (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'mailing_list_id';
     }
 
     /**

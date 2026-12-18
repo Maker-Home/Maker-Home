@@ -63,8 +63,6 @@ final class PluginStoreEntry extends Model implements AuditedRecord
             'key' => AuditClass::Ordinary,
             'value' => AuditClass::Ordinary,
             'encrypted_value' => AuditClass::Secret,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

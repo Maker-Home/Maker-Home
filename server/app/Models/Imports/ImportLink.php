@@ -65,7 +65,8 @@ final class ImportLink extends Model implements AuditedRecord
 
     /**
      * Each column's audit class. The source's id names nobody by itself; a chat account is sensitive, as
-     * the tie itself is.
+     * the tie itself is. The digest of what the import last wrote is excluded: it is the import's
+     * bookkeeping, and what it wrote is in the written record's own entry.
      *
      * @return array<string, AuditClass>
      */
@@ -89,9 +90,7 @@ final class ImportLink extends Model implements AuditedRecord
             'ended_at' => AuditClass::Ordinary,
             'end_type' => AuditClass::Ordinary,
             'person_reference' => AuditClass::Ordinary,
-            'written_digest' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
+            'written_digest' => AuditClass::Excluded,
         ];
     }
 

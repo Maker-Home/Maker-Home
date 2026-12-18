@@ -35,7 +35,12 @@ use App\Models\People\Guardianship;
 use App\Models\People\Household;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
+use App\Models\People\PersonGravatar;
 use App\Models\People\PersonNote;
+use App\Models\People\PersonPhoto;
+use App\Models\People\PersonPrivatePhoto;
+use App\Models\People\SignInAddressChange;
+use App\Models\People\SignInAddressCheck;
 use App\Models\People\Suspension;
 use App\Services\Audit\AuditRecordNames;
 use App\Services\People\AffiliationNotices;
@@ -212,7 +217,13 @@ final class PeopleServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A guardianship is named by its two people, and a household by its payer.
+        $recordNames->addNamedBy(Guardianship::class, $recordNames->joining(Guardianship::class, 'guardian_person_id', ', guardian of ', 'person_id'));
+        $recordNames->addNamedBy(Household::class, $recordNames->byReference(Household::class, 'payer_person_id'));
+        $recordNames->addThroughParent(PersonNote::class, PersonPhoto::class, PersonPrivatePhoto::class, SignInAddressCheck::class, Suspension::class);
         $this->app->make(AuditRecordNames::class)->add(Person::class);
+        $this->app->make(AuditRecordNames::class)->addThroughParent(ContactPoint::class, PersonGravatar::class, SignInAddressChange::class, HouseholdMember::class);
         $this->app->make(RosterTypes::class)->declare(new RosterType('onboarding', 'Onboarding'));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (PeopleSettings::declarations() as $declaration) {

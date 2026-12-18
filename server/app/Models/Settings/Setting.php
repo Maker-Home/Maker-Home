@@ -69,8 +69,6 @@ final class Setting extends Model implements AuditedRecord, Referable
             'name' => AuditClass::Ordinary,
             'value' => AuditClass::Ordinary,
             'encrypted_value' => AuditClass::Secret,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

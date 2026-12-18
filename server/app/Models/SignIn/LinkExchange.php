@@ -51,8 +51,6 @@ final class LinkExchange extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'single_purpose_link_id' => AuditClass::Ordinary,
             'sign_in_session_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

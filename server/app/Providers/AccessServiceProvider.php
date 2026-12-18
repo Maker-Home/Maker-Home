@@ -17,6 +17,8 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Activity\ActivityType;
 use App\Jobs\Access\AnnounceEndedToolSessions;
 use App\Jobs\Access\AnnounceUnlockChanges;
+use App\Models\Access\AccessRecord;
+use App\Models\Access\ToolSession;
 use App\Services\Access\AccessCertificationReader;
 use App\Services\Access\AccessCheck;
 use App\Services\Access\AccessDecision;
@@ -42,6 +44,7 @@ use App\Services\Access\UnlockAnnouncements;
 use App\Services\Access\UnlockMoments;
 use App\Services\Activity\ActivitySources;
 use App\Services\Areas\AreaAccessHours;
+use App\Services\Audit\AuditRecordNames;
 use App\Support\Access\AccessSettings;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
@@ -113,6 +116,8 @@ final class AccessServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(AccessRecord::class, ToolSession::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (AccessSettings::declarations() as $declaration) {
             $settings->declare($declaration);

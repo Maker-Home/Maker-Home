@@ -17,7 +17,11 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentPluginUse;
 use App\Enums\SettingType;
 use App\Jobs\Payments\SettlePendingCharges;
+use App\Models\Payments\Charge;
+use App\Models\Payments\ChargeLine;
+use App\Models\Payments\MethodRemoval;
 use App\Models\Payments\PaymentMethod;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Ledger\Ledger;
@@ -43,6 +47,8 @@ use App\Services\Payments\StuckAge;
 use App\Support\Api\PathRecords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Ledger\LedgerAmounts;
+use App\Support\Memberships\Money;
 use App\Support\Payments\BilledElsewhere;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\Payments\PaymentsQueue;
@@ -114,6 +120,11 @@ final class PaymentsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A charge is named by its amount and its person, and a saved method by its type and its person, never its card's details.
+        $recordNames->addNamedBy(Charge::class, $recordNames->withReference(Charge::class, static fn (Charge $charge): string => LedgerAmounts::words(new Money($charge->amount, $charge->currency)), ' for ', 'person_id'));
+        $recordNames->addNamedBy(PaymentMethod::class, $recordNames->withReference(PaymentMethod::class, static fn (PaymentMethod $method): string => ucfirst($method->type->value), ' of ', 'person_id'));
+        $recordNames->addThroughParent(ChargeLine::class, MethodRemoval::class);
         $this->app->make(RecordIncludes::class)->add(AccountInclude::PaymentMethods, fn (): RecordInclude => $this->app->make(AccountPaymentMethodsInclude::class));
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);

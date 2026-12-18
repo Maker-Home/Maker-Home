@@ -12,6 +12,10 @@ use App\Enums\Checkouts\CheckoutPurpose;
 use App\Enums\Pricing\ClaimingOrderType;
 use App\Jobs\Purchases\PurgePurchaseDetails;
 use App\Models\Checkouts\Checkout;
+use App\Models\Purchases\Purchase;
+use App\Models\Purchases\PurchaseLine;
+use App\Models\Purchases\PurchaseMade;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Purchases\PurchaseCallers;
 use App\Services\Purchases\PurchaseCheckouts;
 use App\Services\Purchases\PurchaseCreditColumn;
@@ -81,6 +85,10 @@ final class PurchasesServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A purchase is named by what it is for and its buyer.
+        $recordNames->addNamedBy(Purchase::class, $recordNames->withReference(Purchase::class, static fn (Purchase $purchase): string => $purchase->subject_name, ' for ', 'buyer_person_id'));
+        $recordNames->addThroughParent(PurchaseLine::class, PurchaseMade::class);
         foreach (PurchasesSettings::declarations() as $declaration) {
             $this->app->make(SettingDeclarations::class)->declare($declaration);
             $this->app->make(SettingChecks::class)->add($declaration->name, SettingChecks::atLeast(1));

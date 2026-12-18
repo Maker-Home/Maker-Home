@@ -54,8 +54,6 @@ final class AgreementSignatureVoid extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'agreement_signature_id' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -70,6 +68,15 @@ final class AgreementSignatureVoid extends Model implements AuditedRecord
         return [
             'agreement_signature_id' => AuditReference::toRecord(AgreementSignature::class),
         ];
+    }
+
+    /**
+     * The trail names a void of a signature through its signature (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'agreement_signature_id';
     }
 
     /**

@@ -109,8 +109,6 @@ final class DocumentVersion extends Model implements AgreementManagedRecord, Aud
             'made_by_person_id' => AuditClass::Ordinary,
             'made_by_integration_key_id' => AuditClass::Ordinary,
             'sign_again_by' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

@@ -73,8 +73,6 @@ final class LegacySubscriptionReport extends Model implements AuditedRecord
             'currency' => AuditClass::Ordinary,
             'interval_months' => AuditClass::Ordinary,
             'reported_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -89,6 +87,17 @@ final class LegacySubscriptionReport extends Model implements AuditedRecord
         return [
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
         ];
+    }
+
+    /**
+     * The subscription's reference names the report in every entry, where its public id does not.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public static function auditNamingFields(): array
+    {
+        return ['subscription_reference'];
     }
 
     /**

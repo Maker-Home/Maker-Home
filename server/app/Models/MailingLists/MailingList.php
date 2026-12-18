@@ -72,8 +72,6 @@ final class MailingList extends Model implements AuditedRecord, LimitedRecord, R
             'open_to_public' => AuditClass::Ordinary,
             'in_charge' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

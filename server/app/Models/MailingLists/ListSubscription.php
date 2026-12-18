@@ -58,8 +58,6 @@ final class ListSubscription extends Model implements AuditedRecord
             'message_address_id' => AuditClass::Ordinary,
             'way' => AuditClass::Ordinary,
             'list_subscription_request_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -76,6 +74,15 @@ final class ListSubscription extends Model implements AuditedRecord
             'message_address_id' => AuditReference::toRecord(MessageAddress::class),
             'list_subscription_request_id' => AuditReference::toRecord(ListSubscriptionRequest::class),
         ];
+    }
+
+    /**
+     * The trail names a subscription through its mailing list (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'mailing_list_id';
     }
 
     /**

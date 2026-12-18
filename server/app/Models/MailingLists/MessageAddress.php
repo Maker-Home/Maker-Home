@@ -51,8 +51,6 @@ final class MessageAddress extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'address' => AuditClass::Sensitive,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

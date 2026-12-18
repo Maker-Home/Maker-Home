@@ -55,8 +55,6 @@ final class AnnouncementPin extends Model implements AuditedRecord
             'destination' => AuditClass::Ordinary,
             'name' => AuditClass::Ordinary,
             'holding_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -73,6 +71,15 @@ final class AnnouncementPin extends Model implements AuditedRecord
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
             'holding_id' => AuditReference::toRecord(PinnedDestination::class),
         ];
+    }
+
+    /**
+     * The trail names a pin of an announcement through its announcement (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'announcement_id';
     }
 
     /**

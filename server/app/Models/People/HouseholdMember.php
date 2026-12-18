@@ -63,8 +63,6 @@ final class HouseholdMember extends Model implements AuditedRecord
             'added_by_person_id' => AuditClass::Ordinary,
             'added_by_integration_key_id' => AuditClass::Ordinary,
             'link_asked_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -82,6 +80,15 @@ final class HouseholdMember extends Model implements AuditedRecord
             'added_by_person_id' => AuditReference::toRecord(Person::class),
             'added_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names the row through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

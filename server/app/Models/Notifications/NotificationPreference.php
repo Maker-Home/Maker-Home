@@ -55,8 +55,6 @@ final class NotificationPreference extends Model implements AuditedRecord, Recor
             'person_id' => AuditClass::Ordinary,
             'notification_key' => AuditClass::Ordinary,
             'channels' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -69,6 +67,15 @@ final class NotificationPreference extends Model implements AuditedRecord, Recor
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * The trail names a notification preference through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

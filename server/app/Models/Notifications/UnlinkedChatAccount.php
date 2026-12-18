@@ -56,8 +56,6 @@ final class UnlinkedChatAccount extends Model implements AuditedRecord, RecordOf
             'person_id' => AuditClass::Ordinary,
             'plugin_id' => AuditClass::Ordinary,
             'account' => AuditClass::Sensitive,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -73,6 +71,15 @@ final class UnlinkedChatAccount extends Model implements AuditedRecord, RecordOf
             'person_id' => AuditReference::toRecord(Person::class),
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
         ];
+    }
+
+    /**
+     * The trail names an unlinked chat account through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

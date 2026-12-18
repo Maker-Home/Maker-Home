@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\People\PersonReferenceHolder;
+use App\Models\CalendarFeeds\CalendarFeed;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\CalendarFeeds\CalendarFeedCallers;
 use App\Services\CalendarFeeds\CalendarFeedFiles;
 use App\Services\CalendarFeeds\CalendarFeedReferenceHolder;
@@ -40,6 +42,8 @@ final class CalendarFeedsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(CalendarFeed::class);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(CalendarFeedReferenceHolder::class));
     }
 }

@@ -59,7 +59,7 @@ final class Role extends Model implements AuditedRecord, Referable
     #[\Override]
     public static function auditClasses(): array
     {
-        return ['public_id' => AuditClass::Ordinary, 'name' => AuditClass::Ordinary, 'starting_key' => AuditClass::Ordinary, 'retired_at' => AuditClass::Ordinary, 'created_at' => AuditClass::Ordinary, 'updated_at' => AuditClass::Ordinary];
+        return ['public_id' => AuditClass::Ordinary, 'name' => AuditClass::Ordinary, 'starting_key' => AuditClass::Ordinary, 'retired_at' => AuditClass::Ordinary];
     }
 
     /**

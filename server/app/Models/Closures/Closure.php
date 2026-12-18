@@ -60,7 +60,7 @@ final class Closure extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'starts_at', 'ends_at', 'reason', 'announcement_id', 'declared_by_person_id', 'declared_by_integration_key_id', 'lifted_at', 'lifted_by_person_id', 'lifted_by_integration_key_id', 'reopening_announcement_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'starts_at', 'ends_at', 'reason', 'announcement_id', 'declared_by_person_id', 'declared_by_integration_key_id', 'lifted_at', 'lifted_by_person_id', 'lifted_by_integration_key_id', 'reopening_announcement_id'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 

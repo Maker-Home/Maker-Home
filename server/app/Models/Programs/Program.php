@@ -110,8 +110,6 @@ final class Program extends Model implements AuditedRecord, InstructedProgramRec
             'cancel_hours_before' => AuditClass::Ordinary,
             'cancellation_fee_percent' => AuditClass::Ordinary,
             'registration_closes_hours_before' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

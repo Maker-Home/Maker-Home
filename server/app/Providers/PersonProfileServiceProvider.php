@@ -17,6 +17,7 @@ use App\Jobs\People\LookUpGravatars;
 use App\Models\People\Person;
 use App\Models\People\ProfileField;
 use App\Models\People\ProfileFieldValue;
+use App\Models\WebsiteDirectory\WebsiteDirectoryListing as WebsiteDirectoryListingRecord;
 use App\Services\Audit\AuditRecordNames;
 use App\Services\Files\StoredFiles;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -105,6 +106,8 @@ final class PersonProfileServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(ProfileFieldValue::class, WebsiteDirectoryListingRecord::class);
         $this->app->make(AuditRecordNames::class)->add(ProfileField::class);
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);

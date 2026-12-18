@@ -61,8 +61,6 @@ final class DirectorySync extends Model implements AuditedRecord
             'channel_private' => AuditClass::Ordinary,
             'people_set' => AuditClass::Ordinary,
             'people_set_record' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

@@ -288,7 +288,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         /** @var list<array{record: array{type: string, id: ?string, name: ?string}, changes: list<array{field: string, after: mixed}>}> $items */
         $items = (array) $response->json('items');
         foreach ($items as $entry) {
-            foreach (self::withoutTags($entry['record']) === ['type' => 'person', 'id' => $merged->public_id, 'name' => $merged->display_name] ? $entry['changes'] : [] as $change) {
+            foreach (self::withoutTags($entry['record']) === ['type' => 'person', 'id' => $merged->public_id, 'name' => $merged->display_name, 'parent' => null] ? $entry['changes'] : [] as $change) {
                 if ($change['field'] === 'dateOfBirth') {
                     $datesOfBirth[] = $change['after'];
                 }

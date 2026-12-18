@@ -52,8 +52,6 @@ final class ListedItem extends Model implements AuditedRecord
             'program_id' => AuditClass::Ordinary,
             'item_id' => AuditClass::Ordinary,
             'position' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -69,6 +67,15 @@ final class ListedItem extends Model implements AuditedRecord
             'program_id' => AuditReference::toRecord(Program::class),
             'item_id' => AuditReference::toRecord(Item::class),
         ];
+    }
+
+    /**
+     * The trail names an extra service listed on a program through its program (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'program_id';
     }
 
     /**

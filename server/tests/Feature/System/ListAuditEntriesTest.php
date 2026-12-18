@@ -65,7 +65,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->assertSame(['type' => 'person', 'person' => ['id' => $adminId->value, 'name' => $adminId->value], 'integrationKey' => null, 'forPerson' => null, 'cause' => null], ApiTestCase::withoutTags($newest['actor']), 'A person not on file is named by their id.');
         $this->assertSame(['type' => 'token', 'scopes' => ['everything'], 'personalToken' => null], ApiTestCase::withoutTags($newest['credential']), 'A browser\'s session names no personal token.');
         $this->assertSame('setSetting', $newest['operationId']);
-        $this->assertSame(['type' => 'setting', 'id' => $recordId, 'name' => $setting->name], ApiTestCase::withoutTags($newest['record']));
+        $this->assertSame(['type' => 'setting', 'id' => $recordId, 'name' => $setting->name, 'parent' => null], ApiTestCase::withoutTags($newest['record']));
         $this->assertSame('none', $newest['from']['vouchedBy']);
         $this->assertNotNull($newest['requestId']);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
@@ -235,6 +235,26 @@ final class ListAuditEntriesTest extends SystemTestCase
         $this->assertSame('2', self::change((array) $byRequest->json('items.0'), 'value')['after']);
     }
 
+    public function test_entries_are_narrowed_by_where_the_work_that_acted_started(): void
+    {
+        AuditTestTables::ensure();
+        [, $as] = $this->person([Permission::SystemAuditEntryView]);
+        $actors = $this->app->make(ActorContext::class);
+        $import = new Actor(ActorOrigin::Import, ActorType::System, CredentialType::None, null, cause: 'importRun:test');
+        $thing = $actors->actingAs($import, static fn (): AuditedThing => DB::transaction(static fn (): AuditedThing => Things::create(['name' => 'imported'])));
+        foreach ([FakeActorContext::job(), FakeActorContext::person($this->ids->next()->value), FakeActorContext::commandLine()] as $step => $actor) {
+            $actors->actingAs($actor, static fn (): bool => DB::transaction(static fn (): bool => $thing->forceFill(['name' => 'step '.$step])->save()));
+        }
+        $base = '/api/v1/auditEntries?recordType='.$thing->getAuditRecordType().'&recordId='.$thing->public_id;
+        $actorTypes = fn (string $query): array => array_column(array_column((array) $this->callOperation('GET', $base.$query, headers: $as)->assertStatus(200)->json('items'), 'actor'), 'type');
+
+        $this->assertSame(['commandLine', 'person', 'system', 'system'], $actorTypes(''));
+        $this->assertSame(['commandLine', 'person'], $actorTypes('&actorOrigin=request,commandLine'));
+        $this->assertSame(['system', 'system'], $actorTypes('&actorOrigin=job,import'));
+        $this->assertSame(['system'], $actorTypes('&actorOrigin=import'));
+        $this->callOperation('GET', $base.'&actorOrigin=request,someone', headers: $as)->assertStatus(400);
+    }
+
     public function test_entries_about_a_person_are_what_they_did_and_what_was_done_for_them_and_no_one_elses(): void
     {
         AuditTestTables::ensure();
@@ -297,16 +317,16 @@ final class ListAuditEntriesTest extends SystemTestCase
         $ofMigrations = $this->callOperation('GET', '/api/v1/auditEntries?recordType=databaseMigration&limit=200', headers: $as)->assertStatus(200);
 
         $this->assertSame([
-            ['type' => 'setting', 'id' => $settingId, 'name' => $setting->name],
-            ['type' => 'databaseMigration', 'id' => null, 'name' => $migration],
-            ['type' => 'setting', 'id' => $settingId, 'name' => $setting->name],
+            ['type' => 'setting', 'id' => $settingId, 'name' => $setting->name, 'parent' => null],
+            ['type' => 'databaseMigration', 'id' => null, 'name' => $migration, 'parent' => null],
+            ['type' => 'setting', 'id' => $settingId, 'name' => $setting->name, 'parent' => null],
         ], ApiTestCase::withoutTags(array_column((array) $page->json('items'), 'record')));
         $this->assertSame(['after' => 'new', 'auditClass' => 'ordinary', 'before' => 'old', 'field' => 'table.old'], ApiTestCase::withoutTags(self::change((array) $page->json('items.1'), 'table.old')));
-        $this->assertContains(['type' => 'databaseMigration', 'id' => null, 'name' => $migration], ApiTestCase::withoutTags(array_column((array) $ofMigrations->json('items'), 'record')));
+        $this->assertContains(['type' => 'databaseMigration', 'id' => null, 'name' => $migration, 'parent' => null], ApiTestCase::withoutTags(array_column((array) $ofMigrations->json('items'), 'record')));
         $this->assertSame(['databaseMigration'], array_values(array_unique(array_column(array_column((array) $ofMigrations->json('items'), 'record'), 'type'))));
     }
 
-    public function test_an_entry_names_who_acted_and_its_record_beside_their_ids_as_they_stand_and_a_record_gone_by_its_id_alone(): void
+    public function test_an_entry_names_who_acted_and_its_record_beside_their_ids_as_they_stand_and_a_record_gone_by_its_naming_field(): void
     {
         [, $as] = $this->person([Permission::SystemAuditEntryView]);
         $actors = $this->app->make(ActorContext::class);
@@ -333,12 +353,25 @@ final class ListAuditEntriesTest extends SystemTestCase
 
         $records = array_column($byPerson, 'record');
         $this->assertSame([['id' => $person->public_id, 'name' => $person->display_name]], array_values(array_unique(ApiTestCase::withoutTags(array_column(array_column($byPerson, 'actor'), 'person')), SORT_REGULAR)));
-        $this->assertContains(['type' => 'integrationKey', 'id' => $key->public_id, 'name' => $keyName], ApiTestCase::withoutTags($records));
-        $this->assertContains(['type' => 'setting', 'id' => (string) DB::table('settings')->where('name', $kept->name)->value('public_id'), 'name' => $kept->name], ApiTestCase::withoutTags($records));
+        $this->assertContains(['type' => 'integrationKey', 'id' => $key->public_id, 'name' => $keyName, 'parent' => null], ApiTestCase::withoutTags($records));
+        $this->assertContains(['type' => 'setting', 'id' => (string) DB::table('settings')->where('name', $kept->name)->value('public_id'), 'name' => $kept->name, 'parent' => null], ApiTestCase::withoutTags($records));
         $goneNames = array_column(array_filter($records, static fn (array $record): bool => $record['type'] === 'setting' && $record['name'] !== $kept->name), 'name');
         $this->assertCount(2, $goneNames, 'The setting since removed was set, then removed.');
-        $this->assertSame([null], array_values(array_unique($goneNames)), 'A record removed since is named by its id alone.');
+        $this->assertSame([$gone->name], array_values(array_unique($goneNames)), 'A record removed since is named by its naming field, as its entries hold it.');
         $this->assertSame([['id' => $key->public_id, 'name' => $keyName]], ApiTestCase::withoutTags(array_column(array_column($byKey, 'actor'), 'integrationKey')));
+    }
+
+    public function test_a_row_that_belongs_to_a_record_is_answered_with_its_parent_and_the_parents_name(): void
+    {
+        [, $as] = $this->person([Permission::SystemAuditEntryView]);
+        $people = $this->app->make(PersonFixture::class);
+        $person = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job(), static fn (): Person => $people->person(40));
+        $contactPointId = (string) DB::table('contact_points')->where('person_id', $person->id)->value('public_id');
+
+        $entries = (array) $this->callOperation('GET', '/api/v1/auditEntries?recordType=contactPoint&recordId='.$contactPointId, headers: $as)->assertStatus(200)->json('items');
+
+        $this->assertNotSame([], $entries);
+        $this->assertSame(['type' => 'contactPoint', 'id' => $contactPointId, 'name' => null, 'parent' => ['type' => 'person', 'id' => $person->public_id, 'name' => $person->display_name]], ApiTestCase::withoutTags($entries[0]['record']));
     }
 
     public function test_a_cursor_this_list_did_not_give_and_an_undeclared_field_are_refused(): void

@@ -56,8 +56,6 @@ final class SessionPurchase extends Model implements AuditedRecord
             'session_id' => AuditClass::Ordinary,
             'address_outcome' => AuditClass::Ordinary,
             'walk_in_code_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -74,6 +72,15 @@ final class SessionPurchase extends Model implements AuditedRecord
             'session_id' => AuditReference::toRecord(Session::class),
             'walk_in_code_id' => AuditReference::toRecord(WalkInCode::class),
         ];
+    }
+
+    /**
+     * The trail names seats bought for a session through its purchase (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'purchase_id';
     }
 
     /**

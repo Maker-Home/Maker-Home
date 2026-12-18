@@ -65,8 +65,6 @@ final class Payout extends Model implements AuditedRecord
             'fees' => AuditClass::Ordinary,
             'adjustments' => AuditClass::Ordinary,
             'net' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -81,6 +79,17 @@ final class Payout extends Model implements AuditedRecord
         return [
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
         ];
+    }
+
+    /**
+     * The payment company's reference names the payout in every entry, where its public id does not.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public static function auditNamingFields(): array
+    {
+        return ['provider_reference'];
     }
 
     /**

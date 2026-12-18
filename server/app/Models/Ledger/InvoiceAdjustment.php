@@ -64,8 +64,6 @@ final class InvoiceAdjustment extends Model implements AuditedRecord
             'reason' => AuditClass::Ordinary,
             'made_by_person_id' => AuditClass::Ordinary,
             'made_by_integration_key_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

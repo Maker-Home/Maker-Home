@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Audit;
 
+use App\Enums\ActorOrigin;
 use App\Enums\AuditEntryType;
 
 /**
@@ -18,6 +19,7 @@ final readonly class AuditFilter
      * @param  ?\DateTimeImmutable  $from  Only entries at or after this moment.
      * @param  ?\DateTimeImmutable  $to  Only entries before this moment.
      * @param  ?string  $actorPersonId  Only what this person did.
+     * @param  list<ActorOrigin>  $actorOrigins  Only what work that started in one of these places did (AUD-4); none for every origin.
      * @param  ?string  $integrationKeyId  Only what was done with this key.
      * @param  ?string  $personalTokenId  Only what was done with this personal token (API-18).
      * @param  ?string  $recordType  Only entries about this type of record.
@@ -36,6 +38,7 @@ final readonly class AuditFilter
         public ?\DateTimeImmutable $from = null,
         public ?\DateTimeImmutable $to = null,
         public ?string $actorPersonId = null,
+        public array $actorOrigins = [],
         public ?string $integrationKeyId = null,
         public ?string $personalTokenId = null,
         public ?string $recordType = null,

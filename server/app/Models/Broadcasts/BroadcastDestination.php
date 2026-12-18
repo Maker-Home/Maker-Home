@@ -54,8 +54,6 @@ final class BroadcastDestination extends Model implements AuditedRecord
             'plugin_id' => AuditClass::Ordinary,
             'destination' => AuditClass::Ordinary,
             'name' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -71,6 +69,15 @@ final class BroadcastDestination extends Model implements AuditedRecord
             'broadcast_id' => AuditReference::toRecord(Broadcast::class),
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
         ];
+    }
+
+    /**
+     * The trail names a destination of a broadcast through its broadcast (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'broadcast_id';
     }
 
     /**

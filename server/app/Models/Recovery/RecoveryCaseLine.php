@@ -56,8 +56,6 @@ final class RecoveryCaseLine extends Model implements AuditedRecord
             'recovery_case_id' => AuditClass::Ordinary,
             'invoice_line_id' => AuditClass::Ordinary,
             'added_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -73,6 +71,15 @@ final class RecoveryCaseLine extends Model implements AuditedRecord
             'recovery_case_id' => AuditReference::toRecord(RecoveryCase::class),
             'invoice_line_id' => AuditReference::toRecord(InvoiceLine::class),
         ];
+    }
+
+    /**
+     * The trail names a line of a recovery case through its case (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'recovery_case_id';
     }
 
     /**

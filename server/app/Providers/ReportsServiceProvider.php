@@ -224,6 +224,11 @@ final class ReportsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // An export and a schedule are named by their report's name.
+        $reportName = fn (string $key): string => $this->app->make(ReportDefinitions::class)->find($key)?->name() ?? $key;
+        $recordNames->addNamedBy(Export::class, AuditRecordNames::each(static fn (Export $export): string => $reportName($export->report_key)));
+        $recordNames->addNamedBy(ReportScheduleRecord::class, AuditRecordNames::each(static fn (ReportScheduleRecord $schedule): string => $reportName($schedule->report_key)));
         $this->app->make(AuditRecordNames::class)->add(SavedViewRecord::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ReportsSettings::declarations() as $declaration) {

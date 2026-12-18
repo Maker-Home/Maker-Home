@@ -50,8 +50,6 @@ final class ItemPurchase extends Model implements AuditedRecord
             'purchase_id' => AuditClass::Ordinary,
             'item_price_id' => AuditClass::Ordinary,
             'amount' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -67,6 +65,15 @@ final class ItemPurchase extends Model implements AuditedRecord
             'purchase_id' => AuditReference::toRecord(Purchase::class),
             'item_price_id' => AuditReference::toRecord(ItemPrice::class),
         ];
+    }
+
+    /**
+     * The trail names an extra service bought through its purchase (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'purchase_id';
     }
 
     /**

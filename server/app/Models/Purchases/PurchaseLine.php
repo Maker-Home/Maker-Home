@@ -72,8 +72,6 @@ final class PurchaseLine extends Model implements AuditedRecord
             'taxes' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'discountable' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -89,6 +87,15 @@ final class PurchaseLine extends Model implements AuditedRecord
             'purchase_id' => AuditReference::toRecord(Purchase::class),
             'person_id' => AuditReference::toRecord(Person::class),
         ];
+    }
+
+    /**
+     * The trail names a line of a purchase through its purchase (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'purchase_id';
     }
 
     /**

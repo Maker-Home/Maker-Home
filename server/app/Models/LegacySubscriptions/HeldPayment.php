@@ -75,8 +75,6 @@ final class HeldPayment extends Model implements AuditedRecord
             'assigned_membership_id' => AuditClass::Ordinary,
             'assigned_payment_id' => AuditClass::Ordinary,
             'given_back_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -93,6 +91,17 @@ final class HeldPayment extends Model implements AuditedRecord
             'assigned_membership_id' => AuditReference::toRecord(Membership::class),
             'assigned_payment_id' => AuditReference::toRecord(Payment::class),
         ];
+    }
+
+    /**
+     * The payment company's reference names the held payment in every entry, where its public id does not.
+     *
+     * @return list<string>
+     */
+    #[\Override]
+    public static function auditNamingFields(): array
+    {
+        return ['payment_reference'];
     }
 
     /**

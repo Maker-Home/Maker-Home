@@ -81,8 +81,6 @@ final class TaskNote extends Model implements AuditedRecord
             'record_reference' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'text' => AuditClass::Sensitive,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -95,6 +93,15 @@ final class TaskNote extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * The trail names a note on a task through its person who wrote it (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

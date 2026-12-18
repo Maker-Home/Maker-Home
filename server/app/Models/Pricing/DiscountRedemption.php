@@ -61,8 +61,6 @@ final class DiscountRedemption extends Model implements AuditedRecord
             'order_type' => AuditClass::Ordinary,
             'order_reference' => AuditClass::Ordinary,
             'released_at' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -78,6 +76,15 @@ final class DiscountRedemption extends Model implements AuditedRecord
             'discount_code_id' => AuditReference::toRecord(DiscountCode::class),
             'person_id' => AuditReference::toRecord(Person::class),
         ];
+    }
+
+    /**
+     * The trail names a use of a discount code through its code (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'discount_code_id';
     }
 
     /**

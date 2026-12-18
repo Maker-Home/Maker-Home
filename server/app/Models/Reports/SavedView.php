@@ -72,8 +72,6 @@ final class SavedView extends Model implements AuditedRecord, RecordOfPerson, Re
             'parameters' => AuditClass::Ordinary,
             'sort' => AuditClass::Ordinary,
             'shared' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

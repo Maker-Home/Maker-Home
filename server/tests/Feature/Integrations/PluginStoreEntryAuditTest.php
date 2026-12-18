@@ -23,6 +23,8 @@ final class PluginStoreEntryAuditTest extends IntegrationsTestCase
 
         $this->acting(static function () use ($store): void {
             $store->put('pageSize', 25);
+        });
+        $this->acting(static function () use ($store): void {
             $store->put('pageSize', 12);
         });
         $id = (string) DB::table('plugin_store_entries')->where('plugin_id', $plugin->recordId)->where('key', 'pageSize')->value('public_id');

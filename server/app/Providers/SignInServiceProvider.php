@@ -31,7 +31,10 @@ use App\Jobs\SignIn\PurgeOAuthRows;
 use App\Listeners\SignIn\EndSessionsOnSignInAddressChange;
 use App\Listeners\SignIn\EndSessionsOnSuspension;
 use App\Models\SignIn\Client;
+use App\Models\SignIn\LinkExchange;
+use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
+use App\Models\SignIn\SinglePurposeLink;
 use App\Services\Audit\AuditRecordNames;
 use App\Services\Includes\RecordIncludes;
 use App\Services\SignIn\ClientPathResolver;
@@ -197,7 +200,13 @@ final class SignInServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A use of an emailed link is named by the link's person, and a confirming by the sign-in's person.
+        $recordNames->addNamedBy(LinkExchange::class, $recordNames->byWayOf(LinkExchange::class, 'single_purpose_link_id', 'person_id'));
+        $recordNames->addNamedBy(Reauthentication::class, $recordNames->byWayOf(Reauthentication::class, 'sign_in_session_id', 'person_id'));
+        $recordNames->addThroughParent(SinglePurposeLink::class);
         $this->app->make(AuditRecordNames::class)->add(Client::class);
+        $this->app->make(AuditRecordNames::class)->addThroughParent(SignInSession::class);
         $this->app->make(RecordIncludes::class)->add(PersonInclude::SignInSessions, fn (): RecordInclude => $this->app->make(SignInSessionsInclude::class));
         $this->app->make(RecordIncludes::class)->add(PersonInclude::PersonalTokens, fn (): RecordInclude => $this->app->make(PersonalTokensInclude::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Clients, fn (): SearchSource => $this->app->make(ClientSearchSource::class));

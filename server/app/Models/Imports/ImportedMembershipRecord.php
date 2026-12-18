@@ -65,8 +65,6 @@ final class ImportedMembershipRecord extends Model implements AuditedRecord
             'in_force' => AuditClass::Ordinary,
             'member_since' => AuditClass::Ordinary,
             'renews_automatically' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

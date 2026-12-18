@@ -83,8 +83,6 @@ final class Payment extends Model implements AuditedRecord, RecordOfPerson
             'recorded_by_person_id' => AuditClass::Ordinary,
             'recorded_by_integration_key_id' => AuditClass::Ordinary,
             'brought_by_import' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

@@ -11,6 +11,7 @@ use App\Enums\ActorType;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\CredentialType;
 use App\Models\People\Person;
+use App\Models\SecondFactor\RecoveryCode;
 use App\Services\Contract\ContractFiles;
 use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
@@ -92,6 +93,8 @@ final class RecordTagClockWalkTest extends ApiTestCase
         $moved = [];
         $heldStill = array_fill_keys(array_keys($notYet), true);
         $first = (string) $token['session']->public_id;
+        // The recovery codes of the sign-in before are replaced by the next, so an entry about one names a record that is gone.
+        $firstCodes = array_values(array_map(strval(...), (new RecoveryCode)->newQuery()->where('person_id', $admin->id)->pluck('public_id')->all()));
         foreach (self::MOVES as $move => $seconds) {
             $this->travel($seconds)->seconds();
             // The admin signs in again with a second factor just proven, as one would after the clock moved, so
@@ -101,7 +104,7 @@ final class RecordTagClockWalkTest extends ApiTestCase
                 $after = $this->records($url, $this->getResponse($url, $token['headers']));
                 foreach ($before as $at => [$schema, $record]) {
                     if (! isset($after[$at]) || $after[$at][1]->{RecordTag::FIELD} === $record->{RecordTag::FIELD}
-                        || str_contains((string) json_encode($record), $first)) {
+                        || str_contains((string) json_encode($record), $first) || self::mentionsAny($record, $firstCodes)) {
                         continue;
                     }
                     unset($heldStill[$schema]);
@@ -114,6 +117,24 @@ final class RecordTagClockWalkTest extends ApiTestCase
 
         $this->assertSame([], array_values($moved), 'A record\'s tag moved with the clock: each field named is worked out at each read and marked Derived, or the schema waits in the table of '.ClockWalkTable::class.".\n".implode("\n", ClockWalkTable::byFolder(array_keys($moved))));
         $this->assertSame([], array_keys(array_intersect_key($heldStill, $this->schemasRead($read))), 'A schema in the table of those not checked yet now holds still: take it out of the table.');
+    }
+
+    /**
+     * Whether a record's answer holds any of some public ids.
+     *
+     * @param  object  $record  The record as answered.
+     * @param  list<string>  $ids  The public ids.
+     */
+    private static function mentionsAny(object $record, array $ids): bool
+    {
+        $text = (string) json_encode($record);
+        foreach ($ids as $id) {
+            if (str_contains($text, $id)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

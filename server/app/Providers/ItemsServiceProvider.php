@@ -11,6 +11,16 @@ use App\Contracts\PathRecordResource;
 use App\Enums\Items\ItemInclude;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Items\Item;
+use App\Models\Items\ItemIncludedUnit;
+use App\Models\Items\ItemPicture;
+use App\Models\Items\ItemPrice;
+use App\Models\Items\ItemPurchase;
+use App\Models\Items\ItemUnit;
+use App\Models\Items\ItemWaitlistEntry;
+use App\Models\Items\ListedItem;
+use App\Models\Items\RecurringItem;
+use App\Models\Items\RecurringItemPeriod;
+use App\Models\Items\UnitRelease;
 use App\Services\Audit\AuditRecordNames;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Items\DonationReceipts;
@@ -161,6 +171,11 @@ final class ItemsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A place on a waiting list is named by its person and its extra service, a service held by its holder and the service.
+        $recordNames->addNamedBy(ItemWaitlistEntry::class, $recordNames->joining(ItemWaitlistEntry::class, 'person_id', ' for ', 'item_id'));
+        $recordNames->addNamedBy(RecurringItem::class, $recordNames->joining(RecurringItem::class, 'holder_person_id', ': ', 'item_id'));
+        $recordNames->addThroughParent(ItemIncludedUnit::class, ItemPicture::class, ItemPrice::class, ItemUnit::class, ItemPurchase::class, ListedItem::class, RecurringItemPeriod::class, UnitRelease::class);
         $this->app->make(AuditRecordNames::class)->add(Item::class);
         $this->app->make(RecordIncludes::class)->add(ItemInclude::Units, fn (): RecordInclude => $this->app->make(ItemUnitsInclude::class));
         $things = $this->app->make(QuotableThings::class);

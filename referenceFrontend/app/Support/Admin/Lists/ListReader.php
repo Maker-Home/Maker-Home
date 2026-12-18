@@ -16,7 +16,8 @@ use App\Support\Ids;
  * script off a range's panel also sends its mode as Last, with its number and unit, or as Quarter, with the
  * quarter, in fields of its own that never reach the API ({@see BarRange}): the reader makes the one preset
  * from the first, and the quarter's own days from the second. A filter
- * offered only beside another ({@see ListFilter::onlyWith()}) is dropped where that other is not kept. The list's
+ * offered only beside another ({@see ListFilter::onlyWith()}) is dropped where that other is not kept, and a choice's
+ * default ({@see ListFilter::byDefault()}) is dropped, since the list holds it while the address sets none. The list's
  * page, its bar, its views and stepping from a record all read the address through it.
  */
 final readonly class ListReader
@@ -117,7 +118,7 @@ final readonly class ListReader
         $filter = $list->filterOf($field);
 
         return match ($filter?->type) {
-            ListFilterType::Choice, ListFilterType::YesOrNo => array_key_exists($value, $filter->choices),
+            ListFilterType::Choice, ListFilterType::YesOrNo => array_key_exists($value, $filter->choices) && $value !== $filter->default,
             ListFilterType::Record => preg_match(self::ID, $value) === 1,
             ListFilterType::Person => preg_match(self::ID, $value) === 1 || array_key_exists($value, $filter->choices),
             ListFilterType::Days => $field === $filter->preset ? DatePreset::tryParse($value) !== null : self::isDay($value),

@@ -52,8 +52,6 @@ final class ToolAgeLine extends Model implements AuditedRecord
             'tool_id' => AuditClass::Ordinary,
             'from_age' => AuditClass::Ordinary,
             'line' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -66,6 +64,15 @@ final class ToolAgeLine extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['tool_id' => AuditReference::toRecord(Tool::class)];
+    }
+
+    /**
+     * The trail names an age rule through its tool (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'tool_id';
     }
 
     /**

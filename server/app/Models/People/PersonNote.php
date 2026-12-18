@@ -51,8 +51,6 @@ final class PersonNote extends Model implements AuditedRecord, RecordOfPerson
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'text' => AuditClass::Sensitive,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -65,6 +63,15 @@ final class PersonNote extends Model implements AuditedRecord, RecordOfPerson
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * The trail names a note on a person through its person (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

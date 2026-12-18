@@ -48,8 +48,6 @@ final class ProgramCategory extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'program_id' => AuditClass::Ordinary,
             'category_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -62,6 +60,15 @@ final class ProgramCategory extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['program_id' => AuditReference::toRecord(Program::class), 'category_id' => AuditReference::toRecord(Category::class)];
+    }
+
+    /**
+     * The trail names the row through its program (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'program_id';
     }
 
     /**

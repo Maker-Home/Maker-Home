@@ -64,8 +64,6 @@ final class GraceExtension extends Model implements AuditedRecord
             'reason' => AuditClass::Sensitive,
             'extended_by_person_id' => AuditClass::Ordinary,
             'extended_by_integration_key_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -82,6 +80,15 @@ final class GraceExtension extends Model implements AuditedRecord
             'extended_by_person_id' => AuditReference::toRecord(Person::class),
             'extended_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names an extension of grace through its membership (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'membership_id';
     }
 
     /**

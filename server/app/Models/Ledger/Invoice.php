@@ -84,8 +84,6 @@ final class Invoice extends Model implements AuditedRecord, RecordOfPerson
             'raised_by_person_id' => AuditClass::Ordinary,
             'raised_by_integration_key_id' => AuditClass::Ordinary,
             'brought_by_import' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

@@ -25,7 +25,8 @@ use App\Enums\ListFilterType;
  * ({@see setElsewhere()}) has no pill and is not under Add filter: the list keeps it, and its page says it
  * in a line of its own. A filter offered only beside another ({@see onlyWith()}) is drawn disabled, saying
  * why in its own words, while the address does not set the field it waits on, and the list's reader drops
- * its value without that field.
+ * its value without that field. A choice may hold one of its choices while the address sets none ({@see byDefault()}),
+ * and may be the address's own, sending the operation and the report another field ({@see sentAs()}).
  */
 final readonly class ListFilter
 {
@@ -54,6 +55,9 @@ final readonly class ListFilter
      * @param  ?string  $onlyWith  The field it is offered only beside; null where it stands alone.
      * @param  ?string  $onlyWithWords  What its disabled pill says while that field is not set; null where it stands alone.
      * @param  bool  $me  For a person, whether it offers Me, the signed-in person.
+     * @param  ?string  $default  For a choice, the choice the list holds while the address sets none; null for none, where Any is.
+     * @param  ?string  $sentAs  For a choice that is the address's own, the operation's and the report's field it sends; null where it is that field.
+     * @param  array<string, ?string>  $sends  For a choice that is the address's own, what each choice sends that field, null for nothing.
      */
     private function __construct(
         public string $field,
@@ -71,6 +75,9 @@ final readonly class ListFilter
         public ?string $onlyWith = null,
         public ?string $onlyWithWords = null,
         public bool $me = false,
+        public ?string $default = null,
+        public ?string $sentAs = null,
+        public array $sends = [],
     ) {}
 
     /**
@@ -257,6 +264,44 @@ final readonly class ListFilter
     public function onlyWith(string $field, string $words): self
     {
         return clone ($this, ['onlyWith' => $field, 'onlyWithWords' => $words]);
+    }
+
+    /**
+     * The same choice, which the list holds while the address sets none, as the audit trail opens on the
+     * work of people and keys: the bar draws it chosen in place of Any, and Clear all, Show all and a
+     * built-in view leave the list on it. The address never holds it, so its reader drops it there.
+     *
+     * @param  string  $choice  One of its choices.
+     */
+    public function byDefault(string $choice): self
+    {
+        return clone ($this, ['default' => $choice]);
+    }
+
+    /**
+     * The same choice, whose values are the address's own: each sends the operation and the list's
+     * report the field `$field` with the value `$sends` gives it, or nothing where that is null, as
+     * Done by sends the origins of the work that acted. A saved view's value of that field comes back as
+     * the choice that sends it, and a view that holds none as the choice that sends nothing.
+     *
+     * @param  string  $field  The operation's and the report's field.
+     * @param  array<string, ?string>  $sends  What each choice sends, by the value the address holds.
+     */
+    public function sentAs(string $field, array $sends): self
+    {
+        return clone ($this, ['sentAs' => $field, 'sends' => $sends]);
+    }
+
+    /**
+     * What a choice that is the address's own sends ({@see sentAs()}), for its value in the address or,
+     * where it holds none, its default.
+     *
+     * @param  ?string  $value  Its value in the address; null where it holds none.
+     * @return ?string Null where the choice sends nothing.
+     */
+    public function sent(?string $value): ?string
+    {
+        return $this->sends[$value ?? $this->default ?? ''] ?? null;
     }
 
     /**

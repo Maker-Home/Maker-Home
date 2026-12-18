@@ -16,6 +16,7 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Memberships\MembershipService;
 use App\Support\Api\PageRequest;
 use App\Support\Memberships\MembershipFilter;
@@ -116,6 +117,18 @@ final class PeriodCorrectionTest extends MembershipsTestCase
         $this->assertRefused(RefusalCode::InChargeElsewhere, $this->memberships->correctPeriod($period, $this->fixture->day(5), MembershipWriter::Payment));
         $this->assertRefused(RefusalCode::InChargeElsewhere, $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($herePeriod, $this->fixture->day(1), MembershipWriter::Import)));
         $this->assertSame(0, $this->stored(MembershipPeriodCorrection::class)->whereIn('membership_period_id', [$period->id, $herePeriod->id])->count());
+    }
+
+    public function test_the_audit_trail_names_a_correction_by_its_periods_membership(): void
+    {
+        [$membership, $period] = $this->billedElsewhere(-10, 30);
+        $correction = $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($period, $this->fixture->day(10), MembershipWriter::Import));
+        $this->assertInstanceOf(MembershipPeriodCorrection::class, $correction);
+
+        $names = $this->app->make(AuditRecordNames::class)->of(['membership' => [$membership->public_id], 'membershipPeriodCorrection' => [$correction->public_id]]);
+
+        $this->assertNotNull($names->name('membership', $membership->public_id));
+        $this->assertSame($names->name('membership', $membership->public_id), $names->name('membershipPeriodCorrection', $correction->public_id), 'Two steps away, by way of its period.');
     }
 
     /**

@@ -48,7 +48,7 @@ final class SessionPublisherDefault extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'plugin_id', 'program_type', 'posted', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'plugin_id', 'program_type', 'posted'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -64,6 +64,15 @@ final class SessionPublisherDefault extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['plugin_id' => AuditReference::toRecord(PluginRecord::class)];
+    }
+
+    /**
+     * The trail names a publisher's default through its plugin (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'plugin_id';
     }
 
     /**

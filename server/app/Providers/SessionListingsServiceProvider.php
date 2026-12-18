@@ -12,6 +12,9 @@ use App\Enums\Catalogue\TaskListKey;
 use App\Listeners\SessionListings\CancelListingsOfCanceledSession;
 use App\Listeners\SessionListings\ChangeListingsOfChangedSession;
 use App\Listeners\SessionListings\PostListingsOfPublishedSession;
+use App\Models\SessionListings\SessionListing;
+use App\Models\SessionListings\SessionPublisherDefault;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Integrations\PluginPathResolver;
 use App\Services\SessionListings\ListingsToPostTaskList;
 use App\Services\SessionListings\SessionListingChoices;
@@ -78,6 +81,8 @@ final class SessionListingsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(SessionListing::class, SessionPublisherDefault::class);
         $this->app->make(PathRecords::class)->register('publisherId', fn (): PathRecordResolver => $this->app->make(PluginPathResolver::class));
         $this->app->make(PathRecords::class)->registerResource(SessionPublisherRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(SessionPublisherRecordResource::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SessionListingReferenceHolder::class));

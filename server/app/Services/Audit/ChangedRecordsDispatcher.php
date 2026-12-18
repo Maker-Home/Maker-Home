@@ -16,8 +16,9 @@ use Psr\Log\LoggerInterface;
  * The audit path's one listener point (docs/design.md AUD-1): just before a transaction commits, after its committing
  * listeners have run and before its entries are written, it hands the types and the public ids of the
  * records the transaction made, changed or removed to every registered listener ({@see
- * ChangedRecordsListener}). It hands them from the entries held for the commit, so a change rolled back,
- * whose entries were dropped with it, is handed to nobody; a reading, an export and a removal of kept-apart
+ * ChangedRecordsListener}). It hands them from the entries held for the commit, and the records written
+ * with no entry (a write of excluded columns alone, as a touch is), so a change rolled back, whose entries
+ * were dropped with it, is handed to nobody; a reading, an export and a removal of kept-apart
  * values change no record and are not handed on. It names no listener and no part.
  *
  * Each listener is made, and runs, under a savepoint of its own. One that throws, or that cannot be made,
@@ -56,17 +57,23 @@ final readonly class ChangedRecordsDispatcher
     }
 
     /**
-     * Hand the records the entries are about to every listener, inside the transaction about to commit.
+     * Hand the records the entries are about, and those written with no entry, to every listener, inside
+     * the transaction about to commit.
      *
      * @param  AuditedConnection  $connection  The connection, at the outermost level of its transaction.
      * @param  list<PendingEntry>  $entries  The entries held for the commit.
+     * @param  list<ChangedRecord>  $withoutEntry  The records a write of excluded columns alone changed.
      */
-    public function hand(AuditedConnection $connection, array $entries): void
+    public function hand(AuditedConnection $connection, array $entries, array $withoutEntry = []): void
     {
         if ($this->listeners->count() === 0) {
             return;
         }
-        $changed = self::changedBy($entries);
+        $changed = [];
+        foreach ([...self::changedBy($entries), ...$withoutEntry] as $record) {
+            $changed[$record->type."\0".$record->publicId] ??= $record;
+        }
+        $changed = array_values($changed);
         if ($changed === []) {
             return;
         }

@@ -102,8 +102,6 @@ final class Charge extends Model implements AuditedRecord, RecordOfPerson
             'provider_reference' => AuditClass::Ordinary,
             'failure_reason' => AuditClass::Ordinary,
             'detail' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

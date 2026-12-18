@@ -71,8 +71,6 @@ final class ScheduledJob extends Model implements AuditedRecord
             'parameters' => AuditClass::Ordinary,
             'scheduled_by_person' => AuditClass::Ordinary,
             'scheduled_by_integration_key_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

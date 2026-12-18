@@ -76,8 +76,6 @@ final class Item extends Model implements AuditedRecord, Referable
             'tax_class_advised_by' => AuditClass::Ordinary,
             'offered' => AuditClass::Ordinary,
             'shown_in_store' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 

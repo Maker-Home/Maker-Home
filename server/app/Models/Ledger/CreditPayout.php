@@ -57,8 +57,6 @@ final class CreditPayout extends Model implements AuditedRecord
             'credit_payout_order_id' => AuditClass::Ordinary,
             'confirmed_by_person_id' => AuditClass::Ordinary,
             'confirmed_by_integration_key_id' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -75,6 +73,15 @@ final class CreditPayout extends Model implements AuditedRecord
             'confirmed_by_person_id' => AuditReference::toRecord(Person::class),
             'confirmed_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
+    }
+
+    /**
+     * The trail names a payout of credit through its request (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'credit_payout_order_id';
     }
 
     /**

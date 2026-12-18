@@ -44,7 +44,7 @@ final class NoShow extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'registration_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'registration_id'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -62,6 +62,15 @@ final class NoShow extends Model implements AuditedRecord
         return [
             'registration_id' => AuditReference::toRecord(Registration::class),
         ];
+    }
+
+    /**
+     * The trail names a no-show through its registration (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'registration_id';
     }
 
     /**

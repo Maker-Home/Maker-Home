@@ -42,8 +42,22 @@ use App\Listeners\Registrations\CancelRegistrationsOfCanceledSession;
 use App\Listeners\Registrations\CheckInOnceSigned;
 use App\Listeners\Registrations\TellRegistrationsOfMovedSession;
 use App\Models\Payments\Charge;
+use App\Models\Registrations\CheckIn;
+use App\Models\Registrations\EarnedCertification;
+use App\Models\Registrations\NoShow;
+use App\Models\Registrations\PricingLevelChangeCharge;
+use App\Models\Registrations\PricingLevelChangePurchase;
+use App\Models\Registrations\Registration;
+use App\Models\Registrations\RegistrationMessage;
+use App\Models\Registrations\SessionPass;
+use App\Models\Registrations\SessionPurchase;
+use App\Models\Registrations\SessionPurchaseSeat;
+use App\Models\Registrations\SessionWaitlistEntry;
+use App\Models\Registrations\SignatureRequest;
+use App\Models\Registrations\WalkInCode;
 use App\Services\Access\CredentialResolvers;
 use App\Services\Activity\ActivitySources;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Notifications\MessageOrigins;
@@ -311,6 +325,13 @@ final class RegistrationsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A place on a waiting list is named by its person and its session, and a purchase's seats by its purchase.
+        $recordNames->addNamedBy(SessionWaitlistEntry::class, $recordNames->joining(SessionWaitlistEntry::class, 'person_id', ' for ', 'session_id'));
+        $recordNames->addNamedBy(SessionPurchaseSeat::class, $recordNames->byWayOf(SessionPurchaseSeat::class, 'session_purchase_id', 'purchase_id'));
+        $recordNames->addThroughParent(CheckIn::class, EarnedCertification::class, NoShow::class, PricingLevelChangeCharge::class, PricingLevelChangePurchase::class, RegistrationMessage::class, SessionPass::class, SessionPurchase::class, SignatureRequest::class, WalkInCode::class);
+        // A registration is named by its person and its session.
+        $this->app->make(AuditRecordNames::class)->addNamedBy(Registration::class, $this->app->make(AuditRecordNames::class)->joining(Registration::class, 'person_id', ' for ', 'session_id'));
         $this->app->make(RecordIncludes::class)->add(SessionInclude::Registrations, fn (): RecordInclude => $this->app->make(RegistrationsInclude::class));
         $this->app->make(RecordIncludes::class)->add(PersonInclude::Registrations, fn (): RecordInclude => $this->app->make(PersonRegistrationsInclude::class));
         $this->app->make(RosterTypes::class)->declare(new RosterType(RosterTypes::STANDARD, 'Standard roster'));

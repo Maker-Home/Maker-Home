@@ -21,6 +21,11 @@ use App\Jobs\Recovery\RetryFailedCharges;
 use App\Models\Payments\Charge;
 use App\Models\Payments\PaymentMethod;
 use App\Models\Recovery\RecoveryCase;
+use App\Models\Recovery\RecoveryCaseLine;
+use App\Models\Recovery\RecoveryCaseNote;
+use App\Models\Recovery\RecoveryClosure;
+use App\Models\Recovery\RecoveryHold;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Recovery\PaymentsToRecover;
 use App\Services\Recovery\RecoveryAnnouncements;
@@ -128,6 +133,10 @@ final class RecoveryServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A recovery case is named by its payer.
+        $recordNames->addNamedBy(RecoveryCase::class, $recordNames->byReference(RecoveryCase::class, 'payer_person_id'));
+        $recordNames->addThroughParent(RecoveryCaseLine::class, RecoveryCaseNote::class, RecoveryClosure::class, RecoveryHold::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (RecoverySettings::declarations() as $declaration) {
             $settings->declare($declaration);

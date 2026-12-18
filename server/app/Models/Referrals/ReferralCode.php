@@ -49,8 +49,6 @@ final class ReferralCode extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'code' => AuditClass::Secret,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -63,6 +61,15 @@ final class ReferralCode extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return ['person_id' => AuditReference::toRecord(Person::class)];
+    }
+
+    /**
+     * The trail names a referral code through its person, never by the code (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'person_id';
     }
 
     /**

@@ -17,6 +17,7 @@ use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\SettingType;
 use App\Jobs\RateLimits\PurgeSecurityEvents;
 use App\Models\RateLimits\BlockedAddress;
+use App\Services\Audit\AuditRecordNames;
 use App\Services\RateLimits\AfterTransactions;
 use App\Services\RateLimits\BlockedAddresses;
 use App\Services\RateLimits\BlockedAddressPathResolver;
@@ -83,6 +84,9 @@ final class RateLimitsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        // A block is named by the range it blocks.
+        $recordNames->addNamedBy(BlockedAddress::class, AuditRecordNames::each(static fn (BlockedAddress $address): string => $address->range));
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         $own = [];

@@ -74,7 +74,7 @@ final class SessionWaitlistEntry extends Model implements AuditedRecord, RecordO
     public static function auditClasses(): array
     {
         $classes = ['address' => AuditClass::Sensitive];
-        foreach (['public_id', 'session_id', 'pricing_level_id', 'person_id', 'caller_digest', 'quantity', 'offer_expires_at', 'offer_shared', 'offer_reminded_at', 'offers_missed', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'purchase_id', 'opening_told_at', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'session_id', 'pricing_level_id', 'person_id', 'caller_digest', 'quantity', 'offer_expires_at', 'offer_shared', 'offer_reminded_at', 'offers_missed', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'purchase_id', 'opening_told_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 

@@ -24,7 +24,11 @@ use App\Http\Resources\Certifications\Certification as CertificationResource;
 use App\Http\Resources\Certifications\CertificationHolding as HoldingResource;
 use App\Jobs\Certifications\AnnounceCertificationMoments;
 use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationDocument;
+use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
+use App\Models\Certifications\CertificationPermission;
+use App\Models\Requirements\Requirement;
 use App\Services\Activity\ActivitySources;
 use App\Services\Audit\AuditRecordNames;
 use App\Services\Certifications\CarriedPermissionGrants;
@@ -147,7 +151,14 @@ final class CertificationsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $recordNames = $this->app->make(AuditRecordNames::class);
+        $recordNames->addThroughParent(CertificationDocument::class, CertificationPermission::class);
+        // A requirement is named by the certification or the area that holds it.
+        $recordNames->addNamedBy(Requirement::class, $recordNames->byReference(Requirement::class, 'certification_id', 'area_id'));
         $this->app->make(AuditRecordNames::class)->add(Certification::class);
+        // A holding is named by its person and its certification, and a grant through the holding it grants.
+        $this->app->make(AuditRecordNames::class)->addNamedBy(CertificationHolding::class, $this->app->make(AuditRecordNames::class)->joining(CertificationHolding::class, 'person_id', ': ', 'certification_id'));
+        $this->app->make(AuditRecordNames::class)->addThroughParent(CertificationGrant::class);
         $paths = $this->app->make(PathRecords::class);
         foreach (['certificationId', 'certificationHoldingId'] as $parameter) {
             $paths->register($parameter, fn (): PathRecordResolver => $this->app->make(CertificationPathResolver::class, ['parameter' => $parameter]));

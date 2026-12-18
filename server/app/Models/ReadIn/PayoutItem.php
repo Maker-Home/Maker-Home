@@ -59,8 +59,6 @@ final class PayoutItem extends Model implements AuditedRecord
             'type' => AuditClass::Ordinary,
             'amount' => AuditClass::Ordinary,
             'fee' => AuditClass::Ordinary,
-            'created_at' => AuditClass::Ordinary,
-            'updated_at' => AuditClass::Ordinary,
         ];
     }
 
@@ -75,6 +73,15 @@ final class PayoutItem extends Model implements AuditedRecord
         return [
             'payout_id' => AuditReference::toRecord(Payout::class),
         ];
+    }
+
+    /**
+     * The trail names an item of a payout through its payout (AUD-7).
+     */
+    #[\Override]
+    public static function auditParent(): string
+    {
+        return 'payout_id';
     }
 
     /**
