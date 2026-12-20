@@ -7,8 +7,8 @@ namespace App\Http\Resources\Audit;
 use App\Support\PublicId;
 
 /**
- * The record a row belongs to, where the trail names the row through it (docs/design.md AUD-7): an invoice's
- * line is named by its invoice, a session's instructor by its session.
+ * The record a row belongs to, drawn before the row (docs/design.md AUD-7): an invoice's line is named by its
+ * invoice, a session's instructor by its session, and a message, named by its notification, is under its person.
  */
 final readonly class AuditRecordParent
 {

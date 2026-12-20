@@ -15,4 +15,15 @@ enum ContactPointType: string
 
     /** A telephone number, as the person wrote it. */
     case Phone = 'phone';
+
+    /**
+     * The type in the words a name in the trail gives it, lower case: "Email address for messages" (AUD-7).
+     */
+    public function words(): string
+    {
+        return match ($this) {
+            self::Email => 'email address',
+            self::Phone => 'phone number',
+        };
+    }
 }

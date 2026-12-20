@@ -114,6 +114,7 @@ use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 /**
  * The people part (docs/design.md section 7, AGE-1, AGE-8, SSO-12, PRM-15): people and the ways to
@@ -218,12 +219,18 @@ final class PeopleServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A guardianship is named by its two people, and a household by its payer.
+        // A guardianship is named by its two people, a household by its payer, and a contact point by its type and what it is for, under its person, never by its address.
         $recordNames->addNamedBy(Guardianship::class, $recordNames->joining(Guardianship::class, 'guardian_person_id', ', guardian of ', 'person_id'));
         $recordNames->addNamedBy(Household::class, $recordNames->byReference(Household::class, 'payer_person_id'));
+        $recordNames->addNamedBy(ContactPoint::class, AuditRecordNames::each(static fn (ContactPoint $point): string => Str::ucfirst($point->type->words()).match (true) {
+            $point->for_sign_in && $point->for_messages => ' for sign-in and messages',
+            $point->for_sign_in => ' for sign-in',
+            $point->for_messages => ' for messages',
+            default => '',
+        }));
         $recordNames->addThroughParent(PersonNote::class, PersonPhoto::class, PersonPrivatePhoto::class, SignInAddressCheck::class, Suspension::class);
         $this->app->make(AuditRecordNames::class)->add(Person::class);
-        $this->app->make(AuditRecordNames::class)->addThroughParent(ContactPoint::class, PersonGravatar::class, SignInAddressChange::class, HouseholdMember::class);
+        $this->app->make(AuditRecordNames::class)->addThroughParent(PersonGravatar::class, SignInAddressChange::class, HouseholdMember::class);
         $this->app->make(RosterTypes::class)->declare(new RosterType('onboarding', 'Onboarding'));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (PeopleSettings::declarations() as $declaration) {

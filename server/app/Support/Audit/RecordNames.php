@@ -83,8 +83,8 @@ final readonly class RecordNames
     }
 
     /**
-     * The record a row belongs to; null where the row is gone, its type is not named through a parent, or it
-     * refers to none.
+     * The record a row belongs to; null where the row is gone, its type declares no parent, or it refers to
+     * none.
      *
      * @param  string  $recordType  The row's type, as the trail names it.
      * @param  string  $publicId  The row's public id.

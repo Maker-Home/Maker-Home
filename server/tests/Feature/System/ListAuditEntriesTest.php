@@ -371,7 +371,7 @@ final class ListAuditEntriesTest extends SystemTestCase
         $entries = (array) $this->callOperation('GET', '/api/v1/auditEntries?recordType=contactPoint&recordId='.$contactPointId, headers: $as)->assertStatus(200)->json('items');
 
         $this->assertNotSame([], $entries);
-        $this->assertSame(['type' => 'contactPoint', 'id' => $contactPointId, 'name' => null, 'parent' => ['type' => 'person', 'id' => $person->public_id, 'name' => $person->display_name]], ApiTestCase::withoutTags($entries[0]['record']));
+        $this->assertSame(['type' => 'contactPoint', 'id' => $contactPointId, 'name' => 'Email address for messages', 'parent' => ['type' => 'person', 'id' => $person->public_id, 'name' => $person->display_name]], ApiTestCase::withoutTags($entries[0]['record']));
     }
 
     public function test_a_cursor_this_list_did_not_give_and_an_undeclared_field_are_refused(): void

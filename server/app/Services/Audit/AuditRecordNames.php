@@ -22,7 +22,8 @@ use Illuminate\Support\Str;
  * other records is registered with the reader that works it out for many at once; and a row that belongs to a
  * parent record, which declares the column that refers to it ({@see AuditedRecord::auditParent()}), is named
  * through that parent: its parent is given beside it, named by the parent type's own registration, one level
- * up. A type nobody registered gives no names. A record that is gone, or whose type has no name of its own, is
+ * up. A row of a type with a name of its own that declares a parent is given that parent beside its name: a
+ * message is named by its notification and its channel, under its person. A type nobody registered gives no names. A record that is gone, or whose type has no name of its own, is
  * named by the values of its naming fields its entry holds, where its type has any. Each type's names cost one
  * statement for its rows, and what its part's reader, or its parents' type, asks for all of them, however many
  * entries name it. One per process, bound as a singleton.
@@ -79,7 +80,7 @@ final class AuditRecordNames
 
     /**
      * The name of each record that is still there, of each type that has names, and the record itself where its
-     * type is referable; the parent of each row named through one; and the naming fields of each type.
+     * type is referable; the parent of each row whose model declares one; and the naming fields of each type.
      *
      * @param  array<string, list<string>>  $idsByType  The records' public ids, by the type the trail names them.
      */
@@ -103,9 +104,10 @@ final class AuditRecordNames
             if ($records === []) {
                 continue;
             }
-            if ($throughParent) {
+            if ($model::auditParent() !== null) {
                 $parents[$type] = $this->parentsOf($model, $records);
-
+            }
+            if ($throughParent) {
                 continue;
             }
             $names[$type] = $this->namesOf($type, $records);

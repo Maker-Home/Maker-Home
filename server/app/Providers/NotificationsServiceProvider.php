@@ -100,6 +100,7 @@ use App\Services\Notifications\WordingVersionColumn;
 use App\Services\Tasks\Details\Unreachable;
 use App\Support\Api\Caller;
 use App\Support\Api\PathRecords;
+use App\Support\Audit\KeyWords;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Hooks\HookListeners;
@@ -130,6 +131,7 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Queue\Events\JobReleasedAfterException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 /**
  * The notifications part (docs/design.md section 14, NTF-1 to NTF-9, MSG-1, MSG-2, MSG-6, MSG-8, SLK-2,
@@ -244,11 +246,16 @@ final class NotificationsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A wording is named by its notification, and a suppressed address by the person of the message that suppressed it, never by the address.
+        // A wording is named by its notification, a message by its notification or its broadcast and its channel, under its person, and a suppressed address by the person of the message that suppressed it, never by the address.
         $recordNames->addNamedBy(NotificationWording::class, AuditRecordNames::each(static fn (NotificationWording $wording): string => $wording->notification_key));
+        $recordNames->addNamedBy(Message::class, AuditRecordNames::each(static fn (Message $message): string => match (true) {
+            $message->notification_key !== null => KeyWords::of($message->notification_key).' by '.$message->channel->words(),
+            $message->broadcast_id !== null => 'Broadcast by '.$message->channel->words(),
+            default => Str::ucfirst($message->channel->words()),
+        }));
         $recordNames->addNamedBy(SuppressedAddress::class, $recordNames->byWayOf(SuppressedAddress::class, 'message_id', 'person_id'));
         $recordNames->addThroughParent(AdminMessage::class, NotificationDestination::class, NotificationPreference::class, TextConsent::class, UnlinkedChatAccount::class);
-        $this->app->make(AuditRecordNames::class)->addThroughParent(ChatAccount::class, Message::class);
+        $this->app->make(AuditRecordNames::class)->addThroughParent(ChatAccount::class);
         $this->app->make(RecordIncludes::class)->add(PersonInclude::Messages, fn (): RecordInclude => $this->app->make(PersonMessagesInclude::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Message, fn (): ActivitySource => $this->app->make(MessageActivitySource::class, ['caller' => function (): Caller {
             try {

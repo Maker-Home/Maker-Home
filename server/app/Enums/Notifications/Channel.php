@@ -28,6 +28,19 @@ enum Channel: string
     case Text = 'text';
 
     /**
+     * The channel in the words a name in the trail gives it, lower case: "Sign reminder by email" (AUD-7).
+     */
+    public function words(): string
+    {
+        return match ($this) {
+            self::Email => 'email',
+            self::ChatDirectMessage => 'chat message',
+            self::ChatChannel => 'chat channel',
+            self::Text => 'text message',
+        };
+    }
+
+    /**
      * How a transport carries a message on this channel.
      */
     public function carriedAs(): MessageChannel

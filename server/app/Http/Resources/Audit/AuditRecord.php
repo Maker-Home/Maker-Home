@@ -19,8 +19,9 @@ final readonly class AuditRecord
      *                         migration, the migration's name as the trail keeps it; for a personal token's
      *                         sign-in session, the token's name; for a record that is gone or has no name of its own,
      *                         the values of its naming fields the entry holds. Null where there is none of these.
-     * @param  ?AuditRecordParent  $parent  The record it belongs to, for a row the trail names through it, such as an
-     *                                      invoice's line through its invoice; null for any other, or where it is gone.
+     * @param  ?AuditRecordParent  $parent  The record it belongs to, for a row that declares one, such as an invoice's
+     *                                      line under its invoice or a message under its person; null for any other, or
+     *                                      where it is gone.
      */
     public function __construct(
         public string $type,
