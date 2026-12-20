@@ -282,12 +282,15 @@ services:
     # docker compose ... up -d --scale mh-long-worker=<n> runs more, which is safe because one run of an
     # import source goes at a time, by a lock.
     # Depends on: mh-db and the installed tables.
-    # Trips a newcomer: a long job its worker loses, killed by a stop or a reboot part way, is taken up
-    # again only after the connection's hand-on time, an hour and a minute (an import run, tried once, is
-    # then failed), so nothing a person waits on goes here.
+    # Trips a newcomer: a stop (mh update, a reboot) lets the run in hand finish for ten minutes before
+    # the worker is killed, and an update waits for it. A run still going then is killed, failed by the
+    # next start of its source, and its job's second try leaves it. A long job its worker loses is taken
+    # up again only after the connection's hand-on time, an hour and a minute, so nothing a person waits
+    # on goes here.
     mh-long-worker:
         entrypoint: ["/opt/makerhome/production/phpEntrypoint.sh"]
         command: ["php", "-d", "memory_limit=1G", "/opt/makerhome/server/artisan", "queue:work", "long", "--max-jobs=500", "--max-time=3600", "--memory=900", "--sleep=3", "--queue=long"]
+        stop_grace_period: 600s
         environment: *serverEnvironment
         networks:
             - server

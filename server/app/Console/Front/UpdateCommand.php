@@ -236,7 +236,7 @@ final readonly class UpdateCommand
     private const string STATUS_COUNT = '/^\d+ migrations applied, (\d+) pending\.$/m';
 
     /** What the run says a stop does to a job still running at the end of its grace period. */
-    private const string JOBS_IN_FLIGHT = 'A job a worker is still running 90 seconds after the stop is ended: it is tried again once the job queue\'s retry wait has passed, and an import run, which is tried once, is failed. A scheduled run still going after 75 seconds is ended too.';
+    private const string JOBS_IN_FLIGHT = 'A job a worker is still running 90 seconds after the stop is ended, and is tried again once the job queue\'s retry wait has passed. An import run gets ten minutes to finish: one still going then is ended, failed by the next start of its source, and its job\'s second try leaves it. A scheduled run still going after 75 seconds is ended.';
 
     /**
      * @param  Workplace  $workplace  Where the server's PHP runs.

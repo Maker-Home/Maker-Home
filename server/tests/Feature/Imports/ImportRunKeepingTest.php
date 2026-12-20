@@ -16,8 +16,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * How runs are kept and how long one may take (docs/design.md MIG-3, R86, R88): runs and their lists
  * are purged past the setting's age but for each source's latest finished run and any run in progress;
- * a queued run carries its own time limit from the setting, is tried once, and the queue never hands a
- * run still within its limit to a second worker.
+ * a queued run carries its own time limit from the setting, is tried twice, so a second try after its
+ * worker was killed finds the run settled and leaves it, and the queue never hands a run still within its
+ * limit to a second worker.
  */
 final class ImportRunKeepingTest extends ImportsTestCase
 {
@@ -49,7 +50,7 @@ final class ImportRunKeepingTest extends ImportsTestCase
         $this->assertSame('0 0 * * *', array_values($events)[0]->expression);
     }
 
-    public function test_a_queued_run_has_its_own_time_limit_and_is_tried_once(): void
+    public function test_a_queued_run_has_its_own_time_limit_and_is_tried_twice(): void
     {
         $source = $this->source();
         $this->settings->set(ImportSettings::RUN_SECONDS, 2400);
@@ -60,7 +61,7 @@ final class ImportRunKeepingTest extends ImportsTestCase
         $payload = json_decode((string) DB::table('jobs')->orderByDesc('id')->value('payload'), true);
         $this->assertIsArray($payload);
         $this->assertSame(RunImport::class, $payload['displayName']);
-        $this->assertSame([2400, 1, true], [$payload['timeout'], $payload['maxTries'], $payload['failOnTimeout']]);
+        $this->assertSame([2400, 2, true], [$payload['timeout'], $payload['maxTries'], $payload['failOnTimeout']], 'Tried twice, and failed at once by the timeout.');
         $this->settings->set(ImportSettings::RUN_SECONDS, 999999);
         $this->assertSame(ImportSettings::MOST_RUN_SECONDS, $this->app->make(ImportRuns::class)->runSeconds(), 'The setting is held inside its bounds.');
     }

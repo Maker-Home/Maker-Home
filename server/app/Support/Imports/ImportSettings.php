@@ -61,8 +61,8 @@ use App\Support\SettingDeclaration;
  * transport this map names for that source; for a source it does not name, at the one chat transport in use
  * that carries chat, and at none where two or more are (SLK-2).
  *
- * How long one run may take on a worker, in seconds: a run is one job, tried once, since a dry run's
- * placing is one transaction and cannot be split. A value outside {@see LEAST_RUN_SECONDS} to
+ * How long one run may take on a worker, in seconds: a run is one job, since a dry run's placing is one
+ * transaction and cannot be split, and a run over its limit is failed and never tried again. A value outside {@see LEAST_RUN_SECONDS} to
  * {@see MOST_RUN_SECONDS} is refused when it is set, and held inside them when it is read, and the
  * queue's `retry_after` is above the most, so a run still working is never taken by a second worker. And
  * how many days a run and its lists are kept.

@@ -125,7 +125,7 @@ final class UpdateCommandTest extends TestCase
         ], $processes->commandLines(), 'No container is asked which environment this is: the host\'s own file says. No backup is taken unasked.');
         $this->assertStringContainsString('This update brings the database migrations 2030_06_01_000000_add_a_column, so it stops the door, the scheduler and the workers', $terminal->output());
         $this->assertStringContainsString('The version left is '.self::LEFT, $terminal->output());
-        $this->assertStringContainsString('an import run, which is tried once, is failed', $terminal->output(), 'The run says what the stop does to a job in flight.');
+        $this->assertStringContainsString('An import run gets ten minutes to finish: one still going then is ended, failed by the next start of its source, and its job\'s second try leaves it.', $terminal->output(), 'The run says what the stop does to a job in flight.');
         $this->assertStringNotContainsString('mh-tunnel', implode("\n", array_slice($processes->commandLines(), 7)), 'A connector that was not running is left so.');
         $this->assertSame(self::FINISHED."\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'The line says no backup was taken.');
     }

@@ -482,7 +482,13 @@ final class ProductionFilesTest extends TestCase
             $this->fail('The scheduler has no grace period at a stop.');
         }
         $this->assertGreaterThan(60, (int) $tick[1], 'A minute\'s run finishes before the scheduler is killed.');
-        $this->assertStringContainsString('A job a worker is still running 90 seconds after the stop is ended', (string) file_get_contents(self::root().'/server/app/Console/Front/UpdateCommand.php'), 'mh update says what its stop does to a job in flight, with the same number.');
+        if (preg_match('/^        stop_grace_period: (\d+)s$/m', $services['mh-long-worker'], $long) !== 1) {
+            $this->fail('The long worker has no grace period at a stop.');
+        }
+        $this->assertGreaterThanOrEqual(600, (int) $long[1], 'An import run in flight finishes before the long worker is killed, and an update waits for it.');
+        $update = (string) file_get_contents(self::root().'/server/app/Console/Front/UpdateCommand.php');
+        $this->assertStringContainsString('A job a worker is still running 90 seconds after the stop is ended', $update, 'mh update says what its stop does to a job in flight, with the same number.');
+        $this->assertStringContainsString('An import run gets ten minutes to finish', $update, 'And what it does to an import run, with the long worker\'s number.');
     }
 
     public function test_the_entrypoint_stops_a_service_whose_account_cannot_write_where_its_runs_are_written(): void
