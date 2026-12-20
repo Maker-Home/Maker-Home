@@ -59,8 +59,11 @@ final class WorkerWaitsTest extends TestCase
         foreach ($workers as [, $service, $command]) {
             $arguments = json_decode($command, true);
             $this->assertIsArray($arguments);
-            // `php <artisan> queue:work ...`: the process's own command line starts at the artisan script.
-            $given[$service] = WorkerWaits::serverOptions('cli', array_values(array_map(strval(...), array_slice($arguments, 1)))) !== [];
+            // `php [-d setting] <artisan> queue:work ...`: PHP keeps its own options, so the process's command
+            // line starts at the artisan script.
+            $artisan = array_search(true, array_map(static fn (mixed $argument): bool => is_string($argument) && str_ends_with($argument, '/artisan'), $arguments), true);
+            $this->assertIsInt($artisan, "{$service} runs artisan.");
+            $given[$service] = WorkerWaits::serverOptions('cli', array_values(array_map(strval(...), array_slice($arguments, $artisan)))) !== [];
         }
 
         $this->assertSame(['mh-worker' => true, 'mh-long-worker' => false], $given);
