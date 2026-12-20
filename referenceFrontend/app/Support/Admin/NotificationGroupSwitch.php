@@ -6,6 +6,7 @@ namespace App\Support\Admin;
 
 use App\ApiClient\NotificationGroup;
 use App\ApiClient\Setting;
+use App\Support\Portal\NoticeWords;
 
 /**
  * One group of notifications as the catalogue draws it (docs/design.md NTF-1, MIG-42): its words, and its
@@ -41,18 +42,28 @@ final readonly class NotificationGroupSwitch
     }
 
     /**
-     * A group's name: "Billing and account".
+     * A group's name as an admin reads it: the portal's words ({@see NoticeWords::groupTitle()}), but for the
+     * group of a role's notices, which the portal calls the person's own and an admin reads as "Roles".
      *
      * @param  NotificationGroup  $group  The group.
      */
     public static function title(NotificationGroup $group): string
     {
-        return match ($group) {
-            NotificationGroup::BillingAndAccount => 'Billing and account',
-            NotificationGroup::ClassesAndEvents => 'Classes and events',
-            NotificationGroup::Security => 'Security',
-            NotificationGroup::Roles => 'Roles',
-        };
+        return $group === NotificationGroup::Roles ? 'Roles' : NoticeWords::groupTitle($group);
+    }
+
+    /**
+     * What the catalogue says of a notification's group: its group's name, with "always sent" where the notice
+     * goes whatever the group says, and "None, always sent" for a post to a destination, which is in no group.
+     *
+     * @param  NotificationGroup|string|null  $group  The notification's group as the server answers it.
+     * @param  ?bool  $alwaysSent  Whether it is sent whatever its group says.
+     */
+    public static function groupLine(NotificationGroup|string|null $group, ?bool $alwaysSent): string
+    {
+        $name = $group instanceof NotificationGroup ? self::title($group) : ($group ?? 'None');
+
+        return $alwaysSent === true ? $name.', always sent' : $name;
     }
 
     /**

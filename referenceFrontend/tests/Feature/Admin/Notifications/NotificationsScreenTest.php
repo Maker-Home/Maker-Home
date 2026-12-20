@@ -34,7 +34,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $response->assertOk();
         self::assertAnAdminPage($response);
         self::assertMenuOffers($response, 'Notifications', true);
-        $response->assertSeeInOrder(['/admin/notifications/'.self::KEY.'?from=%2Fadmin%2Fnotifications">Membership lapsed</a>', '<td data-label="Sent when">Membership lapsed</td>', 'The person concerned', 'Email, Chat direct message', 'At a decent hour', 'No'], false);
+        $response->assertSeeInOrder(['/admin/notifications/'.self::KEY.'?from=%2Fadmin%2Fnotifications">Membership lapsed</a>', '<td data-label="Group">Billing and account</td>', '<td data-label="Sent when">Membership lapsed</td>', 'The person concerned', 'Email, Chat direct message', 'At a decent hour', 'No'], false);
         $response->assertDontSee('membership.lapsed');
         $response->assertSee('href="http://localhost/admin/notifications?cursor=nextNotifications"', false);
     }
@@ -59,12 +59,13 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::MessagesNotificationView);
         $this->api->respond('GET', '/api/v1/notifications', 200, ['items' => [
             self::notification(['key' => 'security.passwordChanged', 'hook' => 'password.changed']),
-            self::notification(['key' => 'signIn.link', 'hook' => null]),
+            self::notification(['key' => 'signIn.link', 'hook' => null, 'group' => 'security', 'alwaysSent' => true]),
+            self::notification(['key' => 'tasks.summary', 'hook' => null, 'audience' => 'channel', 'group' => null, 'alwaysSent' => true]),
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/notifications')->assertOk();
 
-        $response->assertSeeInOrder(['>Security: password changed</a>', '>Password changed</td>', '>Sign in: link</a>', '<td data-label="Sent when">—</td>'], false);
+        $response->assertSeeInOrder(['>Security: password changed</a>', '>Password changed</td>', '>Sign in: link</a>', '<td data-label="Group">Security, always sent</td>', '<td data-label="Sent when">—</td>', '>Tasks: summary</a>', '<td data-label="Group">None, always sent</td>'], false);
         $response->assertDontSee('>security.passwordChanged<', false)->assertDontSee('>password.changed<', false)->assertDontSee('Not a hook');
     }
 

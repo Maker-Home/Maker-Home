@@ -179,6 +179,8 @@
 
         <x-record-section id="notificationAboutSection" title="What it is" card testid="definitionSection">
             <dl class="row mb-0" data-testid="definition">
+                <dt class="col-sm-5">Group</dt>
+                <dd class="col-sm-7">{{ \App\Support\Admin\NotificationGroupSwitch::groupLine($notification->group, $notification->alwaysSent) }}</dd>
                 <dt class="col-sm-5">Sent when</dt>
                 <dd class="col-sm-7">{{ $trigger }}</dd>
                 <dt class="col-sm-5">Recipients</dt>

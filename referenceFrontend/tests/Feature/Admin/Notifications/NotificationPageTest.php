@@ -97,7 +97,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/notifications/'.self::KEY)->assertOk();
 
         $response->assertSee('<title>Membership lapsed', false)->assertSee('Membership lapsed</h1>', false);
-        $response->assertSeeInOrder(['Long version', 'Sent by email.', 'Subject', 'Message', 'Short version', 'Sent by chat direct message.', 'What it is', 'Sent when', '<dd class="col-sm-7">—</dd>', 'Key', '<code>'.self::KEY.'</code>'], false);
+        $response->assertSeeInOrder(['Long version', 'Sent by email.', 'Subject', 'Message', 'Short version', 'Sent by chat direct message.', 'What it is', 'Group', 'Billing and account', 'Sent when', '<dd class="col-sm-7">—</dd>', 'Key', '<code>'.self::KEY.'</code>'], false);
         $response->assertSee('name="longVersion[subject]" value="Your membership has lapsed"', false)->assertDontSee('name="shortVersion[subject]"', false);
         $response->assertSee('name="drawn[longVersion][subject]" value="Your membership has lapsed"', false);
         $response->assertSee('name="drawn[shortVersion][body]" value="Your membership lapsed."', false)->assertDontSee('name="drawn[shortVersion][subject]"', false);

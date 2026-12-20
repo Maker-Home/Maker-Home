@@ -77,10 +77,11 @@
         @if ($notifications === [])
             <x-empty testid="noNotifications">There are no notifications.</x-empty>
         @else
-            <x-table label="Notifications" :headings="['Notification', 'Sent when', 'Recipients', 'Sent by', 'When', 'People can turn it off']" data-testid="notifications">
+            <x-table label="Notifications" :headings="['Notification', 'Group', 'Sent when', 'Recipients', 'Sent by', 'When', 'People can turn it off']" data-testid="notifications">
                 @foreach ($notifications as $notification)
                     <tr data-testid="notification">
                         <td><a href="{{ route('admin.notifications.show', ['notificationKey' => $notification->key, ...$from]) }}">{{ $title($notification->key) }}</a></td>
+                        <td>{{ NotificationGroupSwitch::groupLine($notification->group, $notification->alwaysSent) }}</td>
                         <td>{{ $trigger($notification->hook) }}</td>
                         <td>{{ IntegrationWords::audience($notification->audience) }}</td>
                         <td>{{ implode(', ', array_map(IntegrationWords::channel(...), $notification->channels)) }}</td>
