@@ -79,7 +79,7 @@ final class EventMarkupTest extends TestCase
     private static function markupOf(array $fields): ?array
     {
         $session = Session::fromArray(C::session('event', 'Sample class', new \DateTimeImmutable('2030-01-15T18:00:00Z'), ['descriptionText' => 'A sample description.', ...$fields]));
-        $organization = Organization::fromArray([...A::organization(), 'postalAddress' => ['1 Sample Street', 'Sample City, FL 33601']]);
+        $organization = Organization::fromArray(['etag' => '"rf4e76d73d6e07b6d63747fd9e8db5fe7"', ...A::organization(), 'postalAddress' => ['1 Sample Street', 'Sample City, FL 33601']]);
 
         return EventMarkup::of($session, $organization, self::URL, self::HOME);
     }

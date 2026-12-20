@@ -12,6 +12,9 @@ use Illuminate\Database\Connection;
  * the migrations before the rename write entries, so the writer asks here which names to write. It asks
  * each database once it finds the new names, and asks again until it does: a migration is never taken
  * back, so the new names stay. A test's scratch database is a database of its own.
+ *
+ * It says the same way whether the trail has the column of the transaction an entry was committed in,
+ * which the migrations before the one that adds it cannot write.
  */
 final class AuditTrailColumns
 {
@@ -26,6 +29,9 @@ final class AuditTrailColumns
     /** @var array<string, true> The databases, by name, where the trail has its new names. */
     private array $renamed = [];
 
+    /** @var array<string, true> The databases, by name, where the trail has the column of the transaction. */
+    private array $stamped = [];
+
     /**
      * Whether the trail of the connection's database has its columns under their new names.
      *
@@ -39,6 +45,22 @@ final class AuditTrailColumns
         }
 
         return isset($this->renamed[$database]);
+    }
+
+    /**
+     * Whether the trail of the connection's database has the column of the transaction an entry was
+     * committed in.
+     *
+     * @param  Connection  $connection  The connection whose database is asked.
+     */
+    public function hasTransactionId(Connection $connection): bool
+    {
+        $database = $connection->getDatabaseName();
+        if (! isset($this->stamped[$database]) && $connection->getSchemaBuilder()->hasColumn(WriteGuard::AUDIT_ENTRIES, 'transaction_id')) {
+            $this->stamped[$database] = true;
+        }
+
+        return isset($this->stamped[$database]);
     }
 
     /**

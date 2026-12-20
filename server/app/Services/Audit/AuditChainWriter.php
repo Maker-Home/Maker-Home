@@ -21,7 +21,8 @@ use App\Support\Secrets\Keyring;
  * last entry's place and fingerprint, then inserts each entry in turn with the next place, the
  * fingerprint of the one before, and its own. `sequence` is unique, so a transaction that read a stale
  * head (one at REPEATABLE READ or above, whose snapshot is older than the lock) fails on the insert and
- * never forks the chain.
+ * never forks the chain. Every entry of the one commit carries the transaction's id, which the connection
+ * makes for it, so the trail reads one act that changed several records as one.
  *
  * What an entry holds of each field is decided here by its class: an ordinary field's values are in the
  * entry; a sensitive field's are encrypted through the keyring into a row of `audit_sensitive_values`,
@@ -63,12 +64,14 @@ final readonly class AuditChainWriter
      *
      * @param  AuditedConnection  $connection  The connection, inside the transaction about to commit.
      * @param  list<PendingEntry>  $entries  The transaction's entries, oldest first.
+     * @param  string  $transactionId  The id of the transaction they are committed in.
      *
      * @throws \Throwable When the database refuses a write; the caller rolls the transaction back.
      */
-    public function append(AuditedConnection $connection, array $entries): void
+    public function append(AuditedConnection $connection, array $entries, string $transactionId): void
     {
-        $connection->writeGuard()->asAuditTrail(function () use ($connection, $entries): void {
+        $connection->writeGuard()->asAuditTrail(function () use ($connection, $entries, $transactionId): void {
+            $stamped = $this->columns->hasTransactionId($connection);
             $this->takeChainLock($connection);
             /** @var ?object{sequence: int|string, fingerprint: string} $head */
             $head = $connection->table(WriteGuard::AUDIT_ENTRIES)->orderByDesc('sequence')->first(['sequence', 'fingerprint']);
@@ -109,6 +112,9 @@ final readonly class AuditChainWriter
                 // migrations that run before the one that adds it can still write their entries.
                 if ($entry->actor->signInSessionId !== null) {
                     $row['sign_in_session_id'] = $entry->actor->signInSessionId;
+                }
+                if ($stamped) {
+                    $row['transaction_id'] = $transactionId;
                 }
                 $row['fingerprint'] = $previous = $this->fingerprinter->fingerprint($row);
                 $entryKey = $connection->table(WriteGuard::AUDIT_ENTRIES)->insertGetId($this->columns->named($connection, $row));

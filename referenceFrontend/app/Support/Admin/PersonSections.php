@@ -78,7 +78,7 @@ final readonly class PersonSections
     private const string VIOLATIONS_OPERATION = 'listPersonViolations';
 
     /** The reads of what the Activity section shows, the activity and the ways to the audit trail: the caller may open it where they may make either. */
-    private const array ACTIVITY_OPERATIONS = ['listPersonActivity', 'listAuditEntries'];
+    private const array ACTIVITY_OPERATIONS = ['listPersonActivity', 'listAuditTransactions'];
 
     /**
      * @param  array<string, string>  $sections  Each section's id and its heading, in order, as `<x-record-head :sections>` takes them.

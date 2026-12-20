@@ -128,6 +128,7 @@ final class ListFilterSchemasTest extends TestCase
         $this->assertSame([
             'listAccessRecords' => 'checkedAtPreset',
             'listAuditEntries' => 'datePreset',
+            'listAuditTransactions' => 'datePreset',
             'listBillingRuns' => 'datePreset',
             'listInvoices' => 'raisedPreset',
             'listLogEntries' => 'datePreset',

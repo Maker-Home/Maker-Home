@@ -12,6 +12,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\SettingType;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
+use App\Http\Requests\Audit\ListAuditTransactionsRequest;
 use App\Http\Requests\Audit\ListLogEntriesRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\Settings\ChangeSettingRequest;
@@ -70,7 +71,7 @@ abstract class SystemTestCase extends ApiTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([PagedListRequest::class, SetSettingRequest::class, ChangeSettingRequest::class, ListAuditEntriesRequest::class, ListLogEntriesRequest::class] as $formRequest) {
+        foreach ([PagedListRequest::class, SetSettingRequest::class, ChangeSettingRequest::class, ListAuditEntriesRequest::class, ListAuditTransactionsRequest::class, ListLogEntriesRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 

@@ -1,34 +1,43 @@
 {{--
-    The audit trail (App\Http\Controllers\Admin\Audit\ListAuditEntries, AUD-7, ADM-1): $entries is a page
-    of the API's list, the newest first, and $cursor the page's cursor. Over it stands the list's bar
-    (<x-list-bar>, $bar), drawn from what the list declares (App\Http\Controllers\Admin\Audit\AuditList):
-    Views, with its built-in views and the saved views of the list's report; then one form with Entry type,
-    When and Done by, which opens on people and keys, and under Add filter the person who did it, the API key, the personal access token, the person it is about, the record's type and
-    id, the setting, the action and the request, sent by its one Apply; then Clear all. A refusal of a
-    saved view's Save view, Share, Unshare or Delete is shown above the bar. $entries is null where the API refused, with $refusal then, shown above the entries.
+    The audit trail (App\Http\Controllers\Admin\Audit\ListAuditEntries, AUD-1, AUD-7, ADM-1): $entries is a
+    page of the API's list of transactions, the newest first, each whole with its entries, and $cursor the
+    page's cursor. Over it stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
+    (App\Http\Controllers\Admin\Audit\AuditList): Views, with its built-in views and the saved views of the
+    list's report; then one form with Entry type, When and Done by, which opens on everything, and under Add
+    filter the person who did it, the API key, the personal access token, the person it is about, the record's
+    type and id, the setting, the action, the request and the transaction, sent by its one Apply; then Clear
+    all. A refusal of a saved view's Save view, Share, Unshare or Delete is shown above the bar. $entries is
+    null where the API refused, with $refusal then, shown above the entries.
 
-    Each entry is one row of a table that stacks on a phone, with who did it, through what, from where,
-    and each field's change as its audit class allows. What made a row tall is folded under it: its
-    changes, with the link to everything done in the same request. A fold is a <details> element, so it
-    opens on a press with script off. A person, a key, a record, an action and a request in an entry each
-    link to the list with that filter set, which the bar draws as a pill, redrawn in place with the bar
-    (App\Support\Admin\Lists\ListBar::TARGET); each keeps the list's Done by, so a record's history from the
-    system's work is the system's too, but for Everything done in the same step, which lists everything. The column From shows the address stated for the caller, else the
-    address of the connection, and nothing where there is neither, as for the system's own work (SEC-54).
-    An entry made with a personal
+    Each transaction is one row of a table that stacks on a phone: when, which links to the list of that one
+    transaction; the type of its first entry; who did it, through what and from where; what was done, the
+    action's words or, where there is none, the cause's, then the first record changed and "and N more
+    records" where there are more; and its changes. What made a row tall is folded under it, in a <details>
+    element, so it opens on a press with script off: for a row of one entry, each field's change as its
+    audit class allows; for a row of several, each entry in order, its record as the first record is drawn
+    and its field changes, leaving out a field set from empty to a record of the same row, which is drawn
+    above it (a reference cleared or moved stays), and where the API gave only the first page of its entries, how many of how many, with a link to
+    the transaction; then the link to everything done in the same request. A person, a key, a record, an action, a
+    request and a transaction in a row each link to the list with that filter set, which the bar draws as a
+    pill, redrawn in place with the bar (App\Support\Admin\Lists\ListBar::TARGET); the links to an action, a
+    key and a personal token keep the list's Done by, and the others send none, so a history read from a row
+    is whole. The column From shows the address stated for the caller, else the address of the connection,
+    and nothing where there is neither, as for the system's own work (SEC-54). A row made with a personal
     access token says so beside who acted, "with the token" and the token's name, which links to the list
     of that token's entries, and under it what the token could do, in the words of $choices
     (App\Support\SignIn\TokenChoiceWords): everything they can do, or the areas and the admin work chosen.
+
+    Filtered to one transaction ($transactionId), the page draws that transaction's entries one per row,
+    read by listAuditEntries under every filter of the bar and paged by the pager, under one header of when,
+    who and the action or the cause, read once from the transaction ($header), so it is the same on every
+    page; the bar is drawn as on every view, and its Clear all leaves the transaction.
 
     Every value of the contract's lists is put in words here, the type of entry by
     App\Support\Admin\AuditWords as the bar's choices are, and with App\Support\Admin\Words for a value
     this page does not know. The API gives who acted, the person it was for and the key as a reference, its
     id and its name, and the record by id with its name where it has one: the name is then the link's text and
-    the id follows it, small, so it can still be read and copied. Where the API gives no name, or a person or
-    key not on file named by its id, the id is the link's text. A row the API names through the record it
-    belongs to has that record drawn first, "{parent words} {parent name} › {record words}", its name linked
-    to its own entries as the record's is (AUD-7). A database
-    migration has no id and no page: it is named by the name the trail keeps, as plain text with no link.
+    the id follows it, small, so it can still be read and copied (admin.audit.record). Where the API gives no
+    name, or a person or key not on file named by its id, the id is the link's text.
 --}}
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
@@ -344,11 +353,9 @@
         default => Words::of($type),
     };
     $items = $entries !== null ? $entries->items : [];
-    // A link to a record's or a person's history opens on everything, as the link to the same step does, so
-    // a history read from an entry is whole; the other links from an entry keep the list's Done by, which the
-    // address holds where it is not the default.
+    // The links to an action and to a personal token keep the list's Done by, which the address holds where it
+    // is not the default; a record's, a person's, a request's and a transaction's history sends none, so it is whole.
     $doneBy = array_intersect_key($kept, [\App\Http\Controllers\Admin\Audit\AuditList::DONE_BY => true]);
-    $everything = [\App\Http\Controllers\Admin\Audit\AuditList::DONE_BY => 'everything'];
 @endphp
 <x-layouts.admin title="Audit trail">
     <x-slot:scripts>
@@ -373,26 +380,81 @@
                         <x-slot:action><x-button :href="route('admin.audit')" :target="\App\Support\Admin\Lists\ListBar::TARGET">Show all entries</x-button></x-slot:action>
                     @endif
                 </x-empty>
-            @else
-                <x-table label="Audit entries" :headings="['When', 'Type', 'Who', 'What', 'Changes', 'From']">
+            @elseif ($transactionId !== null)
+                @php
+                    $head = $header ?? $items[0];
+                    $token = $head->credential->personalToken;
+                    $credential = $token === null ? $credentialWords($head->credential->type) : '';
+                    $inPage = array_values(array_filter(array_map(static fn (\App\ApiClient\AuditEntry $entry): ?string => $entry->record->id, $items)));
+                @endphp
+                <div class="card-body border-bottom" data-testid="auditTransactionHeader">
+                    <div><x-moment :at="$head->at" /></div>
+                    <div>{{ $actorWords($head->actor->type) }}
+                        @if ($head->actor->person !== null)
+                            <a href="{{ route('admin.audit', ['actorPersonId' => $head->actor->person->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">@if ($head->actor->person->name !== $head->actor->person->id){{ $head->actor->person->name }}@else<code>{{ $head->actor->person->id }}</code>@endif</a>
+                        @endif
+                        @if ($head->actor->integrationKey !== null)
+                            <a href="{{ route('admin.audit', ['integrationKeyId' => $head->actor->integrationKey->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">{{ $head->actor->integrationKey->name }}</a>
+                        @endif
+                        @if ($token !== null)
+                            <span data-testid="auditPersonalToken">with the token {{ $token->name }}</span>
+                        @elseif ($credential !== '')
+                            <span class="small text-secondary">{{ $credential }}</span>
+                        @endif
+                    </div>
+                    @if ($head->operationId !== null)
+                        <div><a href="{{ route('admin.audit', ['operationId' => $head->operationId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">{{ Words::of($head->operationId) }}</a></div>
+                    @elseif ($head->actor->cause !== null)
+                        <div data-testid="auditWhatCause">{{ $causeWords($head->actor->cause) }}</div>
+                    @endif
+                </div>
+                <x-table label="Entries of the transaction" :headings="['Record', 'Changes']">
                     @foreach ($items as $entry)
                         @php
-                            $actor = $actorWords($entry->actor->type);
-                            $token = $entry->credential->personalToken;
-                            $credential = $token === null ? $credentialWords($entry->credential->type) : '';
-                            $scope = $token === null ? $scopeWords($entry->credential->scopes[0] ?? '') : '';
+                            $shownChanges = array_values(array_filter($entry->changes, static fn (\App\ApiClient\AuditChange $change): bool => ! ($change->before === null && in_array($change->after, $inPage, true))));
+                        @endphp
+                        <tr data-testid="auditTransactionEntry" data-id="{{ $entry->id }}">
+                            <td>@include('admin.audit.record', ['record' => $entry->record])</td>
+                            <td>
+                                @if ($shownChanges === [])
+                                    <span class="text-secondary">None</span>
+                                @else
+                                    <ul class="list-unstyled mb-0">@include('admin.audit.changes', ['changes' => $shownChanges])</ul>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </x-table>
+            @else
+                <x-table label="Audit trail" :headings="['When', 'Type', 'Who', 'What', 'Changes', 'From']">
+                    @foreach ($items as $transaction)
+                        @php
+                            $first = $transaction->entries[0] ?? null;
+                            $actor = $actorWords($transaction->actor->type);
+                            $token = $transaction->credential->personalToken;
+                            $credential = $token === null ? $credentialWords($transaction->credential->type) : '';
+                            $scope = $token === null ? $scopeWords($transaction->credential->scopes[0] ?? '') : '';
                             $how = $token === null
                                 ? trim($credential.($scope === '' ? '' : ($credential === '' ? 'Limited to ' : ', limited to ').$scope))
-                                : $choices->say($entry->credential->scopes, false);
+                                : $choices->say($transaction->credential->scopes, false);
+                            $several = count($transaction->entries) > 1;
+                            // Inside a row of several entries, a field set where it was empty to a record of the same row is left out: that record is drawn above it. A reference cleared or moved stays.
+                            $inRow = $several ? array_values(array_filter(array_map(static fn (\App\ApiClient\AuditEntry $entry): ?string => $entry->record->id, $transaction->entries))) : [];
+                            $shown = static fn (\App\ApiClient\AuditEntry $entry): array => array_values(array_filter(
+                                $entry->changes,
+                                static fn (\App\ApiClient\AuditChange $change): bool => ! ($change->before === null && in_array($change->after, $inRow, true)),
+                            ));
+                            $changeCount = array_sum(array_map(static fn (\App\ApiClient\AuditEntry $entry): int => count($shown($entry)), $transaction->entries));
+                            $more = $transaction->entryCount - 1;
                         @endphp
-                        <tr data-testid="auditEntry" data-id="{{ $entry->id }}">
-                            <td><x-moment :at="$entry->at" /></td>
-                            <td><span class="badge {{ $typeBadge($named($entry->type)) }}">{{ AuditWords::entryType($entry->type) }}</span></td>
+                        <tr data-testid="auditTransaction" data-id="{{ $transaction->id }}">
+                            <td><a href="{{ route('admin.audit', ['transactionId' => $transaction->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}" data-testid="auditTransactionLink"><x-moment :at="$transaction->at" /></a></td>
+                            <td>@if ($first !== null)<span class="badge {{ $typeBadge($named($first->type)) }}">{{ AuditWords::entryType($first->type) }}</span>@endif</td>
                             <td>
                                 <div>{{ $actor }}
-                                    @foreach ([['actorPersonId', $entry->actor->person], ['integrationKeyId', $entry->actor->integrationKey]] as [$filter, $mention])
+                                    @foreach ([['actorPersonId', $transaction->actor->person], ['integrationKeyId', $transaction->actor->integrationKey]] as [$filter, $mention])
                                         @if ($mention !== null)
-                                            <a href="{{ route('admin.audit', [$filter => $mention->id, ...($filter === 'actorPersonId' ? $everything : $doneBy)]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">@if ($mention->name !== $mention->id){{ $mention->name }}@else<code>{{ $mention->id }}</code>@endif</a>
+                                            <a href="{{ route('admin.audit', [$filter => $mention->id, ...($filter === 'actorPersonId' ? [] : $doneBy)]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">@if ($mention->name !== $mention->id){{ $mention->name }}@else<code>{{ $mention->id }}</code>@endif</a>
                                             @if ($mention->name !== $mention->id)
                                                 <code class="small">{{ $mention->id }}</code>
                                             @endif
@@ -402,70 +464,70 @@
                                         <span data-testid="auditPersonalToken">with the token <a href="{{ route('admin.audit', ['personalTokenId' => $token->id, ...$doneBy]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">{{ $token->name }}</a></span>
                                     @endif
                                 </div>
-                                @if ($entry->actor->forPerson !== null)
-                                    <div class="small">For @if ($entry->actor->forPerson->name !== $entry->actor->forPerson->id){{ $entry->actor->forPerson->name }} <code>{{ $entry->actor->forPerson->id }}</code>@else<code>{{ $entry->actor->forPerson->id }}</code>@endif</div>
+                                @if ($transaction->actor->forPerson !== null)
+                                    <div class="small">For @if ($transaction->actor->forPerson->name !== $transaction->actor->forPerson->id){{ $transaction->actor->forPerson->name }} <code>{{ $transaction->actor->forPerson->id }}</code>@else<code>{{ $transaction->actor->forPerson->id }}</code>@endif</div>
                                 @endif
-                                @if ($entry->actor->cause !== null)
-                                    <div class="small" data-testid="auditCause">{{ $causeWords($entry->actor->cause) }}</div>
+                                @if ($transaction->actor->cause !== null)
+                                    <div class="small" data-testid="auditCause">{{ $causeWords($transaction->actor->cause) }}</div>
                                 @endif
                                 @if ($how !== '')
                                     <div class="small text-secondary" data-testid="auditCredential">{{ $how }}</div>
                                 @endif
                             </td>
                             <td>
-                                @if ($entry->operationId !== null)
-                                    <div><a href="{{ route('admin.audit', ['operationId' => $entry->operationId, ...$doneBy]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">{{ Words::of($entry->operationId) }}</a></div>
+                                @if ($transaction->operationId !== null)
+                                    <div><a href="{{ route('admin.audit', ['operationId' => $transaction->operationId, ...$doneBy]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">{{ Words::of($transaction->operationId) }}</a></div>
+                                @elseif ($transaction->actor->cause !== null)
+                                    <div data-testid="auditWhatCause">{{ $causeWords($transaction->actor->cause) }}</div>
                                 @endif
-                                <div @class(['small text-secondary' => $entry->operationId !== null])>
-                                    @if ($entry->record->parent !== null)
-                                        {{ $recordWords($entry->record->parent->type) }}
-                                        <a href="{{ route('admin.audit', ['recordType' => $entry->record->parent->type, 'recordId' => $entry->record->parent->id, ...$everything]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}" data-testid="auditRecordParent">@if ($entry->record->parent->name !== null){{ $entry->record->parent->name }}@else<code>{{ $entry->record->parent->id }}</code>@endif</a>
-                                        ›
-                                    @endif
-                                    {{ $recordWords($entry->record->type) }}
-                                    @if ($entry->record->id !== null)
-                                        <a href="{{ route('admin.audit', ['recordType' => $entry->record->type, 'recordId' => $entry->record->id, ...$everything]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">@if ($entry->record->name !== null)<span data-testid="auditRecordName">{{ $entry->record->name }}</span>@else<code>{{ $entry->record->id }}</code>@endif</a>
-                                        @if ($entry->record->name !== null)
-                                            <code class="small">{{ $entry->record->id }}</code>
-                                        @endif
-                                    @elseif ($entry->record->name !== null)
-                                        <code data-testid="auditRecordName">{{ $entry->record->name }}</code>
+                                <div @class(['small text-secondary' => $transaction->operationId !== null || $transaction->actor->cause !== null])>
+                                    @include('admin.audit.record', ['record' => $transaction->record])
+                                    @if ($more > 0)
+                                        <span data-testid="auditMoreRecords">and {{ $more === 1 ? '1 more record' : $more.' more records' }}</span>
                                     @endif
                                 </div>
                             </td>
                             <td>
-                                @if ($entry->changes === [])
+                                @if (! $several && ($first === null || $first->changes === []))
                                     <span class="text-secondary">None</span>
-                                    @if ($entry->requestId !== null)
-                                        <div class="small"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId, ...$everything]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Everything done in the same step</a></div>
+                                    @if ($transaction->requestId !== null)
+                                        <div class="small"><a href="{{ route('admin.audit', ['requestId' => $transaction->requestId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Everything done in the same step</a></div>
                                     @endif
+                                @elseif (! $several)
+                                    <details data-testid="auditChanges">
+                                        <summary class="link-primary">{{ count($first->changes) === 1 ? '1 change' : count($first->changes).' changes' }}</summary>
+                                        <ul class="list-unstyled mb-0 mt-1">
+                                            @include('admin.audit.changes', ['changes' => $first->changes])
+                                        </ul>
+                                        @if ($transaction->requestId !== null)
+                                            <div class="small mt-1"><a href="{{ route('admin.audit', ['requestId' => $transaction->requestId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Everything done in the same step</a></div>
+                                        @endif
+                                    </details>
                                 @else
                                     <details data-testid="auditChanges">
-                                        <summary class="link-primary">{{ count($entry->changes) === 1 ? '1 change' : count($entry->changes).' changes' }}</summary>
-                                        <ul class="list-unstyled mb-0 mt-1">
-                                            @foreach ($entry->changes as $change)
-                                                <li data-testid="auditChange">
-                                                    <strong>{{ $words($change->field) }}</strong>
-                                                    @if ($named($change->auditClass) === 'secret')
-                                                        changed (a secret, never recorded)
-                                                    @elseif ($named($change->auditClass) === 'sensitive' && $change->before === null && $change->after === null)
-                                                        changed (the values were removed, or you do not have permission to see them)
-                                                    @else
-                                                        {{ $value($change->before) }} → {{ $value($change->after) }}
-                                                        @if ($named($change->auditClass) === 'sensitive')
-                                                            <span class="text-secondary small">(sensitive)</span>
-                                                        @endif
+                                        <summary class="link-primary">{{ $transaction->entryCount }} records, {{ $changeCount === 1 ? '1 change' : $changeCount.' changes' }}</summary>
+                                        <ol class="list-unstyled mb-0 mt-1">
+                                            @foreach ($transaction->entries as $entry)
+                                                <li data-testid="auditTransactionEntry" @class(['mt-2' => ! $loop->first])>
+                                                    <div>@include('admin.audit.record', ['record' => $entry->record])</div>
+                                                    @if ($shown($entry) !== [])
+                                                        <ul class="list-unstyled ms-3 mb-0">
+                                                            @include('admin.audit.changes', ['changes' => $shown($entry)])
+                                                        </ul>
                                                     @endif
                                                 </li>
                                             @endforeach
-                                        </ul>
-                                        @if ($entry->requestId !== null)
-                                            <div class="small mt-1"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId, ...$everything]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Everything done in the same step</a></div>
+                                        </ol>
+                                        @if ($transaction->entriesTruncated)
+                                            <div class="small mt-1" data-testid="auditTruncated">Showing the first {{ count($transaction->entries) }} of {{ $transaction->entryCount }} records. <a href="{{ route('admin.audit', ['transactionId' => $transaction->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">See this transaction</a></div>
+                                        @endif
+                                        @if ($transaction->requestId !== null)
+                                            <div class="small mt-1"><a href="{{ route('admin.audit', ['requestId' => $transaction->requestId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Everything done in the same step</a></div>
                                         @endif
                                     </details>
                                 @endif
                             </td>
-                            <td data-testid="auditFrom">{{ $entry->from->statedAddress ?? $entry->from->connectionAddress ?? '' }}</td>
+                            <td data-testid="auditFrom">{{ $transaction->from->statedAddress ?? $transaction->from->connectionAddress ?? '' }}</td>
                         </tr>
                     @endforeach
                 </x-table>

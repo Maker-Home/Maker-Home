@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Audit;
 use App\ApiClient\ApiPool;
 use App\ApiClient\AuditEntryList;
 use App\ApiClient\AuditEntryType;
+use App\ApiClient\AuditTransactionList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\AuditWords;
@@ -16,13 +17,16 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 
 /**
- * The audit trail as it declares itself (docs/design.md ADM-1, AUD-7, listAuditEntries): the type of
- * entry and the days it was made in, shown from the start, each day sent as the moment it begins in the
- * organization's time zone, from the first and before the second; Done by, shown from the start, which
- * opens on people and keys (a request or the command line), with the system (a job or an import) and
- * everything one choice away, sent as `actorOrigin` to the operation and the report; and, under Add filter, who did it (a
- * person, an API key or a personal access token), the person an entry is about, the record's type and id, a system setting's key,
- * the action and the request. A link from another page or from an entry sets one of these. It has no
+ * The audit trail as it declares itself (docs/design.md ADM-1, AUD-1, AUD-7, listAuditTransactions), one
+ * row for each transaction: the type of entry and the days it was made in, shown from the start, each day
+ * sent as the moment it begins in the organization's time zone, from the first and before the second; Done
+ * by, shown from the start, which opens on everything, with people and keys (a request or the command line)
+ * and the system (a job or an import) one choice away, sent as `actorOrigin` to the operation and the
+ * report; and, under Add filter, who did it (a person, an API key or a personal access token), the person
+ * an entry is about, the record's type and id, a system setting's key, the action, the request and the
+ * transaction. A link from another page or from a row sets one of these; set to one transaction, the list
+ * is that transaction's entries one by one, read by `listAuditEntries` under the other filters too and
+ * paged ({@see entriesOfTransaction()}), under the transaction's header ({@see transaction()}). It has no
  * search and no orders, since the operation takes neither, and no stepping, since the API has no read of
  * an entry's neighbors and an entry has no page of its own. The contract names no permission on any of
  * its filters. Its report is `auditTrail`, which takes every filter by the same name, a day as its moment,
@@ -36,7 +40,7 @@ final readonly class AuditList
     public const string ROUTE = 'admin.audit';
 
     /** The operation that answers the list. */
-    public const string OPERATION = 'listAuditEntries';
+    public const string OPERATION = 'listAuditTransactions';
 
     /** The report of this list, which takes its filters by the same names. */
     public const string REPORT = 'auditTrail';
@@ -75,6 +79,7 @@ final readonly class AuditList
                 ListFilter::text('settingKey', 'Setting'),
                 ListFilter::text('operationId', 'Action'),
                 ListFilter::text('requestId', 'Request id'),
+                ListFilter::text('transactionId', 'Transaction id'),
             ],
             views: [
                 new BuiltInView('Sign-ins', ['type' => AuditEntryType::SignIn->value]),
@@ -84,14 +89,14 @@ final readonly class AuditList
     }
 
     /**
-     * Done by: people and keys, through a request or the command line, which the list opens on; the
-     * system, through a job or an import; or everything, which sends no origin (AUD-4, AUD-7).
+     * Done by: everything, which sends no origin and which the list opens on; people and keys, through a
+     * request or the command line; or the system, through a job or an import (AUD-4, AUD-7).
      */
     public static function doneBy(): ListFilter
     {
-        return ListFilter::choice(self::DONE_BY, 'Done by', ['people' => 'People and keys', 'system' => 'The system', 'everything' => 'Everything'])
-            ->sentAs('actorOrigin', ['people' => 'request,commandLine', 'system' => 'job,import', 'everything' => null])
-            ->byDefault('people')
+        return ListFilter::choice(self::DONE_BY, 'Done by', ['everything' => 'Everything', 'people' => 'People and keys', 'system' => 'The system'])
+            ->sentAs('actorOrigin', ['everything' => null, 'people' => 'request,commandLine', 'system' => 'job,import'])
+            ->byDefault('everything')
             ->shownFromStart();
     }
 
@@ -100,7 +105,39 @@ final readonly class AuditList
      *
      * @param  ListQuery  $query  The list's query, its page included.
      */
-    public function page(ListQuery $query): AuditEntryList|Refusal
+    public function page(ListQuery $query): AuditTransactionList|Refusal
+    {
+        $zone = $this->time->zone();
+
+        return $this->pool->listAuditTransactions(
+            from: $query->moment('from', $zone),
+            to: $query->moment('to', $zone),
+            datePreset: $query->preset('datePreset')?->value,
+            actorPersonId: $query->get('actorPersonId'),
+            actorOrigin: self::doneBy()->sent($query->get(self::DONE_BY)),
+            integrationKeyId: $query->get('integrationKeyId'),
+            personalTokenId: $query->get('personalTokenId'),
+            recordType: $query->get('recordType'),
+            recordId: $query->get('recordId'),
+            type: AuditEntryType::tryFrom($query->get('type') ?? ''),
+            operationId: $query->get('operationId'),
+            requestId: $query->get('requestId'),
+            transactionId: $query->get('transactionId'),
+            aboutPersonId: $query->get('aboutPersonId'),
+            settingKey: $query->get('settingKey'),
+            cursor: $query->get(ListDeclaration::CURSOR),
+            returnTotalSize: true,
+        )->answer();
+    }
+
+    /**
+     * A page of the entries of the one transaction the list is filtered to (AUD-7), one by one, by the
+     * list of entries and its pager, under every other filter of the list as well: a transaction longer
+     * than a page is read on here.
+     *
+     * @param  ListQuery  $query  The list's query, its page and its transaction included.
+     */
+    public function entriesOfTransaction(ListQuery $query): AuditEntryList|Refusal
     {
         $zone = $this->time->zone();
 
@@ -117,10 +154,22 @@ final readonly class AuditList
             type: AuditEntryType::tryFrom($query->get('type') ?? ''),
             operationId: $query->get('operationId'),
             requestId: $query->get('requestId'),
+            transactionId: $query->get('transactionId'),
             aboutPersonId: $query->get('aboutPersonId'),
             settingKey: $query->get('settingKey'),
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         )->answer();
+    }
+
+    /**
+     * The one transaction the list is filtered to, read once for its header, which every page of its
+     * entries shares: when it was made, who did it and the action or the cause.
+     *
+     * @param  string  $transactionId  The transaction.
+     */
+    public function transaction(string $transactionId): AuditTransactionList|Refusal
+    {
+        return $this->pool->listAuditTransactions(transactionId: $transactionId, limit: 1)->answer();
     }
 }

@@ -35,7 +35,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_each_entry_shows_who_through_what_from_where_and_each_change_as_its_class_allows(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()], 'nextEntries'));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([self::entry()], 'nextEntries'));
 
         $response = $this->get('/admin/audit');
 
@@ -55,21 +55,21 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->assertSame(['4 changes'], self::summaries((string) $response->getContent()), 'The changes are folded under the entry, and the fold says how many it holds.');
         $response->assertSee('<td data-testid="auditFrom" data-label="From">198.51.100.7</td>', false);
         $response->assertDontSee('192.0.2.10')->assertDontSee('frontendKey');
-        $response->assertSeeInOrder(['<details data-testid="auditChanges">', '<a href="http://localhost/admin/audit?requestId='.A::id('request').'&amp;doneBy=everything" data-mh-target="listBar listResults">Everything done in the same step</a>', '</details>'], false);
-        $response->assertSee('href="http://localhost/admin/audit?actorPersonId='.$person.'&amp;doneBy=everything"', false);
-        $response->assertSee('href="http://localhost/admin/audit?recordType=person&amp;recordId='.$record.'&amp;doneBy=everything"', false);
+        $response->assertSeeInOrder(['<details data-testid="auditChanges">', '<a href="http://localhost/admin/audit?requestId='.A::id('request').'" data-mh-target="listBar listResults">Everything done in the same step</a>', '</details>'], false);
+        $response->assertSee('href="http://localhost/admin/audit?actorPersonId='.$person.'"', false);
+        $response->assertSee('href="http://localhost/admin/audit?recordType=person&amp;recordId='.$record.'"', false);
         $response->assertSee('href="http://localhost/admin/audit?cursor=nextEntries"', false);
     }
 
-    public function test_a_link_to_a_records_or_a_persons_history_opens_on_everything_and_the_others_keep_done_by(): void
+    public function test_a_link_to_a_records_or_a_persons_history_sends_no_done_by_and_the_others_keep_it(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()]));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([self::entry()]));
 
         $response = $this->get('/admin/audit?doneBy=system')->assertOk();
 
-        $response->assertSee('href="http://localhost/admin/audit?actorPersonId='.A::id('actor').'&amp;doneBy=everything"', false);
-        $response->assertSee('href="http://localhost/admin/audit?recordType=person&amp;recordId='.A::id('record').'&amp;doneBy=everything"', false);
+        $response->assertSee('href="http://localhost/admin/audit?actorPersonId='.A::id('actor').'"', false);
+        $response->assertSee('href="http://localhost/admin/audit?recordType=person&amp;recordId='.A::id('record').'"', false);
         $response->assertSee('href="http://localhost/admin/audit?operationId=changePersonName&amp;doneBy=system"', false);
     }
 
@@ -77,13 +77,13 @@ final class AuditScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding([self::VIEW]);
         $renamed = ['record' => ['type' => 'databaseMigration', 'id' => null, 'etag' => '"re8097765d5d025c650b94dba0055f191"', 'name' => '0001_01_01_000000_rename_pages_to_documents', 'parent' => null], 'actor' => ['type' => 'system', 'person' => null, 'integrationKey' => null, 'forPerson' => null, 'cause' => 'migration'], 'operationId' => null];
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([[...self::entry(), ...$renamed, 'id' => A::id('renamed'), 'etag' => '"r48858f4a69855632fd5f79e26c75b465"'], self::entry()]));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([[...self::entry(), ...$renamed, 'id' => A::id('renamed'), 'etag' => '"r48858f4a69855632fd5f79e26c75b465"'], self::entry()]));
 
         $response = $this->get('/admin/audit');
 
         $response->assertOk()->assertSeeInOrder(['Database migration', '<code data-testid="auditRecordName">0001_01_01_000000_rename_pages_to_documents</code>'], false);
         $response->assertDontSee('recordType=databaseMigration', false);
-        $response->assertSee('href="http://localhost/admin/audit?recordType=person&amp;recordId='.A::id('record').'&amp;doneBy=everything"', false);
+        $response->assertSee('href="http://localhost/admin/audit?recordType=person&amp;recordId='.A::id('record').'"', false);
     }
 
     public function test_a_name_the_api_gives_beside_an_id_is_the_links_text_with_the_id_after_it(): void
@@ -92,23 +92,23 @@ final class AuditScreenTest extends AdminScreenTestCase
         $named = [...self::entry(), 'id' => A::id('named'), 'etag' => '"r713aac221864712ace2cd8a26b21fefa"'];
         $named['actor']['person']['name'] = 'Avery Example';
         $named['record']['name'] = 'Robin Sample';
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([$named, self::entry()]));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([$named, self::entry()]));
 
         $response = $this->get('/admin/audit');
 
-        $response->assertOk()->assertSeeInOrder(['href="http://localhost/admin/audit?actorPersonId='.A::id('actor').'&amp;doneBy=everything"', '>Avery Example</a>', '<code class="small">'.A::id('actor').'</code>'], false);
-        $response->assertSeeInOrder(['href="http://localhost/admin/audit?recordType=person&amp;recordId='.A::id('record').'&amp;doneBy=everything"', '<span data-testid="auditRecordName">Robin Sample</span></a>', '<code class="small">'.A::id('record').'</code>'], false);
+        $response->assertOk()->assertSeeInOrder(['href="http://localhost/admin/audit?actorPersonId='.A::id('actor').'"', '>Avery Example</a>', '<code class="small">'.A::id('actor').'</code>'], false);
+        $response->assertSeeInOrder(['href="http://localhost/admin/audit?recordType=person&amp;recordId='.A::id('record').'"', '<span data-testid="auditRecordName">Robin Sample</span></a>', '<code class="small">'.A::id('record').'</code>'], false);
         $this->assertSame(1, substr_count((string) $response->getContent(), 'data-testid="auditRecordName"'), 'A record answered with no name is named by its id alone.');
     }
 
     public function test_entry_type_and_when_are_on_the_bar_from_the_start_not_set_and_the_rest_under_add_filter(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([]));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([]));
 
         $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
 
-        $this->assertSame([['actorOrigin' => 'request,commandLine', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'), 'Nothing narrows the list that its address does not say, but the people and keys it opens on.');
+        $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditTransactions'), 'query'), 'Nothing narrows the list that its address does not say.');
         $this->assertSame([['reportKey' => 'auditTrail', 'mine' => 'false', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/savedViews'), 'query'), 'The page reads the entries and the saved views of their report.');
         $form = self::between($html, '<form method="get" action="http://localhost/admin/audit"', '</form>');
         foreach (['type' => 'Entry type', 'from' => 'When'] as $field => $label) {
@@ -120,7 +120,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         }
         $this->assertStringContainsString('<label class="form-label" for="bar-to">Before</label>', $form);
         $more = self::between($form, 'data-testid="addFilter"', '</details>');
-        $fields = ['actorPersonId' => 'Done by the person', 'integrationKeyId' => 'Done with the API key', 'personalTokenId' => 'Done with the personal access token', 'aboutPersonId' => 'About', 'recordType' => 'Record type', 'recordId' => 'Record id', 'settingKey' => 'Setting', 'operationId' => 'Action', 'requestId' => 'Request id'];
+        $fields = ['actorPersonId' => 'Done by the person', 'integrationKeyId' => 'Done with the API key', 'personalTokenId' => 'Done with the personal access token', 'aboutPersonId' => 'About', 'recordType' => 'Record type', 'recordId' => 'Record id', 'settingKey' => 'Setting', 'operationId' => 'Action', 'requestId' => 'Request id', 'transactionId' => 'Transaction id'];
         $at = 0;
         foreach ($fields as $field => $label) {
             $here = strpos($more, 'data-testid="more-'.$field.'" data-mh-add="'.$field.'" data-label="'.$label.'"');
@@ -134,31 +134,31 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->assertStringContainsString('<script src="/assets/listBar.js?v=', $html);
     }
 
-    public function test_the_list_opens_on_people_and_keys_and_done_by_sends_where_the_work_started(): void
+    public function test_the_list_opens_on_everything_and_done_by_sends_where_the_work_started(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->fallback('GET', '/api/v1/auditEntries', 200, self::entries([]));
+        $this->api->fallback('GET', '/api/v1/auditTransactions', 200, self::entries([]));
 
         $opened = (string) $this->get('/admin/audit')->assertOk()->getContent();
         $system = (string) $this->get('/admin/audit?doneBy=system')->assertOk()->getContent();
-        $this->get('/admin/audit?doneBy=everything')->assertOk();
-        $this->get('/admin/audit?doneBy=people')->assertStatus(303)->assertRedirect('http://localhost/admin/audit');
+        $this->get('/admin/audit?doneBy=people')->assertOk();
+        $this->get('/admin/audit?doneBy=everything')->assertStatus(303)->assertRedirect('http://localhost/admin/audit');
 
         $this->assertSame([
-            ['actorOrigin' => 'request,commandLine', 'returnTotalSize' => 'true'],
-            ['actorOrigin' => 'job,import', 'returnTotalSize' => 'true'],
             ['returnTotalSize' => 'true'],
-        ], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'), 'Everything sends no origin.');
+            ['actorOrigin' => 'job,import', 'returnTotalSize' => 'true'],
+            ['actorOrigin' => 'request,commandLine', 'returnTotalSize' => 'true'],
+        ], array_column($this->api->callsTo('GET', '/api/v1/auditTransactions'), 'query'), 'Everything sends no origin.');
         $pill = self::between($opened, 'data-testid="pill-doneBy"', '</details>');
-        $this->assertMatchesRegularExpression('#<summary class="btn mh-btn--soft mh-pill">Done by: People and keys<#', $pill, 'Shown from the start, on its default.');
-        $this->assertMatchesRegularExpression('#name="doneBy" value=""\s+checked\s*>\s*<span>People and keys</span>#', $pill, 'The default is chosen, and sends nothing.');
+        $this->assertMatchesRegularExpression('#<summary class="btn mh-btn--soft mh-pill">Done by: Everything<#', $pill, 'Shown from the start, on its default.');
+        $this->assertMatchesRegularExpression('#name="doneBy" value=""\s+checked\s*>\s*<span>Everything</span>#', $pill, 'The default is chosen, and sends nothing.');
         $this->assertStringNotContainsString('<span>Any</span>', $pill);
-        foreach (['system' => 'The system', 'everything' => 'Everything'] as $value => $words) {
+        foreach (['people' => 'People and keys', 'system' => 'The system'] as $value => $words) {
             $this->assertMatchesRegularExpression('#name="doneBy" value="'.$value.'"\s*>\s*<span>'.$words.'</span>#', $pill);
         }
         $this->assertStringContainsString('>Done by: The system<', $system);
-        $this->assertStringNotContainsString('Show all entries', $opened, 'The list on its default is every entry it opens on.');
-        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="http://localhost/admin/audit" data-mh-target="listBar listResults">Show all entries</a>', $system, 'Show all entries goes back to people and keys.');
+        $this->assertStringNotContainsString('Show all entries', $opened, 'The list on its default is every entry.');
+        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="http://localhost/admin/audit" data-mh-target="listBar listResults">Show all entries</a>', $system, 'Show all entries goes back to everything.');
     }
 
     public function test_from_shows_the_address_stated_else_the_connections_and_nothing_for_the_systems_work(): void
@@ -169,9 +169,9 @@ final class AuditScreenTest extends AdminScreenTestCase
         $job = [...self::entry(), 'id' => A::id('jobEntry'), 'etag' => '"r1c8e3d7b2a9f05e4c6b7d8e9fa123456"', 'operationId' => null, 'requestId' => null];
         $job['actor'] = ['type' => 'system', 'person' => null, 'integrationKey' => null, 'forPerson' => null, 'cause' => 'queuedJob:lookUpGravatars'];
         $job['from'] = ['statedAddress' => null, 'connectionAddress' => null, 'vouchedBy' => 'none', 'vouchingIntegrationKeyId' => null];
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([self::entry(), $key, $job]));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([self::entry(), $key, $job]));
 
-        $html = (string) $this->get('/admin/audit?doneBy=everything')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
 
         preg_match_all('#<td[^>]*data-testid="auditFrom"[^>]*>(.*?)</td>#s', $html, $from);
         $this->assertSame(['198.51.100.7', '192.0.2.10', ''], array_map(trim(...), $from[1]));
@@ -181,12 +181,12 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_a_filter_added_under_add_filter_is_sent_by_apply_and_drawn_as_its_pill(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()], 'nextEntries'));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([self::entry()], 'nextEntries'));
         $actor = A::id('actor');
 
         $html = (string) $this->get('/admin/audit?type=change&actorPersonId='.$actor)->assertOk()->getContent();
 
-        $this->assertSame([['actorPersonId' => $actor, 'actorOrigin' => 'request,commandLine', 'type' => 'change', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'));
+        $this->assertSame([['actorPersonId' => $actor, 'type' => 'change', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditTransactions'), 'query'));
         $this->assertMatchesRegularExpression('#data-testid="pill-actorPersonId".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set"\s+aria-current="true"\s*>Done by the person: '.$actor.'<#s', $html);
         $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="http://localhost/admin/audit?type=change" data-mh-bar-remove>Remove filter</a>', $html);
         $this->assertStringNotContainsString('data-testid="more-actorPersonId"', $html, 'A filter set is a pill, no longer under Add filter.');
@@ -197,14 +197,14 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_a_link_from_another_page_opens_the_list_with_its_filter_drawn_as_a_pill(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->fallback('GET', '/api/v1/auditEntries', 200, self::entries([]));
+        $this->api->fallback('GET', '/api/v1/auditTransactions', 200, self::entries([]));
         $person = A::id('about');
 
         $setting = (string) $this->get('/admin/audit?settingKey=backupStaleAfterHours')->assertOk()->getContent();
         $about = (string) $this->get('/admin/audit?aboutPersonId='.$person)->assertOk()->getContent();
         $request = (string) $this->get('/admin/audit?requestId='.A::id('request'))->assertOk()->getContent();
 
-        $this->assertSame([['actorOrigin' => 'request,commandLine', 'settingKey' => 'backupStaleAfterHours', 'returnTotalSize' => 'true'], ['actorOrigin' => 'request,commandLine', 'aboutPersonId' => $person, 'returnTotalSize' => 'true'], ['actorOrigin' => 'request,commandLine', 'requestId' => A::id('request'), 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'));
+        $this->assertSame([['settingKey' => 'backupStaleAfterHours', 'returnTotalSize' => 'true'], ['aboutPersonId' => $person, 'returnTotalSize' => 'true'], ['requestId' => A::id('request'), 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditTransactions'), 'query'));
         $this->assertStringContainsString('>Setting: backupStaleAfterHours<', $setting);
         $this->assertStringContainsString('>About: '.$person.'<', $about);
         $this->assertStringContainsString('>Request id: '.A::id('request').'<', $request);
@@ -214,31 +214,31 @@ final class AuditScreenTest extends AdminScreenTestCase
     {
         $this->travelTo(new \DateTimeImmutable('2030-01-15T12:00:00Z'));
         $this->signInHolding([self::VIEW, 'reports.report.view', 'reports.reportRun.create', 'reports.reportRun.view'], self::ZONE);
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([]));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([]));
 
         $html = (string) $this->get('/admin/audit?from=2030-01-01&to=2030-02-01')->assertOk()->getContent();
 
-        $this->assertSame([['from' => '2030-01-01T05:00:00Z', 'to' => '2030-02-01T05:00:00Z', 'actorOrigin' => 'request,commandLine', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'), 'A day is the moment it begins in the organization\'s time zone.');
+        $this->assertSame([['from' => '2030-01-01T05:00:00Z', 'to' => '2030-02-01T05:00:00Z', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditTransactions'), 'query'), 'A day is the moment it begins in the organization\'s time zone.');
         $this->assertStringContainsString('>When: Jan 1 – Jan 31<', $html);
     }
 
     public function test_a_saved_views_moments_come_back_as_its_days(): void
     {
         $this->signInHolding([self::VIEW], self::ZONE);
-        $this->api->fallback('GET', '/api/v1/auditEntries', 200, self::entries([]));
+        $this->api->fallback('GET', '/api/v1/auditTransactions', 200, self::entries([]));
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([self::savedView(['from' => '2030-01-01T05:00:00Z', 'type' => 'security', 'actorOrigin' => 'request,commandLine'])]));
 
         $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
-        $open = (string) $this->get('/admin/audit?type=security&from=2030-01-01')->assertOk()->getContent();
+        $open = (string) $this->get('/admin/audit?type=security&from=2030-01-01&doneBy=people')->assertOk()->getContent();
 
-        $this->assertStringContainsString('href="http://localhost/admin/audit?type=security&amp;from=2030-01-01&amp;view='.A::id('mine').'" data-mh-target="listBar listResults">Alerts this year</a>', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/audit?type=security&amp;from=2030-01-01&amp;doneBy=people&amp;view='.A::id('mine').'" data-mh-target="listBar listResults">Alerts this year</a>', $html, 'A view of what people and keys did opens on them.');
         $this->assertStringContainsString('<summary class="btn mh-btn--soft">View: Alerts this year<', $open);
     }
 
     public function test_each_built_in_view_is_a_link_and_the_button_names_the_view_open(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->fallback('GET', '/api/v1/auditEntries', 200, self::entries([]));
+        $this->api->fallback('GET', '/api/v1/auditTransactions', 200, self::entries([]));
 
         $plain = (string) $this->get('/admin/audit')->assertOk()->getContent();
         $signIns = (string) $this->get('/admin/audit?type=signIn')->assertOk()->getContent();
@@ -262,14 +262,14 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->get('/admin/audit?from=2030-01-01T08:00&type=everything&requestId=&bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/audit');
         $this->get('/admin/audit?savedViewId='.A::id('mine').'&type=change')->assertStatus(303)->assertRedirect('http://localhost/admin/audit?type=change');
 
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/auditEntries'), 'The list is asked only at the address as mended.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/auditTransactions'), 'The list is asked only at the address as mended.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/savedViews'), 'Nothing is read for the bar of an address to mend.');
     }
 
     public function test_a_refusal_of_the_list_is_shown_above_the_entries_in_the_apis_words_under_the_bar(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->respond('GET', '/api/v1/auditEntries', 400, A::refusal('invalidArgument', 'Check the search.', ['recordType' => 'This is too long.']));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 400, A::refusal('invalidArgument', 'Check the search.', ['recordType' => 'This is too long.']));
 
         $response = $this->get('/admin/audit?recordType=person');
 
@@ -278,13 +278,13 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->assertLessThan(strpos($html, 'Check the search.'), strpos($html, 'data-testid="listBar"'), 'The bar stays above, to change the filter.');
         $this->assertLessThan(strpos($html, 'Check the search.'), strpos($html, 'data-testid="auditEntries"'));
         $this->assertStringNotContainsString('data-testid="noEntries"', $html);
-        $this->assertStringNotContainsString('data-testid="auditEntry"', $html);
+        $this->assertStringNotContainsString('data-testid="auditTransaction"', $html);
     }
 
     public function test_a_person_the_api_refuses_sees_its_words_and_the_menu_entry_disabled(): void
     {
         $this->signInHolding(['system.job.view', 'system.scheduledJob.view']);
-        $this->api->respond('GET', '/api/v1/auditEntries', 403, A::refusal('permissionMissing', 'You may not read the audit trail.'));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 403, A::refusal('permissionMissing', 'You may not read the audit trail.'));
 
         $response = $this->get('/admin/audit');
 
@@ -296,21 +296,21 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_every_control_is_drawn_for_who_may_open_the_list_and_no_export(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([]));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([]));
 
         $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-testid="exportForm"', $html, 'The audit trail is not exported from its page.');
         $this->assertMatchesRegularExpression('#<a class="dropdown-item" href="[^"]+" data-mh-modal data-mh-page data-mh-bar-save data-testid="saveAsNewView">Save as new view…</a>#', $html, 'Every person who may open the list keeps views of it.');
         $this->assertControlsDisabledNotLeftOut('/admin/audit', [PermissionKey::SystemAuditEntryView], function (): void {
-            $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()]));
+            $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([self::entry()]));
         });
     }
 
     public function test_save_view_is_drawn_while_a_view_of_the_persons_own_is_open(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->fallback('GET', '/api/v1/auditEntries', 200, self::entries([]));
+        $this->api->fallback('GET', '/api/v1/auditTransactions', 200, self::entries([]));
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([self::savedView(['type' => 'security'])]));
 
         $html = (string) $this->get('/admin/audit?type=change&view='.A::id('mine'))->assertOk()->getContent();
@@ -330,7 +330,7 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_an_empty_trail_says_so_and_a_search_that_finds_nothing_leads_back_to_every_entry(): void
     {
         $this->signInHolding([self::VIEW]);
-        $this->api->fallback('GET', '/api/v1/auditEntries', 200, self::entries([]));
+        $this->api->fallback('GET', '/api/v1/auditTransactions', 200, self::entries([]));
 
         $this->get('/admin/audit')->assertOk()->assertSee('No entries found.')->assertDontSee('Show all entries');
         $this->get('/admin/audit?type=security')->assertOk()->assertSee('No entries found.')
@@ -340,14 +340,14 @@ final class AuditScreenTest extends AdminScreenTestCase
     public function test_a_value_pressed_in_a_row_filters_the_list_in_place_with_its_pill(): void
     {
         $this->signInHolding([self::VIEW, PermissionKey::ReportsReportView->value, PermissionKey::ReportsReportRunCreate->value, PermissionKey::ReportsReportRunView->value]);
-        $this->api->fallback('GET', '/api/v1/auditEntries', 200, self::entries([self::entry()]));
+        $this->api->fallback('GET', '/api/v1/auditTransactions', 200, self::entries([self::entry()]));
         $target = ListBar::TARGET;
-        $url = 'http://localhost/admin/audit?requestId='.A::id('request').'&doneBy=everything';
+        $url = 'http://localhost/admin/audit?requestId='.A::id('request');
 
         $this->get('/admin/audit')->assertOk()->assertSee('<a href="'.e($url).'" data-mh-target="'.$target.'">Everything done in the same step</a>', false);
         $parts = InPlace::parts((string) $this->get($url, InPlace::read($target))->assertOk()->getContent(), $target);
 
-        $this->assertSame(['requestId' => A::id('request'), 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/auditEntries')[1]['query']);
+        $this->assertSame(['requestId' => A::id('request'), 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/auditTransactions')[1]['query']);
         $this->assertMatchesRegularExpression('#data-testid="pill-requestId".*?>Request id: '.A::id('request').'<#s', $parts['listBar']);
         $this->assertStringContainsString('Change person name', $parts['listResults']);
     }
@@ -362,7 +362,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $entry['record'] = ['type' => 'roleGrant', 'id' => A::id('record'), 'etag' => '"racdd92289ff88e98303d46577db84f06"', 'name' => null, 'parent' => null];
         $entry['operationId'] = null;
         $entry['changes'] = [['field' => 'active', 'auditClass' => 'ordinary', 'before' => true, 'after' => false]];
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([$entry]));
 
         $response = $this->get('/admin/audit')->assertOk();
 
@@ -378,13 +378,13 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW]);
         $entry = self::entry();
         $entry['record'] = ['type' => 'contactPoint', 'id' => A::id('record'), 'etag' => '"racdd92289ff88e98303d46577db84f06"', 'name' => null, 'parent' => ['type' => 'person', 'id' => A::id('parent'), 'etag' => '"r2449afa67b38b4094e765f4cd493f99b"', 'name' => 'Robin Sample']];
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([$entry]));
 
         $response = $this->get('/admin/audit')->assertOk();
 
         $parent = self::between((string) $response->getContent(), 'data-testid="auditRecordParent"', '</a>');
         $this->assertStringContainsString('Robin Sample', $parent);
-        $response->assertSee('recordType=person&amp;recordId='.A::id('parent').'&amp;doneBy=everything"', false);
+        $response->assertSee('recordType=person&amp;recordId='.A::id('parent').'"', false);
         $response->assertSeeInOrder(['Person', 'Robin Sample', '›', 'Contact detail']);
     }
 
@@ -393,17 +393,17 @@ final class AuditScreenTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW]);
         $entry = self::entry();
         $entry['credential'] = ['type' => 'personalToken', 'scopes' => ['everything'], 'personalToken' => ['id' => A::id('token'), 'etag' => '"rff378bfccf9af4cca5e8e405a184caa9"', 'name' => 'Calendar script']];
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([$entry]));
 
         $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
 
         $this->assertStringContainsString('<span data-testid="auditPersonalToken">with the token <a href="http://localhost/admin/audit?personalTokenId='.A::id('token').'" data-mh-target="listBar listResults">Calendar script</a></span>', $html);
         $this->assertStringNotContainsString('With a personal access token', $html, 'The token\'s name says it once.');
 
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([$entry]));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([$entry]));
         $filtered = (string) $this->get('/admin/audit?personalTokenId='.A::id('token'))->assertOk()->getContent();
 
-        $this->assertSame(['actorOrigin' => 'request,commandLine', 'personalTokenId' => A::id('token'), 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/auditEntries')[1]['query']);
+        $this->assertSame(['personalTokenId' => A::id('token'), 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/auditTransactions')[1]['query']);
         $this->assertMatchesRegularExpression('#data-testid="pill-personalTokenId".*?<summary class="btn mh-btn--soft mh-pill mh-pill--set"\s+aria-current="true"\s*>Done with the personal access token: '.A::id('token').'<#s', $filtered);
         $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="http://localhost/admin/audit" data-mh-bar-remove>Remove filter</a>', $filtered);
     }
@@ -416,7 +416,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $limited = self::entry();
         $limited['id'] = A::id('limitedEntry');
         $limited['credential'] = ['type' => 'personalToken', 'scopes' => ['moneyRead', 'eventsChange', 'rolePowers'], 'personalToken' => ['id' => A::id('doorToken'), 'etag' => '"rfe8fe32499553e53c7ccbf92d9010e4a"', 'name' => 'Door script']];
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, self::entries([$whole, $limited]));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([$whole, $limited]));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/personalTokenScopes', 200, A::personalTokenScopes());
 
         $response = $this->get('/admin/audit')->assertOk();
@@ -428,8 +428,82 @@ final class AuditScreenTest extends AdminScreenTestCase
         $response->assertDontSee('Limited to money read');
     }
 
+    public function test_a_row_of_several_entries_shows_the_first_record_and_opens_on_each_entry_in_order(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $holding = [...self::entry(), 'id' => A::id('holdingEntry'), 'operationId' => 'grantCertification', 'record' => ['type' => 'certificationHolding', 'id' => A::id('holding'), 'etag' => '"r6f1d2c3b4a5968778695a4b3c2d1e0f9"', 'name' => 'Sample certification', 'parent' => null]];
+        $holding['changes'] = [['field' => 'revokedAt', 'auditClass' => 'ordinary', 'before' => null, 'after' => null]];
+        $grant = [...self::entry(), 'id' => A::id('grantEntry'), 'etag' => '"r2ecf1c4f89931b713f8bf275497fc9e0"', 'operationId' => 'grantCertification', 'record' => ['type' => 'certificationGrant', 'id' => A::id('grant'), 'etag' => '"r0a1b2c3d4e5f60718293a4b5c6d7e8f9"', 'name' => null, 'parent' => null]];
+        $grant['changes'] = [['field' => 'certificationHoldingId', 'auditClass' => 'ordinary', 'before' => null, 'after' => A::id('holding')], ['field' => 'method', 'auditClass' => 'ordinary', 'before' => null, 'after' => 'byHand'], ['field' => 'renewsHoldingId', 'auditClass' => 'ordinary', 'before' => A::id('holding'), 'after' => null]];
+        $gained = self::transaction($holding, $grant);
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::page([$gained]));
+
+        $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'data-testid="auditTransaction"'), 'One act is one row.');
+        $this->assertStringContainsString('<a href="http://localhost/admin/audit?transactionId='.$gained['id'].'" data-mh-target="listBar listResults" data-testid="auditTransactionLink">', $html, 'Its time lists that one transaction.');
+        $what = self::between($html, '>Grant certification</a>', '</td>');
+        $this->assertStringContainsString('Sample certification', $what);
+        $this->assertStringContainsString('<span data-testid="auditMoreRecords">and 1 more record</span>', $what);
+        $this->assertSame(['2 records, 3 changes'], self::summaries($html));
+        $opened = self::between($html, 'data-testid="auditChanges"', '</details>');
+        $this->assertSame(2, substr_count($opened, 'data-testid="auditTransactionEntry"'));
+        $this->assertLessThan(strpos($opened, 'Grant of a certification'), strpos($opened, 'Certification held'), 'The entries in order, the holding first.');
+        $this->assertSame(['Revoked at — → —', 'Method — → byHand', 'Renews holding id '.A::id('holding').' → —'], self::changeItems($html), 'The grant\'s field set to the holding above it is left out; a reference cleared stays.');
+    }
+
+    public function test_a_row_longer_than_a_page_says_how_many_it_shows_and_links_to_the_transaction(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $second = [...self::entry(), 'id' => A::id('second'), 'etag' => '"r4a8209523fd77a4955275e3275ff93f4"', 'record' => ['type' => 'person', 'id' => A::id('other'), 'etag' => '"r0a1b2c3d4e5f60718293a4b5c6d7e8f9"', 'name' => null, 'parent' => null]];
+        $long = ['etag' => '"r6f77c43a3d708770472beaea090aad14"', ...self::transaction(self::entry(), $second), 'entryCount' => 120, 'entriesTruncated' => true];
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::page([$long]));
+
+        $html = (string) $this->get('/admin/audit')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<div class="small mt-1" data-testid="auditTruncated">Showing the first 2 of 120 records. <a href="http://localhost/admin/audit?transactionId='.$long['id'].'" data-mh-target="listBar listResults">See this transaction</a></div>', $html);
+        $this->assertStringContainsString('and 119 more records', $html);
+    }
+
+    public function test_one_transaction_lists_its_entries_one_by_one_a_page_at_a_time_under_its_header_and_the_bars_filters(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $stamp = 'tx'.A::id('entry').'0000';
+        $first = ['etag' => '"r82d00918bb43039cc7b5787e6730cf99"', ...self::entry(), 'transactionId' => $stamp];
+        $later = [...self::entry(), 'id' => A::id('later'), 'etag' => '"r0cd10d1425f7c10036ebd288defbf73b"', 'at' => '2030-03-04T05:06:07Z', 'transactionId' => $stamp, 'record' => ['type' => 'person', 'id' => A::id('other'), 'etag' => '"r0a1b2c3d4e5f60718293a4b5c6d7e8f9"', 'name' => null, 'parent' => null]];
+        $header = [...self::transaction($first, $later), 'id' => $stamp, 'etag' => '"rea2d5727fbca70e689949ba028657491"', 'at' => '2030-01-02T03:04:05Z'];
+        $this->api->fallback('GET', '/api/v1/auditTransactions', 200, self::page([$header]));
+        $this->api->respond('GET', '/api/v1/auditEntries', 200, [...A::list([$first], 'secondPage'), 'recordsNotFollowed' => 0]);
+        $this->api->respond('GET', '/api/v1/auditEntries', 200, [...A::list([$later]), 'recordsNotFollowed' => 0]);
+
+        $opened = (string) $this->get('/admin/audit?type=change&transactionId='.$stamp)->assertOk()->getContent();
+        $next = (string) $this->get('/admin/audit?type=change&transactionId='.$stamp.'&cursor=secondPage')->assertOk()->getContent();
+
+        $this->assertSame([['type' => 'change', 'transactionId' => $stamp, 'returnTotalSize' => 'true'], ['type' => 'change', 'transactionId' => $stamp, 'cursor' => 'secondPage', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/auditEntries'), 'query'), 'The bar\'s other filters apply within the transaction.');
+        $this->assertSame([['transactionId' => $stamp, 'limit' => '1'], ['transactionId' => $stamp, 'limit' => '1']], array_column($this->api->callsTo('GET', '/api/v1/auditTransactions'), 'query'), 'The header is read from the transaction.');
+        $this->assertStringContainsString('href="http://localhost/admin/audit?type=change&amp;transactionId='.$stamp.'&amp;cursor=secondPage"', $opened);
+        $this->assertStringContainsString('data-testid="auditTransactionEntry" data-id="'.A::id('later').'"', $next, 'The entries past the first page are read.');
+        $this->assertSame(1, substr_count($next, 'data-testid="auditTransactionHeader"'), 'Who and the action are drawn once above the entries.');
+        $this->assertSame(self::between($opened, 'data-testid="auditTransactionHeader"', '</div>'), self::between($next, 'data-testid="auditTransactionHeader"', '</div>'), 'The header does not move between pages.');
+        $this->assertMatchesRegularExpression('#data-testid="pill-transactionId".*?>Transaction id: '.$stamp.'<#s', $opened, 'The bar is drawn, the transaction a pill.');
+        $this->assertMatchesRegularExpression('#data-testid="pill-type".*?>Entry type: Change<#s', $opened);
+    }
+
+    public function test_a_records_history_lists_the_transactions_that_hold_it(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([self::entry()]));
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, self::entries([self::entry()]));
+
+        $this->get('/admin/audit')->assertOk()->assertSee('href="http://localhost/admin/audit?recordType=person&amp;recordId='.A::id('record').'"', false);
+        $history = (string) $this->get('/admin/audit?recordType=person&recordId='.A::id('record'))->assertOk()->getContent();
+
+        $this->assertSame(['recordType' => 'person', 'recordId' => A::id('record'), 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/auditTransactions')[1]['query']);
+        $this->assertStringContainsString('data-testid="auditTransaction" data-id="'.self::transaction(self::entry())['id'].'"', $history);
+    }
+
     /**
-     * A page of entries as the API answers it.
+     * A page of transactions as the API answers it, each of one entry.
      *
      * @param  list<array<string, mixed>>  $items  The entries.
      * @param  ?string  $nextCursor  The next page's cursor; null for none.
@@ -437,7 +511,48 @@ final class AuditScreenTest extends AdminScreenTestCase
      */
     private static function entries(array $items, ?string $nextCursor = null): array
     {
-        return [...A::list($items, $nextCursor), 'recordsNotFollowed' => 0];
+        return self::page(array_map(static fn (array $entry): array => self::transaction($entry), $items), $nextCursor);
+    }
+
+    /**
+     * A page of transactions as the API answers it.
+     *
+     * @param  list<array<string, mixed>>  $transactions  The transactions.
+     * @param  ?string  $nextCursor  The next page's cursor; null for none.
+     * @return array<string, mixed>
+     */
+    private static function page(array $transactions, ?string $nextCursor = null): array
+    {
+        return [...A::list($transactions, $nextCursor), 'recordsNotFollowed' => 0];
+    }
+
+    /**
+     * A transaction as the API answers it: its entries, each carrying its id, and who, how, from where and
+     * the first record, as its first entry has them.
+     *
+     * @param  array<string, mixed>  ...$entries  Its entries, oldest first; the first names the transaction by its own id.
+     * @return array<string, mixed>
+     */
+    private static function transaction(array ...$entries): array
+    {
+        $first = $entries[0];
+        $id = 'tx'.$first['id'].'0000';
+        $entries = array_map(static fn (array $entry): array => [...$entry, 'transactionId' => $id], array_values($entries));
+
+        return [
+            'id' => $id,
+            'etag' => '"r'.md5($id).'"',
+            'at' => $first['at'],
+            'actor' => $first['actor'],
+            'credential' => $first['credential'],
+            'operationId' => $first['operationId'],
+            'from' => $first['from'],
+            'requestId' => $first['requestId'],
+            'record' => $first['record'],
+            'entries' => $entries,
+            'entryCount' => count($entries),
+            'entriesTruncated' => false,
+        ];
     }
 
     /**
@@ -464,6 +579,7 @@ final class AuditScreenTest extends AdminScreenTestCase
             ],
             'from' => ['statedAddress' => '198.51.100.7', 'connectionAddress' => '192.0.2.10', 'vouchedBy' => 'frontendKey', 'vouchingIntegrationKeyId' => A::id('key')],
             'requestId' => A::id('request'),
+            'transactionId' => null,
         ];
     }
 

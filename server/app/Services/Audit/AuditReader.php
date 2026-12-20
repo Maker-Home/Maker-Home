@@ -19,6 +19,8 @@ use App\Support\Audit\AuditEntryView;
 use App\Support\Audit\AuditFieldChange;
 use App\Support\Audit\AuditFilter;
 use App\Support\Audit\AuditPage;
+use App\Support\Audit\AuditTransactionPage;
+use App\Support\Audit\AuditTransactionView;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
 use App\Support\Refusal;
@@ -53,6 +55,14 @@ use Psr\Log\LoggerInterface;
  * one of its entries holds that id as a field's before or after. The person's records are found first,
  * through the index on what entries changed, and the page is then read from each type of their records,
  * from what they did and from what was done for them, each through its own index, newest first.
+ *
+ * The trail is also read by transaction (AUD-1): every entry one commit wrote carries the transaction's
+ * id, and a page of transactions is paged on the first entry of each that the filter finds, an entry no
+ * entry of its transaction before it matches, so each transaction is found once and the page is read
+ * through the same indexes as a page of entries, whatever the trail holds. The transactions found are then
+ * read in one query, each to as many entries as the page's limit, those the filter matched first, so what
+ * was asked for is always among them, with the count of all it holds. An entry
+ * written before the trail kept the id is a transaction of its own.
  */
 final readonly class AuditReader
 {
@@ -67,6 +77,9 @@ final readonly class AuditReader
 
     /** How many steps down from a person's own records the records that refer to them are followed. */
     private const int REFERENCE_STEPS = 3;
+
+    /** The columns a page reads of the entries it finds before it reads them whole. */
+    private const array FIRST_COLUMNS = ['id', 'sequence', 'public_id', 'transaction_id'];
 
     /** How many of a person's records one call follows to the records that refer to them, by default. */
     public const int RECORD_CEILING = 10_000;
@@ -350,6 +363,148 @@ final readonly class AuditReader
     }
 
     /**
+     * One page of the transactions a filter finds, newest first: a transaction is found where any of its
+     * entries matches, and is answered with the entries it committed, those the filter matched first and
+     * then the rest, each part oldest first, as many as the page's limit, with how many it holds in all, so a longer one is read on under its own filter. It is paged
+     * by the shared pager on the position of the first entry of each transaction the filter finds, and a
+     * person's history keeps its ceiling of the records it follows.
+     *
+     * @param  AuditFilter  $filter  Which transactions: those holding an entry it asks for.
+     * @param  AuditReadAllowance  $allowance  What the caller may see.
+     * @param  PageRequest  $page  The page asked for, as {@see read()} takes it; the total counts transactions.
+     * @return AuditTransactionPage|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     *
+     * @throws \JsonException When an entry's changes are not JSON, or a filter cannot be written as JSON.
+     */
+    public function readTransactions(AuditFilter $filter, AuditReadAllowance $allowance, PageRequest $page = new PageRequest(null, self::DEFAULT_LIMIT)): AuditTransactionPage|Refusal
+    {
+        $notFollowed = 0;
+        $person = null;
+        if ($filter->aboutPersonId === null) {
+            $query = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)->select(self::FIRST_COLUMNS);
+            $this->applyFilter($query, $filter);
+            $this->firstOfTransaction($query, $filter, null);
+            $paged = $this->pager->page($query->orderByDesc('sequence'), $page);
+        } else {
+            $ids = array_values(array_unique([$filter->aboutPersonId, ...$filter->mergedPersonIds]));
+            [$records, $notFollowed] = $this->recordsOf($ids, $filter->personRecordType);
+            $person = [$ids, $records];
+            $paged = $this->pager->page(
+                $this->personUnion($filter, $ids, $records, $page->limit, true)->orderByDesc('sequence'),
+                $page,
+                $this->personUnion($filter, $ids, $records, CursorPager::COUNT_LIMIT, true),
+            );
+        }
+        if ($paged instanceof Refusal) {
+            return $paged;
+        }
+        $stamps = [];
+        $alone = [];
+        foreach ($paged->items as $first) {
+            /** @var object{id: int|string, transaction_id: ?string} $first */
+            if ($first->transaction_id === null) {
+                $alone[] = (int) $first->id;
+            } else {
+                $stamps[] = (string) $first->transaction_id;
+            }
+        }
+        $rows = [];
+        $counts = [];
+        if ($paged->items !== []) {
+            // Each transaction's first page of entries, those the filter matched first, with how many it holds in all.
+            $entries = WriteGuard::AUDIT_ENTRIES;
+            $matched = $this->connections->connection()->table($entries.' AS matched')->selectRaw('0')
+                ->whereColumn('matched.id', $entries.'.id');
+            // The columns the filter names, unqualified, are the matched entry's.
+            $this->applyFilter($matched, $filter);
+            if ($person !== null) {
+                $this->wherePerson($matched, $person[0], $person[1], 'matched');
+            }
+            $ranked = $this->connections->connection()->table($entries)
+                ->where(static fn (Builder $query): Builder => $query->whereIn('transaction_id', $stamps)->orWhereIn('id', $alone))
+                ->select($entries.'.*')->selectSub($matched->limit(1), 'match_rank');
+            $numbered = $this->connections->connection()->table($ranked, 'ranked')
+                ->selectRaw('*, row_number() OVER (PARTITION BY COALESCE(transaction_id, public_id) ORDER BY COALESCE(match_rank, 1), sequence) AS place_in_transaction, '
+                    .'count(*) OVER (PARTITION BY COALESCE(transaction_id, public_id)) AS entries_in_transaction');
+            $rows = array_values($this->connections->connection()->table($numbered, 'numbered')
+                ->where('place_in_transaction', '<=', $page->limit)->orderBy('place_in_transaction')->get()->all());
+            foreach ($rows as $row) {
+                /** @var object{public_id: string, transaction_id: ?string, entries_in_transaction: int|string} $row */
+                $counts[$row->transaction_id ?? $row->public_id] = (int) $row->entries_in_transaction;
+            }
+        }
+        /** @var list<object> $rows */
+        $values = $this->keptApartValues($rows, $allowance);
+        $byTransaction = [];
+        foreach ($rows as $row) {
+            $entry = $this->view($row, $values);
+            $byTransaction[$entry->transactionKey()][] = $entry;
+        }
+        $transactions = [];
+        foreach ($paged->items as $first) {
+            /** @var object{public_id: string, transaction_id: ?string} $first */
+            $key = $first->transaction_id ?? $first->public_id;
+            $entries = $byTransaction[$key] ?? [];
+            if ($entries !== []) {
+                $transactions[] = new AuditTransactionView($key, $entries, $counts[$key] ?? count($entries));
+            }
+        }
+
+        return new AuditTransactionPage($transactions, $paged->nextCursor, $paged->previousCursor, $notFollowed, $paged->totalSize, $paged->totalSizeIsMore);
+    }
+
+    /**
+     * Narrow a query of matching entries to the first of each transaction: an entry written before the
+     * trail kept the transaction's id, or one that no entry of its transaction before it matches. Each
+     * transaction is then found once, and the test is one look in the index of a transaction's entries.
+     *
+     * @param  Builder  $query  The query over the entries, already narrowed to the filter.
+     * @param  AuditFilter  $filter  The filter the entries before it are matched against.
+     * @param  ?array{0: list<string>, 1: array<string, list<string>>}  $person  For a person's history, their ids and their records' ids by type, which an entry before it is matched against too.
+     *
+     * @throws \JsonException When a value cannot be written as JSON.
+     */
+    private function firstOfTransaction(Builder $query, AuditFilter $filter, ?array $person): void
+    {
+        $entries = WriteGuard::AUDIT_ENTRIES;
+        $query->where(function (Builder $first) use ($entries, $filter, $person): void {
+            $first->whereNull($entries.'.transaction_id')->orWhereNotExists(function (Builder $earlier) use ($entries, $filter, $person): void {
+                // The columns the filter names, unqualified, are the earlier entry's.
+                $earlier->selectRaw('1')->from($entries.' AS earlier')
+                    ->whereColumn('earlier.transaction_id', $entries.'.transaction_id')
+                    ->whereColumn('earlier.sequence', '<', $entries.'.sequence');
+                $this->applyFilter($earlier, $filter);
+                if ($person !== null) {
+                    $this->wherePerson($earlier, $person[0], $person[1], 'earlier');
+                }
+            });
+        });
+    }
+
+    /**
+     * Narrow a query of entries under an alias to those about a person: done by them, done for them, or about
+     * one of their records.
+     *
+     * @param  Builder  $query  The query.
+     * @param  list<string>  $ids  The person's ids: theirs and those merged into theirs.
+     * @param  array<string, list<string>>  $records  Their records' ids, by type.
+     * @param  'earlier'|'matched'  $alias  The alias the entries are read under in the query.
+     */
+    private function wherePerson(Builder $query, array $ids, array $records, string $alias): void
+    {
+        // The statements are written out for each alias, so no text of a statement is built from a value.
+        [$actor, $for, $record] = $alias === 'earlier'
+            ? ['earlier.actor_person_id = ANY(?::text[])', 'earlier.for_person_id = ANY(?::text[])', 'earlier.record_type = ? AND earlier.record_public_id = ANY(?::text[])']
+            : ['matched.actor_person_id = ANY(?::text[])', 'matched.for_person_id = ANY(?::text[])', 'matched.record_type = ? AND matched.record_public_id = ANY(?::text[])'];
+        $query->where(static function (Builder $about) use ($ids, $records, $actor, $for, $record): void {
+            $about->whereRaw($actor, [self::textArray($ids)])->orWhereRaw($for, [self::textArray($ids)]);
+            foreach ($records as $type => $recordIds) {
+                $about->orWhereRaw($record, [$type, self::textArray($recordIds)]);
+            }
+        });
+    }
+
+    /**
      * The union of a person's branches: what they did, what was done for them, and each type of their
      * records, each through its own index, newest first and cut at one more than the limit; the pager
      * adds the cursor's condition to every branch.
@@ -358,15 +513,18 @@ final readonly class AuditReader
      * @param  list<string>  $ids  The person's ids: theirs and those merged into theirs.
      * @param  array<string, list<string>>  $records  Their records' ids, by type.
      * @param  int  $limit  How many each branch is cut at, less one.
+     * @param  bool  $firstOfTransaction  Whether each branch keeps only the first entry of each transaction
+     *                                    that is about the person, so a transaction is one row of the union.
      *
      * @throws \JsonException When a value cannot be written as JSON.
      */
-    private function personUnion(AuditFilter $filter, array $ids, array $records, int $limit): Builder
+    private function personUnion(AuditFilter $filter, array $ids, array $records, int $limit, bool $firstOfTransaction = false): Builder
     {
-        $union = $this->branch($filter, $limit)->whereRaw('actor_person_id = ANY(?::text[])', [self::textArray($ids)]);
-        $union->union($this->branch($filter, $limit)->whereRaw('for_person_id = ANY(?::text[])', [self::textArray($ids)]));
+        $person = $firstOfTransaction ? [$ids, $records] : null;
+        $union = $this->branch($filter, $limit, $person)->whereRaw('actor_person_id = ANY(?::text[])', [self::textArray($ids)]);
+        $union->union($this->branch($filter, $limit, $person)->whereRaw('for_person_id = ANY(?::text[])', [self::textArray($ids)]));
         foreach ($records as $type => $recordIds) {
-            $union->union($this->branch($filter, $limit)->where('record_type', $type)->whereRaw('record_public_id = ANY(?::text[])', [self::textArray($recordIds)]));
+            $union->union($this->branch($filter, $limit, $person)->where('record_type', $type)->whereRaw('record_public_id = ANY(?::text[])', [self::textArray($recordIds)]));
         }
 
         return $union;
@@ -374,17 +532,22 @@ final readonly class AuditReader
 
     /**
      * One branch of a person's entries: the filter's other conditions, newest first, one more than the
-     * page, the entry's row key and position only. The caller narrows it to the branch's own index.
+     * page, the entry's row key, position and transaction only. The caller narrows it to the branch's own
+     * index.
      *
      * @param  AuditFilter  $filter  The conditions.
      * @param  int  $limit  The page size.
+     * @param  ?array{0: list<string>, 1: array<string, list<string>>}  $person  Where only the first entry of each transaction is kept, the person's ids and their records' ids by type.
      *
      * @throws \JsonException When a value cannot be written as JSON.
      */
-    private function branch(AuditFilter $filter, int $limit): Builder
+    private function branch(AuditFilter $filter, int $limit, ?array $person = null): Builder
     {
-        $branch = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)->select(['id', 'sequence']);
+        $branch = $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)->select(self::FIRST_COLUMNS);
         $this->applyFilter($branch, $filter);
+        if ($person !== null) {
+            $this->firstOfTransaction($branch, $filter, $person);
+        }
 
         return $branch->orderByDesc('sequence')->limit($limit + 1);
     }
@@ -559,6 +722,11 @@ final readonly class AuditReader
             if ($value !== null) {
                 $query->where($column, $value);
             }
+        }
+        if ($filter->transactionId !== null) {
+            $transaction = $filter->transactionId;
+            $query->where(static fn (Builder $committed): Builder => $committed->where('transaction_id', $transaction)
+                ->orWhere(static fn (Builder $alone): Builder => $alone->whereNull('transaction_id')->where('public_id', $transaction)));
         }
         if ($filter->actorOrigins !== []) {
             $query->whereIn('actor_origin', array_map(static fn (ActorOrigin $origin): string => $origin->value, $filter->actorOrigins));
@@ -746,7 +914,7 @@ final readonly class AuditReader
      */
     private function view(object $row, array $values): AuditEntryView
     {
-        /** @var object{public_id: string, sequence: int|string, created_at: string, type: string, action: string, actor_origin: string, actor_type: string, actor_person_id: ?string, actor_integration_key_id: ?string, for_person_id: ?string, cause: ?string, credential_type: string, credential_scope: ?string, operation_id: ?string, request_id: ?string, host: ?string, system_account: ?string, record_type: string, record_public_id: string, changes: string, stated_address: ?string, connection_address: ?string, address_vouched_by: string, vouching_integration_key_id: ?string, sign_in_session_id: ?string} $row */
+        /** @var object{public_id: string, sequence: int|string, created_at: string, type: string, action: string, actor_origin: string, actor_type: string, actor_person_id: ?string, actor_integration_key_id: ?string, for_person_id: ?string, cause: ?string, credential_type: string, credential_scope: ?string, operation_id: ?string, request_id: ?string, host: ?string, system_account: ?string, record_type: string, record_public_id: string, changes: string, stated_address: ?string, connection_address: ?string, address_vouched_by: string, vouching_integration_key_id: ?string, sign_in_session_id: ?string, transaction_id: ?string} $row */
         $actor = new Actor(
             origin: ActorOrigin::from($row->actor_origin),
             type: ActorType::from($row->actor_type),
@@ -801,6 +969,7 @@ final readonly class AuditReader
             $row->record_type,
             $row->record_public_id,
             $changes,
+            $row->transaction_id,
         );
     }
 

@@ -116,6 +116,7 @@ final readonly class AuditTrailReport implements ReportDefinition
             new ReportParameter('type', 'Only entries of this type.', array_map(static fn (AuditEntryType $type): string => $type->value, AuditEntryType::cases())),
             new ReportParameter('operationId', 'Only entries made through this operation.'),
             new ReportParameter('requestId', 'Only entries this request led to.'),
+            new ReportParameter('transactionId', 'Only entries this transaction committed, by its id.'),
             new ReportParameter('aboutPersonId', 'Only entries about this person, by their id: what was done to their record, what they did and what was done for them.'),
             new ReportParameter('settingKey', 'Only entries about the system setting of this key.'),
         ];
@@ -297,6 +298,7 @@ final readonly class AuditTrailReport implements ReportDefinition
             mergedActorIds: $actor === null ? [] : $this->people->getMergedIds($actor),
             mergedRecordIds: $recordId !== null && $recordType === (new Person)->getAuditRecordType() ? $this->people->getMergedIds($recordId) : [],
             recordNamed: ListAuditEntriesRequest::settingNamed($query->parameter('settingKey')),
+            transactionId: $query->parameter('transactionId'),
         );
     }
 

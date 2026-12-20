@@ -710,6 +710,7 @@ final class OperationPermissions
         'scheduleJob' => ['permission' => PermissionKey::SystemScheduledJobCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'removeScheduledJob' => ['permission' => PermissionKey::SystemScheduledJobDelete, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listAuditEntries' => ['permission' => PermissionKey::SystemAuditEntryView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
+        'listAuditTransactions' => ['permission' => PermissionKey::SystemAuditEntryView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listLogEntries' => ['permission' => PermissionKey::SystemLogEntryView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listRateLimitHits' => ['permission' => PermissionKey::SystemSecurityEventView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readSecurityEvent' => ['permission' => PermissionKey::SystemSecurityEventView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

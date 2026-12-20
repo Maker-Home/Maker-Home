@@ -176,13 +176,13 @@ final class ListBarPresetsTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.accessRecord.view', 'access.toolSession.view', 'system.auditEntry.view']);
         $this->api->respond('GET', '/api/v1/accessRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->api->respond('GET', '/api/v1/auditEntries', 200, [...A::list([]), 'recordsNotFollowed' => 0]);
+        $this->api->respond('GET', '/api/v1/auditTransactions', 200, [...A::list([]), 'recordsNotFollowed' => 0]);
 
         $access = (string) $this->get('/admin/access-records?checkedAtPreset=yesterday')->assertOk()->getContent();
         $audit = (string) $this->get('/admin/audit?datePreset=thisMonth')->assertOk()->getContent();
 
         $this->assertSame(['checkedAtPreset' => 'yesterday', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/accessRecords')[0]['query']);
-        $this->assertSame(['datePreset' => 'thisMonth', 'actorOrigin' => 'request,commandLine', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/auditEntries')[0]['query']);
+        $this->assertSame(['datePreset' => 'thisMonth', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/auditTransactions')[0]['query']);
         $this->assertStringContainsString('>When: Yesterday<', $access);
         $this->assertStringContainsString('>When: This month<', $audit);
     }

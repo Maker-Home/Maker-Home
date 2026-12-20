@@ -6,6 +6,8 @@ namespace App\Http\Controllers\Admin\Audit;
 
 use App\ApiClient\AuditEntry;
 use App\ApiClient\AuditEntryList;
+use App\ApiClient\AuditTransaction;
+use App\ApiClient\AuditTransactionList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
@@ -24,12 +26,14 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/audit`: the audit trail (docs/design.md AUD-7, ADM-1, listAuditEntries), the newest
- * first, drawn from what the list declares ({@see AuditList}): its address is read by the list's reader,
+ * `GET /admin/audit`: the audit trail (docs/design.md AUD-1, AUD-7, ADM-1, listAuditTransactions), one
+ * row for each transaction, the newest first, or, filtered to one transaction, that transaction's entries
+ * one by one under its header, read once from `listAuditTransactions`, the entries read by
+ * `listAuditEntries` under every filter of the address and paged; drawn from what the list declares ({@see AuditList}): its address is read by the list's reader,
  * and the API is asked with that, each day as the moment it begins in the organization's time zone, paged
  * by its cursor. Over the entries stands the list's bar ({@see ListBars}): Views, with the built-in views
  * and the saved views of the report `auditTrail`, which takes every filter of the list; then the bar's one
- * form, with Entry type, When and Add filter, sent by its one Apply; then Clear all. An address the reader had to mend is answered with a redirect to the
+ * form, with Entry type, When, Done by and Add filter, sent by its one Apply; then Clear all. An address the reader had to mend is answered with a redirect to the
  * address as mended before anything is read for the bar. A refusal, a filter the API finds at fault among
  * them, is shown above the entries in the API's words, on a page answered with the status that refusal has
  * on every screen ({@see AdminResponses::statusOf()}). Entries are only ever added: the page offers nothing
@@ -81,11 +85,15 @@ final readonly class ListAuditEntries
         if ($bar->openView !== $view) {
             return new RedirectResponse($this->bars->url($list, $query, null), 303);
         }
-        $entries = $this->entries->page($query);
-        $refusal = $entries instanceof Refusal ? $this->refusals->forPerson($entries, 'listAuditEntries') : null;
+        $transactionId = $query->get('transactionId');
+        $entries = $transactionId === null ? $this->entries->page($query) : $this->entries->entriesOfTransaction($query);
+        $header = $transactionId === null ? null : $this->entries->transaction($transactionId);
+        $header = $header instanceof AuditTransactionList ? ($header->items[0] ?? null) : null;
+        $refusal = $entries instanceof Refusal ? $this->refusals->forPerson($entries, $transactionId === null ? AuditList::OPERATION : 'listAuditEntries') : null;
         $filters = $query->withoutPage();
-        $made = $entries instanceof AuditEntryList ? array_values(array_filter($entries->items, static fn (AuditEntry $entry): bool => $entry->credential->personalToken !== null)) : [];
-        $choices = $this->choices->wordsFor($this->person->id() ?? '', array_map(static fn (AuditEntry $entry): array => $entry->credential->scopes, $made));
+        $items = $entries instanceof AuditTransactionList || $entries instanceof AuditEntryList ? $entries->items : [];
+        $made = array_values(array_filter($items, static fn (AuditTransaction|AuditEntry $row): bool => $row->credential->personalToken !== null));
+        $choices = $this->choices->wordsFor($this->person->id() ?? '', array_map(static fn (AuditTransaction|AuditEntry $row): array => $row->credential->scopes, $made));
 
         return new Response($this->views->make('admin.audit.index', [
             'entries' => $entries instanceof Refusal ? null : $entries,
@@ -96,6 +104,8 @@ final readonly class ListAuditEntries
             'kept' => $filters,
             'faults' => FormFaults::fromSession($this->session),
             'choices' => $choices,
+            'transactionId' => $transactionId,
+            'header' => $header,
         ])->render(), $refusal === null ? 200 : AdminResponses::statusOf($refusal));
     }
 }

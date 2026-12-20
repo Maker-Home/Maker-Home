@@ -18011,6 +18011,7 @@ final readonly class ApiClient
      * @param  AuditEntryType|null  $type  Only entries of this type.
      * @param  string|null  $operationId  Only entries made through this operation.
      * @param  string|null  $requestId  Only entries this request led to (LOG-2).
+     * @param  string|null  $transactionId  Only entries this transaction committed (AUD-1), by the `transactionId` an entry carries. For an entry written before the trail kept it, the entry's own id.
      * @param  string|null  $aboutPersonId  Only entries about this person: what was done to their record, what they did and what was done for them, under their id and the ids of the records merged into theirs.
      * @param  string|null  $settingKey  Only entries about the system setting of this key: every value it was given, changed or put back to its default, across the rows that held it.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
@@ -18019,7 +18020,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $actorPersonId = null, ?string $actorOrigin = null, ?string $integrationKeyId = null, ?string $personalTokenId = null, ?string $recordType = null, ?string $recordId = null, ?AuditEntryType $type = null, ?string $operationId = null, ?string $requestId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AuditEntryList|Refusal
+    public function listAuditEntries(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $actorPersonId = null, ?string $actorOrigin = null, ?string $integrationKeyId = null, ?string $personalTokenId = null, ?string $recordType = null, ?string $recordId = null, ?AuditEntryType $type = null, ?string $operationId = null, ?string $requestId = null, ?string $transactionId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AuditEntryList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -18058,6 +18059,9 @@ final readonly class ApiClient
         if ($requestId !== null) {
             $query['requestId'] = $requestId;
         }
+        if ($transactionId !== null) {
+            $query['transactionId'] = $transactionId;
+        }
         if ($aboutPersonId !== null) {
             $query['aboutPersonId'] = $aboutPersonId;
         }
@@ -18079,6 +18083,97 @@ final readonly class ApiClient
         }
 
         return AuditEntryList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read the audit trail by transaction.
+     *
+     * `GET /api/v1/auditTransactions`, permission system.auditEntry.view.
+     *
+     * @param  \DateTimeImmutable|null  $from  Only transactions with an entry at or after this time.
+     * @param  \DateTimeImmutable|null  $to  Only transactions with an entry before this time.
+     * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $actorPersonId  Only what this person did.
+     * @param  string|null  $actorOrigin  Only what work that started in one of these places did, by their values with a comma between, as `request,commandLine`: `request` for a call to the API or a sign-in page, `commandLine` for a command run on the server, `job` for a queued or scheduled job and `import` for an import (AUD-4). Left out for every origin.
+     * @param  string|null  $integrationKeyId  Only what was done with this integration key.
+     * @param  string|null  $personalTokenId  Only what was done with this personal token, revoked or ended since or not.
+     * @param  string|null  $recordType  Only transactions with an entry about this type of record. Used with recordId.
+     * @param  string|null  $recordId  Only transactions with an entry about this record.
+     * @param  AuditEntryType|null  $type  Only transactions with an entry of this type.
+     * @param  string|null  $operationId  Only transactions made through this operation.
+     * @param  string|null  $requestId  Only transactions this request led to (LOG-2).
+     * @param  string|null  $transactionId  Only this transaction (AUD-1), by its id.
+     * @param  string|null  $aboutPersonId  Only transactions with an entry about this person: what was done to their record, what they did and what was done for them, under their id and the ids of the records merged into theirs.
+     * @param  string|null  $settingKey  Only transactions with an entry about the system setting of this key: every value it was given, changed or put back to its default, across the rows that held it.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listAuditTransactions(?\DateTimeImmutable $from = null, ?\DateTimeImmutable $to = null, ?string $datePreset = null, ?string $actorPersonId = null, ?string $actorOrigin = null, ?string $integrationKeyId = null, ?string $personalTokenId = null, ?string $recordType = null, ?string $recordId = null, ?AuditEntryType $type = null, ?string $operationId = null, ?string $requestId = null, ?string $transactionId = null, ?string $aboutPersonId = null, ?string $settingKey = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AuditTransactionList|Refusal
+    {
+        $query = [];
+        if ($from !== null) {
+            $query['from'] = Decode::moment($from);
+        }
+        if ($to !== null) {
+            $query['to'] = Decode::moment($to);
+        }
+        if ($datePreset !== null) {
+            $query['datePreset'] = $datePreset;
+        }
+        if ($actorPersonId !== null) {
+            $query['actorPersonId'] = $actorPersonId;
+        }
+        if ($actorOrigin !== null) {
+            $query['actorOrigin'] = $actorOrigin;
+        }
+        if ($integrationKeyId !== null) {
+            $query['integrationKeyId'] = $integrationKeyId;
+        }
+        if ($personalTokenId !== null) {
+            $query['personalTokenId'] = $personalTokenId;
+        }
+        if ($recordType !== null) {
+            $query['recordType'] = $recordType;
+        }
+        if ($recordId !== null) {
+            $query['recordId'] = $recordId;
+        }
+        if ($type !== null) {
+            $query['type'] = $type->value;
+        }
+        if ($operationId !== null) {
+            $query['operationId'] = $operationId;
+        }
+        if ($requestId !== null) {
+            $query['requestId'] = $requestId;
+        }
+        if ($transactionId !== null) {
+            $query['transactionId'] = $transactionId;
+        }
+        if ($aboutPersonId !== null) {
+            $query['aboutPersonId'] = $aboutPersonId;
+        }
+        if ($settingKey !== null) {
+            $query['settingKey'] = $settingKey;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', '/api/v1/auditTransactions', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AuditTransactionList::fromArray(Decode::asObject($response->object()));
     }
 
     /**

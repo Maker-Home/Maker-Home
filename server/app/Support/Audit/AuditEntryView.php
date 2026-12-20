@@ -25,6 +25,8 @@ final readonly class AuditEntryView
      * @param  string  $recordType  The type of record.
      * @param  string  $recordId  The record's id as the trail keeps it: its public id, or a database migration's name.
      * @param  list<AuditFieldChange>  $changes  Each field's change.
+     * @param  ?string  $transactionId  The transaction it was committed in; null for an entry written before
+     *                                  the trail kept it.
      */
     public function __construct(
         public string $id,
@@ -36,7 +38,17 @@ final readonly class AuditEntryView
         public string $recordType,
         public string $recordId,
         public array $changes,
+        public ?string $transactionId = null,
     ) {}
+
+    /**
+     * The id of the transaction as the trail reads it: the one it was committed in, or, for an entry
+     * written before the trail kept it, the entry's own id, so such an entry is a transaction of its own.
+     */
+    public function transactionKey(): string
+    {
+        return $this->transactionId ?? $this->id;
+    }
 
     /**
      * The record's public id, or null for a record that has none: a database migration.

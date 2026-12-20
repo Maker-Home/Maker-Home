@@ -39,7 +39,7 @@ final readonly class AuditFingerprinter
      * The columns a fingerprint covers where they hold a value, and leaves out where they are empty:
      * those added to the trail after entries were already written, whose fingerprints did not cover them.
      */
-    public const array CHAINED_WHEN_SET = ['sign_in_session_id'];
+    public const array CHAINED_WHEN_SET = ['sign_in_session_id', 'transaction_id'];
 
     /** @var array<string, string> The columns hashed under the names they had when the first entries were written: column to that name. */
     public const array HASHED_AS = [

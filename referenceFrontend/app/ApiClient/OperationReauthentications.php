@@ -705,6 +705,7 @@ final class OperationReauthentications
         'scheduleJob' => Reauthentication::Recent,
         'removeScheduledJob' => Reauthentication::None,
         'listAuditEntries' => Reauthentication::None,
+        'listAuditTransactions' => Reauthentication::None,
         'listLogEntries' => Reauthentication::Recent,
         'listRateLimitHits' => Reauthentication::None,
         'readSecurityEvent' => Reauthentication::None,

@@ -33,6 +33,7 @@ final readonly class AuditFilter
      * @param  list<string>  $mergedActorIds  The ids of the records merged into the person `$actorPersonId` names, whose doings are theirs too.
      * @param  list<string>  $mergedRecordIds  Where the record asked for is a person, the ids of the records merged into theirs, whose history is theirs too.
      * @param  ?array{type: string, field: string, value: string}  $recordNamed  Only entries about records of this type that this naming field named, before or after, in any of their entries: one record's history across the rows that replaced one another, such as a setting's by its key.
+     * @param  ?string  $transactionId  Only entries this transaction committed (AUD-1): those that carry its id, or the one entry whose own id it is where an entry carries none.
      */
     public function __construct(
         public ?\DateTimeImmutable $from = null,
@@ -52,6 +53,7 @@ final readonly class AuditFilter
         public array $mergedActorIds = [],
         public array $mergedRecordIds = [],
         public ?array $recordNamed = null,
+        public ?string $transactionId = null,
     ) {}
 
     /**

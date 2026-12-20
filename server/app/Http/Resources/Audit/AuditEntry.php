@@ -35,6 +35,7 @@ final readonly class AuditEntry
      * @param  list<AuditChange>  $changes  Each field's change.
      * @param  AuditOrigin  $from  Where the request came from (SEC-54).
      * @param  ?string  $requestId  The request it was made in (LOG-2): a request id, never a record's (`RequestIds`).
+     * @param  ?string  $transactionId  The transaction it was committed in: every entry of one commit shares it, so one act that changed several records is read as one. Null for an entry written before the stamp existed.
      */
     public function __construct(
         public PublicId $id,
@@ -47,6 +48,7 @@ final readonly class AuditEntry
         public array $changes,
         public AuditOrigin $from,
         public ?string $requestId,
+        public ?string $transactionId,
     ) {}
 
     /**
@@ -85,6 +87,7 @@ final readonly class AuditEntry
             ), $entry->changes),
             new AuditOrigin($actor->statedAddress, $actor->connectionAddress, $actor->addressVouchedBy, self::idOrNull($actor->vouchingIntegrationKeyId)),
             $actor->requestId,
+            $entry->transactionId,
         );
     }
 

@@ -25,6 +25,7 @@ final readonly class AuditEntry
      * @param  list<AuditChange>  $changes  Each field's change.
      * @param  AuditOrigin  $from  Where the request came from (SEC-54).
      * @param  string|null  $requestId  The request it was made in (LOG-2): a request id, never a record's (`RequestIds`).
+     * @param  string|null  $transactionId  The transaction it was committed in: every entry of one commit shares it, so one act that changed several records is read as one. Null for an entry written before the stamp existed.
      */
     public function __construct(
         public string $id,
@@ -38,6 +39,7 @@ final readonly class AuditEntry
         public array $changes,
         public AuditOrigin $from,
         public ?string $requestId,
+        public ?string $transactionId,
     ) {}
 
     /**
@@ -61,6 +63,7 @@ final readonly class AuditEntry
             changes: array_map(static fn (mixed $item): AuditChange => AuditChange::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'changes'))),
             from: AuditOrigin::fromArray(Decode::asObject(Decode::field($data, 'from'))),
             requestId: (Decode::field($data, 'requestId')) === null ? null : Decode::asString(Decode::field($data, 'requestId')),
+            transactionId: (Decode::field($data, 'transactionId')) === null ? null : Decode::asString(Decode::field($data, 'transactionId')),
         );
     }
 
@@ -83,6 +86,7 @@ final readonly class AuditEntry
         $fields['changes'] = array_map(static fn (AuditChange $item): array => $item->toArray(), $this->changes);
         $fields['from'] = $this->from->toArray();
         $fields['requestId'] = $this->requestId;
+        $fields['transactionId'] = $this->transactionId;
 
         return $fields;
     }

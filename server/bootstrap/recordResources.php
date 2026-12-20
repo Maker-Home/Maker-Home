@@ -27,6 +27,8 @@ return [
     'App\\Http\\Resources\\Areas\\AreaRetirementPreview' => null,
     'App\\Http\\Resources\\Audit\\AuditEntry' => null,
     'App\\Http\\Resources\\Audit\\AuditEntryList' => null,
+    'App\\Http\\Resources\\Audit\\AuditTransaction' => null,
+    'App\\Http\\Resources\\Audit\\AuditTransactionList' => null,
     'App\\Http\\Resources\\Audit\\LogEntry' => null,
     'App\\Http\\Resources\\Audit\\LogEntryList' => null,
     'App\\Http\\Resources\\Backups\\BackupStatus' => null,

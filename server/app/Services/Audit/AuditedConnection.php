@@ -12,6 +12,7 @@ use App\Support\Audit\ChangedRecord;
 use App\Support\Audit\PendingChange;
 use App\Support\Audit\PendingEntry;
 use App\Support\Audit\RecordServices;
+use App\Support\RequestIds;
 use Closure;
 use Illuminate\Database\Connection;
 use Illuminate\Database\LostConnectionException;
@@ -32,7 +33,9 @@ use Illuminate\Database\PostgresConnection;
  * are about, with those written with no entry (a write of excluded columns alone), are handed to the
  * listeners of changed records ({@see ChangedRecordsDispatcher}), each under a
  * savepoint of its own; and then the held entries are written to the trail inside the transaction
- * ({@see AuditChainWriter}). Nothing runs between that write and the commit itself.
+ * ({@see AuditChainWriter}), each carrying the one id made for that commit, so every entry the outermost
+ * transaction commits shares it, those of the savepoints released inside it included. Nothing runs
+ * between that write and the commit itself.
  *
  * One record is one entry per transaction where it is made: an entry of a record updated whose newest
  * held entry is the same record's creation, at the same level and by the same actor, is folded into
@@ -368,12 +371,23 @@ final class AuditedConnection extends PostgresConnection
         $this->pendingEntries = [];
         $this->newestHeld = [];
         try {
-            $this->recordServices()->chainWriter->append($this, $entries);
+            $this->recordServices()->chainWriter->append($this, $entries, $this->transactionId());
         } catch (\Throwable $failure) {
             $this->rollBackWhole();
 
             throw $failure;
         }
+    }
+
+    /**
+     * A new id for the transaction about to commit: two of the system's ids joined, so it is never taken
+     * for a record's or an entry's id, and has the shape of a request id ({@see RequestIds}).
+     */
+    private function transactionId(): string
+    {
+        $ids = $this->recordServices()->publicIds;
+
+        return $ids->next()->value.$ids->next()->value;
     }
 
     /**
