@@ -207,6 +207,17 @@ final readonly class NotificationEntry
     }
 
     /**
+     * Whether it is sent whatever its group says (NTF-1, MIG-42): a notice a person asks for in the moment (a
+     * sign-in link, a confirmation code, an undo) and an admin's own message go while their group is off for
+     * the organization, as a post to a destination does, which is in no group. Every other notice is sent
+     * only while its group is on.
+     */
+    public function alwaysSent(): bool
+    {
+        return $this->group === null || $this->askedFor || $this->source === MessageSource::Admin;
+    }
+
+    /**
      * Whether it may use a channel.
      *
      * @param  Channel  $channel  The channel.

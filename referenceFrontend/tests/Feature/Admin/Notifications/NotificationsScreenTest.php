@@ -5,12 +5,20 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Notifications;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Notifications\ShowNotifications;
+use App\Http\Middleware\RespondToModal;
+use App\Support\Admin\NotificationGroupSwitch;
+use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
+use Tests\Support\InPlace;
 
 /**
  * The catalogue of notifications (docs/design.md NTF-1, MSG-2): listed a page at a time, each notification and
- * its trigger named in words, and the screen not offered to a person without the permission. A notification's
- * own page is {@see NotificationPageTest}'s.
+ * its trigger named in words, and the screen not offered to a person without the permission. Above the list,
+ * each group of notifications with its switch for the organization (NTF-1, MIG-42): On, or Off and that
+ * nothing in it is sent, Enable and Disable sent in place through `setSetting` with the switch's tag, and drawn
+ * disabled for a person who may not change settings or read them. A notification's own page is
+ * {@see NotificationPageTest}'s.
  */
 final class NotificationsScreenTest extends IntegrationScreenTestCase
 {
@@ -69,6 +77,99 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
         $response->assertForbidden()->assertSee('You may not read the catalogue.');
         self::assertMenuOffers($response, 'Notifications', false);
+    }
+
+    public function test_each_group_is_drawn_on_or_off_with_its_act_in_the_order_of_the_move(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::SystemSettingView, PermissionKey::SystemSettingEdit);
+        $this->groupsRead(['notificationsOnBillingAndAccount' => true]);
+        $this->api->respond('GET', '/api/v1/notifications', 200, ['items' => [self::notification()], 'previousCursor' => null, 'nextCursor' => null]);
+
+        $groups = InPlace::part((string) $this->get('/admin/notifications')->assertOk()->getContent(), ShowNotifications::GROUPS);
+
+        $this->assertMatchesRegularExpression('#Billing and account</td>.*>On</span>.*data-testid="groupOff-billingAndAccount".*Classes and events</td>.*'.preg_quote(NotificationGroupSwitch::OFF_LINE, '#').'.*data-testid="groupOn-classesAndEvents".*Security</td>.*groupOn-security.*Roles</td>.*groupOn-roles#s', $groups);
+        $this->assertSame(3, substr_count($groups, NotificationGroupSwitch::OFF_LINE));
+        $this->assertStringContainsString('value="'.e(self::switchTag('notificationsOnClassesAndEvents')).'"', $groups, 'Enable carries the switch\'s tag as it was read.');
+    }
+
+    public function test_enable_sends_the_switch_on_with_its_tag_in_place_and_disable_sends_it_off(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::SystemSettingView, PermissionKey::SystemSettingEdit);
+        $page = 'http://localhost/admin/notifications';
+        $path = '/api/v1/settings/notificationsOnSecurity';
+        $this->api->respond('PUT', $path, 200, self::switchSetting('notificationsOnSecurity', true));
+        $this->api->respond('PUT', $path, 200, self::switchSetting('notificationsOnSecurity', false));
+
+        $this->call('POST', '/admin/notification-groups/security', ['on' => '1', 'etag' => self::switchTag('notificationsOnSecurity')], [], [], InPlace::pressed(ShowNotifications::GROUPS, $page))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
+        $this->post('/admin/notification-groups/security', ['on' => '0', 'etag' => self::switchTag('notificationsOnSecurity')])->assertRedirect($page);
+
+        $calls = $this->api->callsTo('PUT', $path);
+        $this->assertSame([['value' => true], ['value' => false]], array_column($calls, 'body'));
+        $this->assertSame(self::switchTag('notificationsOnSecurity'), $calls[0]['headers']['If-Match'] ?? null);
+    }
+
+    public function test_the_act_is_drawn_disabled_for_a_person_who_may_not_change_the_settings(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::SystemSettingView);
+        $this->groupsRead(['notificationsOnRoles' => true]);
+        $this->api->respond('GET', '/api/v1/notifications', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+
+        $groups = InPlace::part((string) $this->get('/admin/notifications')->assertOk()->getContent(), ShowNotifications::GROUPS);
+
+        foreach (['groupOn-billingAndAccount', 'groupOff-roles'] as $control) {
+            $this->assertMatchesRegularExpression('/disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="'.$control.'"/', $groups, $control);
+        }
+        $this->assertStringContainsString(NotificationGroupSwitch::OFF_LINE, $groups);
+    }
+
+    public function test_a_person_who_may_not_read_the_settings_is_not_told_the_state_and_the_act_is_disabled(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView);
+        $this->api->respond('GET', '/api/v1/notifications', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+
+        $groups = InPlace::part((string) $this->get('/admin/notifications')->assertOk()->getContent(), ShowNotifications::GROUPS);
+
+        foreach (NotificationGroupSwitch::ORDER as $group) {
+            $this->assertMatchesRegularExpression('/disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="groupOn-'.$group->value.'"/', $groups, $group->value);
+        }
+        $this->assertStringNotContainsString(NotificationGroupSwitch::OFF_LINE, $groups);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/notificationsOnRoles'), 'The switches are read only for a person who may read them.');
+    }
+
+    /**
+     * Script the read of each group's switch, off but where named.
+     *
+     * @param  array<string, bool>  $on  The switches that are on, by key.
+     */
+    private function groupsRead(array $on): void
+    {
+        foreach (NotificationGroupSwitch::ORDER as $group) {
+            $key = NotificationGroupSwitch::settingKey($group);
+            $this->api->respond('GET', '/api/v1/settings/'.$key, 200, self::switchSetting($key, $on[$key] ?? false));
+        }
+    }
+
+    /**
+     * A group's switch as `readSetting` answers it.
+     *
+     * @param  string  $key  The switch's key.
+     * @param  bool  $value  Whether it is on.
+     * @return array<string, mixed>
+     */
+    private static function switchSetting(string $key, bool $value): array
+    {
+        return ['key' => $key, 'etag' => self::switchTag($key), 'secret' => false, 'isSet' => $value, 'type' => 'boolean', 'keyed' => false, 'value' => $value, 'updatedAt' => null, 'default' => false];
+    }
+
+    /**
+     * A switch's version tag.
+     *
+     * @param  string  $key  The switch's key.
+     */
+    private static function switchTag(string $key): string
+    {
+        return '"r'.md5($key).'"';
     }
 
     /**

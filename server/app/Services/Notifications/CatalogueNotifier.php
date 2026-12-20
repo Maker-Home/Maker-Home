@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
+use App\Contracts\Notifications\NotificationGroups;
 use App\Contracts\Notifications\NotificationReason;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\Catalogue\RefusalCode;
@@ -16,6 +17,7 @@ use App\Notifications\Notifications\CatalogueNotification;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
+use App\Support\Notifications\NotificationSettings;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\PublicIdGenerator;
@@ -38,6 +40,11 @@ use Psr\Log\LoggerInterface;
  * goes everywhere is sent on each channel on its own, so one channel waiting holds up no other. A
  * notice to people never goes to a destination, and a post to a destination never to a person (SLK-9).
  *
+ * A notification whose group is off for the organization ({@see NotificationGroups}, NTF-1, MIG-42) is held:
+ * sent on no channel and recorded nowhere, as a notice sent on no channel is, with one line in the log. A
+ * notice a person asked for in the moment (a sign-in link, a confirmation code, an undo) and an admin's own
+ * message go whatever their group says, and so does a test send.
+ *
  * The test send is the one exception to the transaction rule: an operation sends it, and the API layer
  * runs every operation in one transaction. A repeat with the same idempotency key is answered from the
  * kept answer and sends nothing, and a test send falls back to nothing, so what a rollback can cost is
@@ -53,6 +60,7 @@ final readonly class CatalogueNotifier implements Notifier
      * @param  PublicIdGenerator  $ids  The origin of a test send.
      * @param  Container  $container  Makes a notification's reason check.
      * @param  ConnectionResolverInterface  $connections  Whether a transaction is open. Its default connection is asked at each call.
+     * @param  NotificationGroups  $groups  Whether a notification's group is on.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -63,6 +71,7 @@ final readonly class CatalogueNotifier implements Notifier
         private PublicIdGenerator $ids,
         private Container $container,
         private ConnectionResolverInterface $connections,
+        private NotificationGroups $groups,
         private LoggerInterface $log,
     ) {}
 
@@ -82,6 +91,9 @@ final readonly class CatalogueNotifier implements Notifier
     public function send(string $key, NotificationTarget $target, string $origin): void
     {
         $notification = $this->notification($key, $target, $origin);
+        if ($this->held($notification->entry)) {
+            return;
+        }
         $via = $notification->via($target->recipient);
         if ($via === []) {
             $this->log->info('Notification sent on no channel', ['notificationKey' => $key, 'personId' => $target->recipient->person?->public_id]);
@@ -117,6 +129,9 @@ final readonly class CatalogueNotifier implements Notifier
     public function sendInstead(string $key, NotificationTarget $target, string $failedMessageId, Channel $failed): void
     {
         $notification = $this->notification($key, $target, $failedMessageId);
+        if ($this->held($notification->entry)) {
+            return;
+        }
         $next = $notification->channelAfter($failed);
         if ($next === null) {
             $this->log->info('No other channel to send a failed message on', ['notificationKey' => $key, 'messageId' => $failedMessageId, 'personId' => $target->recipient->person?->public_id]);
@@ -205,6 +220,22 @@ final readonly class CatalogueNotifier implements Notifier
         }
 
         return new CatalogueNotification($entry, $target, $origin, $this->choice, $reason);
+    }
+
+    /**
+     * Whether a notification is held because its group is off, saying so in the log: never one that is sent
+     * whatever its group says ({@see NotificationEntry::alwaysSent()}).
+     *
+     * @param  NotificationEntry  $entry  The notification.
+     */
+    private function held(NotificationEntry $entry): bool
+    {
+        if ($entry->alwaysSent() || $entry->group === null || $this->groups->isOn($entry->group)) {
+            return false;
+        }
+        $this->log->info('Notification held: its group is off', ['notificationKey' => $entry->key, 'settingKey' => NotificationSettings::groupOnKey($entry->group), 'group' => $entry->group->value]);
+
+        return true;
     }
 
     /**

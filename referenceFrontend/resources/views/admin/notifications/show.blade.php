@@ -1,7 +1,8 @@
 {{--
     One notification, a page that is its form (App\Http\Controllers\Admin\Notifications\ShowNotification, NTF-1,
     SLK-5, D201, ADM-1, D317). Under its head (<x-record-head>, the part #notificationHead), which stays in view:
-    the way back and stepping ($steps), the notification named in words, as the catalogue names it; the links to
+    the way back and stepping ($steps), the notification named in words, as the catalogue names it, and under it,
+    while its group is off for the organization ($groupOff), that nothing in the group is sent to anyone; the links to
     its sections; Save, which sends the form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff
     where the person may not change notifications; and More. More holds, under the words that they use the text
     in the form, a Preview of each version, a button that sends the page's form to the previews (its form and
@@ -70,6 +71,9 @@
     </x-slot:scripts>
     <x-record-head :title="$title" :steps="$steps" part="notificationHead" :form="ShowNotification::FORM_ID" :save-why-off="$saveWhyOff" :sections="$sections"
                    :discard="route('admin.notifications.show', ['notificationKey' => $notification->key, ...$kept])" :redraw="ShowNotification::DETAILS" :changed="$faults->form === $form || $sentBack">
+        @if ($groupOff)
+            <x-slot:facts><x-status tone="warning" data-testid="groupOff">{{ \App\Support\Admin\NotificationGroupSwitch::OFF_LINE }}</x-status></x-slot:facts>
+        @endif
         @if ($versions !== [])
             <x-slot:actions>
                 <x-dropdown.header data-testid="typedText">Preview uses the text in the form</x-dropdown.header>

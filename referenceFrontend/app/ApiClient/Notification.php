@@ -26,6 +26,7 @@ final readonly class Notification
      * @param  NotificationLongVersion|null  $longVersion  Its long version, which email carries; left out where none of its channels carries it.
      * @param  NotificationShortVersion|null  $shortVersion  Its short version, which a chat message carries; left out where none of its channels carries it.
      * @param  list<TransportDestination>  $destinations  The destinations it is posted to (SLK-5).
+     * @param  bool|null  $alwaysSent  True where it is sent whatever its group says, while the group is off for the organization too (NTF-1, MIG-42): a notice a person asks for in the moment, such as a sign-in link or a confirmation code, an admin's own message, and a post to a destination, which is in no group; left out for every other notice, which is sent only while its group is on.
      */
     public function __construct(
         public string $key,
@@ -40,6 +41,7 @@ final readonly class Notification
         public ?NotificationLongVersion $longVersion,
         public ?NotificationShortVersion $shortVersion,
         public array $destinations,
+        public ?bool $alwaysSent,
     ) {}
 
     /**
@@ -64,6 +66,7 @@ final readonly class Notification
             longVersion: ($data['longVersion'] ?? null) === null ? null : NotificationLongVersion::fromArray(Decode::asObject($data['longVersion'] ?? null)),
             shortVersion: ($data['shortVersion'] ?? null) === null ? null : NotificationShortVersion::fromArray(Decode::asObject($data['shortVersion'] ?? null)),
             destinations: array_map(static fn (mixed $item): TransportDestination => TransportDestination::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'destinations'))),
+            alwaysSent: ($data['alwaysSent'] ?? null) === null ? null : Decode::asBool($data['alwaysSent'] ?? null),
         );
     }
 
@@ -87,6 +90,7 @@ final readonly class Notification
         $fields['longVersion'] = $this->longVersion === null ? null : $this->longVersion->toArray();
         $fields['shortVersion'] = $this->shortVersion === null ? null : $this->shortVersion->toArray();
         $fields['destinations'] = array_map(static fn (TransportDestination $item): array => $item->toArray(), $this->destinations);
+        $fields['alwaysSent'] = $this->alwaysSent;
 
         return $fields;
     }

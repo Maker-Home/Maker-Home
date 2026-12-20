@@ -38,6 +38,7 @@ final readonly class Notification
      * @param  ?NotificationLongVersion  $longVersion  Its long version, which email carries; left out where none of its channels carries it.
      * @param  ?NotificationShortVersion  $shortVersion  Its short version, which a chat message carries; left out where none of its channels carries it.
      * @param  list<TransportDestination>  $destinations  The destinations it is posted to (SLK-5).
+     * @param  ?bool  $alwaysSent  True where it is sent whatever its group says, while the group is off for the organization too (NTF-1, MIG-42): a notice a person asks for in the moment, such as a sign-in link or a confirmation code, an admin's own message, and a post to a destination, which is in no group; left out for every other notice, which is sent only while its group is on.
      */
     public function __construct(
         public string $key,
@@ -51,6 +52,7 @@ final readonly class Notification
         #[MayBeLeftOut] public ?NotificationLongVersion $longVersion,
         #[MayBeLeftOut] public ?NotificationShortVersion $shortVersion,
         public array $destinations,
+        #[MayBeLeftOut] public ?bool $alwaysSent,
     ) {}
 
     /**
@@ -96,6 +98,7 @@ final readonly class Notification
             $long,
             $short,
             array_map(TransportDestination::of(...), $destinations),
+            $entry->alwaysSent() ? true : null,
         );
     }
 }

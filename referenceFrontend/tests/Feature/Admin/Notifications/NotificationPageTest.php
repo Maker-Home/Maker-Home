@@ -8,6 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Notifications\ShowNotification;
 use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
+use App\Support\Admin\NotificationGroupSwitch;
 use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
@@ -402,7 +403,28 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         // Discard applies only once a field changes, so the kit draws none where the person may change nothing.
         $this->assertControlsDisabledNotLeftOut('/admin/notifications/'.self::KEY, [PermissionKey::MessagesNotificationView], function (): void {
             $this->api->respond('GET', self::PATH, 200, self::notification());
+            $this->api->always('GET', '/api/v1/settings/notificationsOnBillingAndAccount', 200, ['key' => 'notificationsOnBillingAndAccount', 'etag' => '"r'.md5('on').'"', 'secret' => false, 'isSet' => true, 'type' => 'boolean', 'keyed' => false, 'value' => true, 'updatedAt' => null, 'default' => false]);
         }, ['discard', 'discardItem']);
+    }
+
+    public function test_while_its_group_is_off_the_head_says_nothing_in_it_is_sent_but_for_a_notice_that_always_goes(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::SystemSettingView);
+        $off = ['key' => 'notificationsOnBillingAndAccount', 'etag' => '"r'.md5('off').'"', 'secret' => false, 'isSet' => false, 'type' => 'boolean', 'keyed' => false, 'value' => false, 'updatedAt' => null, 'default' => false];
+        $this->api->respond('GET', self::PATH, 200, self::notification());
+        $this->api->respond('GET', '/api/v1/settings/notificationsOnBillingAndAccount', 200, $off);
+        $this->api->respond('GET', self::PATH, 200, self::notification(['alwaysSent' => true]));
+        $this->api->respond('GET', self::PATH, 200, self::notification());
+        $this->api->respond('GET', '/api/v1/settings/notificationsOnBillingAndAccount', 200, ['etag' => '"r'.md5('on').'"', 'isSet' => true, 'value' => true] + $off);
+
+        $held = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowNotification::HEAD);
+        $alwaysSent = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $on = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#Membership lapsed</h1>.*data-testid="groupOff">'.preg_quote(NotificationGroupSwitch::OFF_LINE, '#').'</span>#s', $held);
+        $this->assertStringNotContainsString(NotificationGroupSwitch::OFF_LINE, $alwaysSent);
+        $this->assertStringNotContainsString(NotificationGroupSwitch::OFF_LINE, $on);
+        $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/settings/notificationsOnBillingAndAccount'), 'A notice that always goes asks nothing of its group.');
     }
 
     public function test_a_notification_the_api_does_not_find_is_its_refusal(): void

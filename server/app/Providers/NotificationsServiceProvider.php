@@ -10,6 +10,7 @@ use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\Notifications\MessageOriginReader;
+use App\Contracts\Notifications\NotificationGroups;
 use App\Contracts\Notifications\NotificationPreferences;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\Notifications\SuppressionList;
@@ -63,6 +64,7 @@ use App\Services\Notifications\MessageSources;
 use App\Services\Notifications\MessageTransports;
 use App\Services\Notifications\NoticeValues;
 use App\Services\Notifications\NotificationChoicesReferenceHolder;
+use App\Services\Notifications\NotificationGroupSwitches;
 use App\Services\Notifications\NotificationListing;
 use App\Services\Notifications\NotificationPathResolver;
 use App\Services\Notifications\NotificationPreferenceRepository;
@@ -172,6 +174,7 @@ final class NotificationsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(NotificationCatalogue::class);
         $this->app->singleton(RecordNames::class);
+        $this->app->singleton(NotificationGroups::class, NotificationGroupSwitches::class);
         $this->app->singleton(NotificationPreferences::class, RecordedNotificationPreferences::class);
         $this->app->singleton(NotificationSequences::class);
         $this->app->singleton(SequenceStepChannels::class);
@@ -193,6 +196,7 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->singleton(ChatAccountService::class);
         $this->app->singleton(DeliveryReportService::class);
         $this->app->singleton(Destinations::class);
+        $this->app->singleton(NotificationGroupSwitches::class);
         $this->app->singleton(SuppressionListService::class);
         $this->app->singleton(KeyMakerOfHook::class);
         $this->app->singleton(MergeReceivers::class);

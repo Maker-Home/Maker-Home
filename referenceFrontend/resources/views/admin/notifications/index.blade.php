@@ -6,6 +6,8 @@
 --}}
 @php
     use App\Support\Admin\IntegrationWords;
+    use App\Support\Admin\NotificationGroupSwitch;
+    use App\Support\Admin\RecordTags;
     use App\Support\Admin\Words;
 
     // Dotted parts in words, each but the first in small letters: `security.passwordChanged` reads
@@ -19,6 +21,56 @@
 @endphp
 <x-layouts.admin title="Notifications">
     <x-page-header title="Notifications">The messages the system sends by itself: who gets each one, how, and when.</x-page-header>
+
+    <section id="notificationGroups" data-mh-part class="card mb-3" aria-labelledby="notificationGroupsTitle">
+        <div class="card-header"><h2 class="card-title" id="notificationGroupsTitle">Groups</h2></div>
+        <x-table label="Groups of notifications" :headings="['Group', 'Status', 'Actions']" actions data-testid="notificationGroupRows">
+            @foreach ($groups as $switch)
+                @php
+                    $name = NotificationGroupSwitch::title($switch->group);
+                    $on = $switch->isOn();
+                    $cursor = request()->query('cursor');
+                @endphp
+                <tr data-testid="notificationGroup">
+                    <td>{{ $name }}</td>
+                    <td data-testid="notificationGroupState">
+                        @if ($on === true)
+                            <x-status tone="success">On</x-status>
+                        @elseif ($on === false)
+                            <x-status tone="warning">{{ NotificationGroupSwitch::OFF_LINE }}</x-status>
+                        @else
+                            <span class="text-secondary">—</span>
+                        @endif
+                    </td>
+                    <td>
+                        @if ($on === true)
+                            <x-permitted-action operation="setSetting" label="Disable" :testid="'groupOff-'.$switch->group->value" small>
+                                <x-confirm-action :id="'groupOff'.$switch->group->value" :testid="'groupOff-'.$switch->group->value" label="Disable" :title="'Disable '.mb_strtolower($name).' notifications?'" confirm="Disable" small level="3"
+                                                  :action="route('admin.notificationGroups.switch', ['group' => $switch->group->value])" :target="\App\Http\Controllers\Admin\Notifications\ShowNotifications::GROUPS" :etag="RecordTags::forForm(request(), null, $switch->setting?->etag)">
+                                    <x-slot:fields>
+                                        <input type="hidden" name="{{ \App\Http\Controllers\Admin\Notifications\SwitchNotificationGroup::ON }}" value="0">
+                                        @if (is_string($cursor))<input type="hidden" name="cursor" value="{{ $cursor }}">@endif
+                                    </x-slot:fields>
+                                    <p>Nothing in this group is sent to anyone until it is enabled again.</p>
+                                    <p class="mb-0 text-secondary">You will be asked to confirm it is you.</p>
+                                </x-confirm-action>
+                            </x-permitted-action>
+                        @else
+                            <x-permitted-action operation="setSetting" :when="$on === false" label="Enable" :testid="'groupOn-'.$switch->group->value" small>
+                                <form method="post" action="{{ route('admin.notificationGroups.switch', ['group' => $switch->group->value]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Notifications\ShowNotifications::GROUPS }}" data-testid="groupOn-{{ $switch->group->value }}">
+                                    @csrf
+                                    <x-record-tag :etag="RecordTags::forForm(request(), null, $switch->setting?->etag)" />
+                                    <input type="hidden" name="{{ \App\Http\Controllers\Admin\Notifications\SwitchNotificationGroup::ON }}" value="1">
+                                    @if (is_string($cursor))<input type="hidden" name="cursor" value="{{ $cursor }}">@endif
+                                    <x-button small :of="$name">Enable</x-button>
+                                </form>
+                            </x-permitted-action>
+                        @endif
+                    </td>
+                </tr>
+            @endforeach
+        </x-table>
+    </section>
 
     <section id="notificationsList" data-mh-part class="card" aria-labelledby="notificationsTitle">
         <div class="card-header"><h2 class="card-title" id="notificationsTitle">All notifications</h2></div>
