@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Messages;
 
+use App\Contracts\Notifications\NotificationSwitches;
 use App\Http\Resources\Messages\Notification;
 use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\NotificationWordings;
@@ -21,10 +22,12 @@ final readonly class ReadNotification
     /**
      * @param  NotificationWordings  $wordings  Its wording and destinations.
      * @param  NotificationRoles  $roles  The roles it tells.
+     * @param  NotificationSwitches  $switches  Whether it is on.
      */
     public function __construct(
         private NotificationWordings $wordings,
         private NotificationRoles $roles,
+        private NotificationSwitches $switches,
     ) {}
 
     /**
@@ -34,6 +37,6 @@ final readonly class ReadNotification
      */
     public function __invoke(NotificationEntry $notificationKey): Notification
     {
-        return Notification::read($notificationKey, $this->roles, $this->wordings);
+        return Notification::read($notificationKey, $this->roles, $this->wordings, $this->switches);
     }
 }

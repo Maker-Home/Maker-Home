@@ -14,7 +14,8 @@ use Illuminate\Http\Client\Response;
  * every call whole: its query, its body and its headers. Every answer scripted is one the contract gives
  * ({@see ContractAnswers}), or the test fails as it scripts it. An answer scripted with {@see respond()} is
  * given once, in order; one scripted with {@see always()} is given to every call after the scripted ones
- * run out. A call nobody scripted fails the test.
+ * run out; one scripted with {@see alwaysFor()} is given to every call that asks its query, before either.
+ * A call nobody scripted fails the test.
  *
  * An answer scripted with {@see respondWithHeaders()} carries headers, as the server's does: on a call
  * marked first-party, the browser's handle it gives reaches the holder of the handle as a real answer's
@@ -32,6 +33,9 @@ final class ScriptedApiTransport implements ApiTransport
 
     /** @var array<string, array{0: int, 1: string, 2: array<string, string>}> The answers given every time, by method and path. */
     private array $standing = [];
+
+    /** @var array<string, array{0: int, 1: string, 2: array<string, string>}> The answers given every time a call asks one query, by method, path and query. */
+    private array $byQuery = [];
 
     /** The holder of the browser's handle a test named; null for the application's. */
     private ?BrowserHandle $handle = null;
@@ -168,6 +172,37 @@ final class ScriptedApiTransport implements ApiTransport
     }
 
     /**
+     * Script the answer to every call of one operation that asks this query, given before any other scripted
+     * for the operation: one list of several read at once, each with its own filter.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path, with each id in place.
+     * @param  array<string, string>  $query  The query's fields, as the call sends them.
+     * @param  int  $status  The answer's status.
+     * @param  array<string, mixed>|null  $body  The answer's JSON; null for no body.
+     */
+    public function alwaysFor(string $method, string $path, array $query, int $status, ?array $body = null): self
+    {
+        $this->byQuery[self::queryKey($method, $path, $query)] = self::given($method, $path, $status, $body);
+
+        return $this;
+    }
+
+    /**
+     * The key an answer scripted for a query is kept under: the method, the path and the query in key order.
+     *
+     * @param  string  $method  The HTTP method.
+     * @param  string  $path  The path.
+     * @param  array<string, string>  $query  The query's fields.
+     */
+    private static function queryKey(string $method, string $path, array $query): string
+    {
+        ksort($query);
+
+        return $method.' '.$path.'?'.http_build_query($query);
+    }
+
+    /**
      * An answer as it is kept, once the contract is found to give it ({@see ContractAnswers}).
      *
      * @param  string  $method  The HTTP method.
@@ -209,7 +244,7 @@ final class ScriptedApiTransport implements ApiTransport
             $observer($method, $path);
         }
         $key = $method.' '.$path;
-        $response = isset($this->once[$key]) && $this->once[$key] !== [] ? array_shift($this->once[$key]) : ($this->standing[$key] ?? null);
+        $response = $this->byQuery[self::queryKey($method, $path, $query)] ?? (isset($this->once[$key]) && $this->once[$key] !== [] ? array_shift($this->once[$key]) : ($this->standing[$key] ?? null));
         if ($response === null) {
             throw new \LogicException("The test scripted no answer for {$key}.");
         }

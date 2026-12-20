@@ -7,6 +7,7 @@ namespace Tests\Feature\Notifications;
 use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\Notifications\NotificationGroup;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -21,7 +22,7 @@ use Tests\Support\Permissions\GrantsOneKey;
 /**
  * The permission function for the notifications part's tests: the test says which permissions a person
  * holds and which people they reach beyond themselves, and a key that calls alone is held to the same
- * by its own id. A notification of the catalogue and a plugin are
+ * by its own id. A notification of the catalogue, a group of them and a plugin are
  * anyone's who passed the operation's permission; a person is their own and the test's named ones, and so
  * is a notification as that person has it. A
  * person sees every field of themselves and of the people they reach, and nothing of anyone else.
@@ -96,7 +97,7 @@ final class NotificationsPermissions implements Authorizer, GrantsOneKey
      */
     private function isAuthorized(Caller $caller, Permission $permission, object $record): bool
     {
-        if ($record instanceof NotificationEntry || $record instanceof InstalledPlugin) {
+        if ($record instanceof NotificationEntry || $record instanceof NotificationGroup || $record instanceof InstalledPlugin) {
             return true;
         }
         $callerId = ($caller->personId ?? $caller->integrationKeyId)->value ?? '';

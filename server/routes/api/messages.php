@@ -2,7 +2,8 @@
 
 /*
  * The operations of the messages tag (docs/design.md section 14, NTF-1, NTF-3, MSG-8, MSG-9, SLK-2): the
- * catalogue of notifications with its wording, previews and test sends, the record of every message to a
+ * catalogue of notifications with its wording, previews and test sends, each notification on or off for the
+ * organization and a group of them turned at once (MIG-42), the record of every message to a
  * person, listed and read with what it said, what a person chose for each notification, confirming their phone number by a texted code (SEC-14), and the message transports a broadcast or
  * an announcement can go by with the destinations a post may go to (MSG-12). Loaded under /api/v1 in
  * the api group.
@@ -21,6 +22,10 @@ use App\Http\Controllers\Api\Messages\BatchChangePersonNotificationPreferences;
 use App\Http\Controllers\Api\Messages\BeginPhoneConfirmation;
 use App\Http\Controllers\Api\Messages\ChangeNotification;
 use App\Http\Controllers\Api\Messages\ChangePersonNotificationPreference;
+use App\Http\Controllers\Api\Messages\DisableNotification;
+use App\Http\Controllers\Api\Messages\DisableNotificationGroup;
+use App\Http\Controllers\Api\Messages\EnableNotification;
+use App\Http\Controllers\Api\Messages\EnableNotificationGroup;
 use App\Http\Controllers\Api\Messages\ListChatTransports;
 use App\Http\Controllers\Api\Messages\ListDestinations;
 use App\Http\Controllers\Api\Messages\ListMessages;
@@ -89,6 +94,35 @@ Route::post('/notifications/{notificationKey}/sendTest', [SendNotificationTest::
     KeepIdempotency::class,
     DeclareRefusals::using(RefusalCode::ChannelUnsupported, RefusalCode::Unavailable, RefusalCode::UnknownReference),
     SetResponseStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
+]);
+// Each notification on or off for the whole organization, and every notification of a group at once (MIG-42).
+Route::post('/notifications/{notificationKey}/enable', [EnableNotification::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('notificationKey'),
+]);
+Route::post('/notifications/{notificationKey}/disable', [DisableNotification::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('notificationKey'),
+]);
+Route::post('/notificationGroups/{notificationGroupKey}/enable', [EnableNotificationGroup::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'notification'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
+]);
+Route::post('/notificationGroups/{notificationGroupKey}/disable', [DisableNotificationGroup::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'notification'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::get('/people/{personId}/messages', [ListPersonMessages::class, '__invoke'])->middleware([

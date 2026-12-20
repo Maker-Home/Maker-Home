@@ -10,8 +10,8 @@ use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\Notifications\MessageOriginReader;
-use App\Contracts\Notifications\NotificationGroups;
 use App\Contracts\Notifications\NotificationPreferences;
+use App\Contracts\Notifications\NotificationSwitches;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\Notifications\SuppressionList;
 use App\Contracts\Notifications\TextConsents;
@@ -25,6 +25,7 @@ use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\People\PersonInclude;
 use App\Jobs\Notifications\MatchChatAccounts;
 use App\Jobs\Notifications\SendDueSequenceSteps;
@@ -36,6 +37,7 @@ use App\Models\Notifications\ChatAccount;
 use App\Models\Notifications\Message;
 use App\Models\Notifications\NotificationDestination;
 use App\Models\Notifications\NotificationPreference;
+use App\Models\Notifications\NotificationSwitch;
 use App\Models\Notifications\NotificationWording;
 use App\Models\Notifications\SuppressedAddress;
 use App\Models\Notifications\TextConsent;
@@ -64,7 +66,7 @@ use App\Services\Notifications\MessageSources;
 use App\Services\Notifications\MessageTransports;
 use App\Services\Notifications\NoticeValues;
 use App\Services\Notifications\NotificationChoicesReferenceHolder;
-use App\Services\Notifications\NotificationGroupSwitches;
+use App\Services\Notifications\NotificationGroupPathResolver;
 use App\Services\Notifications\NotificationListing;
 use App\Services\Notifications\NotificationPathResolver;
 use App\Services\Notifications\NotificationPreferenceRepository;
@@ -90,6 +92,7 @@ use App\Services\Notifications\Receivers\PersonOfHook;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Services\Notifications\Receivers\SignInAddressChangeReceivers;
 use App\Services\Notifications\RecordedNotificationPreferences;
+use App\Services\Notifications\RecordedNotificationSwitches;
 use App\Services\Notifications\Sequences;
 use App\Services\Notifications\SequenceStepSends;
 use App\Services\Notifications\SuppressionListService;
@@ -149,7 +152,8 @@ use Illuminate\Support\Str;
  * of its deliveries ({@see MessageOrigins}), `messageId` resolved for the read of one message, the part's contracts bound (the taker of
  * delivery reports in place of the stand-in the integrations part leaves, and the people part's reader of
  * chat accounts in place of its stand-in), the cap declared,
- * `notificationKey` resolved and described, the part's references to people moved by a merge, and,
+ * `notificationKey` and `notificationGroupKey` resolved and described, each notification's switch for the
+ * whole organization ({@see NotificationSwitches}), the part's references to people moved by a merge, and,
  * once every part has booted, the part's listener registered for every hook a notification names, and
  * the one that sends a bounced notice on the next channel, and the one that finds a person's chat accounts
  * by a new sign-in address, beside the run every ten minutes that finds those of people who have none
@@ -174,8 +178,8 @@ final class NotificationsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(NotificationCatalogue::class);
         $this->app->singleton(RecordNames::class);
-        $this->app->singleton(NotificationGroups::class, NotificationGroupSwitches::class);
         $this->app->singleton(NotificationPreferences::class, RecordedNotificationPreferences::class);
+        $this->app->singleton(NotificationSwitches::class, RecordedNotificationSwitches::class);
         $this->app->singleton(NotificationSequences::class);
         $this->app->singleton(SequenceStepChannels::class);
         $this->app->singleton(TextConsents::class, TextConsentRepository::class);
@@ -196,7 +200,6 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->singleton(ChatAccountService::class);
         $this->app->singleton(DeliveryReportService::class);
         $this->app->singleton(Destinations::class);
-        $this->app->singleton(NotificationGroupSwitches::class);
         $this->app->singleton(SuppressionListService::class);
         $this->app->singleton(KeyMakerOfHook::class);
         $this->app->singleton(MergeReceivers::class);
@@ -210,6 +213,7 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->singleton(MessageTransports::class);
         $this->app->singleton(NoticeValues::class);
         $this->app->singleton(NotificationChoicesReferenceHolder::class);
+        $this->app->singleton(NotificationGroupPathResolver::class);
         $this->app->singleton(NotificationListing::class);
         $this->app->singleton(NotificationPathResolver::class);
         $this->app->singleton(NotificationPreferenceRepository::class);
@@ -227,6 +231,7 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->singleton(PhoneNumbers::class);
         $this->app->singleton(PostDestinations::class);
         $this->app->singleton(RecordedNotificationPreferences::class);
+        $this->app->singleton(RecordedNotificationSwitches::class);
         $this->app->singleton(RoleHoldersOfEntry::class);
         $this->app->singleton(SequenceStepSends::class);
         $this->app->singleton(Sequences::class);
@@ -250,8 +255,9 @@ final class NotificationsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
-        // A wording is named by its notification, a message by its notification or its broadcast and its channel, under its person, and a suppressed address by the person of the message that suppressed it, never by the address.
+        // A wording and a switch are named by their notification, a message by its notification or its broadcast and its channel, under its person, and a suppressed address by the person of the message that suppressed it, never by the address.
         $recordNames->addNamedBy(NotificationWording::class, AuditRecordNames::each(static fn (NotificationWording $wording): string => $wording->notification_key));
+        $recordNames->addNamedBy(NotificationSwitch::class, AuditRecordNames::each(static fn (NotificationSwitch $switch): string => $switch->notification_key));
         $recordNames->addNamedBy(Message::class, AuditRecordNames::each(static fn (Message $message): string => match (true) {
             $message->notification_key !== null => KeyWords::of($message->notification_key).' by '.$message->channel->words(),
             $message->broadcast_id !== null => 'Broadcast by '.$message->channel->words(),
@@ -294,6 +300,7 @@ final class NotificationsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('notificationKey', fn (): PathRecordResolver => $this->app->make(NotificationPathResolver::class));
+        $paths->register('notificationGroupKey', fn (): PathRecordResolver => $this->app->make(NotificationGroupPathResolver::class));
         $paths->register('messageId', fn (): PathRecordResolver => $this->app->make(MessagePathResolver::class));
         $paths->registerResource(NotificationRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(NotificationRecordResource::class));
         $paths->registerResource(TextConsentResource::NAME, fn (): PathRecordResource => $this->app->make(TextConsentResource::class));
@@ -304,6 +311,7 @@ final class NotificationsServiceProvider extends ServiceProvider
             pattern: trim(NotificationEntry::KEY_PATTERN, '/'),
             maxLength: NotificationEntry::KEY_MAX_LENGTH,
         );
+        $this->app->make(PathParameterSchemas::class)->declare('notificationGroupKey', 'The key of a group of notifications.', enum: NotificationGroup::class);
 
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach ([...SecurityNotices::entries(), ...AdminMessageNotices::entries()] as $entry) {

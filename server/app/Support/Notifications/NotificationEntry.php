@@ -40,7 +40,9 @@ use App\Enums\Notifications\WordingVersion;
  * whether it is a message a person wrote, which is sent each time it is written and never dropped as a
  * repeat (NTF-7); and, for a notice to people, the group a person finds it under where they choose how
  * they are told (NTF-3, POR-9), which a notice to a role does not declare, since it is in the group of a
- * role's notices whatever it says.
+ * role's notices whatever it says; and whether it is always enabled: sent whatever the organization's
+ * switches say, with no switch of its own (NTF-1, MIG-42), as a notice a person asks for in the moment and an
+ * admin's own message are, where every other notification is on or off for the whole organization.
  *
  * The long version has a subject that is not blank and the short one has none, and no subject names a
  * secret parameter, since a subject is shown in places a body is not ({@see subjectProblem()}).
@@ -108,6 +110,9 @@ final readonly class NotificationEntry
      * @param  ?NotificationGroup  $group  For a notice to the person concerned or the payer, the group a
      *                                     person finds it under (NTF-3, POR-9); a notice to a role is in the
      *                                     group of a role's notices, and one to a destination in none.
+     * @param  bool  $alwaysEnabled  Whether it is sent whatever the organization's switches say, and has no
+     *                               switch (NTF-1, MIG-42): a notice a person asks for in the moment (a
+     *                               sign-in link, a confirmation code, an undo) and an admin's own message.
      *
      * @throws \InvalidArgumentException When the entry contradicts itself: a key of the wrong shape, no
      *                                   channel, a version its channels carry with no default or a
@@ -117,7 +122,8 @@ final readonly class NotificationEntry
      *                                   personal notice on a destination, a hook with no receivers, a
      *                                   timing nothing carries out, which is a decent hour, or a notice to
      *                                   the person concerned or the payer with no group or in the group of
-     *                                   a role's notices.
+     *                                   a role's notices, or a link a person asked for that is not
+     *                                   always enabled.
      */
     public function __construct(
         public string $key,
@@ -144,6 +150,7 @@ final readonly class NotificationEntry
         public MessageSource $source = MessageSource::System,
         public bool $sentEachTime = false,
         ?NotificationGroup $group = null,
+        public bool $alwaysEnabled = false,
     ) {
         if (preg_match(self::KEY_PATTERN, $key) !== 1 || strlen($key) > self::KEY_MAX_LENGTH) {
             throw new \InvalidArgumentException("The notification key {$key} is not of the catalogue's shape.");
@@ -191,6 +198,9 @@ final readonly class NotificationEntry
         if ($lastingLink && ! $askedFor) {
             throw new \InvalidArgumentException("The notification {$key}: only a link a person asked for is a lasting link.");
         }
+        if ($askedFor && ! $alwaysEnabled) {
+            throw new \InvalidArgumentException("The notification {$key} is a link a person asks for in the moment, so it is always enabled.");
+        }
         if ($timing === Timing::DecentHour) {
             // Nothing holds a notice for the decent hours yet, so it would go at once at any hour (NTF-7).
             throw new \InvalidArgumentException("The notification {$key} goes at a decent hour, which nothing carries out yet: it goes at once, or in a summary its own job sends.");
@@ -204,17 +214,6 @@ final readonly class NotificationEntry
             Audience::Channel => null,
             default => $group,
         };
-    }
-
-    /**
-     * Whether it is sent whatever its group says (NTF-1, MIG-42): a notice a person asks for in the moment (a
-     * sign-in link, a confirmation code, an undo) and an admin's own message go while their group is off for
-     * the organization, as a post to a destination does, which is in no group. Every other notice is sent
-     * only while its group is on.
-     */
-    public function alwaysSent(): bool
-    {
-        return $this->group === null || $this->askedFor || $this->source === MessageSource::Admin;
     }
 
     /**

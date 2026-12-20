@@ -1,16 +1,20 @@
 {{--
     One notification, a page that is its form (App\Http\Controllers\Admin\Notifications\ShowNotification, NTF-1,
     SLK-5, D201, ADM-1, D317). Under its head (<x-record-head>, the part #notificationHead), which stays in view:
-    the way back and stepping ($steps), the notification named in words, as the catalogue names it, and under it,
-    while its group is off for the organization ($groupOff), that nothing in the group is sent to anyone; the links to
-    its sections; Save, which sends the form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff
+    the way back and stepping ($steps), the notification named in words, as the catalogue names it, and beside it
+    its status for the whole organization: On, "Off: not sent to anyone." or, for one always enabled, "Always
+    sent."; the links to its sections; Save, which sends the form, with Discard and "Unsaved changes", drawn disabled with $saveWhyOff
     where the person may not change notifications; and More. More holds, under the words that they use the text
     in the form, a Preview of each version, a button that sends the page's form to the previews (its form and
     formaction attributes) and only shows (data-mh-shows-only), redrawing the head and the preview
     (ShowNotification::PREVIEW_PARTS); then, under the words that they use the saved text, a test of each
     version, each a small form with its own idempotency key ($testKeys), sent to the person alone, redrawing the
-    head (ShowNotification::TEST). Each is drawn disabled with the kit's sentence where the person may not make
-    its call (previewNotification, sendNotificationTest), and a test's refusal is the page's notice. Every address
+    head (ShowNotification::TEST); then the notification's switch, but for one always enabled: Enable where it
+    is off, at the first press, and Disable where it is on, behind an "are you sure", each with the
+    notification's version tag, redrawing the head and the form (ShowNotification::DETAILS), since the tag moves
+    with it. Each is drawn disabled with the kit's sentence where the person may not make its call
+    (previewNotification, sendNotificationTest, enableNotification, disableNotification), and a test's or a
+    switch's refusal is the page's notice. Every address
     of the page that comes back to it keeps where it was opened from ($kept).
 
     The part #notificationDetails holds the form (#notificationForm, POST to the page's own address, acting in
@@ -61,6 +65,12 @@
         $sections['notificationPlacesSection'] = 'Chat channels';
     }
     $sections['notificationAboutSection'] = 'What it is';
+    $switchable = $notification->alwaysEnabled !== true;
+    [$statusTone, $statusWords] = match (true) {
+        ! $switchable => ['info', \App\Support\Admin\NotificationGroupSwitch::ALWAYS_PAGE_LINE],
+        $notification->enabled => ['success', \App\Support\Admin\NotificationGroupSwitch::ON],
+        default => ['warning', \App\Support\Admin\NotificationGroupSwitch::OFF_PAGE_LINE],
+    };
     if ($preview !== null) {
         $sections['notificationPreviewSection'] = 'Preview';
     }
@@ -70,11 +80,9 @@
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
     <x-record-head :title="$title" :steps="$steps" part="notificationHead" :form="ShowNotification::FORM_ID" :save-why-off="$saveWhyOff" :sections="$sections"
-                   :discard="route('admin.notifications.show', ['notificationKey' => $notification->key, ...$kept])" :redraw="ShowNotification::DETAILS" :changed="$faults->form === $form || $sentBack">
-        @if ($groupOff)
-            <x-slot:facts><x-status tone="warning" data-testid="groupOff">{{ \App\Support\Admin\NotificationGroupSwitch::OFF_LINE }}</x-status></x-slot:facts>
-        @endif
-        @if ($versions !== [])
+                   :discard="route('admin.notifications.show', ['notificationKey' => $notification->key, ...$kept])" :redraw="ShowNotification::DETAILS" :changed="$faults->form === $form || $sentBack" :tone="$statusTone">
+        <x-slot:line><x-status :tone="$statusTone" data-testid="notificationState">{{ $statusWords }}</x-status></x-slot:line>
+        @if ($versions !== [] || $switchable)
             <x-slot:actions>
                 <x-dropdown.header data-testid="typedText">Preview uses the text in the form</x-dropdown.header>
                 @foreach ($versions as $shown)
@@ -96,6 +104,29 @@
                         </form>
                     </x-permitted-action>
                 @endforeach
+                @if ($switchable)
+                    <x-dropdown.divider />
+                    @if ($notification->enabled)
+                        <x-permitted-action item operation="disableNotification" label="Disable" testid="switchOffForm">
+                            <x-confirm-action item id="switchOff" testid="switchOffForm" label="Disable" :title="'Disable '.mb_strtolower($title).'?'" confirm="Disable"
+                                              :action="route('admin.notifications.disable', ['notificationKey' => $notification->key, ...$kept])" :target="\App\Http\Controllers\Admin\Notifications\ShowNotification::DETAILS"
+                                              :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $notification->etag)">
+                                <x-slot:fields>@isset($kept[ListUrl::FIELD])<input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">@endisset</x-slot:fields>
+                                <p>It is not sent to anyone until it is enabled again.</p>
+                                <p class="mb-0 text-secondary">You will be asked to confirm it is you.</p>
+                            </x-confirm-action>
+                        </x-permitted-action>
+                    @else
+                        <x-permitted-action item operation="enableNotification" label="Enable" testid="switchOnForm">
+                            <form method="post" action="{{ route('admin.notifications.enable', ['notificationKey' => $notification->key, ...$kept]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Notifications\ShowNotification::DETAILS }}" data-testid="switchOnForm">
+                                @csrf
+                                <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $notification->etag)" />
+                                @isset($kept[ListUrl::FIELD])<input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">@endisset
+                                <x-dropdown.item testid="switchOnForm">Enable</x-dropdown.item>
+                            </form>
+                        </x-permitted-action>
+                    @endif
+                @endif
             </x-slot:actions>
         @endif
     </x-record-head>
@@ -180,7 +211,7 @@
         <x-record-section id="notificationAboutSection" title="What it is" card testid="definitionSection">
             <dl class="row mb-0" data-testid="definition">
                 <dt class="col-sm-5">Group</dt>
-                <dd class="col-sm-7">{{ \App\Support\Admin\NotificationGroupSwitch::groupLine($notification->group, $notification->alwaysSent) }}</dd>
+                <dd class="col-sm-7">{{ \App\Support\Admin\NotificationGroupSwitch::groupName($notification->group) }}</dd>
                 <dt class="col-sm-5">Sent when</dt>
                 <dd class="col-sm-7">{{ $trigger }}</dd>
                 <dt class="col-sm-5">Recipients</dt>

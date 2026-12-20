@@ -72,6 +72,7 @@ final readonly class AdminMessageNotices
             takesReplies: false,
             source: MessageSource::Admin,
             sentEachTime: true,
+            alwaysEnabled: true,
         )];
     }
 

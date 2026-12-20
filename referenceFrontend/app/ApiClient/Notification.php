@@ -26,7 +26,8 @@ final readonly class Notification
      * @param  NotificationLongVersion|null  $longVersion  Its long version, which email carries; left out where none of its channels carries it.
      * @param  NotificationShortVersion|null  $shortVersion  Its short version, which a chat message carries; left out where none of its channels carries it.
      * @param  list<TransportDestination>  $destinations  The destinations it is posted to (SLK-5).
-     * @param  bool|null  $alwaysSent  True where it is sent whatever its group says, while the group is off for the organization too (NTF-1, MIG-42): a notice a person asks for in the moment, such as a sign-in link or a confirmation code, an admin's own message, and a post to a destination, which is in no group; left out for every other notice, which is sent only while its group is on.
+     * @param  bool  $enabled  Whether it is on for the whole organization, so is sent (NTF-1, MIG-42): off until an admin turns it on; always true for one that is always enabled.
+     * @param  bool|null  $alwaysEnabled  True where it is sent whatever the organization's switches say and has no switch (NTF-1, MIG-42): a notice a person asks for in the moment, such as a sign-in link or a confirmation code, and an admin's own message; left out for every other notification, which an admin turns on or off.
      */
     public function __construct(
         public string $key,
@@ -41,7 +42,8 @@ final readonly class Notification
         public ?NotificationLongVersion $longVersion,
         public ?NotificationShortVersion $shortVersion,
         public array $destinations,
-        public ?bool $alwaysSent,
+        public bool $enabled,
+        public ?bool $alwaysEnabled,
     ) {}
 
     /**
@@ -66,7 +68,8 @@ final readonly class Notification
             longVersion: ($data['longVersion'] ?? null) === null ? null : NotificationLongVersion::fromArray(Decode::asObject($data['longVersion'] ?? null)),
             shortVersion: ($data['shortVersion'] ?? null) === null ? null : NotificationShortVersion::fromArray(Decode::asObject($data['shortVersion'] ?? null)),
             destinations: array_map(static fn (mixed $item): TransportDestination => TransportDestination::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'destinations'))),
-            alwaysSent: ($data['alwaysSent'] ?? null) === null ? null : Decode::asBool($data['alwaysSent'] ?? null),
+            enabled: Decode::asBool(Decode::field($data, 'enabled')),
+            alwaysEnabled: ($data['alwaysEnabled'] ?? null) === null ? null : Decode::asBool($data['alwaysEnabled'] ?? null),
         );
     }
 
@@ -90,7 +93,8 @@ final readonly class Notification
         $fields['longVersion'] = $this->longVersion === null ? null : $this->longVersion->toArray();
         $fields['shortVersion'] = $this->shortVersion === null ? null : $this->shortVersion->toArray();
         $fields['destinations'] = array_map(static fn (TransportDestination $item): array => $item->toArray(), $this->destinations);
-        $fields['alwaysSent'] = $this->alwaysSent;
+        $fields['enabled'] = $this->enabled;
+        $fields['alwaysEnabled'] = $this->alwaysEnabled;
 
         return $fields;
     }

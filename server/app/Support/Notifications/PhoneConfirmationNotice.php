@@ -45,6 +45,7 @@ final readonly class PhoneConfirmationNotice
             samples: ['code' => '123456', 'organization' => 'Organization name', 'minutes' => '10'],
             secretParameters: ['code'],
             askedFor: true,
+            alwaysEnabled: true,
         );
     }
 }

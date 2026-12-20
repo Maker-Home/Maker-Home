@@ -1082,8 +1082,14 @@ enum Permission: string
     /** View message transports and destinations. */
     case MessagesMessageTransportView = 'messages.messageTransport.view';
 
+    /** Turn a notification off. */
+    case MessagesNotificationDisable = 'messages.notification.disable';
+
     /** Edit notifications. */
     case MessagesNotificationEdit = 'messages.notification.edit';
+
+    /** Turn a notification on. */
+    case MessagesNotificationEnable = 'messages.notification.enable';
 
     /** View notifications. */
     case MessagesNotificationView = 'messages.notification.view';

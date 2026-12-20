@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use App\Contracts\Authorizer;
-use App\Contracts\Notifications\NotificationGroups;
+use App\Contracts\Notifications\NotificationSwitches;
 use App\Contracts\People\GravatarLookup;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Models\Areas\Area;
@@ -32,7 +32,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Database\SharedRows;
 use Tests\Support\Database\TableCounts;
 use Tests\Support\Ledger\LedgerLockOrderWatch;
-use Tests\Support\Notifications\AllNotificationGroupsOn;
+use Tests\Support\Notifications\AllNotificationsEnabled;
 use Tests\Support\People\FakeGravatarLookup;
 use Tests\Support\Permissions\GrantsOneKey;
 
@@ -53,8 +53,8 @@ use Tests\Support\Permissions\GrantsOneKey;
  *
  * Every application a test makes looks Gravatars up through the tests' fake ({@see FakeGravatarLookup}),
  * so no test reaches the service, the tests that run every built-in job and load the samples among them.
- * And it has every group of notifications on ({@see AllNotificationGroupsOn}), as a system the move has
- * reached runs, so a test of what a notice does needs no switch of its own.
+ * And it has every notification on ({@see AllNotificationsEnabled}), as a system the move has reached runs,
+ * so a test of what a notice does needs no switch of its own.
  * A test that asks what the lookup was asked takes the fake from the application.
  *
  * A request a test sends meets the shared services it would meet in production, where each request
@@ -116,7 +116,7 @@ abstract class TestCase extends LaravelTestCase
         $app = require dirname(__DIR__).'/bootstrap/app.php';
         $app->make(Kernel::class)->bootstrap();
         $app->singleton(GravatarLookup::class, static fn (): GravatarLookup => new FakeGravatarLookup);
-        $app->singleton(NotificationGroups::class, static fn (): NotificationGroups => new AllNotificationGroupsOn);
+        $app->singleton(NotificationSwitches::class, static fn (): NotificationSwitches => new AllNotificationsEnabled);
         // What the parts took while the application booted is held by what they registered, so it stays.
         $this->builtServices = new \WeakMap;
         $app->afterResolving(function (mixed $object): void {

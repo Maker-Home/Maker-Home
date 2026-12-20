@@ -8,7 +8,6 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\NotificationGroup;
 use App\ApiClient\NotificationList as Notifications;
 use App\ApiClient\PendingCall;
-use App\ApiClient\Setting;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\Lists\ListBars;
@@ -29,16 +28,24 @@ use Illuminate\Http\Response;
  * whether the person can turn it off. Each opens the notification's own page with the list's address
  * ({@see NotificationList}), so the page steps through the list.
  *
- * Above the list stands each group of notifications with its switch for the whole organization (NTF-1,
- * MIG-42), read by `readSetting` where the person may read settings: On, or Off and that nothing in the group
- * is sent to anyone, with Enable or Disable ({@see SwitchNotificationGroup}), which redraws the groups in place
- * ({@see self::GROUPS}). A person who may not read the switches is shown the groups with no state, and the
- * act drawn disabled.
+ * Each notification is on or off for the whole organization (NTF-1, MIG-42), and the list says which. Above
+ * the list stands each group of notifications with its state, read from one read of the list filtered by the
+ * group, the four sent together with the page's own ({@see NotificationGroupSwitch}): On where every
+ * notification of it that has a switch is on, Off and that nothing in the group is sent to anyone where none
+ * is, and how many are on otherwise; with Enable all where some are off and Disable all where some are on
+ * ({@see EnableNotificationGroup}, {@see DisableNotificationGroup}), which redraw the groups and the list in
+ * place ({@see self::GROUPS_AND_LIST}).
  */
 final readonly class ShowNotifications
 {
     /** The part that holds the groups and their switches. */
     public const string GROUPS = 'notificationGroups';
+
+    /** The parts a group's Enable all or Disable all redraws: the groups, and the list that says which are on. */
+    public const string GROUPS_AND_LIST = self::GROUPS.' notificationsList';
+
+    /** The most notifications of a group read at once: the most a page of the API holds, more than any group has. */
+    private const int MOST_OF_A_GROUP = 200;
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
@@ -69,11 +76,12 @@ final readonly class ShowNotifications
         $this->access->token();
         $list = $this->lists->named(NotificationList::ROUTE, NotificationList::OPERATION);
         $query = ListReader::read($list, $request->query->all());
-        $switches = $this->access->mayCall('readSetting') ? array_map(
-            fn (NotificationGroup $group): PendingCall => $this->pool->readSetting(NotificationGroupSwitch::settingKey($group)),
+        $listRead = $this->pool->listNotifications(cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true);
+        $groupReads = $this->access->mayCall(NotificationList::OPERATION) ? array_map(
+            fn (NotificationGroup $group): PendingCall => $this->pool->listNotifications($group, limit: self::MOST_OF_A_GROUP),
             NotificationGroupSwitch::ORDER,
         ) : null;
-        $answer = $this->pool->listNotifications($query->get(ListDeclaration::CURSOR), returnTotalSize: true)->answer();
+        $answer = $listRead->answer();
         if (! $answer instanceof Notifications) {
             return $this->responses->unreadable($answer, 'listNotifications', 'Notifications');
         }
@@ -86,10 +94,10 @@ final readonly class ShowNotifications
             'nextPage' => $answer->nextCursor === null ? null : $this->urls->route('admin.notifications', ['cursor' => $answer->nextCursor]),
             'from' => $this->bars->from($list, $query),
             'groups' => array_map(
-                static function (NotificationGroup $group, int $at) use ($switches): NotificationGroupSwitch {
-                    $setting = $switches === null ? null : $switches[$at]->answer();
+                static function (NotificationGroup $group, int $at) use ($groupReads): NotificationGroupSwitch {
+                    $read = $groupReads === null ? null : $groupReads[$at]->answer();
 
-                    return new NotificationGroupSwitch($group, $setting instanceof Setting ? $setting : null);
+                    return NotificationGroupSwitch::of($group, $read instanceof Notifications ? $read->items : null);
                 },
                 NotificationGroupSwitch::ORDER,
                 array_keys(NotificationGroupSwitch::ORDER),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
+use App\Contracts\Notifications\NotificationSwitches;
 use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Messages\ReadNotification;
 use App\Http\Resources\Messages\Notification;
@@ -27,11 +28,13 @@ final readonly class NotificationRecordResource implements PathRecordResource
      * @param  NotificationWordings  $wordings  Its lock, wordings and destinations.
      * @param  NotificationRoles  $roles  The roles it tells.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
+     * @param  NotificationSwitches  $switches  Whether it is on.
      */
     public function __construct(
         private NotificationWordings $wordings,
         private NotificationRoles $roles,
         private ReadPermission $reads,
+        private NotificationSwitches $switches,
     ) {}
 
     /**
@@ -54,6 +57,6 @@ final readonly class NotificationRecordResource implements PathRecordResource
             throw new \RuntimeException('Another change of this notification held its lock past the wait.');
         }
 
-        return Notification::read($named, $this->roles, $this->wordings);
+        return Notification::read($named, $this->roles, $this->wordings, $this->switches);
     }
 }

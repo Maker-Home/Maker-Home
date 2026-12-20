@@ -366,7 +366,9 @@ enum PermissionKey: string
     case MessagesMessageMineView = 'messages.message.mine.view';
     case MessagesMessageView = 'messages.message.view';
     case MessagesMessageTransportView = 'messages.messageTransport.view';
+    case MessagesNotificationDisable = 'messages.notification.disable';
     case MessagesNotificationEdit = 'messages.notification.edit';
+    case MessagesNotificationEnable = 'messages.notification.enable';
     case MessagesNotificationView = 'messages.notification.view';
     case MessagesNotificationPreferenceMineEdit = 'messages.notificationPreference.mine.edit';
     case MessagesNotificationPreferenceMineView = 'messages.notificationPreference.mine.view';

@@ -62,6 +62,7 @@ final class NotificationEntryTest extends TestCase
             'a value always carried with no made-up value' => [static fn (): NotificationEntry => self::entry(alwaysCarried: ['pass'])],
             'a notice to the person with no group' => [static fn (): NotificationEntry => self::entry(group: null)],
             'a notice to the payer in the group of a role\'s notices' => [static fn (): NotificationEntry => self::entry(audience: Audience::Payer, group: NotificationGroup::Roles)],
+            'a link asked for that is not always enabled' => [static fn (): NotificationEntry => self::entry(askedFor: true)],
         ];
     }
 
@@ -193,6 +194,8 @@ final class NotificationEntryTest extends TestCase
      * @param  array<string, string|int|bool|null>  $onlyWhen  The facts it is sent for.
      * @param  Timing  $timing  When it goes.
      * @param  list<string>  $alwaysCarried  The values every message of it carries.
+     * @param  ?NotificationGroup  $group  The group a person finds it under.
+     * @param  bool  $askedFor  Whether it is a link a person asked for.
      */
     private static function entry(
         string $key = 'test.notice',
@@ -207,6 +210,7 @@ final class NotificationEntryTest extends TestCase
         Timing $timing = Timing::AtOnce,
         array $alwaysCarried = [],
         ?NotificationGroup $group = NotificationGroup::BillingAndAccount,
+        bool $askedFor = false,
     ): NotificationEntry {
         return new NotificationEntry(
             key: $key,
@@ -223,6 +227,7 @@ final class NotificationEntryTest extends TestCase
             secretParameters: $secretParameters,
             onlyWhen: $onlyWhen,
             alwaysCarried: $alwaysCarried,
+            askedFor: $askedFor,
         );
     }
 }

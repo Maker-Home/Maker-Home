@@ -37,7 +37,7 @@ use Tests\ApiTestCase;
 final class NotificationOperationsTest extends NotificationsTestCase
 {
     /** The fields of a notification, in their order. */
-    private const array FIELDS = ['key', 'etag', 'hook', 'audience', 'group', 'roleIds', 'channels', 'canBeTurnedOff', 'timing', 'longVersion', 'shortVersion', 'destinations'];
+    private const array FIELDS = ['key', 'etag', 'hook', 'audience', 'group', 'roleIds', 'channels', 'canBeTurnedOff', 'timing', 'longVersion', 'shortVersion', 'destinations', 'enabled'];
 
     public function test_the_catalogue_is_listed_in_key_order_and_paged(): void
     {

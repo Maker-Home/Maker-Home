@@ -9,10 +9,8 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Audience;
 use App\ApiClient\Capability;
 use App\ApiClient\Notification;
-use App\ApiClient\NotificationGroup;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginList;
-use App\ApiClient\Setting;
 use App\ApiClient\WordingVersion;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -21,7 +19,6 @@ use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
-use App\Support\Admin\NotificationGroupSwitch;
 use App\Support\Admin\RecordTags;
 use App\Support\Kit\NoPermission;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -52,9 +49,11 @@ use Illuminate\Http\Response;
  * Save, each Preview and each test are drawn disabled with the kit's words where the API says the person may not
  * make its call, and the fields where they may neither change nor preview the text.
  *
- * Under its name the head says that nothing in its group is sent to anyone while the group is off for the
- * organization (NTF-1, MIG-42), read by `readSetting` where the person may read settings
- * ({@see NotificationGroupSwitch}), but for a notification sent whatever its group says.
+ * Beside its name the head says whether it is on for the whole organization (NTF-1, MIG-42): On, Off and that
+ * it is not sent to anyone, or that it is always sent, for one that is always enabled. More holds its switch,
+ * Enable where it is off, at the first press, and Disable where it is on, behind an "are you sure", each with
+ * the notification's version tag ({@see EnableNotification}, {@see DisableNotification}), drawn disabled with
+ * the kit's words where the person may not make its call; one always enabled has no switch.
  */
 final readonly class ShowNotification
 {
@@ -146,25 +145,7 @@ final readonly class ShowNotification
             'steps' => $this->stepping->steps($request, NotificationList::ROUTE, NotificationList::OPERATION, $notification->key, 'admin.notifications.show', 'notificationKey')
                 ?? OpenedFrom::backAlone($request, $this->urls->route(NotificationList::ROUTE), self::BACK_TO),
             'kept' => OpenedFrom::kept($request),
-            'groupOff' => $this->groupOff($notification),
         ])->render());
-    }
-
-    /**
-     * Whether the notification is held because its group is off for the organization, as its switch reads;
-     * false for one sent whatever its group says, a post to a destination among them, and where the person
-     * may not read the switch or its read is refused.
-     *
-     * @param  Notification  $notification  The notification.
-     */
-    private function groupOff(Notification $notification): bool
-    {
-        if (! $notification->group instanceof NotificationGroup || $notification->alwaysSent === true || ! $this->permissions->mayCall('readSetting')) {
-            return false;
-        }
-        $switch = $this->api->readSetting(NotificationGroupSwitch::settingKey($notification->group));
-
-        return $switch instanceof Setting && $switch->value !== true;
     }
 
     /**

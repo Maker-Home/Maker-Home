@@ -5900,14 +5900,18 @@ final class ApiPool
      *
      * `GET /api/v1/notifications`, permission messages.notification.view.
      *
+     * @param  NotificationGroup|null  $group  Only the notifications of this group.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<NotificationList>
      */
-    public function listNotifications(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listNotifications(?NotificationGroup $group = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
+        if ($group !== null) {
+            $query['group'] = $group->value;
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -5942,11 +5946,17 @@ final class ApiPool
      * `GET /api/v1/notifications/{notificationKey}/neighbors`, permission messages.notification.view.
      *
      * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
+     * @param  NotificationGroup|null  $group  Only the notifications of this group.
      * @return PendingCall<ListNeighbors>
      */
-    public function readNotificationNeighbors(string $notificationKey): PendingCall
+    public function readNotificationNeighbors(string $notificationKey, ?NotificationGroup $group = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readNotificationNeighbors', strtr('/api/v1/notifications/{notificationKey}/neighbors', ['{notificationKey}' => rawurlencode((string) $notificationKey)]), [], [],
+        $query = [];
+        if ($group !== null) {
+            $query['group'] = $group->value;
+        }
+
+        return $this->waiting[] = new PendingCall('readNotificationNeighbors', strtr('/api/v1/notifications/{notificationKey}/neighbors', ['{notificationKey}' => rawurlencode((string) $notificationKey)]), $query, [],
             static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 

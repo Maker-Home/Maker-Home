@@ -1,13 +1,16 @@
 {{--
     The catalogue of notifications (App\Http\Controllers\Admin\Notifications\ShowNotifications), a page at
     a time, as a table that stacks on a phone. A notification and the session that triggers it are named in
-    words, as the notification's own page names them, and never by their keys. Each opens the
-    notification's page with the list's address ($from), so the page steps through the list.
+    words, as the notification's own page names them, and never by their keys, each with its group and its
+    status for the organization: On, Off, or Always on. Each opens the notification's page with the list's
+    address ($from), so the page steps through the list. Above it, the Groups card: each group's state as
+    its notifications read ($groups, App\Support\Admin\NotificationGroupSwitch), with Enable all where some
+    are off and Disable all, behind an "are you sure", where some are on, each drawn disabled with the kit's
+    words where the person may not make its call, and each redrawing the groups and the list in place.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;
     use App\Support\Admin\NotificationGroupSwitch;
-    use App\Support\Admin\RecordTags;
     use App\Support\Admin\Words;
 
     // Dotted parts in words, each but the first in small letters: `security.passwordChanged` reads
@@ -28,44 +31,40 @@
             @foreach ($groups as $switch)
                 @php
                     $name = NotificationGroupSwitch::title($switch->group);
-                    $on = $switch->isOn();
+                    $status = $switch->status();
                     $cursor = request()->query('cursor');
                 @endphp
                 <tr data-testid="notificationGroup">
                     <td>{{ $name }}</td>
                     <td data-testid="notificationGroupState">
-                        @if ($on === true)
-                            <x-status tone="success">On</x-status>
-                        @elseif ($on === false)
-                            <x-status tone="warning">{{ NotificationGroupSwitch::OFF_LINE }}</x-status>
-                        @else
+                        @if ($status === null)
                             <span class="text-secondary">—</span>
+                        @else
+                            <x-status :tone="$status === NotificationGroupSwitch::ON ? 'success' : 'warning'">{{ $status }}</x-status>
                         @endif
                     </td>
                     <td>
-                        @if ($on === true)
-                            <x-permitted-action operation="setSetting" label="Disable" :testid="'groupOff-'.$switch->group->value" small>
-                                <x-confirm-action :id="'groupOff'.$switch->group->value" :testid="'groupOff-'.$switch->group->value" label="Disable" :title="'Disable '.mb_strtolower($name).' notifications?'" confirm="Disable" small level="3"
-                                                  :action="route('admin.notificationGroups.switch', ['group' => $switch->group->value])" :target="\App\Http\Controllers\Admin\Notifications\ShowNotifications::GROUPS" :etag="RecordTags::forForm(request(), null, $switch->setting?->etag)">
-                                    <x-slot:fields>
-                                        <input type="hidden" name="{{ \App\Http\Controllers\Admin\Notifications\SwitchNotificationGroup::ON }}" value="0">
+                        <div class="btn-list">
+                            @if ($switch->anyOff())
+                                <x-permitted-action operation="enableNotificationGroup" label="Enable all" :testid="'groupOn-'.$switch->group->value" small>
+                                    <form method="post" action="{{ route('admin.notificationGroups.enable', ['group' => $switch->group->value]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Notifications\ShowNotifications::GROUPS_AND_LIST }}" data-testid="groupOn-{{ $switch->group->value }}">
+                                        @csrf
                                         @if (is_string($cursor))<input type="hidden" name="cursor" value="{{ $cursor }}">@endif
-                                    </x-slot:fields>
-                                    <p>Nothing in this group is sent to anyone until it is enabled again.</p>
-                                    <p class="mb-0 text-secondary">You will be asked to confirm it is you.</p>
-                                </x-confirm-action>
-                            </x-permitted-action>
-                        @else
-                            <x-permitted-action operation="setSetting" :when="$on === false" label="Enable" :testid="'groupOn-'.$switch->group->value" small>
-                                <form method="post" action="{{ route('admin.notificationGroups.switch', ['group' => $switch->group->value]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Notifications\ShowNotifications::GROUPS }}" data-testid="groupOn-{{ $switch->group->value }}">
-                                    @csrf
-                                    <x-record-tag :etag="RecordTags::forForm(request(), null, $switch->setting?->etag)" />
-                                    <input type="hidden" name="{{ \App\Http\Controllers\Admin\Notifications\SwitchNotificationGroup::ON }}" value="1">
-                                    @if (is_string($cursor))<input type="hidden" name="cursor" value="{{ $cursor }}">@endif
-                                    <x-button small :of="$name">Enable</x-button>
-                                </form>
-                            </x-permitted-action>
-                        @endif
+                                        <x-button small :of="$name">Enable all</x-button>
+                                    </form>
+                                </x-permitted-action>
+                            @endif
+                            @if ($switch->anyOn())
+                                <x-permitted-action operation="disableNotificationGroup" label="Disable all" :testid="'groupOff-'.$switch->group->value" small>
+                                    <x-confirm-action :id="'groupOff'.$switch->group->value" :testid="'groupOff-'.$switch->group->value" label="Disable all" :title="'Disable all '.mb_strtolower($name).' notifications?'" confirm="Disable all" small level="3"
+                                                      :action="route('admin.notificationGroups.disable', ['group' => $switch->group->value])" :target="\App\Http\Controllers\Admin\Notifications\ShowNotifications::GROUPS_AND_LIST">
+                                        <x-slot:fields>@if (is_string($cursor))<input type="hidden" name="cursor" value="{{ $cursor }}">@endif</x-slot:fields>
+                                        <p>Nothing in this group is sent to anyone until its notifications are enabled again.</p>
+                                        <p class="mb-0 text-secondary">You will be asked to confirm it is you.</p>
+                                    </x-confirm-action>
+                                </x-permitted-action>
+                            @endif
+                        </div>
                     </td>
                 </tr>
             @endforeach
@@ -77,11 +76,12 @@
         @if ($notifications === [])
             <x-empty testid="noNotifications">There are no notifications.</x-empty>
         @else
-            <x-table label="Notifications" :headings="['Notification', 'Group', 'Sent when', 'Recipients', 'Sent by', 'When', 'People can turn it off']" data-testid="notifications">
+            <x-table label="Notifications" :headings="['Notification', 'Group', 'Status', 'Sent when', 'Recipients', 'Sent by', 'When', 'People can turn it off']" data-testid="notifications">
                 @foreach ($notifications as $notification)
                     <tr data-testid="notification">
                         <td><a href="{{ route('admin.notifications.show', ['notificationKey' => $notification->key, ...$from]) }}">{{ $title($notification->key) }}</a></td>
-                        <td>{{ NotificationGroupSwitch::groupLine($notification->group, $notification->alwaysSent) }}</td>
+                        <td>{{ NotificationGroupSwitch::groupName($notification->group) }}</td>
+                        <td data-testid="notificationStatus">{{ NotificationGroupSwitch::statusOf($notification) }}</td>
                         <td>{{ $trigger($notification->hook) }}</td>
                         <td>{{ IntegrationWords::audience($notification->audience) }}</td>
                         <td>{{ implode(', ', array_map(IntegrationWords::channel(...), $notification->channels)) }}</td>

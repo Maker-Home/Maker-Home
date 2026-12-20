@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Messages;
 
-use App\Http\Requests\PagedListRequest;
+use App\Contracts\Notifications\NotificationSwitches;
+use App\Http\Requests\Messages\ListNotificationsRequest;
 use App\Http\Resources\Messages\Notification;
 use App\Services\Notifications\NotificationListing;
 use App\Services\Notifications\NotificationRoles;
@@ -16,7 +17,8 @@ use App\Support\Refusal;
 /**
  * List the catalogue of notifications (docs/design.md NTF-1, MSG-2, D201): each with the hook that
  * triggers it, who is told, its channels, whether it can be turned off, when it goes, and its long and its
- * short version where its channels carry them, in key order.
+ * short version where its channels carry them, and whether it is on for the organization, in key order: the
+ * whole catalogue, or one group's.
  */
 final readonly class ListNotifications
 {
@@ -24,31 +26,34 @@ final readonly class ListNotifications
      * @param  NotificationListing  $listing  The catalogue, paged.
      * @param  NotificationWordings  $wordings  Each one's wording and destinations.
      * @param  NotificationRoles  $roles  The roles each tells.
+     * @param  NotificationSwitches  $switches  Whether each is on.
      */
     public function __construct(
         private NotificationListing $listing,
         private NotificationWordings $wordings,
         private NotificationRoles $roles,
+        private NotificationSwitches $switches,
     ) {}
 
     /**
      * One page of the catalogue.
      *
-     * @param  PagedListRequest  $request  The page.
+     * @param  ListNotificationsRequest  $request  The page and the group.
      * @return Page<Notification>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function __invoke(PagedListRequest $request): Page|Refusal
+    public function __invoke(ListNotificationsRequest $request): Page|Refusal
     {
-        $page = $this->listing->page($request->page());
+        $page = $this->listing->page($request->page(), $request->group());
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        // The wording and the destinations of the page's notifications are read once for the page.
+        // The wording, the destinations and the switches of the page's notifications are read once for the page.
         $entries = $page->items;
         $wordings = $this->wordings->wordingsOfEach($entries);
         $destinations = $this->wordings->destinationsOfEach($entries);
+        $enabled = $this->switches->enabledOfEach($entries);
 
-        return $page->withItems(array_map(fn (NotificationEntry $entry): Notification => Notification::of($entry, $this->roles->roleIdsOf($entry), $wordings[$entry->key], $destinations[$entry->key]), $page->items));
+        return $page->withItems(array_map(fn (NotificationEntry $entry): Notification => Notification::of($entry, $this->roles->roleIdsOf($entry), $wordings[$entry->key], $destinations[$entry->key], $enabled[$entry->key]), $page->items));
     }
 }

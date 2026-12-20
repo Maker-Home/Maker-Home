@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Messages;
 
+use App\Contracts\Notifications\NotificationSwitches;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
@@ -22,7 +23,7 @@ use App\Support\PublicId;
  * One notification of the catalogue, as the API gives it (docs/design.md NTF-1, D201): what its part
  * declares, with its long and its short version as an admin left them. Each version is left out where
  * none of its channels carries it: a notification by email alone has no short version, and one by chat
- * alone no long one.
+ * alone no long one. Whether it is on for the whole organization is read with it.
  */
 final readonly class Notification
 {
@@ -38,7 +39,8 @@ final readonly class Notification
      * @param  ?NotificationLongVersion  $longVersion  Its long version, which email carries; left out where none of its channels carries it.
      * @param  ?NotificationShortVersion  $shortVersion  Its short version, which a chat message carries; left out where none of its channels carries it.
      * @param  list<TransportDestination>  $destinations  The destinations it is posted to (SLK-5).
-     * @param  ?bool  $alwaysSent  True where it is sent whatever its group says, while the group is off for the organization too (NTF-1, MIG-42): a notice a person asks for in the moment, such as a sign-in link or a confirmation code, an admin's own message, and a post to a destination, which is in no group; left out for every other notice, which is sent only while its group is on.
+     * @param  bool  $enabled  Whether it is on for the whole organization, so is sent (NTF-1, MIG-42): off until an admin turns it on; always true for one that is always enabled.
+     * @param  ?bool  $alwaysEnabled  True where it is sent whatever the organization's switches say and has no switch (NTF-1, MIG-42): a notice a person asks for in the moment, such as a sign-in link or a confirmation code, and an admin's own message; left out for every other notification, which an admin turns on or off.
      */
     public function __construct(
         public string $key,
@@ -52,7 +54,8 @@ final readonly class Notification
         #[MayBeLeftOut] public ?NotificationLongVersion $longVersion,
         #[MayBeLeftOut] public ?NotificationShortVersion $shortVersion,
         public array $destinations,
-        #[MayBeLeftOut] public ?bool $alwaysSent,
+        public bool $enabled,
+        #[MayBeLeftOut] public ?bool $alwaysEnabled,
     ) {}
 
     /**
@@ -61,10 +64,11 @@ final readonly class Notification
      * @param  NotificationEntry  $entry  The notification.
      * @param  NotificationRoles  $roles  The roles it tells.
      * @param  NotificationWordings  $wordings  Its wordings and destinations.
+     * @param  NotificationSwitches  $switches  Whether it is on.
      */
-    public static function read(NotificationEntry $entry, NotificationRoles $roles, NotificationWordings $wordings): self
+    public static function read(NotificationEntry $entry, NotificationRoles $roles, NotificationWordings $wordings, NotificationSwitches $switches): self
     {
-        return self::of($entry, $roles->roleIdsOf($entry), $wordings->wordingsOf($entry), $wordings->destinationsOf($entry));
+        return self::of($entry, $roles->roleIdsOf($entry), $wordings->wordingsOf($entry), $wordings->destinationsOf($entry), $switches->isEnabled($entry));
     }
 
     /**
@@ -74,8 +78,9 @@ final readonly class Notification
      * @param  list<PublicId>  $roleIds  The roles it tells, for a notification to a role.
      * @param  list<Wording>  $wordings  Its wording in each version its channels carry.
      * @param  list<Destination>  $destinations  Its destinations.
+     * @param  bool  $enabled  Whether it is on for the organization.
      */
-    public static function of(NotificationEntry $entry, array $roleIds, array $wordings, array $destinations): self
+    public static function of(NotificationEntry $entry, array $roleIds, array $wordings, array $destinations, bool $enabled): self
     {
         $long = null;
         $short = null;
@@ -98,7 +103,8 @@ final readonly class Notification
             $long,
             $short,
             array_map(TransportDestination::of(...), $destinations),
-            $entry->alwaysSent() ? true : null,
+            $enabled,
+            $entry->alwaysEnabled ? true : null,
         );
     }
 }

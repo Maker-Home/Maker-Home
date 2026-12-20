@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
-use App\Contracts\Notifications\NotificationGroups;
 use App\Contracts\Notifications\NotificationReason;
+use App\Contracts\Notifications\NotificationSwitches;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
@@ -17,7 +17,6 @@ use App\Notifications\Notifications\CatalogueNotification;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
-use App\Support\Notifications\NotificationSettings;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\PublicIdGenerator;
@@ -40,10 +39,10 @@ use Psr\Log\LoggerInterface;
  * goes everywhere is sent on each channel on its own, so one channel waiting holds up no other. A
  * notice to people never goes to a destination, and a post to a destination never to a person (SLK-9).
  *
- * A notification whose group is off for the organization ({@see NotificationGroups}, NTF-1, MIG-42) is held:
- * sent on no channel and recorded nowhere, as a notice sent on no channel is, with one line in the log. A
- * notice a person asked for in the moment (a sign-in link, a confirmation code, an undo) and an admin's own
- * message go whatever their group says, and so does a test send.
+ * A notification that is off for the organization ({@see NotificationSwitches}, NTF-1, MIG-42) is held: sent
+ * on no channel and recorded nowhere, as a notice sent on no channel is, with one line in the log. One that
+ * is always enabled ({@see NotificationEntry::$alwaysEnabled}) has no switch and goes, and a test send goes
+ * whatever the switch says.
  *
  * The test send is the one exception to the transaction rule: an operation sends it, and the API layer
  * runs every operation in one transaction. A repeat with the same idempotency key is answered from the
@@ -60,7 +59,7 @@ final readonly class CatalogueNotifier implements Notifier
      * @param  PublicIdGenerator  $ids  The origin of a test send.
      * @param  Container  $container  Makes a notification's reason check.
      * @param  ConnectionResolverInterface  $connections  Whether a transaction is open. Its default connection is asked at each call.
-     * @param  NotificationGroups  $groups  Whether a notification's group is on.
+     * @param  NotificationSwitches  $switches  Whether a notification is on for the organization.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -71,7 +70,7 @@ final readonly class CatalogueNotifier implements Notifier
         private PublicIdGenerator $ids,
         private Container $container,
         private ConnectionResolverInterface $connections,
-        private NotificationGroups $groups,
+        private NotificationSwitches $switches,
         private LoggerInterface $log,
     ) {}
 
@@ -223,17 +222,17 @@ final readonly class CatalogueNotifier implements Notifier
     }
 
     /**
-     * Whether a notification is held because its group is off, saying so in the log: never one that is sent
-     * whatever its group says ({@see NotificationEntry::alwaysSent()}).
+     * Whether a notification is held because it is off for the organization, saying so in the log: never one
+     * that is always enabled.
      *
      * @param  NotificationEntry  $entry  The notification.
      */
     private function held(NotificationEntry $entry): bool
     {
-        if ($entry->alwaysSent() || $entry->group === null || $this->groups->isOn($entry->group)) {
+        if ($this->switches->isEnabled($entry)) {
             return false;
         }
-        $this->log->info('Notification held: its group is off', ['notificationKey' => $entry->key, 'settingKey' => NotificationSettings::groupOnKey($entry->group), 'group' => $entry->group->value]);
+        $this->log->info('Notification held: it is off for the organization', ['notificationKey' => $entry->key]);
 
         return true;
     }

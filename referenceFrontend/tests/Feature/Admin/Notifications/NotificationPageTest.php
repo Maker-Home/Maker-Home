@@ -23,8 +23,9 @@ use Tests\Support\PluginAnswers;
  * what it is as text; the head's Save sends only what changed, with the notification's tag, through the
  * reauthentication it asks, and nothing for a form sent as drawn; a refusal keeps what was typed; Preview in More
  * sends the text in the form and only shows; a test in More sends the saved text with the page's idempotency key,
- * once; and without the permissions the fields, Save, each Preview and each test are disabled with the kit's
- * words. No test here sends anything: the API is scripted.
+ * once; the head says whether it is on for the organization, and More holds Enable or Disable, sent in place
+ * with the tag, but for one always sent; and without the permissions the fields, Save, each Preview, each test
+ * and the switch are disabled with the kit's words. No test here sends anything: the API is scripted.
  */
 final class NotificationPageTest extends IntegrationScreenTestCase
 {
@@ -47,6 +48,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
     {
         $this->holding(...self::ADMIN);
         $this->api->respond('GET', '/api/v1/notifications', 200, ['items' => [self::notification(['key' => 'events.weeklySummary']), self::notification(), self::notification(['key' => 'security.passwordChanged'])], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->always('GET', '/api/v1/notifications', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->always('GET', self::PATH, 200, self::notification());
         $this->api->respond('GET', self::PATH.'/neighbors', 200, [
             'etag' => '"r5e3a163a961535d1bce369dbf44b351d"',
@@ -403,28 +405,47 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         // Discard applies only once a field changes, so the kit draws none where the person may change nothing.
         $this->assertControlsDisabledNotLeftOut('/admin/notifications/'.self::KEY, [PermissionKey::MessagesNotificationView], function (): void {
             $this->api->respond('GET', self::PATH, 200, self::notification());
-            $this->api->always('GET', '/api/v1/settings/notificationsOnBillingAndAccount', 200, ['key' => 'notificationsOnBillingAndAccount', 'etag' => '"r'.md5('on').'"', 'secret' => false, 'isSet' => true, 'type' => 'boolean', 'keyed' => false, 'value' => true, 'updatedAt' => null, 'default' => false]);
         }, ['discard', 'discardItem']);
+        $switch = $page->querySelector('[data-testid="switchOnForm"]');
+        $this->assertNotNull($switch, 'Enable is drawn.');
+        $this->assertTrue($switch->hasAttribute('disabled'), 'Enable is disabled.');
+        $this->assertSame(NoPermission::WORDS, $switch->getAttribute('title'));
     }
 
-    public function test_while_its_group_is_off_the_head_says_nothing_in_it_is_sent_but_for_a_notice_that_always_goes(): void
+    public function test_the_head_says_whether_it_is_on_off_or_always_sent_and_more_holds_the_switch_that_applies(): void
     {
-        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::SystemSettingView);
-        $off = ['key' => 'notificationsOnBillingAndAccount', 'etag' => '"r'.md5('off').'"', 'secret' => false, 'isSet' => false, 'type' => 'boolean', 'keyed' => false, 'value' => false, 'updatedAt' => null, 'default' => false];
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEnable, PermissionKey::MessagesNotificationDisable);
         $this->api->respond('GET', self::PATH, 200, self::notification());
-        $this->api->respond('GET', '/api/v1/settings/notificationsOnBillingAndAccount', 200, $off);
-        $this->api->respond('GET', self::PATH, 200, self::notification(['alwaysSent' => true]));
-        $this->api->respond('GET', self::PATH, 200, self::notification());
-        $this->api->respond('GET', '/api/v1/settings/notificationsOnBillingAndAccount', 200, ['etag' => '"r'.md5('on').'"', 'isSet' => true, 'value' => true] + $off);
+        $this->api->respond('GET', self::PATH, 200, self::notification(['enabled' => true]));
+        $this->api->respond('GET', self::PATH, 200, self::notification(['enabled' => true, 'alwaysEnabled' => true]));
 
-        $held = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowNotification::HEAD);
-        $alwaysSent = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $on = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $off = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowNotification::HEAD);
+        $on = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowNotification::HEAD);
+        $always = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowNotification::HEAD);
 
-        $this->assertMatchesRegularExpression('#Membership lapsed</h1>.*data-testid="groupOff">'.preg_quote(NotificationGroupSwitch::OFF_LINE, '#').'</span>#s', $held);
-        $this->assertStringNotContainsString(NotificationGroupSwitch::OFF_LINE, $alwaysSent);
-        $this->assertStringNotContainsString(NotificationGroupSwitch::OFF_LINE, $on);
-        $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/settings/notificationsOnBillingAndAccount'), 'A notice that always goes asks nothing of its group.');
+        $this->assertMatchesRegularExpression('#Membership lapsed</h1>.*data-testid="notificationState">'.preg_quote(NotificationGroupSwitch::OFF_PAGE_LINE, '#').'</span>#s', $off);
+        $this->assertStringContainsString('action="'.self::PAGE.'/enable" data-mh-target="'.ShowNotification::DETAILS.'" data-testid="switchOnForm"', $off);
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $off, 'Enable carries the notification\'s tag as it was read.');
+        $this->assertStringNotContainsString('switchOffForm', $off);
+        $this->assertMatchesRegularExpression('#data-testid="notificationState">On</span>#', $on);
+        $this->assertStringContainsString(self::PAGE.'/disable', $on);
+        $this->assertStringNotContainsString('data-testid="switchOnForm"', $on);
+        $this->assertMatchesRegularExpression('#data-testid="notificationState">'.preg_quote(NotificationGroupSwitch::ALWAYS_PAGE_LINE, '#').'</span>#', $always);
+        $this->assertStringNotContainsString('switchO', $always, 'One always enabled has no switch.');
+    }
+
+    public function test_enable_and_disable_send_the_tag_in_place_and_redraw_the_head_and_the_form(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEnable, PermissionKey::MessagesNotificationDisable);
+        $this->api->respond('POST', self::PATH.'/enable', 200, self::notification(['enabled' => true]));
+        $this->api->respond('POST', self::PATH.'/disable', 200, self::notification());
+
+        $this->call('POST', '/admin/notifications/'.self::KEY.'/enable', ['etag' => self::TAG], [], [], InPlace::pressed(ShowNotification::DETAILS, self::PAGE))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
+        $this->post('/admin/notifications/'.self::KEY.'/disable?'.self::FROM, ['etag' => self::TAG])->assertRedirect(self::PAGE.'?'.self::FROM);
+
+        $this->assertSame(self::TAG, $this->api->callsTo('POST', self::PATH.'/enable')[0]['headers']['If-Match'] ?? null);
+        $this->assertSame(self::TAG, $this->api->callsTo('POST', self::PATH.'/disable')[0]['headers']['If-Match'] ?? null);
     }
 
     public function test_a_notification_the_api_does_not_find_is_its_refusal(): void
@@ -465,6 +486,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
             'longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.', 'channels' => ['email']],
             'shortVersion' => ['body' => 'Your membership lapsed.', 'channels' => ['chatDirectMessage']],
             'destinations' => [],
+            'enabled' => false,
         ], ...$overrides];
     }
 

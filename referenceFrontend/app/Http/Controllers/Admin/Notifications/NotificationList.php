@@ -56,7 +56,7 @@ final readonly class NotificationList implements NeighborsRead
      */
     public function page(ListQuery $query): Notifications|Refusal
     {
-        return $this->api->listNotifications($query->get(ListDeclaration::CURSOR), returnTotalSize: true);
+        return $this->api->listNotifications(cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true);
     }
 
     /**

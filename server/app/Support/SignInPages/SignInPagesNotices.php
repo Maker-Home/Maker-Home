@@ -119,6 +119,7 @@ final readonly class SignInPagesNotices
             secretParameters: ['link'],
             askedFor: $askedFor,
             lastingLink: $lasting,
+            alwaysEnabled: $askedFor,
         );
     }
 }

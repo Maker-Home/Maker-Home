@@ -357,7 +357,9 @@ messages.mailingListMember.view
 messages.message.mine.view	
 messages.message.view	
 messages.messageTransport.view	
+messages.notification.disable	
 messages.notification.edit	
+messages.notification.enable	
 messages.notification.view	
 messages.notificationPreference.mine.edit	
 messages.notificationPreference.mine.view	

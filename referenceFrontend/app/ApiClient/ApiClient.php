@@ -14093,19 +14093,61 @@ final readonly class ApiClient
     }
 
     /**
+     * Turn every notification of a group off for the whole organization at once, with a recent reauthentication.
+     *
+     * `POST /api/v1/notificationGroups/{notificationGroupKey}/disable`, permission messages.notification.disable.
+     *
+     * @param  NotificationGroup  $notificationGroupKey  The key of a group of notifications.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function disableNotificationGroup(NotificationGroup $notificationGroupKey): NotificationGroupChange|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/notificationGroups/{notificationGroupKey}/disable', ['{notificationGroupKey}' => rawurlencode((string) $notificationGroupKey->value)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return NotificationGroupChange::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Turn every notification of a group on for the whole organization at once, with a recent reauthentication.
+     *
+     * `POST /api/v1/notificationGroups/{notificationGroupKey}/enable`, permission messages.notification.enable.
+     *
+     * @param  NotificationGroup  $notificationGroupKey  The key of a group of notifications.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function enableNotificationGroup(NotificationGroup $notificationGroupKey): NotificationGroupChange|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/notificationGroups/{notificationGroupKey}/enable', ['{notificationGroupKey}' => rawurlencode((string) $notificationGroupKey->value)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return NotificationGroupChange::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the catalogue of notifications.
      *
      * `GET /api/v1/notifications`, permission messages.notification.view.
      *
+     * @param  NotificationGroup|null  $group  Only the notifications of this group.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listNotifications(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): NotificationList|Refusal
+    public function listNotifications(?NotificationGroup $group = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): NotificationList|Refusal
     {
         $query = [];
+        if ($group !== null) {
+            $query['group'] = $group->value;
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -14166,17 +14208,66 @@ final readonly class ApiClient
     }
 
     /**
+     * Turn a notification off for the whole organization, with a recent reauthentication.
+     *
+     * `POST /api/v1/notifications/{notificationKey}/disable`, permission messages.notification.disable.
+     *
+     * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function disableNotification(string $notificationKey, string $ifMatch): Notification|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/notifications/{notificationKey}/disable', ['{notificationKey}' => rawurlencode((string) $notificationKey)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Notification::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Turn a notification on for the whole organization, with a recent reauthentication.
+     *
+     * `POST /api/v1/notifications/{notificationKey}/enable`, permission messages.notification.enable.
+     *
+     * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function enableNotification(string $notificationKey, string $ifMatch): Notification|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/notifications/{notificationKey}/enable', ['{notificationKey}' => rawurlencode((string) $notificationKey)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Notification::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read where a notification stands in the catalogue of notifications.
      *
      * `GET /api/v1/notifications/{notificationKey}/neighbors`, permission messages.notification.view.
      *
      * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
+     * @param  NotificationGroup|null  $group  Only the notifications of this group.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readNotificationNeighbors(string $notificationKey): ListNeighbors|Refusal
+    public function readNotificationNeighbors(string $notificationKey, ?NotificationGroup $group = null): ListNeighbors|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/notifications/{notificationKey}/neighbors', ['{notificationKey}' => rawurlencode((string) $notificationKey)]), [], null, []);
+        $query = [];
+        if ($group !== null) {
+            $query['group'] = $group->value;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/notifications/{notificationKey}/neighbors', ['{notificationKey}' => rawurlencode((string) $notificationKey)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
