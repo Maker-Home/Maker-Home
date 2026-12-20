@@ -230,7 +230,8 @@ services:
     # Trips a newcomer: started before mh db install it fails and is restarted until the tables are there.
     # It also fails at start, saying why, where the account cannot write to the container's standard
     # error (production/phpEntrypoint.sh), since then no run could start and it would stay up doing
-    # nothing. A stop (mh update, a reboot) gives a minute's run 75 seconds to end before it is killed.
+    # nothing. A stop (mh update --stop-workers, a reboot) gives a minute's run 75 seconds to end before it
+    # is killed.
     mh-scheduler:
         entrypoint: ["/opt/makerhome/production/phpEntrypoint.sh"]
         command: ["php", "/opt/makerhome/server/artisan", "schedule:work", "--run-output-file=/proc/1/fd/2"]
@@ -258,9 +259,9 @@ services:
     # Depends on: mh-db and the installed tables.
     # Trips a newcomer: any copy takes any job, and a delivery to a slow outside address, or a slow call
     # to a payment company, holds one copy for its time limit while the others carry on. A stop (mh
-    # update, a reboot) lets the job in hand finish for 90 seconds before the worker is killed: longer
-    # than a call to a payment company or an ordinary job may run (the worker's limit, 60 seconds) and
-    # than an incoming webhook's walk (85). A job killed then waits for the queue's retry.
+    # update --stop-workers, a reboot) lets the job in hand finish for 90 seconds before the worker is
+    # killed: longer than a call to a payment company or an ordinary job may run (the worker's limit,
+    # 60 seconds) and than an incoming webhook's walk (85). A job killed then waits for the queue's retry.
     mh-worker:
         entrypoint: ["/opt/makerhome/production/phpEntrypoint.sh"]
         command: ["php", "-d", "memory_limit=512M", "/opt/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=450", "--sleep=3", "--queue=pluginCalls,default,webhookDeliveries"]
@@ -284,8 +285,8 @@ services:
     # docker compose ... up -d --scale mh-long-worker=<n> runs more, which is safe because one run of an
     # import source goes at a time, by a lock.
     # Depends on: mh-db and the installed tables.
-    # Trips a newcomer: a stop (mh update, a reboot) lets the run in hand finish for ten minutes before
-    # the worker is killed, and an update waits for it. A run still going then is killed, failed by the
+    # Trips a newcomer: a stop (mh update --stop-workers, a reboot) lets the run in hand finish for ten
+    # minutes before the worker is killed, and such an update waits for it. A run still going then is killed, failed by the
     # next start of its source, and its job's second try leaves it. A long job its worker loses is taken
     # up again only after the connection's hand-on time, an hour and a minute, so nothing a person waits
     # on goes here.

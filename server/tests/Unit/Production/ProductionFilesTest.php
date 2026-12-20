@@ -488,9 +488,9 @@ final class ProductionFilesTest extends TestCase
         if (preg_match('/^        stop_grace_period: (\d+)s$/m', $services['mh-long-worker'], $long) !== 1) {
             $this->fail('The long worker has no grace period at a stop.');
         }
-        $this->assertGreaterThanOrEqual(600, (int) $long[1], 'An import run in flight finishes before the long worker is killed, and an update waits for it.');
+        $this->assertGreaterThanOrEqual(600, (int) $long[1], 'An import run in flight finishes before the long worker is killed, and mh update --stop-workers waits for it.');
         $update = (string) file_get_contents(self::root().'/server/app/Console/Front/UpdateCommand.php');
-        $this->assertStringContainsString('A job a worker is still running 90 seconds after the stop is ended', $update, 'mh update says what its stop does to a job in flight, with the same number.');
+        $this->assertStringContainsString('A job a worker is still running 90 seconds after the stop is ended', $update, 'mh update --stop-workers says what its stop does to a job in flight, with the same number.');
         $this->assertStringContainsString('An import run gets ten minutes to finish', $update, 'And what it does to an import run, with the long worker\'s number.');
     }
 

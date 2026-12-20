@@ -33,23 +33,23 @@ use Psr\Clock\ClockInterface;
  * the migration files the pull adds or changes in the folders the migrator reads
  * ({@see MIGRATION_FOLDERS}), and the migrations `mh db status` counts as pending. An update that brings
  * none and finds none pending is light: it stops nothing and applies no migration. Any other is full: it
- * stops the writers while it migrates. The run says which, and why. Where git cannot say what the pull
+ * stops the door while it migrates. The run says which, and why. Where git cannot say what the pull
  * brings, or the database what is pending, the update is full. Should the pull bring a migration the
- * fetch did not show, as a push between the two can, a light update stops the writers there and goes on
- * as a full one.
+ * fetch did not show, as a push between the two can, a light update stops the door there and goes on as
+ * a full one.
  *
  * Then the commit the checkout is on is the version left, and one line saying when, the version left,
  * whether a backup is taken, who ran it and whether the tunnel's connector is to be stopped is added to
  * {@see HISTORY_FILE}, marked unfinished, before anything is stopped, so a run killed at any later step
  * leaves a line that says what it had done. With `--backup` a backup is taken by `mh backup run` before
- * the pull: in a full update once the writers are stopped, in a light one with everything running, as
- * the nightly backup runs. A backup that fails stops the update, having changed nothing, and the line
+ * the pull: in a full update once the door is stopped, in a light one with everything running, as the
+ * nightly backup runs, and in either while the scheduler and the workers may write, since PostgreSQL's
+ * dump reads the whole database as one consistent snapshot. A backup that fails stops the update, having changed nothing, and the line
  * says the backup is made once it is. Without `--backup` no backup is taken and the line says so. The
  * update's last step marks the line finished, with the version reached.
  *
  * An unfinished line is resumed only where the facts say that update is still under way: on a
- * production host whose door, scheduler and workers are all found stopped, as a failure or a kill after
- * the stop leaves them. The run is then a full update under that line: it keeps that line's version left
+ * production host whose door is found stopped, as a failure or a kill after the stop leaves it. The run is then a full update under that line: it keeps that line's version left
  * and its connector, says it is resuming and adds no second line. It takes a backup only where the line
  * says one was asked for and is not made yet; a line that says no backup is resumed with none, whatever
  * this run asks. Anywhere else (the services run, because the update was light, was gone back from or
@@ -67,16 +67,20 @@ use Psr\Clock\ClockInterface;
  * at its default and each registration still missing (R312), and before then says only that nothing is
  * checked.
  *
- * On a production host, the one that runs production's containers, a full update stops the door, the
- * scheduler and the workers ({@see WRITERS}) before the backup, so nothing writes while it is taken and
- * nothing serves or works on a mix of old and new files or on a schema half changed; mh-server and
- * mh-frontend stay up, since every step runs in them. A job still running when its service's grace
- * period ends (production/compose.yml) is ended, which the run says. A running tunnel connector is
- * stopped first of all, before the door: with the door stopped, its log of each request that failed
- * would carry the whole address, a link's secret with it (LOG-3). It is started again last, by the run
- * that finishes the update, or at once when the update fails before the pull; a connector that was not
- * running is left so, since that is how the system is taken off the internet. A light update stops none
- * of them.
+ * On a production host, the one that runs production's containers, a full update stops the door
+ * ({@see DOOR}) before the backup, so no request is served on a mix of old and new files or on a schema
+ * half changed; mh-server and mh-frontend stay up, since every step runs in them. The scheduler and the
+ * workers ({@see SCHEDULER_AND_WORKERS}) keep running: most migrations change tables no running job
+ * writes, a job that meets a table as it changes fails and is tried again by the queue, and an import run
+ * that fails is made good by the next run. Before the migrations the run says what they change and what
+ * runs ({@see showWhatChanges()}). With `--stop-workers` a full update stops the scheduler and the
+ * workers too, with the door, and a job still running when its service's grace period ends
+ * (production/compose.yml) is ended, which the run says; a light update ignores the flag and says so. A
+ * running tunnel connector is stopped first of all, before the door: with the door stopped, its log of
+ * each request that failed would carry the whole address, a link's secret with it (LOG-3). It is started
+ * again last, by the run that finishes the update, or at once when the update fails before the pull; a
+ * connector that was not running is left so, since that is how the system is taken off the internet. A
+ * light update stops none of them.
  *
  * After the pull the images are built again. A full update makes the server and the frontend again on
  * them where anything changed, so the packages are installed for, and the migrations run on, the PHP
@@ -91,7 +95,7 @@ use Psr\Clock\ClockInterface;
  * Production's PHP code cache looks at a file's time once a minute (production/opcache.ini), so the two
  * PHP-FPMs serve the new code, routes and views within a minute of their writing, with no restart. A
  * full update restarts the server and the frontend once the migrations have run and while the door is
- * still stopped, so nothing runs the old code on the new schema. A light one brings the two up
+ * still stopped, so no request is served by the old code on the new schema. A light one brings the two up
  * (`up -d`), which makes one again only where its image or its configuration changed, and refuses no
  * request. Where the pull changed the code cache's settings ({@see SETTINGS_FILES}) that is a change of
  * their configuration: each settings file is mounted into the containers on its own, and such a mount
@@ -101,14 +105,15 @@ use Psr\Clock\ClockInterface;
  * memory until PHP-FPM starts again (production/preload.php). The reload is PHP-FPM's graceful one, its
  * USR2 signal, which keeps the listening socket open while it replaces its workers, so a request waits
  * and none is refused; it is skipped where `up -d` made the server again, which preloaded afresh. The
- * frontend preloads nothing and is never reloaded. The workers are then told to restart (`queue:restart`; each exits after its job
- * and its restart rule starts it again). Then every service but the tunnel's connector, which stays
+ * frontend preloads nothing and is never reloaded. The workers are then told to restart (`queue:restart`;
+ * each exits after its job and its restart rule starts it again on the new code), in a full update where
+ * they kept running, since a running worker holds the code it started with. Then every service but the tunnel's connector, which stays
  * under its profile, is brought up on the new code and images, which makes again only a service whose
  * image or configuration changed, with as many workers as there were, so one the pull added starts, and
  * then the connector, where the update stopped it. Where that last bringing up fails part way in a full
- * update, the writers are stopped again, so the state is the one a rerun resumes. A failure before the
- * pull starts again the services the update stopped, since nothing changed; a failure at or after it
- * leaves them as they are, and says so with the version left.
+ * update, what the update stopped is stopped again, so the state is the one a rerun resumes. A failure
+ * before the pull starts again only the services the update stopped, since nothing changed; a failure at
+ * or after it leaves them as they are, and says so with the version left.
  *
  * Once the packages are installed, each Go program whose folder the pull changed, or whose `bin/` is
  * missing, is built again with the host's `go` into its own `bin/`, and the camera barcode reader's user
@@ -128,6 +133,8 @@ use Psr\Clock\ClockInterface;
  *
  *     mh update
  *     mh update --backup
+ *     mh update --stop-workers
+ *     mh update --backup --stop-workers
  */
 final readonly class UpdateCommand
 {
@@ -155,8 +162,23 @@ final readonly class UpdateCommand
     /** The apps whose packages are installed, by folder. */
     private const array PROJECTS = ['server', Workplace::FRONTEND_FOLDER];
 
-    /** What a full update stops on a production host: the door, the scheduler and the workers. */
-    public const array WRITERS = ['mh-web', 'mh-scheduler', 'mh-worker', 'mh-long-worker'];
+    /** What a full update stops on a production host, once the tunnel's connector is stopped: the door. */
+    public const array DOOR = ['mh-web'];
+
+    /** The scheduler and the workers, which a full update leaves running unless `--stop-workers` asks it to stop them too. */
+    public const array SCHEDULER_AND_WORKERS = ['mh-scheduler', 'mh-worker', 'mh-long-worker'];
+
+    /** The argument that asks for a backup before the pull. */
+    private const string BACKUP = '--backup';
+
+    /** The argument that asks a full update to stop the scheduler and the workers too. */
+    private const string STOP_WORKERS = '--stop-workers';
+
+    /** The server's command that says what runs now: the jobs the workers hold and the import runs in progress. */
+    private const string RUNNING = 'mh:update:running';
+
+    /** A row of `mh db status` for a migration pending, with its name as the one group. */
+    private const string PENDING_ROW = '/^\|\s*(\S+)\s*\|\s*pending\s*\|/m';
 
     /** The services every step of a production host's update runs in, made again on a new image. */
     private const array STEP_SERVICES = [Workplace::SERVICE, Workplace::FRONTEND_SERVICE];
@@ -261,13 +283,15 @@ final readonly class UpdateCommand
     /**
      * Run the update.
      *
-     * @param  list<string>  $arguments  Everything after `mh update`: nothing, or `--backup`.
+     * @param  list<string>  $arguments  Everything after `mh update`: nothing, `--backup`, `--stop-workers`,
+     *                                   or both, in either order.
      */
     public function run(array $arguments = []): int
     {
-        $backup = $arguments === ['--backup'];
-        if ($arguments !== [] && ! $backup) {
-            $this->terminal->error("mh update takes nothing after it but --backup, not '".implode(' ', $arguments)."'; nothing was done.");
+        $backup = in_array(self::BACKUP, $arguments, true);
+        $stopWorkers = in_array(self::STOP_WORKERS, $arguments, true);
+        if (count($arguments) !== count(array_unique($arguments)) || array_diff($arguments, [self::BACKUP, self::STOP_WORKERS]) !== []) {
+            $this->terminal->error("mh update takes nothing after it but --backup and --stop-workers, not '".implode(' ', $arguments)."'; nothing was done.");
 
             return ExitCode::Error->value;
         }
@@ -287,6 +311,9 @@ final readonly class UpdateCommand
             if ($backup) {
                 $this->terminal->line('--backup is for production; a developer\'s machine takes no backup.');
             }
+            if ($stopWorkers) {
+                $this->terminal->line('--stop-workers is for production; a developer\'s machine stops no service.');
+            }
 
             return $this->updateDevelopment();
         }
@@ -303,7 +330,7 @@ final readonly class UpdateCommand
             return ExitCode::Error->value;
         }
         try {
-            return $this->updateProduction($this->workplace->operatorAt(), $backup);
+            return $this->updateProduction($this->workplace->operatorAt(), $backup, $stopWorkers);
         } finally {
             flock($lock, LOCK_UN);
             fclose($lock);
@@ -355,15 +382,18 @@ final readonly class UpdateCommand
 
     /**
      * The update in production: check what can be checked, fetch and read whether the update migrates,
-     * record it, stop what writes on a production host where it migrates, back up where asked, pull,
-     * build, install the packages without the development ones, build the routes and views, migrate where
-     * it migrates, restart the server and the frontend and bring every service up on the new code; or,
-     * where the server's PHP runs here, tell the workers to restart.
+     * record it, stop the door on a production host where it migrates, and the scheduler and the workers
+     * where asked, back up where asked, pull, build, install the packages without the development ones,
+     * build the routes and views, say what the migrations change and what runs, migrate where it migrates,
+     * restart the server and the frontend and bring every service up on the new code; or, where the
+     * server's PHP runs here, tell the workers to restart.
      *
      * @param  string  $ranBy  Who ran it: the account at the terminal and the host.
      * @param  bool  $backupAsked  Whether `--backup` asks for a backup before the pull.
+     * @param  bool  $stopWorkers  Whether `--stop-workers` asks a full update to stop the scheduler and the
+     *                             workers too.
      */
-    private function updateProduction(string $ranBy, bool $backupAsked): int
+    private function updateProduction(string $ranBy, bool $backupAsked, bool $stopWorkers): int
     {
         $host = $this->workplace->productionHost;
         $refused = $this->refusalBeforeAnything();
@@ -380,7 +410,7 @@ final readonly class UpdateCommand
         }
         $unfinished = $this->unfinished();
         $abandonedConnector = false;
-        if ($unfinished !== null && ! ($host && $this->writersStopped())) {
+        if ($unfinished !== null && ! ($host && $this->doorStopped())) {
             $abandonedConnector = $host && $unfinished['connector'];
             $this->terminal->line("The update begun at {$unfinished['at']} UTC did not finish, and nothing here is waiting on it: it is closed as abandoned, and this run is an update of its own."
                 .($abandonedConnector ? ' It had stopped the tunnel\'s connector, which this update starts again at its end.' : ''));
@@ -407,8 +437,11 @@ final readonly class UpdateCommand
                 'none' => ', and it was run with no backup, so this run takes none'.($backupAsked ? ', whatever --backup asks.' : '.'),
             });
         } else {
-            $full = $this->migrates();
+            $full = $this->migrates($stopWorkers);
             $takeBackup = $backupAsked;
+            if (! $full && $stopWorkers) {
+                $this->terminal->line('--stop-workers is for an update that migrates; this one stops nothing.');
+            }
         }
         $running = ! $resumed && $full && $host && $this->connectorRunning();
         $connector = $unfinished !== null ? $unfinished['connector'] : ($running || $abandonedConnector);
@@ -421,13 +454,14 @@ final readonly class UpdateCommand
         // Whether the services stopped here could hold an earlier run's pull: a resumed run that takes no
         // backup may follow a pull, and one that takes it cannot, since the backup comes first.
         $pulledBefore = $resumed && ! $takeBackup;
-        $stopped = $full && $host;
-        if ($stopped) {
-            $notStopped = $this->stopWriters($running);
+        $stopping = $stopWorkers ? [...self::DOOR, ...self::SCHEDULER_AND_WORKERS] : self::DOOR;
+        $stopped = $full && $host ? $stopping : [];
+        if ($stopped !== []) {
+            $notStopped = $this->stopServices($running, $stopped);
             if ($notStopped !== null) {
                 return $pulledBefore
-                    ? $this->failedAfterPull($notStopped.'.', $left, true)
-                    : $this->failedBeforePull($notStopped.', so nothing was changed.', $left, $connector, true);
+                    ? $this->failedAfterPull($notStopped.'.', $left, $stopped)
+                    : $this->failedBeforePull($notStopped.', so nothing was changed.', $left, $connector, $stopped);
             }
         }
 
@@ -443,7 +477,7 @@ final readonly class UpdateCommand
 
         if (! $this->pull()) {
             return $pulledBefore
-                ? $this->failedAfterPull('git pull failed.', $left, true)
+                ? $this->failedAfterPull('git pull failed.', $left, $stopped)
                 : $this->failedBeforePull('git pull failed; the code and the database are as they were.', $left, $connector, $stopped);
         }
         $reached = $this->currentCommit() ?? 'unknown';
@@ -456,13 +490,13 @@ final readonly class UpdateCommand
                 if ($host) {
                     $running = $this->connectorRunning();
                     if ($running && ! $this->rewriteUnfinished(null, true)) {
-                        return $this->failedAfterPull('The update could not record in '.self::HISTORY_FILE.' that it stops the tunnel\'s connector, so nothing was stopped; the migrations were not run.', $left, false);
+                        return $this->failedAfterPull('The update could not record in '.self::HISTORY_FILE.' that it stops the tunnel\'s connector, so nothing was stopped; the migrations were not run.', $left, []);
                     }
                     $connector = $connector || $running;
-                    $stopped = true;
-                    $notStopped = $this->stopWriters($running);
+                    $stopped = $stopping;
+                    $notStopped = $this->stopServices($running, $stopped);
                     if ($notStopped !== null) {
-                        return $this->failedAfterPull($notStopped.'; the migrations were not run.', $left, true);
+                        return $this->failedAfterPull($notStopped.'; the migrations were not run.', $left, $stopped);
                     }
                 }
             }
@@ -503,6 +537,9 @@ final readonly class UpdateCommand
         if ($built !== null) {
             return $this->failedAfterPull("The routes and views of {$built}/ could not be built; the migrations were not run.", $left, $stopped);
         }
+        if ($full) {
+            $this->showWhatChanges(in_array(self::SCHEDULER_AND_WORKERS[0], $stopped, true));
+        }
         if ($full && ! $this->upgrade()) {
             return $this->failedAfterPull('The migrations failed; the services were not started on the new code.', $left, $stopped);
         }
@@ -514,6 +551,10 @@ final readonly class UpdateCommand
                 $this->terminal->line('Restarting the server and the frontend on the new code.');
                 if ($this->compose(['restart', ...self::STEP_SERVICES]) !== 0) {
                     return $this->failedAfterPull('The migrations applied, and the server and the frontend could not be restarted; no other service was started.', $left, $stopped);
+                }
+                // Workers left running hold the old code in memory until they restart; stopped ones start on the new.
+                if ($stopped === self::DOOR && ! $this->restartWorkers()) {
+                    return $this->failedAfterPull('The migrations applied, and queue:restart failed; restart the workers manually.', $left, $stopped);
                 }
             } else {
                 $unserved = $this->serveWithoutRestart($left, $reached);
@@ -529,12 +570,12 @@ final readonly class UpdateCommand
             $scale = $workers > 0 ? ['--scale', self::WORKER_SERVICE.'='.$workers] : [];
             if ($this->compose(['up', '-d', '--build', ...$scale]) !== 0) {
                 if (! $full) {
-                    return $this->failedAfterPull('The services could not all be brought up on the new code: bring them up (docker compose -f compose.yml -f production/compose.yml --env-file '.Workplace::PRODUCTION_ENVIRONMENT_FILE.' up -d).', $left, false);
+                    return $this->failedAfterPull('The services could not all be brought up on the new code: bring them up (docker compose -f compose.yml -f production/compose.yml --env-file '.Workplace::PRODUCTION_ENVIRONMENT_FILE.' up -d).', $left, []);
                 }
 
-                return $this->failedAfterPull($this->compose(['stop', ...self::WRITERS]) === 0
-                    ? 'The migrations applied, and the services could not all be brought up again; those that started were stopped again.'
-                    : 'The migrations applied, the services could not all be brought up again, and those that started could not be stopped again: stop them (docker compose -f compose.yml -f production/compose.yml --env-file '.Workplace::PRODUCTION_ENVIRONMENT_FILE.' stop '.implode(' ', self::WRITERS).') before mh update is run again, which would otherwise close this update as abandoned.', $left, true);
+                return $this->failedAfterPull($this->compose(['stop', ...$stopped]) === 0
+                    ? 'The migrations applied, and the services could not all be brought up again; those the update had stopped were stopped again.'
+                    : 'The migrations applied, the services could not all be brought up again, and those the update had stopped could not be stopped again: stop them (docker compose -f compose.yml -f production/compose.yml --env-file '.Workplace::PRODUCTION_ENVIRONMENT_FILE.' stop '.implode(' ', $stopped).') before mh update is run again, which would otherwise close this update as abandoned.', $left, $stopped);
             }
             if ($connector) {
                 $this->terminal->line('Starting the tunnel\'s connector again.');
@@ -546,7 +587,7 @@ final readonly class UpdateCommand
                 }
             }
         } elseif (! $this->restartWorkers()) {
-            return $this->failedAfterPull('queue:restart failed; restart the workers manually.', $left, false);
+            return $this->failedAfterPull('queue:restart failed; restart the workers manually.', $left, []);
         }
         $this->recordFinished($reached);
         $this->terminal->line("Update complete. The version left is {$left}; production/README.md says how to go back to it.");
@@ -558,9 +599,11 @@ final readonly class UpdateCommand
      * Read, once the code is fetched, whether the update migrates: whether the pull brings a migration, or
      * one is pending already, and say which and why.
      *
+     * @param  bool  $stopWorkers  Whether `--stop-workers` asks the update to stop the scheduler and the
+     *                             workers too.
      * @return bool Whether it migrates; true where git or the database cannot say.
      */
-    private function migrates(): bool
+    private function migrates(bool $stopWorkers): bool
     {
         $brought = $this->migrationsBetween('HEAD', '@{u}');
         if ($brought === null) {
@@ -584,7 +627,11 @@ final readonly class UpdateCommand
             $pending === 0 ? '' : "finds {$pending} database ".($pending === 1 ? 'migration' : 'migrations').' pending',
         ]);
         $this->terminal->line('This update '.implode(' and ', $why)
-            .($this->workplace->productionHost ? ', so it stops the door, the scheduler and the workers while it migrates.' : ', so it migrates.'));
+            .match (true) {
+                ! $this->workplace->productionHost => ', so it migrates.',
+                $stopWorkers => ', so it stops the door, the scheduler and the workers while it migrates, as --stop-workers asks.',
+                default => ', so it stops the door while it migrates; the scheduler and the workers keep running.',
+            });
 
         return true;
     }
@@ -622,12 +669,15 @@ final readonly class UpdateCommand
     }
 
     /**
-     * Stop the tunnel's connector where it runs, then the door, the scheduler and the workers.
+     * Stop the tunnel's connector where it runs, then the door, and the scheduler and the workers where
+     * `--stop-workers` asks.
      *
      * @param  bool  $connectorRunning  Whether the connector runs, and so is stopped first.
+     * @param  list<string>  $services  The services to stop: {@see DOOR}, with {@see SCHEDULER_AND_WORKERS}
+     *                                  where asked.
      * @return ?string What could not be stopped; null when everything was.
      */
-    private function stopWriters(bool $connectorRunning): ?string
+    private function stopServices(bool $connectorRunning, array $services): ?string
     {
         if ($connectorRunning) {
             $this->terminal->line('Stopping the tunnel\'s connector first, so no request reaches the stopped door from outside.');
@@ -635,9 +685,11 @@ final readonly class UpdateCommand
                 return 'The connector could not be stopped';
             }
         }
-        $this->terminal->line('Stopping the door, the scheduler and the workers, so nothing writes while the update migrates. '.self::JOBS_IN_FLIGHT);
-        if ($this->compose(['stop', ...self::WRITERS]) !== 0) {
-            return 'They could not all be stopped';
+        $this->terminal->line($services === self::DOOR
+            ? 'Stopping the door, so no request is served while the update migrates.'
+            : 'Stopping the door, the scheduler and the workers, so nothing writes while the update migrates. '.self::JOBS_IN_FLIGHT);
+        if ($this->compose(['stop', ...$services]) !== 0) {
+            return $services === self::DOOR ? 'The door could not be stopped' : 'They could not all be stopped';
         }
 
         return null;
@@ -944,14 +996,14 @@ final readonly class UpdateCommand
     }
 
     /**
-     * Whether the door, the scheduler and every worker are found stopped, as an update that failed after
-     * its pull leaves them.
+     * Whether the door is found stopped, as a full update that failed after its pull leaves it, whether or
+     * not it stopped the scheduler and the workers too.
      *
-     * @return bool False when any runs, or when docker compose cannot say.
+     * @return bool False when it runs, or when docker compose cannot say.
      */
-    private function writersStopped(): bool
+    private function doorStopped(): bool
     {
-        $running = $this->processes->capture($this->workplace->compose(['ps', '--status', 'running', '--quiet', ...self::WRITERS]), $this->workplace->root);
+        $running = $this->processes->capture($this->workplace->compose(['ps', '--status', 'running', '--quiet', ...self::DOOR]), $this->workplace->root);
 
         return $running->exitCode === 0 && trim($running->output) === '';
     }
@@ -967,6 +1019,45 @@ final readonly class UpdateCommand
         $running = $this->processes->capture($this->workplace->compose([...self::CONNECTOR, 'ps', '--status', 'running', '--quiet', self::CONNECTOR_SERVICE]), $this->workplace->root);
 
         return $running->exitCode === 0 && trim($running->output) !== '';
+    }
+
+    /**
+     * Say, before the migrations apply, what they change and what runs while they do: each migration
+     * pending, as `mh db status` lists it, with the tables its file names ({@see MigrationTables}), and
+     * what the server says runs now (`mh:update:running`), since the front's own PHP may have no database
+     * driver; then, where the scheduler and the workers keep running, what that means and how to stop them
+     * first. What cannot be read is said, and the update goes on.
+     *
+     * @param  bool  $workersStopped  Whether the update stopped the scheduler and the workers.
+     */
+    private function showWhatChanges(bool $workersStopped): void
+    {
+        $status = $this->workplace->capture(['php', '-d', Workplace::ARTISAN_MEMORY, 'artisan', 'mh:db:status']);
+        if ($status->exitCode !== 0) {
+            $this->terminal->line('The migrations pending could not be read; the update goes on.');
+        } elseif (preg_match_all(self::PENDING_ROW, $status->output, $pending) === 0) {
+            $this->terminal->line('No migration is pending.');
+        } else {
+            $this->terminal->line('The migrations to apply, and the tables each changes:');
+            foreach ($pending[1] as $migration) {
+                $file = $this->workplace->root.'/'.self::MIGRATION_FOLDERS[0].'/'.$migration.'.php';
+                $tables = is_file($file) ? MigrationTables::in((string) @file_get_contents($file)) : [];
+                $this->terminal->line("  {$migration}: ".($tables === [] ? 'tables not read' : implode(', ', $tables)));
+            }
+        }
+        $running = $this->workplace->capture(['php', '-d', Workplace::ARTISAN_MEMORY, 'artisan', self::RUNNING]);
+        if ($running->exitCode !== 0) {
+            $this->terminal->line('What is running now could not be asked; the update goes on.');
+        } else {
+            $this->terminal->line('What is running now:');
+            foreach (preg_split('/\R/', trim($running->output), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $line) {
+                $this->terminal->line('  '.$line);
+            }
+        }
+        if (! $workersStopped) {
+            $this->terminal->line('The scheduler and the workers keep running while these tables change. A job that writes to one of them as it changes fails and is tried again, and an import run that fails is made good by its next run.'
+                .($this->workplace->productionHost ? ' To stop them first, run mh update --stop-workers.' : ''));
+        }
     }
 
     /**
@@ -1192,14 +1283,14 @@ final readonly class UpdateCommand
      * @param  string  $message  What failed and what was not done.
      * @param  string  $left  The commit the update leaves.
      * @param  bool  $connector  Whether the connector is stopped by the update, and so started again.
-     * @param  bool  $stopped  Whether the update stopped the door, the scheduler and the workers.
+     * @param  list<string>  $stopped  The services the update stopped; empty for none.
      * @return int The failure's exit code.
      */
-    private function failedBeforePull(string $message, string $left, bool $connector, bool $stopped): int
+    private function failedBeforePull(string $message, string $left, bool $connector, array $stopped): int
     {
         $this->forgetUnfinished();
-        if ($stopped && $this->compose(['start', ...self::WRITERS]) !== 0) {
-            $this->terminal->error($message.' The stopped services could not be started again: docker compose start '.implode(' ', self::WRITERS).($connector ? ', then the connector, production/README.md step 10' : '').". The version running is {$left}.");
+        if ($stopped !== [] && $this->compose(['start', ...$stopped]) !== 0) {
+            $this->terminal->error($message.' The stopped services could not be started again: docker compose start '.implode(' ', $stopped).($connector ? ', then the connector, production/README.md step 10' : '').". The version running is {$left}.");
 
             return ExitCode::Error->value;
         }
@@ -1208,28 +1299,30 @@ final readonly class UpdateCommand
 
             return ExitCode::Error->value;
         }
-        $this->terminal->error($message.($stopped ? ' The stopped services were started again.' : ''));
+        $this->terminal->error($message.($stopped !== [] ? ' The stopped services were started again.' : ''));
 
         return ExitCode::Error->value;
     }
 
     /**
      * Say what failed after the code was pulled, with the version to go back to. On a production host
-     * where the update stopped the door, the scheduler and the workers, they stay stopped, and the
-     * connector with them, so the next run resumes the update and starts it at its end; where it stopped
-     * nothing, the services run on and the next run is an update of its own.
+     * where the update stopped the door, and the scheduler and the workers where asked, what it stopped
+     * stays stopped, and the connector with it, so the next run resumes the update and starts them at its
+     * end; where it stopped nothing, the services run on and the next run is an update of its own.
      *
      * @param  string  $message  What failed and what was not done.
      * @param  string  $left  The commit the update left.
-     * @param  bool  $stopped  Whether the update stopped the door, the scheduler and the workers.
+     * @param  list<string>  $stopped  The services the update stopped; empty for none.
      * @return int The failure's exit code.
      */
-    private function failedAfterPull(string $message, string $left, bool $stopped): int
+    private function failedAfterPull(string $message, string $left, array $stopped): int
     {
-        $state = $stopped
-            ? ' The door, the scheduler and the workers are stopped and stay stopped, and so does the tunnel\'s connector where the update stopped it.'
-            : ($this->workplace->productionHost ? ' The update stopped nothing, and the services run on.' : '');
-        $again = $stopped ? 'mh update run again finishes this one' : 'mh update run again updates afresh';
+        $state = match (true) {
+            $stopped === self::DOOR => ' The door is stopped and stays stopped, and so does the tunnel\'s connector where the update stopped it; the scheduler and the workers run on.',
+            $stopped !== [] => ' The door, the scheduler and the workers are stopped and stay stopped, and so does the tunnel\'s connector where the update stopped it.',
+            default => $this->workplace->productionHost ? ' The update stopped nothing, and the services run on.' : '',
+        };
+        $again = $stopped !== [] ? 'mh update run again finishes this one' : 'mh update run again updates afresh';
         $this->terminal->error($message.$state." The version left is {$left}; production/README.md says how to go back to it, and {$again}.");
 
         return ExitCode::Error->value;

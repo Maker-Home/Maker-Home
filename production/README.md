@@ -304,18 +304,20 @@ The Hardware page shows a red banner from step 3 on. Revoking or retiring the la
 ```
 ./mh update
 ./mh update --backup
+./mh update --stop-workers
 ```
 
 It names no person, from the menu or the terminal: its line in `production/updateHistory` names who ran it, as the account at the terminal and the host. It fetches first and reads what the pull brings (OPS-5):
 
 - An update with no database migration stops nothing and refuses no request. It pulls, builds, installs the packages, builds again each Go program whose folder changed and restarts the camera barcode reader where it is installed, builds both apps' routes and views, and tells the workers to restart, each after its job. The server and the frontend serve the new code within a minute. A service whose image changed is made again on it. Where the pull changed the server's packages or the preload script, the server's PHP reloads in place. Where it changed `opcache.ini` or `opcachePreload.ini`, the server and the frontend are made again, and requests are refused while they start.
-- An update with a database migration, brought by the pull or already waiting, first stops the connector, the door, the scheduler and the workers, then does the same, migrates, runs `mh plugins waiting`, and brings everything back up. It waits up to ten minutes for an import run in flight to finish. A job still running 90 seconds after the stop is ended, and an import run still going after ten minutes is ended and failed.
+- An update with a database migration, brought by the pull or already waiting, first stops the connector and the door, then does the same. Before it migrates it lists each migration with the tables it changes, and what is running: the jobs the workers hold and the import runs in progress. The scheduler and the workers keep running. A job that writes to a table as it changes fails and is tried again, and an import run that fails is made good by its next run. It then migrates, runs `mh plugins waiting`, restarts the workers on the new code, and brings everything back up.
+- `--stop-workers` stops the scheduler and the workers too, with the door, before the backup. It waits up to ten minutes for an import run in flight to finish. A job still running 90 seconds after the stop is ended, and an import run still going after ten minutes is ended and failed. An update with no migration ignores it.
 
-`--backup` takes a backup before the pull, and the update stops there if it fails. Without it, the nightly backup is the one to go back to. Take one before an update that migrates on a day's data you cannot lose.
+`--backup` takes a backup before the pull, and the update stops there if it fails. It goes with `--stop-workers` in either order. Without it, the nightly backup is the one to go back to. Take one before an update that migrates on a day's data you cannot lose.
 
 One update runs at a time.
 
-If it fails after the pull, everything stays stopped and it says so. Mend the cause and run `mh update` again to finish it, or go back. If a migration refuses because jobs wait under a name it changes, follow [goingBack.md](goingBack.md), Jobs waiting on a migration.
+If it fails after the pull, what it stopped stays stopped and it says so. Mend the cause and run `mh update` again to finish it, or go back. If a migration refuses because jobs wait under a name it changes, follow [goingBack.md](goingBack.md), Jobs waiting on a migration.
 
 ## Backups and restoring
 

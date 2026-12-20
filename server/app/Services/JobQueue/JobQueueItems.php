@@ -143,6 +143,30 @@ final readonly class JobQueueItems
     }
 
     /**
+     * The jobs a worker has taken and holds now, the longest held first: each one's type, as the list of
+     * items names it, the name it waits under in the job queue and when it was taken. A job that carries
+     * no facts of the job queue is named by the type its class gives it.
+     *
+     * @return list<array{type: string, jobQueueName: string, takenAt: CarbonImmutable}>
+     */
+    public function held(): array
+    {
+        $held = [];
+        foreach ($this->store->table(WorkingTable::Jobs)->whereNotNull('reserved_at')->orderBy('reserved_at')->orderBy('id')->get(['queue', 'reserved_at', 'payload']) as $row) {
+            $payload = json_decode((string) $row->payload, true);
+            $details = is_array($payload) ? QueuedJobDetails::fromPayload($payload) : null;
+            $displayName = is_array($payload) && is_string($payload['displayName'] ?? null) ? $payload['displayName'] : 'job';
+            $held[] = [
+                'type' => $details->type ?? QueuedJobDetails::typeOf($displayName),
+                'jobQueueName' => (string) $row->queue,
+                'takenAt' => CarbonImmutable::createFromTimestampUTC((int) $row->reserved_at),
+            ];
+        }
+
+        return $held;
+    }
+
+    /**
      * How many items have failed for good, in one statement.
      */
     public function failedCount(): int

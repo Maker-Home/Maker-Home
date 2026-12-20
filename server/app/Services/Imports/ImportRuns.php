@@ -623,6 +623,19 @@ final readonly class ImportRuns
     }
 
     /**
+     * Every run stored as waiting or running, of every source, the oldest first, as stored: nothing is
+     * read as failed, and nothing is written.
+     *
+     * @return list<ImportRunRecord>
+     */
+    public function waitingOrRunning(): array
+    {
+        $rows = $this->rows()->whereIn('state', [ImportRunState::Waiting->value, ImportRunState::Running->value])->orderBy('id')->get();
+
+        return array_values(array_map(self::record(...), $rows->all()));
+    }
+
+    /**
      * The run of a source that waits or runs as stored, as it reads now ({@see asNow()}): one nobody works
      * reads as failed. Unlike {@see underWay()} it fails no run and writes nothing. Null where none is
      * stored as waiting or running.
