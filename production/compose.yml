@@ -252,7 +252,9 @@ services:
     # outgoing webhook deliveries last (PAY-16, INT-7). It exits on purpose after 500 jobs, an hour, or
     # artisan queue:restart (mh update), and the restart rule brings it straight back on the new code
     # (OPS-23). How fast the queue drains is the number of copies:
-    # docker compose ... up -d --scale mh-worker=<n>.
+    # docker compose ... up -d --scale mh-worker=<n>. Its PHP may take 512 MB, since a nightly job reads a
+    # whole answer from an outside system, the search engine's export of what it holds or a payment company's
+    # payouts, where a request's PHP keeps 128 MB.
     # Depends on: mh-db and the installed tables.
     # Trips a newcomer: any copy takes any job, and a delivery to a slow outside address, or a slow call
     # to a payment company, holds one copy for its time limit while the others carry on. A stop (mh
@@ -261,7 +263,7 @@ services:
     # than an incoming webhook's walk (85). A job killed then waits for the queue's retry.
     mh-worker:
         entrypoint: ["/opt/makerhome/production/phpEntrypoint.sh"]
-        command: ["php", "/opt/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=100", "--sleep=3", "--queue=pluginCalls,default,webhookDeliveries"]
+        command: ["php", "-d", "memory_limit=512M", "/opt/makerhome/server/artisan", "queue:work", "--max-jobs=500", "--max-time=3600", "--memory=450", "--sleep=3", "--queue=pluginCalls,default,webhookDeliveries"]
         stop_grace_period: 90s
         environment: *serverEnvironment
         networks:

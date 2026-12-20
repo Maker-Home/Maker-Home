@@ -157,6 +157,9 @@ final class ProductionFilesTest extends TestCase
             $this->assertSame('"'.$order.'"', $given[0][0], "{$file}: every part of the job queue code puts jobs on, in the order the worker takes them.");
         }
         $this->assertStringContainsString("        deploy:\n            replicas: 4\n", $shared['mh-worker'], 'Four copies run by default, in every environment.');
+        $this->assertStringContainsString('"-d", "memory_limit=512M"', self::services(self::production())['mh-worker'], 'A worker\'s PHP may take 512 MB in production: a nightly job reads a whole answer from an outside system.');
+        $this->assertStringContainsString('"--memory=450"', self::services(self::production())['mh-worker'], 'And stops itself to be restarted short of that.');
+        $this->assertStringContainsString('else limit=512M; restart=450; fi', (string) file_get_contents(self::root().'/dev/workerEntrypoint.sh'), 'Development\'s worker takes the same.');
         foreach (self::composeFiles() as $file => $text) {
             $worker = self::services($text)['mh-worker'];
             $this->assertStringNotContainsString('container_name', $worker, "{$file}: a service run several times names no container.");
