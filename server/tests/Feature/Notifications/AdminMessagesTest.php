@@ -212,11 +212,12 @@ final class AdminMessagesTest extends KeyActsTestCase
     {
         $outbox = new TransportOutbox;
         $this->swap(TransportOutbox::class, $outbox);
-        $this->swap(Notifier::class, $this->app->make(CatalogueNotifier::class));
         $abilities = ['carriesEmail', 'carriesChat'];
         $name = $this->folders->place([...RecordingTransport::placedWith($abilities), 'abilities' => $abilities, 'settings' => [], 'webhook' => null, 'listensTo' => []]);
         $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
+        // The notifier is made once the test's plugins are read, as the one decider of channels asks them.
+        $this->swap(Notifier::class, $this->app->make(CatalogueNotifier::class));
         $installed = null;
         foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
             $installed = $plugin->name() === $name ? $plugin : $installed;

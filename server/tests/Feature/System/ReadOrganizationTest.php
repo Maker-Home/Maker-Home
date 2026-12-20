@@ -79,9 +79,9 @@ final class ReadOrganizationTest extends SystemTestCase
             'adminMessageSentAs' => 'admin',
             'firstTermStartsWithinDays' => 60,
             'sessionTerms' => ['registrationClosesHoursBefore' => 0, 'pricingLevelChangeAllowed' => true, 'cancelHoursBefore' => 48, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false, 'reviewsAsked' => false, 'pricingLevelChangeHoursBefore' => 12],
-            // The logo and the chat service are no settings: what the run's other tests left of them is given
+            // The logo and the transports are no settings: what the run's other tests left of them is given
             // as it stands, and their own tests prove them.
-            ...array_intersect_key($answer, array_flip(['logo', 'chatTransportName'])),
+            ...array_intersect_key($answer, array_flip(['logo', 'chatTransportName', 'emailTransportName', 'textTransportName'])),
         ], ApiTestCase::withoutTags($answer));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }

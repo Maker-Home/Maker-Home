@@ -137,19 +137,9 @@ final class SendingTest extends NotificationsTestCase
 
         $this->assertSame([['email', 'failed'], ['chatDirectMessage', 'sent']], $this->channelStates($person));
         $this->assertCount(1, $this->outbox->to($account), 'Delivered again, the hook sends the fallback no second time.');
-        $this->assertTrue($this->log->has('warning', 'A transport refused the message'));
-    }
-
-    public function test_with_no_transport_for_a_channel_the_message_is_marked_failed_and_the_next_is_tried(): void
-    {
-        $chat = $this->transport(['carriesChat']);
-        $person = $this->people->person();
-        $account = $this->tieChat($person, $chat);
-
-        $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
-
-        $this->assertSame([['email', 'failed'], ['chatDirectMessage', 'sent']], $this->channelStates($person));
-        $this->assertCount(1, $this->outbox->to($account));
+        $refusals = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === 'A transport refused the message'));
+        $this->assertCount(1, $refusals);
+        $this->assertSame('The recording transport refuses this address.', $refusals[0]['context']['why'], 'The warning says what the transport said.');
     }
 
     #[Group('slow')]

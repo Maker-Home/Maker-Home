@@ -236,7 +236,7 @@ final readonly class BroadcastHandOver
                 return new MessageNotYetSent('A transport could not take the message now.');
             }
             $this->records->markFailed($message, $recordId, $kept);
-            $this->log->warning('A transport refused a message of a broadcast', $context);
+            $this->log->warning('A transport refused a message of a broadcast', [...$context, 'why' => $sent->devMessage]);
 
             return $sent->code === RefusalCode::Unavailable
                 ? $sent

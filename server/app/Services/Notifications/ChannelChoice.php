@@ -23,7 +23,8 @@ use App\Support\Notifications\SequenceStepChannels;
  * tried (docs/design.md NTF-3, NTF-6, NTF-7, NTF-9, MSG-6, SEC-14, R79, R80).
  *
  * The channels are the catalogue's, or, for a step of a sequence being sent, the step's own of them
- * ({@see SequenceStepChannels}). A channel is used only where the recipient has an address on it that
+ * ({@see SequenceStepChannels}). A channel no transport on carries is never offered (NTF-6,
+ * {@see MessageTransports::carried()}). A channel is used only where the recipient has an address on it that
  * works for this notice ({@see works()}). A text works only for the notices D94 names
  * ({@see TextNotice}), only in the decent hours ({@see TextHours}), and only to a number the person
  * confirmed and consented to texts at, which is the only text address they have.
@@ -57,6 +58,7 @@ final readonly class ChannelChoice
      * @param  SettingsReader  $settings  The caps.
      * @param  SequenceStepChannels  $stepChannels  The channels of a step of a sequence being sent.
      * @param  TextHours  $textHours  Whether a text may be sent now.
+     * @param  MessageTransports  $transports  Whether a transport on carries a channel.
      */
     public function __construct(
         private NotificationPreferences $preferences,
@@ -67,6 +69,7 @@ final readonly class ChannelChoice
         private SettingsReader $settings,
         private SequenceStepChannels $stepChannels,
         private TextHours $textHours,
+        private MessageTransports $transports,
     ) {}
 
     /**
@@ -114,7 +117,8 @@ final readonly class ChannelChoice
     }
 
     /**
-     * Whether the recipient has an address on the channel that works for this notice. A text works only
+     * Whether the recipient has an address on the channel that works for this notice. A channel no
+     * transport on carries works for nobody, and is asked before the address is read (NTF-6). A text works only
      * for a notice {@see TextNotice} names, and only in the decent hours unless the person asked for it,
      * as they ask for the code that confirms their number. An address on the
      * do-not-send list works only for a link the person asked for on the sign-in pages, and, when it was
@@ -132,6 +136,9 @@ final readonly class ChannelChoice
     public function works(NotificationEntry $entry, Channel $channel, Recipient $recipient, ?string $origin = null): bool
     {
         if ($channel === Channel::Text && (! TextNotice::allows($entry->key) || (! $entry->askedFor && ! $this->textHours->decentNow()))) {
+            return false;
+        }
+        if (! $this->transports->carried($channel)) {
             return false;
         }
         $destination = $this->destinations->for($channel, $recipient);

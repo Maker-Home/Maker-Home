@@ -25,7 +25,8 @@ use App\Support\PublicId;
  * account or the destination is at. A transport is handed only inside its guard, and only while it is on.
  * Where the setting names the transport that sends email (INT-13), email goes by that one alone, and by
  * none while it is off or carries no email; texts go the same way by the transport their own setting
- * names, or the first that carries text.
+ * names, or the first that carries text. A channel no transport on carries is not offered at all
+ * ({@see carried()}, NTF-6).
  */
 final readonly class MessageTransports
 {
@@ -39,28 +40,15 @@ final readonly class MessageTransports
     ) {}
 
     /**
-     * The transport for one message, guarded; null when none is on that carries it.
+     * The transport for one message, guarded: the first of {@see candidates()} that can be made; null when
+     * none is on that carries it.
      *
      * @param  Channel  $channel  The channel.
      * @param  Destination  $destination  Where it goes.
      */
     public function for(Channel $channel, Destination $destination): ?HandedTransport
     {
-        $chosen = $destination->pluginRecordId !== null ? '' : match ($channel) {
-            Channel::Email => $this->settings->text(NotificationSettings::EMAIL_TRANSPORT),
-            Channel::Text => $this->settings->text(TextSettings::TRANSPORT),
-            Channel::ChatDirectMessage, Channel::ChatChannel => '',
-        };
-        foreach ($this->registry->ofCapability(Capability::MessageTransportInterface) as $plugin) {
-            if ($destination->pluginRecordId !== null && $plugin->recordId !== $destination->pluginRecordId) {
-                continue;
-            }
-            if ($chosen !== '' && $plugin->id->value !== $chosen) {
-                continue;
-            }
-            if (! self::carries($plugin, $channel)) {
-                continue;
-            }
+        foreach ($this->candidates($channel, $destination->pluginRecordId) as $plugin) {
             $transport = $this->registry->messageTransport($plugin);
             if ($transport instanceof MessageTransportInterface) {
                 return new HandedTransport($plugin, $transport);
@@ -71,21 +59,26 @@ final readonly class MessageTransports
     }
 
     /**
-     * The name the first transport that is on and carries a channel gives itself in its manifest, in name order:
-     * a screen names a channel by the plugin that does the work, and the core names none. Null
-     * where none is on that carries it.
+     * Whether a transport that is on carries a channel (NTF-6), by the rule {@see for()} applies to a
+     * destination of no plugin of its own: a channel no transport carries is not offered at all.
+     *
+     * @param  Channel  $channel  The channel.
+     */
+    public function carried(Channel $channel): bool
+    {
+        return $this->candidates($channel, null) !== [];
+    }
+
+    /**
+     * The name the transport that carries a channel gives itself in its manifest, by the rule
+     * {@see for()} applies to a destination of no plugin of its own: a screen names a channel by the plugin
+     * that does the work, and the core names none. Null where none carries it.
      *
      * @param  Channel  $channel  The channel.
      */
     public function nameFor(Channel $channel): ?string
     {
-        foreach ($this->registry->ofCapability(Capability::MessageTransportInterface) as $plugin) {
-            if (self::carries($plugin, $channel)) {
-                return $plugin->name();
-            }
-        }
-
-        return null;
+        return ($this->candidates($channel, null)[0] ?? null)?->name();
     }
 
     /**
@@ -144,6 +137,32 @@ final readonly class MessageTransports
 
         return $plugin->state === PluginState::InUse
             ? null : "The {$plugin->name()} plugin is off. Enable it first, then name it.";
+    }
+
+    /**
+     * The transports that are on and may carry a channel, in name order: those of the destination's own
+     * plugin where it has one; else, for email and for a text, the one its setting names, and none while
+     * that one is off or does not carry the channel, or every one that carries it while the setting names
+     * none; for a direct message or a post, every one that carries it.
+     *
+     * @param  Channel  $channel  The channel.
+     * @param  ?int  $pluginRecordId  The row key of the destination's own plugin, or null.
+     * @return list<InstalledPlugin>
+     */
+    private function candidates(Channel $channel, ?int $pluginRecordId): array
+    {
+        $chosen = $pluginRecordId !== null ? '' : match ($channel) {
+            Channel::Email => $this->settings->text(NotificationSettings::EMAIL_TRANSPORT),
+            Channel::Text => $this->settings->text(TextSettings::TRANSPORT),
+            Channel::ChatDirectMessage, Channel::ChatChannel => '',
+        };
+
+        return array_values(array_filter(
+            $this->registry->ofCapability(Capability::MessageTransportInterface),
+            static fn (InstalledPlugin $plugin): bool => ($pluginRecordId === null || $plugin->recordId === $pluginRecordId)
+                && ($chosen === '' || $plugin->id->value === $chosen)
+                && self::carries($plugin, $channel),
+        ));
     }
 
     /**

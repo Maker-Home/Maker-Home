@@ -122,6 +122,8 @@ final readonly class ReadOrganization
             OrganizationSessionTerms::of($this->terms->organization(), $this->terms->reviewsAsked(null)),
             $logo === null ? null : OrganizationLogo::of(...$logo),
             $this->transports->nameFor(Channel::ChatDirectMessage),
+            $this->transports->nameFor(Channel::Email),
+            $this->transports->nameFor(Channel::Text),
         );
     }
 }

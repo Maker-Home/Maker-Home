@@ -15,7 +15,8 @@
     The part #settingValue holds the form (#settingForm, PATCH to the page's own address, acting in place), with
     $etag, its refusal, the line that the other changes were saved ($othersSaved) and the place it was opened
     from as a hidden field, so it survives the dialog that confirms it is you. Its one section, Value, leads with
-    the setting's line where App\Support\Admin\SettingWords gives one, then the value now, the default beside it
+    the setting's line where App\Support\Admin\SettingWords gives one, and for a setting that names the transport
+    a channel is sent by, which plugin sends it or that none does ($transport), then the value now, the default beside it
     and whether it is changed. Then the form's two groups. The whole value ($wholeValue, not for a setting kept
     by key), its field shaped by the setting's declared type (a whole number with its unit, On or Off as two
     plain choices, a list of objects of named text fields as rows ($rowsShape, App\Support\Admin\SettingRows:
@@ -122,6 +123,9 @@
                 <x-record-section id="settingSection" title="Value" card testid="sectionSetting">
                     @if ($hint !== null)
                         <p class="text-secondary" data-testid="settingHint">{{ $hint }}</p>
+                    @endif
+                    @if ($transport !== null)
+                        <p class="text-secondary" data-testid="settingTransport">{{ $transport }}</p>
                     @endif
                     <dl class="row" data-testid="settingNow">
                         <dt class="col-sm-4">Now</dt>

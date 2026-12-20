@@ -35,10 +35,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\FirstParty\MarkedFrontends;
+use Tests\Support\Notifications\RecordingTransport;
 
 /**
  * The base of the tests of session reviews (docs/design.md EVT-47): the frontend's address set, so a notice
- * carries the link that answers a review; a session of a program that asks for reviews, its attendance handed in
+ * carries the link that answers a review; a transport that carries email; a session of a program that asks for reviews, its attendance handed in
  * and the hook delivered to the listener as the worker delivers it; the steps of the sequence sent as the
  * schedule sends them; and the calls of each operation.
  */
@@ -55,6 +56,10 @@ abstract class SessionReviewsTestCase extends AttendanceTestCase
     {
         parent::setUp();
         $this->app->make(MarkedFrontends::class)->onFile(self::FRONTEND);
+        // A transport that carries email is on, as a channel no transport carries is never offered (NTF-6).
+        $transport = $this->folders->place([...RecordingTransport::placedWith(['carriesEmail']), 'abilities' => ['carriesEmail'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
+        $this->readFolders();
+        $this->enable($transport);
     }
 
     /**

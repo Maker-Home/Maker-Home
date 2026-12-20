@@ -53,8 +53,9 @@ use Psr\Log\LoggerInterface;
  * transport that receives replies, carries a reply token, 128 random bits kept only as a fingerprint on the
  * record once the transport took it (EVT-46, SEC-32).
  *
- * When a transport refuses the recipient, or none carries the channel, the message is marked failed and
- * the notification is handed to the next channel allowed. When the transport cannot take it now, the
+ * A channel no transport on carries is never offered ({@see ChannelChoice}, NTF-6), so nothing is recorded
+ * for it. When a transport refuses the recipient, or none carries the channel by the time it is handed over,
+ * the message is marked failed and the notification is handed to the next channel allowed. When the transport cannot take it now, the
  * message is left waiting and {@see MessageNotYetSent} is thrown, so the job it is sent in is tried again
  * and hands it over again under the same key (SLK-11). On the last try of the job it is sent in
  * ({@see QueuedJobTries}), or once the task list's retries would have run out, it is marked failed and falls
@@ -231,7 +232,8 @@ final readonly class MessageDelivery
                 throw new MessageNotYetSent('A transport could not take the message now.');
             }
             $this->records->markFailed($message, $recordId, $kept);
-            $this->logFailed('A transport refused the message', $context, $notification, $sent->code === RefusalCode::Unavailable);
+            // What the transport said for the developer, which holds no secret (LOG-3).
+            $this->logFailed('A transport refused the message', [...$context, 'why' => $sent->devMessage], $notification, $sent->code === RefusalCode::Unavailable);
             $this->fallBack($channel, $recipient, $notification);
 
             return;

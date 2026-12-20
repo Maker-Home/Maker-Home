@@ -143,6 +143,19 @@ final class SettingPageTest extends SystemScreenTestCase
             ->assertSeeTextInOrder(['Count expiring certifications as class demand', 'Turn this on when more certifications expire.', 'New value']);
     }
 
+    public function test_a_setting_that_names_a_channels_transport_says_which_plugin_sends_it_or_that_none_does(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->respond('GET', '/api/v1/organization', 200, ['etag' => '"r7ec87d1fd295c01f777a5ff1ca060b13"', 'name' => 'Sample organization', 'timeZone' => 'America/New_York', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'challengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'sessionTerms' => ['registrationClosesHoursBefore' => 0, 'pricingLevelChangeAllowed' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false, 'reviewsAsked' => true], 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization', 'emailTransportName' => 'SampleMail']);
+        $this->respond('GET', '/api/v1/settings/notificationEmailTransport', 200, self::setting('notificationEmailTransport', ''));
+        $this->respond('GET', '/api/v1/settings/notificationTextTransport', 200, self::setting('notificationTextTransport', ''));
+
+        $this->get('/admin/settings/notificationEmailTransport')->assertOk()
+            ->assertSee('<p class="text-secondary" data-testid="settingTransport">Email is sent by SampleMail.</p>', false);
+        $this->get('/admin/settings/notificationTextTransport')->assertOk()
+            ->assertSee('<p class="text-secondary" data-testid="settingTransport">No plugin that is on sends texts. No text is sent until one is.</p>', false);
+    }
+
     public function test_a_structured_object_draws_the_whole_value_and_the_entries_as_two_groups_of_one_form_and_a_list_the_whole_value_alone(): void
     {
         $this->signInHolding(...self::ADMIN);

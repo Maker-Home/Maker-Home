@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\Organization;
+
 /**
  * A setting's name in words, and the line under it where it has one (docs/design.md OPS-16). The API
  * gives a setting no name of its own, so its name is read from its key: `backupKeepCount` reads "Backup
  * keep count", and `plugins.mail.key` "Plugins mail key". A key whose words would not say what the
  * setting does is named here instead, and a setting that needs a word of when to change it has its line.
  * A text setting of several lines is named here too, and its page draws it a field of several lines; one
- * written in Markdown, as a program's description is, is drawn in the documents' editor.
+ * written in Markdown, as a program's description is, is drawn in the documents' editor. A setting that
+ * names the transport a channel is sent by has a line that says which plugin sends it.
  */
 final class SettingWords
 {
@@ -90,6 +93,12 @@ final class SettingWords
         'organizationReasonsToJoin' => 'Shown to a person who is not signed in and opens something for members.',
     ];
 
+    /** @var array<string, array{0: string, 1: string}> The settings that name the transport a channel is sent by, by key: what is said while a plugin sends it, the plugin's name after it, and what is said while none does. */
+    private const array TRANSPORTS = [
+        'notificationEmailTransport' => ['Email is sent by', 'No plugin that is on sends email. No email is sent until one is.'],
+        'notificationTextTransport' => ['Texts are sent by', 'No plugin that is on sends texts. No text is sent until one is.'],
+    ];
+
     /** @var list<string> The text settings of several lines, by key. */
     private const array SEVERAL_LINES = [
         'organizationAboutTeaching',
@@ -120,6 +129,25 @@ final class SettingWords
     public static function hint(string $key): ?string
     {
         return self::HINTS[$key] ?? null;
+    }
+
+    /**
+     * The line that says which plugin sends a channel, for a setting that names the transport the channel is
+     * sent by (docs/design.md NTF-6): the plugin's own name where one that is on sends it, else that nothing is
+     * sent on it until one is. Null for any other setting.
+     *
+     * @param  string  $key  The setting's key.
+     * @param  ?Organization  $organization  The organization as the API answers it, which names each channel's transport; null where it was not read.
+     */
+    public static function transport(string $key, ?Organization $organization): ?string
+    {
+        $words = self::TRANSPORTS[$key] ?? null;
+        if ($words === null || $organization === null) {
+            return null;
+        }
+        $name = $key === 'notificationEmailTransport' ? $organization->emailTransportName : $organization->textTransportName;
+
+        return $name !== null ? "{$words[0]} {$name}." : $words[1];
     }
 
     /**

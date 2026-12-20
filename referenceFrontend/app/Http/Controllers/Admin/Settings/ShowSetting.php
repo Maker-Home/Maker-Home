@@ -11,11 +11,13 @@ use App\ApiClient\SettingType;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\SettingRows;
+use App\Support\Admin\SettingWords;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -39,7 +41,9 @@ use Illuminate\Http\Response;
  * alone. Save sends the whole value first, then the entries, each only where something was typed for it. A
  * secret's value is never shown: only whether it is set, and its field is always drawn empty. The setting's
  * declared default is shown beside its value, and again in the confirm that puts it back (R133), and what it
- * is stands under the form as text: when it last changed, the type of its value and its key.
+ * is stands under the form as text: when it last changed, the type of its value and its key. A setting that
+ * names the transport a channel is sent by says which plugin sends the channel, or that none does and nothing
+ * is sent on it until one is on (readOrganization, NTF-6).
  *
  * More holds History, the setting's entries in the audit trail, found by its key (AUD-7); Make secret, for text
  * that is not secret, behind a confirm with a form of its own, which saves the value typed into it as a secret
@@ -79,6 +83,7 @@ final readonly class ShowSetting
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list of settings, which Back leads to.
      * @param  Factory  $views  Blade.
+     * @param  OrganizationTime  $organization  The organization, which names the transport each channel is sent by.
      */
     public function __construct(
         private ApiPool $pool,
@@ -88,6 +93,7 @@ final readonly class ShowSetting
         private Stepping $stepping,
         private UrlGenerator $urls,
         private Factory $views,
+        private OrganizationTime $organization,
     ) {}
 
     /**
@@ -119,6 +125,7 @@ final readonly class ShowSetting
             'type' => $type,
             'rowsShape' => $type === SettingType::Structured && ! $setting->secret ? SettingRows::of($setting->key) : null,
             'current' => self::currentText($setting),
+            'transport' => SettingWords::transport($setting->key, $this->organization->organization()),
             'wholeValue' => $wholeValue,
             'entries' => $entries,
             'setOpen' => $maySet,

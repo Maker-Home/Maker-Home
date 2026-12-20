@@ -40,11 +40,12 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Payments\PaymentsTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\FirstParty\MarkedFrontends;
+use Tests\Support\Notifications\RecordingTransport;
 
 /**
  * The base of the recovery part's integration and operation tests, on the payments part's base: real
  * people, ledger rows, charges carried out by the worker against the fake payment company, real cases,
- * sequences and links, and a notifier that keeps what it was handed. The clock starts at noon, in the
+ * sequences and links, a transport that carries email, and a notifier that keeps what it was handed. The clock starts at noon, in the
  * decent hours for a text, and is moved by whole days.
  */
 abstract class RecoveryTestCase extends PaymentsTestCase
@@ -68,6 +69,11 @@ abstract class RecoveryTestCase extends PaymentsTestCase
         $this->settings->set(TextSettings::DECENT_FROM, 0);
         $this->settings->set(TextSettings::DECENT_UNTIL, 24);
         $this->plugin = $this->fakePlugin();
+        // A transport that carries email is on, as a channel no transport carries is never offered (NTF-6).
+        $abilities = ['carriesEmail'];
+        $transport = $this->folders->place([...RecordingTransport::placedWith($abilities), 'abilities' => $abilities, 'settings' => [], 'webhook' => null, 'listensTo' => []]);
+        $this->readFolders();
+        $this->enable($transport);
     }
 
     /**

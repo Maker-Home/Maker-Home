@@ -6,15 +6,10 @@ namespace Tests\Feature\SignInPages;
 
 use App\Contracts\People\SignInAddressRepository;
 use App\Enums\SignInPages\LinkType;
-use App\Models\People\Person;
-use App\Models\People\SignInAddressChange;
-use App\Services\JobQueue\QueuePayloads;
-use App\Services\Notifications\QueuedJobTries;
 use App\Services\SignInPages\LinkMessages;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationCatalogue;
-use App\Support\Notifications\NotificationSettings;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Support\Facades\DB;
@@ -70,52 +65,6 @@ final class LinksTriedAgainTest extends NotificationsTestCase
         $this->assertCount(1, $carried, 'The second try brings a link.');
         $this->assertMatchesRegularExpression('#/(?:signIn/links|sign-in/link)\?secret=[A-Za-z0-9_-]{43}#', $carried[0]->text, 'The link is carried, wherever it lands.');
         $this->assertSame([['email', 'failed'], ['email', 'sent']], $this->channelStates($person), 'The first message, whose link nobody will have, is not left waiting.');
-    }
-
-    public function test_an_undo_with_no_transport_on_is_tried_again_and_arrives_once_one_is_on(): void
-    {
-        [$person, $old, $change] = $this->movedOwnAddress();
-        $transport = $this->transport();
-        $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, $this->ids->next()->value);
-
-        $thrown = false;
-        try {
-            $this->asJob(function () use ($change): void {
-                $this->app->make(SignInAddressRequests::class)->sendUndo($change->public_id, null);
-            });
-        } catch (MessageNotYetSent) {
-            $thrown = true;
-        }
-
-        $this->assertTrue($thrown, 'With no transport on, the job is left to be tried again.');
-        $this->assertSame([], array_filter($this->log->entries(), static fn (array $entry): bool => str_starts_with($entry['message'], 'Sign-in pages link')), 'Nothing says the link was passed on.');
-        $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, $transport->id->value);
-        $this->asJob(function () use ($change): void {
-            $this->app->make(SignInAddressRequests::class)->sendUndo($change->public_id, null);
-        });
-        $this->assertCount(1, $this->outbox->to($old), 'Once a transport is on, the next try brings a link.');
-        $this->assertSame([['email', 'failed'], ['email', 'sent']], $this->channelStates($person));
-    }
-
-    public function test_an_undo_given_up_on_its_last_try_is_logged_as_an_error(): void
-    {
-        [, , $change] = $this->movedOwnAddress();
-        $this->transport();
-        $this->settings->set(NotificationSettings::EMAIL_TRANSPORT, $this->ids->next()->value);
-        $tries = $this->app->make(QueuedJobTries::class);
-        $tries->start(QueuePayloads::TRIES, QueuePayloads::TRIES);
-
-        try {
-            $this->asJob(function () use ($change): void {
-                $this->app->make(SignInAddressRequests::class)->sendUndo($change->public_id, null);
-            });
-        } finally {
-            $tries->ended();
-        }
-
-        $errors = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
-        $this->assertCount(1, $errors, 'An owner who was never told raises an alert.');
-        $this->assertStringContainsString('given up', $errors[0]['message']);
     }
 
     public function test_a_message_addresss_link_the_transport_cannot_take_now_is_tried_again(): void
@@ -204,22 +153,5 @@ final class LinksTriedAgainTest extends NotificationsTestCase
         });
 
         $this->assertSame([['email', 'failed']], $this->channelStates($person), 'Worth nothing by the time a retry comes.');
-    }
-
-    /**
-     * A person who moved their own sign-in address, with the change that replaced the old one.
-     *
-     * @return array{0: Person, 1: string, 2: SignInAddressChange} The person, the old address and the change.
-     */
-    private function movedOwnAddress(): array
-    {
-        $person = $this->people->withSignIn();
-        $addresses = $this->app->make(SignInAddressRepository::class);
-        $old = (string) $addresses->findForPerson($person)?->value;
-        DB::transaction(fn (): mixed => $addresses->changeOwnAddress($person, 'moved-'.Str::lower(Str::random(10)).'@example.org'));
-        $change = $addresses->findLatestChangeEndingSessions($person);
-        $this->assertNotNull($change);
-
-        return [$person, $old, $change];
     }
 }
