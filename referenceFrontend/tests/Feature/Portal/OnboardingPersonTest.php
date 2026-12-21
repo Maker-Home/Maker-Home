@@ -116,7 +116,7 @@ final class OnboardingPersonTest extends PortalTestCase
     {
         return ['id' => A::id('orientation'), 'etag' => '"r748e59a7a8ff484c13e6951266ee7c38"', 'name' => 'Orientation', 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'program' => null, 'refresherProgram' => null,
-            'removesFromProgramChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+            'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**

@@ -17,9 +17,9 @@ use Illuminate\Http\Request;
 /**
  * A certification's own fields as its page's form, and a new certification's, sends them (docs/design.md
  * CERT-1, CERT-6, CERT-15): the name, the description, its area where the form drew its choice
- * ({@see AREA_DRAWN}), the three figures of days, the ways it renews, whether people are removed from the
- * program's channel, and its requirements where the form drew them (RequirementRows::DRAWN). A figure that
- * is not a whole number is refused on its field before anything is sent ({@see figures()}).
+ * ({@see AREA_DRAWN}), the three figures of days, the ways it renews, and its requirements where the form
+ * drew them (RequirementRows::DRAWN). A figure that is not a whole number is refused on its field before
+ * anything is sent ({@see figures()}).
  *
  * The page carries, beside the fields, {@see DRAWN} ({@see digest()}): a digest of what its fields held when
  * drawn, worked out from the certification as read by the same steps a save reads what was sent, so a save
@@ -141,7 +141,6 @@ final readonly class CertificationInput
             $request->request->has(self::AREA_DRAWN) ? FormInput::filled($request, 'areaId') : false,
             array_map(static fn (string $field): ?string => FormInput::filled($request, $field), self::DAY_FIELDS),
             $methods,
-            FormInput::ticked($request, 'removesFromProgramChannel'),
             $request->request->has(RequirementRows::DRAWN) ? RequirementRows::sent($request) : false,
         ], JSON_THROW_ON_ERROR));
     }
@@ -162,7 +161,6 @@ final readonly class CertificationInput
             'renewalOpensDays' => (string) $certification->renewalOpensDays,
             'renewableDaysAfterExpiry' => (string) $certification->renewableDaysAfterExpiry,
             'renewalMethods' => array_map(static fn (RenewalMethod|string $method): string => $method instanceof RenewalMethod ? $method->value : $method, $certification->renewalMethods),
-            'removesFromProgramChannel' => $certification->removesFromProgramChannel ? '1' : '0',
         ];
         if ($areaDrawn) {
             $fields += [self::AREA_DRAWN => '1', 'areaId' => $certification->area->id ?? ''];

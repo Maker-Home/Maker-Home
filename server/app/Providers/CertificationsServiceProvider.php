@@ -58,7 +58,6 @@ use App\Services\Certifications\OnboardingReads;
 use App\Services\Certifications\PermissionsChangedToSystemAdmins;
 use App\Services\Certifications\PermissionsColumns;
 use App\Services\Certifications\PersonCertificationHoldingsInclude;
-use App\Services\Certifications\ProgramChannelRemovalColumn;
 use App\Services\Certifications\RequirementOverrides;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Programs\Programs;
@@ -116,7 +115,6 @@ final class CertificationsServiceProvider extends ServiceProvider
                 $app->call([$sources, '__construct']);
             }));
         $this->app->singleton(CertificationGrantSources::class, CertificationSources::class);
-        $this->app->singleton(ProgramChannelRemovalColumn::class);
         $this->app->singleton(PermissionsColumns::class);
         $this->app->singleton(CarriedPermissionGrants::class);
         $this->app->singleton(CertificationActivitySource::class);

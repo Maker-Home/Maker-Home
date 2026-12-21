@@ -827,13 +827,13 @@ This is built, on the server and on the Access record page, which marks an ask a
 ## Certifications
 
 ### W-34 Setting up a certification, its class and what it unlocks
-1. Create the certification: name, how long it stays valid, the area it belongs to or none (CERT-1), what permissions it carries, which only a system admin sets (PRM-3, PRM-7, W-132), its requirements, which are what a person must have to be granted it: agreements signed, the ID check, a credential (CERT-15), and whether its expiry or revocation takes a person out of the class's Slack channel, which starts as no. It starts with no requirements.
-2. Create the class that grants it, a program of type Class: its description, where what to bring and wear and the materials are written, its picture, the certifications required first, the pricing levels with their prices and materials fees (EVT-43), the length and the seats that every session of it takes, the terms each new session of it starts with, when registration closes, the full refund's deadline and the cancellation fee after it (EVT-7), and the certification its teacher must hold. A class may grant more than one certification. Name a Slack channel for the people who complete it, if it should have one. Choose its roster type, the page its sessions' instructors use: Standard roster, where it starts, or Onboarding for the tour (EVT-1).
+1. Create the certification: name, how long it stays valid, the area it belongs to or none (CERT-1), what permissions it carries, which only a system admin sets (PRM-3, PRM-7, W-132), its requirements, which are what a person must have to be granted it: agreements signed, the ID check, a credential (CERT-15). It starts with no requirements.
+2. Create the class that grants it, a program of type Class: its description, where what to bring and wear and the materials are written, its picture, the certifications required first, the pricing levels with their prices and materials fees (EVT-43), the length and the seats that every session of it takes, the terms each new session of it starts with, when registration closes, the full refund's deadline and the cancellation fee after it (EVT-7), and the certification its teacher must hold. A class may grant more than one certification. Name a Slack channel for it, if it should have one, following the people who complete it or the holders of a certification it grants (SLK-12). Choose its roster type, the page its sessions' instructors use: Standard roster, where it starts, or Onboarding for the tour (EVT-1).
 3. If it expires, add it to Refreshes certifications on its refresher class's page; the certification's page shows the class that grants it and the one that refreshes it, read only (CERT-1).
 4. Attach it to each tool and each area it is for (CERT-2). Who may come into an area follows from that, and nothing more is set for a door. On an area it can also be marked as required, as the building marks the orientation, and it is then granted only to a person who also meets what that area requires (ACC-30).
 5. On the class, and on each tool and area, set the line for each age band: alone, with a guardian present, or not at all. The screen shows who each choice lets in before it is saved. A tool's and an area's lines are set in the group Age rules of its page (`design.md` AGE-4).
 
-A class's name, description, prices, materials fee, length and seats, as one pricing level, are built with the first slice of the Events area (W-39), and its roster type is built. What it requires, what it grants and its pay arrangement come with the rest of phase 3 (EVT-1). Its directory sync is on the class's page, in the card Synced class directory: Sync to {service} leads to the page that adds a directory sync, with its directory fixed to the class (SLK-12).
+A class's name, description, prices, materials fee, length and seats, as one pricing level, are built with the first slice of the Events area (W-39), and its roster type is built. What it requires, what it grants and its pay arrangement come with the rest of phase 3 (EVT-1). Its directory sync is on the class's page, in the card Synced program directory: Sync to {service} leads to the page that adds a directory sync, with its directory fixed to the class, where the class's completers or the holders of a certification it grants are chosen (SLK-12).
 
 **Needs:** CERT-1, CERT-2, CERT-3, CERT-5, CERT-7, CERT-11, CERT-15, ACC-30, EVT-1, EVT-7, AGE-4, AGE-10, PRM-3, PRM-7, PRM-13, SLK-12.
 
@@ -850,7 +850,7 @@ Built: the refusal, naming what is missing, with what an area that marks the cer
 1. When the renewal window opens, the member is told that the certification is due for renewal, with the ways to renew it and the next refresher session, and what stops with it: each permission it carries, in that permission's own words for a member, and each role that needs it (CERT-8). It still counts.
 2. If no refresher is scheduled, their need counts on the demand board, and the events role sees it.
 3. The member renews: by the refresher, by retaking the class, or by a new grant from someone permitted to give it. Renewing early costs nothing, and a renewal asks none of the certification's requirements (CERT-7, CERT-15).
-4. If they do not, it expires by the date. The reader refuses with `certificationExpired`. Where the certification is set to, they are also taken out of the class's Slack channel. What it carried stops at the next call, and so does a role that needs it (CERT-6, PRM-7). For a set time it can still be renewed in the same way.
+4. If they do not, it expires by the date. The reader refuses with `certificationExpired`. Where the class's channel follows the certification's holders, they are also taken out of it (SLK-12). What it carried stops at the next call, and so does a role that needs it (CERT-6, PRM-7). For a set time it can still be renewed in the same way.
 5. After that it has lapsed, and has to be earned again from the start.
 
 **Needs:** CERT-6, CERT-7, CERT-8, CERT-13, CERT-15, EVT-20, SLK-12, PRM-7. **Open:** question 24.
@@ -894,7 +894,7 @@ Not built: earning a certification from an online class is Next (CERT-14). What 
 
 ### W-38 Revoking a certification
 1. Admins open the member, choose the certification, give the reason and confirm.
-2. What it unlocked, and any permissions it carried, are refused from that moment. The member is told. Where the certification is set to, they are also taken out of the class's Slack channel.
+2. What it unlocked, and any permissions it carried, are refused from that moment. The member is told. Where the class's channel follows the certification's holders, they are also taken out of it (SLK-12).
 
 **Needs:** CERT-9, CERT-13, SLK-12, PRM-3.
 

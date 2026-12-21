@@ -39,7 +39,6 @@ final readonly class Certification
      * @param  list<RenewalMethod>  $renewalMethods  The ways it may be renewed; empty where it is earned again from the start each time.
      * @param  ?Reference  $program  The program whose completion grants it; null for none.
      * @param  ?Reference  $refresherProgram  The program that refreshes it; null for none.
-     * @param  bool  $removesFromProgramChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the program that grants it, where the program has one; while false, that channel removes nobody.
      * @param  list<Permission>  $permissions  The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them.
      * @param  ?GrantedWithin  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it belongs to, or each program whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again.
      * @param  ?\DateTimeInterface  $retiredAt  When it was deleted; null while it is offered. A deleted certification takes no change and is granted to nobody, and its holdings are kept.
@@ -63,7 +62,6 @@ final readonly class Certification
         public array $renewalMethods,
         #[References('program')] public ?Reference $program,
         #[References('program')] public ?Reference $refresherProgram,
-        public bool $removesFromProgramChannel,
         /** @var list<Permission> The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them. */
         public array $permissions,
         public ?GrantedWithin $permissionsWithin,
@@ -103,7 +101,6 @@ final readonly class Certification
             $certification->renewalMethods(),
             Reference::ofAny($certification->program_id === null ? null : $certification->program),
             Reference::ofAny($certification->refresher_program_id === null ? null : $certification->refresherProgram),
-            $certification->removes_from_program_channel === true,
             $permissions,
             $permissionsWithin,
             $certification->retired_at,

@@ -36,8 +36,9 @@ use Illuminate\Http\Response;
  * and after the dialog that confirms it is the person was cancelled. A refused read of the services or of
  * the channels is drawn with no form, and so is a site where no chat plugin that syncs channels is enabled,
  * saying so. Where the chat services hold more channels than one request reads, the form says how many it
- * shows. A program's page opens it with its part of the directory fixed to the people who completed the
- * program ({@see DirectorySyncInput::fixed()}); the form is sent to the page's own address with its query, so
+ * shows. A program's page opens it with its part of the directory fixed to the program
+ * ({@see DirectorySyncInput::fixed()}), and the form then asks which of the program's directories, as the
+ * program's read names the certifications it grants ({@see DirectorySyncInput::programChoices()}); the form is sent to the page's own address with its query, so
  * the dialog that confirms it is the person is drawn over this page as it was opened.
  */
 final readonly class ShowDirectorySyncForm
@@ -100,12 +101,35 @@ final readonly class ShowDirectorySyncForm
             'channelsShown' => $read['shown'],
             'sets' => $sets,
             'records' => $records,
-            'fixed' => DirectorySyncInput::fixed($request, $sets, $records),
+            'fixed' => $this->withProgramChoices(DirectorySyncInput::fixed($request, $sets, $records)),
             'idempotencyKey' => $this->key($request),
             'steps' => $steps,
             'query' => DirectorySyncInput::query($request),
             'saveWhyOff' => $this->person->mayCall('createDirectorySync') ? null : NoPermission::WORDS,
         ])->render());
+    }
+
+    /**
+     * The part of the directory the address fixes, with the choices of the program's directories where it is
+     * fixed to a program ({@see DirectorySyncInput::programChoices()}), or the refusal of the program's read.
+     *
+     * @param  array{set: string, field: ?string, recordId: ?string, words: string}|ShownRefusal|null  $fixed  The part fixed, as {@see DirectorySyncInput::fixed()} gives it.
+     * @return array{set: string, field: ?string, recordId: ?string, words: string, program: ?array{choices: array<string, string>, disabled: list<string>, hints: array<string, string>}}|ShownRefusal|null
+     */
+    private function withProgramChoices(array|ShownRefusal|null $fixed): array|ShownRefusal|null
+    {
+        if (! is_array($fixed)) {
+            return $fixed;
+        }
+        if ($fixed['set'] !== DirectorySyncInput::COMPLETERS || $fixed['recordId'] === null) {
+            return [...$fixed, 'program' => null];
+        }
+        $program = $this->api->readProgram($fixed['recordId']);
+        if ($program instanceof Refusal) {
+            return $this->refusals->forPerson($program, 'readProgram');
+        }
+
+        return [...$fixed, 'program' => DirectorySyncInput::programChoices($program->name, $program->grantedCertifications ?? [])];
     }
 
     /**

@@ -85,7 +85,6 @@ final readonly class CreateCertification
             $request->renewalMethods(),
             $program,
             $refresher,
-            $request->removesFromProgramChannel(),
             $requirements,
         ));
         // The documents are judged as a change judges them, against the certification just made, which carries none.

@@ -25,7 +25,6 @@ final readonly class CertificationDetails
      * @param  list<RenewalMethod>  $renewalMethods  The ways it may be renewed.
      * @param  ?Program  $program  The program whose completion grants it; null for none.
      * @param  ?Program  $refresherProgram  The program that refreshes it; null for none.
-     * @param  bool  $removesFromProgramChannel  Whether a person whose holding expires or is revoked leaves the channel of the program that grants it.
      * @param  list<RequirementToSet>  $requirements  What a person must have before it is granted to them, in order, each checked; none for none.
      */
     public function __construct(
@@ -38,7 +37,6 @@ final readonly class CertificationDetails
         public array $renewalMethods,
         public ?Program $program,
         public ?Program $refresherProgram,
-        public bool $removesFromProgramChannel = false,
         public array $requirements = [],
     ) {}
 }

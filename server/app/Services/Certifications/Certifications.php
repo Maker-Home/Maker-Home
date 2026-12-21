@@ -40,8 +40,7 @@ use Illuminate\Database\Eloquent\Builder;
  * days from before that day, so nobody's certification runs out the moment its period is shortened. A
  * deleted certification is kept, since its holdings name it: it is still read and listed, takes no change
  * and is granted to nobody. Each change takes the certification's row for update, so two changes of one
- * take turns, and writes nothing where nothing changes. Whether it removes people from its program's channel is written
- * likewise only once its migration has run ({@see ProgramChannelRemovalColumn}) (SLK-12). A certification is made holding no permission, and
+ * take turns, and writes nothing where nothing changes. A certification is made holding no permission, and
  * everywhere, once the migration that lets it carry them has run ({@see PermissionsColumns}); what it
  * carries is set by {@see CertificationPermissions} alone.
  *
@@ -61,7 +60,6 @@ final readonly class Certifications
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  MembershipDays  $days  The organization's today, the day a change of the validity period takes effect.
-     * @param  ProgramChannelRemovalColumn  $programChannelRemovalColumn  Whether a certification says it removes people from its program's channel yet.
      * @param  PermissionsColumns  $permissionsColumns  Whether a certification keeps what it carries yet.
      * @param  CertificationPermissions  $permissions  Whether one carries permissions, and the guard of a change of one that does.
      * @param  RoleService  $roles  The lock a change of one that carries permissions takes, and whether its caller holds the global admin permission.
@@ -73,7 +71,6 @@ final readonly class Certifications
     public function __construct(
         private ConnectionResolverInterface $connections,
         private MembershipDays $days,
-        private ProgramChannelRemovalColumn $programChannelRemovalColumn,
         private PermissionsColumns $permissionsColumns,
         private CertificationPermissions $permissions,
         private RoleService $roles,
@@ -90,10 +87,9 @@ final readonly class Certifications
      */
     public function create(CertificationDetails $details): Certification
     {
-        $withRemoval = $this->programChannelRemovalColumn->isThere();
         $withPermissions = $this->permissionsColumns->areThere();
 
-        return $this->connections->connection()->transaction(function () use ($details, $withRemoval, $withPermissions): Certification {
+        return $this->connections->connection()->transaction(function () use ($details, $withPermissions): Certification {
             $certification = new Certification([
                 'name' => $details->name,
                 'description' => $details->description,
@@ -109,9 +105,6 @@ final readonly class Certifications
                 'refresher_program_id' => $details->refresherProgram?->id,
                 'retired_at' => null,
             ]);
-            if ($withRemoval) {
-                $certification->removes_from_program_channel = $details->removesFromProgramChannel;
-            }
             if ($withPermissions) {
                 // It holds nothing until a system admin gives it permissions.
                 $certification->permissions_within = null;
@@ -147,10 +140,9 @@ final readonly class Certifications
     public function change(Certification $certification, CertificationChange $change, ?ActedBy $by = null): Certification|Refusal
     {
         $today = $this->days->today();
-        $withRemoval = $this->programChannelRemovalColumn->isThere();
         $sendsGuarded = self::sendsGuarded($change) && $this->permissionsColumns->areThere();
 
-        return $this->connections->connection()->transaction(function () use ($certification, $change, $today, $withRemoval, $sendsGuarded, $by): Certification|Refusal {
+        return $this->connections->connection()->transaction(function () use ($certification, $change, $today, $sendsGuarded, $by): Certification|Refusal {
             if ($sendsGuarded) {
                 $this->roles->lock();
             }
@@ -195,9 +187,6 @@ final readonly class Certifications
                 $locked->renews_by_refresher_program = in_array(RenewalMethod::RefresherProgram, $change->renewalMethods, true);
                 $locked->renews_by_program = in_array(RenewalMethod::Program, $change->renewalMethods, true);
                 $locked->renews_by_grant = in_array(RenewalMethod::Grant, $change->renewalMethods, true);
-            }
-            if ($withRemoval && $change->removesFromProgramChannel !== null) {
-                $locked->removes_from_program_channel = $change->removesFromProgramChannel;
             }
             if ($change->changesValidity && $change->validityDays !== $locked->validity_days) {
                 $locked->validity_days = $change->validityDays;

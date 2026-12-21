@@ -62,8 +62,8 @@ use Illuminate\Http\Response;
  * page of listProgramSessions, API-25), for a person who may call listProgramSessions, and, on a program not
  * retired, Schedule a session, drawn disabled for one who may not call `createSession`; its demand, where the
  * API gives it; its past sessions with their counts ({@see ProgramSessionsCard}); its instructors ({@see ProgramInstructorCard}), each added and removed one at a time, an add
- * granting a certification and asking a reauthentication; and the directory syncs of the people who
- * completed it ({@see ProgramDirectorySyncCard}). A notice stays where the program was just created and its
+ * granting a certification and asking a reauthentication; and the directory syncs of its directory, the people
+ * who completed it or the holders of a certification it grants ({@see ProgramDirectorySyncCard}). A notice stays where the program was just created and its
  * picture refused ({@see ProgramPictureInput::notSaved()}), and another where a tax class of its lines was
  * refused ({@see ProgramTaxClasses::notSaved()}).
  * It opens only for a person whose role reads every program ({@see AdminResponses::unlessRoleGrants()}).
@@ -145,7 +145,7 @@ final readonly class ShowProgram
         // An event has no instructors, so its list is not asked (EVT-1).
         $event = $program->type === ProgramType::Event;
         $askedInstructors = $event ? null : $this->instructors->ask($programId, $instructorsCursor);
-        $askedChannel = $this->channel->ask($programId);
+        $askedChannel = $this->channel->ask($program);
         $askedExpiring = $program->demand !== null ? $this->expiring->ask() : null;
         $askedRosterTypes = $this->pool->listRosterTypes();
         $askedFields = $this->editableFields->ask();
@@ -171,7 +171,7 @@ final readonly class ShowProgram
             'pastSessions' => $this->past->of($programId),
             'instructors' => $event ? null : $this->instructors->of($programId, $instructorsCursor, $askedInstructors),
             'viewerId' => $this->access->id(),
-            'channel' => $this->channel->of($programId, $askedChannel),
+            'channel' => $this->channel->of($program, $askedChannel),
             'requestsLink' => $this->access->mayCall('listSessionRequests') ? $this->urls->route('admin.demand.requests', ['programId' => $program->id, ...DemandTabs::openQuery()]) : null,
             'offersLink' => $this->access->mayCall('listTeachingOffers') ? $this->urls->route('admin.demand.offers', ['programId' => $program->id, ...DemandTabs::openQuery()]) : null,
             'expiring' => $program->demand !== null && $this->expiring->shown([$program->demand], $askedExpiring),

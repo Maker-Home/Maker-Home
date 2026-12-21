@@ -14,7 +14,8 @@ use App\Support\Api\ShownRefusal;
 /**
  * What the Directory sync page, its form and a program's Synced program directory card say (docs/design.md
  * SLK-4, SLK-12): the part of the directory a directory sync follows, its channel by the chat service's
- * own name, whether it removes people, its status, and the sentences of the page, the form and the card.
+ * own name, whether it removes people, its status, the choice of a program's directory, and the sentences
+ * of the page, the form and the card.
  * Every word about a sync is worked out from what the API answered, and decides nothing.
  */
 final readonly class DirectorySyncWords
@@ -46,8 +47,20 @@ final readonly class DirectorySyncWords
     /** The line under the form's fields. */
     public const string WITHIN = 'People are added within ten minutes. People who leave this part of the directory are removed from the channel and told.';
 
-    /** The line under the form's fields where it is fixed to a program. */
-    public const string WITHIN_PROGRAM = "People who complete a class of this program are added within ten minutes. They stay, unless the program's certification removes them when it expires or is revoked.";
+    /** The line under the fields of a sync that follows the people who completed a program. */
+    public const string WITHIN_PROGRAM = 'People who complete a class of this program are added within ten minutes. Nobody is removed.';
+
+    /** The line under the add form's fields where it is fixed to a program. */
+    public const string WITHIN_SOON = 'People are added within ten minutes.';
+
+    /** The hint under the choice of a program's completers. */
+    public const string PROGRAM_COMPLETERS_HINT = 'Everyone who completes a class of this program is added. Nobody is removed.';
+
+    /** The hint under the choice of the holders of a certification a program grants. */
+    public const string PROGRAM_HOLDERS_HINT = 'A holder is added while their certification counts, and removed and told once it does not.';
+
+    /** Why the choice of a certification's holders is drawn disabled where the program grants none. */
+    public const string NO_CERTIFICATION = "You can't choose this until the program grants a certification.";
 
     /** What a person who may not see directory syncs reads in their place. */
     public const string CANNOT_SEE = "You can't see directory syncs.";
@@ -58,11 +71,8 @@ final readonly class DirectorySyncWords
     /** The title of a program's card. */
     public const string PROGRAM_TITLE = 'Synced program directory';
 
-    /** The line under the title of a program's card where nobody is removed, or with no sync. */
-    public const string PROGRAM_LINE = 'Everyone who completes a class of this program is added to the channel. Nobody is removed.';
-
-    /** The line under the title of a program's card where its sync removes people. */
-    public const string PROGRAM_LINE_REMOVES = 'Everyone who completes a class of this program is added to the channel. A person whose certification expires or is revoked is removed and told.';
+    /** The line under the title of a program's card. */
+    public const string PROGRAM_LINE = 'A channel follows the people who completed this program, or the holders of a certification it grants.';
 
     /** A program's card with no sync. */
     public const string PROGRAM_EMPTY = 'Not synced.';
@@ -218,22 +228,6 @@ final readonly class DirectorySyncWords
     public static function added(DirectorySync $sync): string
     {
         return $sync->plugin->name.' channel '.$sync->channelName.' is now synced.';
-    }
-
-    /**
-     * The line under a program's card: whether its sync removes people, as the API answers it.
-     *
-     * @param  list<DirectorySync>  $syncs  The program's directory syncs; empty for none.
-     */
-    public static function programLine(array $syncs): string
-    {
-        foreach ($syncs as $sync) {
-            if ($sync->removesPeople) {
-                return self::PROGRAM_LINE_REMOVES;
-            }
-        }
-
-        return self::PROGRAM_LINE;
     }
 
     /**

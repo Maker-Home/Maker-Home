@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support\PeopleSets;
 
 use App\Contracts\PeopleSets\PeopleSet;
-use App\Contracts\PeopleSets\PeopleSetGrowth;
 use App\Contracts\PeopleSets\PeopleSetOfDocument;
 use App\Contracts\PeopleSets\PeopleSetOfRecords;
 use App\Contracts\PeopleSets\PeopleSetOfStatus;
@@ -296,62 +295,6 @@ final class PeopleSets
         $set = $this->set($choice->key);
 
         return $set instanceof PeopleSetWhileRenewable ? $set->listPeopleWhileRenewable($choice->recordId) : $this->people($choice);
-    }
-
-    /**
-     * Whether a set only grows, as its part says for the record it names ({@see PeopleSetGrowth}), or as
-     * its key says where the part has no such reading.
-     *
-     * @param  PeopleSetChoice  $choice  The set.
-     */
-    public function isGrowOnly(PeopleSetChoice $choice): bool
-    {
-        return $this->onlyGrowing([$choice])[self::recordKey($choice)];
-    }
-
-    /**
-     * The people who left a set now, where its part names them ({@see PeopleSetGrowth::listPeopleLeft()}): only
-     * they leave whatever follows it. Null for a set whose part names none, which every person not in it
-     * has left.
-     *
-     * @param  PeopleSetChoice  $choice  The set.
-     * @return ?list<int> Their row keys; null where everyone not in the set has left it.
-     */
-    public function left(PeopleSetChoice $choice): ?array
-    {
-        $set = $this->set($choice->key);
-
-        return $set instanceof PeopleSetGrowth ? $set->listPeopleLeft($choice->recordId) : null;
-    }
-
-    /**
-     * Whether each of some sets only grows, as {@see isGrowOnly()} answers it for one, each set's part asked
-     * once for all the ids of its own, so the cost is a fixed number of statements however many are asked.
-     *
-     * @param  list<PeopleSetChoice>  $choices  The sets.
-     * @return array<string, bool> By {@see recordKey()}, each set asked.
-     */
-    public function onlyGrowing(array $choices): array
-    {
-        $ids = [];
-        $answers = [];
-        foreach ($choices as $choice) {
-            $answers[self::recordKey($choice)] = $choice->key->isGrowOnly();
-            if ($choice->recordId !== null && $this->set($choice->key) instanceof PeopleSetGrowth) {
-                $ids[$choice->key->value][$choice->recordId] = true;
-            }
-        }
-        foreach ($ids as $key => $wanted) {
-            $set = $this->set(PeopleSetKey::from($key));
-            if (! $set instanceof PeopleSetGrowth) {
-                continue;
-            }
-            foreach ($set->listGrowOnlyRecords(array_map(strval(...), array_keys($wanted))) as $recordId => $grows) {
-                $answers[$key.':'.$recordId] = $grows;
-            }
-        }
-
-        return $answers;
     }
 
     /**

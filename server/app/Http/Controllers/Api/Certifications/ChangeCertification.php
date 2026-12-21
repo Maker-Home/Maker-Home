@@ -109,7 +109,6 @@ final readonly class ChangeCertification
             program: $program,
             changesRefresherProgram: $request->sends('refresherProgramId'),
             refresherProgram: $refresher,
-            removesFromProgramChannel: $request->removesFromProgramChannel(),
             documents: $documents,
             requirements: $requirements,
         ), $by);

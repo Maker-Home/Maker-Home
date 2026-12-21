@@ -20,7 +20,7 @@ use App\Support\PeopleSets\PeopleSets;
 final readonly class DirectorySyncResources
 {
     /**
-     * @param  PeopleSets  $sets  The record each set names, and whether it only grows.
+     * @param  PeopleSets  $sets  The record each set names.
      * @param  DirectorySyncMarks  $syncs  How each last run went.
      */
     public function __construct(
@@ -60,9 +60,8 @@ final readonly class DirectorySyncResources
 
         $choices = array_map(static fn (DirectorySyncRecord $channel): PeopleSetChoice => $channel->peopleSet(), $channels);
         $names = $this->sets->recordNames($choices);
-        $growing = $this->sets->onlyGrowing($choices);
 
-        return array_map(static function (DirectorySyncRecord $channel) use ($syncs, $plugins, $names, $growing): DirectorySync {
+        return array_map(static function (DirectorySyncRecord $channel) use ($syncs, $plugins, $names): DirectorySync {
             $set = $channel->peopleSet();
             $sync = $syncs[$channel->id] ?? null;
             $plugin = $plugins[$channel->plugin_id] ?? throw new \LogicException('A directory sync is at a plugin on record.');
@@ -77,7 +76,7 @@ final readonly class DirectorySyncResources
                     $set->key,
                     PeopleSetRecord::of($set, $names),
                 ),
-                ! ($growing[PeopleSets::recordKey($set)] ?? $set->key->isGrowOnly()),
+                ! $set->key->isGrowOnly(),
                 $sync?->syncedAt,
                 $sync?->problem?->sentence($plugin->name),
                 $channel->created_at,

@@ -13,6 +13,7 @@ use App\ApiClient\MailingListPeopleSet;
 use App\ApiClient\Omitted;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\PeopleSetRecordType;
+use App\ApiClient\Reference;
 use App\ApiClient\RefusalCode;
 use App\Http\Controllers\Admin\MailingLists\MailingListInput;
 use App\Support\Admin\DirectorySyncWords;
@@ -42,7 +43,9 @@ use Illuminate\Http\Request;
  * the query of its address, as its fields name them ({@see self::fixed()}): a program's page opens it so
  * for the people who completed the program. The fixed part is checked against the sets and records the
  * form would offer, and sent as hidden fields with {@see self::FIXED}, so its refusal opens the form fixed
- * again.
+ * again. Fixed to a program, the form asks which of the program's directories the channel follows
+ * ({@see self::programChoices()}): the people who completed it, chosen from the start, or the holders of a
+ * certification it grants, sent as {@see self::PROGRAM_DIRECTORY}.
  */
 final readonly class DirectorySyncInput
 {
@@ -69,6 +72,15 @@ final readonly class DirectorySyncInput
 
     /** The mark of a form sent with its set of people fixed. */
     public const string FIXED = 'fixed';
+
+    /** The choice of a program's directory, on a form fixed to a program: {@see self::COMPLETERS}, or {@see self::HOLDERS} and a certification's id. */
+    public const string PROGRAM_DIRECTORY = 'programDirectory';
+
+    /** The choice of the people who completed the program. */
+    public const string COMPLETERS = PeopleSetKey::CompletedProgram->value;
+
+    /** The start of the choice of the holders of a certification the program grants, before the certification's id. */
+    public const string HOLDERS = PeopleSetKey::CertificationHolders->value;
 
     /** The longest value of the page's query its form is sent with. */
     private const int LONGEST = 64;
@@ -167,6 +179,10 @@ final readonly class DirectorySyncInput
      */
     private static function chosenSet(Request $request, array $sets): array|ShownRefusal
     {
+        $programDirectory = FormInput::filled($request, self::PROGRAM_DIRECTORY);
+        if ($programDirectory !== null) {
+            return self::programDirectory($request, $programDirectory, $sets);
+        }
         $key = FormInput::text($request, MailingListInput::SET);
         $set = $sets[$key] ?? null;
         $setKey = ChangeDirectorySyncRequestPeopleSetSet::tryFrom($key);
@@ -182,6 +198,58 @@ final readonly class DirectorySyncInput
         }
 
         return [$setKey, $recordId];
+    }
+
+    /**
+     * The part of the directory a form fixed to a program sends as its choice of the program's directory: the
+     * people who completed the program in its record's field, or the holders of the certification named
+     * after {@see self::HOLDERS}.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $chosen  The choice sent.
+     * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gives, by key.
+     * @return array{0: ChangeDirectorySyncRequestPeopleSetSet, 1: string}|ShownRefusal The set and its record, or `invalidArgument` on the set's field.
+     */
+    private static function programDirectory(Request $request, string $chosen, array $sets): array|ShownRefusal
+    {
+        [$key, $recordId] = explode(':', $chosen, 2) + [1 => ''];
+        if ($key === self::COMPLETERS) {
+            $recordId = (string) FormInput::filled($request, MailingListInput::recordField(PeopleSetRecordType::Program));
+        }
+        if (($key !== self::COMPLETERS && $key !== self::HOLDERS) || ! isset($sets[$key]) || preg_match(Ids::REGEX, $recordId) !== 1) {
+            return self::invalidArgument(MailingListInput::SET_FIELD, 'Choose who is in the channel.');
+        }
+
+        return [ChangeDirectorySyncRequestPeopleSetSet::from($key), $recordId];
+    }
+
+    /**
+     * The choices of a program's directory on a form fixed to it, in the part's words: the people who completed
+     * it, then the holders of each certification it grants; where it grants none, the holders' choice alone,
+     * drawn disabled with why.
+     *
+     * @param  string  $programName  The program's name.
+     * @param  list<Reference>  $certifications  The certifications it grants.
+     * @return array{choices: array<string, string>, disabled: list<string>, hints: array<string, string>}
+     */
+    public static function programChoices(string $programName, array $certifications): array
+    {
+        $choices = [self::COMPLETERS => DirectorySyncWords::part(self::COMPLETERS, null).': '.$programName];
+        $hints = [self::COMPLETERS => DirectorySyncWords::PROGRAM_COMPLETERS_HINT];
+        if ($certifications === []) {
+            return [
+                'choices' => [...$choices, self::HOLDERS => DirectorySyncWords::part(self::HOLDERS, null)],
+                'disabled' => [self::HOLDERS],
+                'hints' => [...$hints, self::HOLDERS => DirectorySyncWords::NO_CERTIFICATION],
+            ];
+        }
+        foreach ($certifications as $certification) {
+            $value = self::HOLDERS.':'.$certification->id;
+            $choices[$value] = DirectorySyncWords::part(self::HOLDERS, null).': '.$certification->name;
+            $hints[$value] = DirectorySyncWords::PROGRAM_HOLDERS_HINT;
+        }
+
+        return ['choices' => $choices, 'disabled' => [], 'hints' => $hints];
     }
 
     /**
@@ -236,7 +304,7 @@ final readonly class DirectorySyncInput
     public static function formAgain(Request $request, UrlGenerator $urls, array $sets): string
     {
         $kept = OpenedFrom::keptOrSent($request);
-        $key = FormInput::text($request, MailingListInput::SET);
+        $key = FormInput::filled($request, self::PROGRAM_DIRECTORY) !== null ? self::COMPLETERS : FormInput::text($request, MailingListInput::SET);
         if (FormInput::text($request, self::FIXED) !== '1' || $key === '') {
             return $urls->route('admin.directorySyncs.new', $kept);
         }

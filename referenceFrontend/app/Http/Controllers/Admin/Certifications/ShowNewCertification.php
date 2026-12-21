@@ -55,7 +55,6 @@ final readonly class ShowNewCertification
             'fieldsDrawn' => null,
             'othersSaved' => null,
             'idempotencyKey' => $this->keys->forForm($request, CreateCertification::FORM),
-            'programChannels' => [],
             'holders' => null,
             'bar' => null,
             'cursor' => null,

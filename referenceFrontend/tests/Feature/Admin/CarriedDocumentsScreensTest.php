@@ -647,7 +647,6 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
             'id' => A::id('saw'),
             'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Track saw', 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'program' => null, 'refresherProgram' => null,
-            'removesFromProgramChannel' => false,
             'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields,
         ];
     }

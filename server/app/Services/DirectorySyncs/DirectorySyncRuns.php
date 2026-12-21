@@ -172,7 +172,7 @@ final readonly class DirectorySyncRuns
             return $problem;
         }
 
-        return $this->sets->isGrowOnly($channel->peopleSet()) ? null : $this->remove($channel, $plugin, $transport, $qualifying, $inChannel, $this->sets->left($channel->peopleSet()));
+        return $channel->peopleSet()->key->isGrowOnly() ? null : $this->remove($channel, $plugin, $transport, $qualifying, $inChannel);
     }
 
     /**
@@ -271,16 +271,14 @@ final readonly class DirectorySyncRuns
      * @param  GuardedMessageTransportPlugin  $transport  It, guarded.
      * @param  array<int, string>  $qualifying  Who qualifies, with their accounts.
      * @param  array<string, true>  $inChannel  The accounts in the channel.
-     * @param  ?list<int>  $left  The people who left the set, where it names them: only they are removed. Null where everyone not in it has left.
      * @return ?DirectorySyncProblem The problem when the transport could not be asked, or more wait.
      */
-    private function remove(DirectorySync $channel, InstalledPlugin $plugin, GuardedMessageTransportPlugin $transport, array $qualifying, array $inChannel, ?array $left): ?DirectorySyncProblem
+    private function remove(DirectorySync $channel, InstalledPlugin $plugin, GuardedMessageTransportPlugin $transport, array $qualifying, array $inChannel): ?DirectorySyncProblem
     {
-        $leaving = $left === null ? null : array_fill_keys($left, true);
         $tied = [];
         foreach (array_chunk(array_keys($inChannel), 1000) as $chunk) {
             foreach (ChatAccount::query()->where('plugin_id', $plugin->recordId)->whereIn('account', array_map(strval(...), $chunk))->orderBy('person_id')->get(['person_id', 'account']) as $tie) {
-                if (! isset($qualifying[$tie->person_id]) && ($leaving === null || isset($leaving[$tie->person_id]))) {
+                if (! isset($qualifying[$tie->person_id])) {
                     $tied[$tie->person_id] = $tie->account;
                 }
             }

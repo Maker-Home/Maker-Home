@@ -26,7 +26,6 @@ final readonly class Certification
      * @param  list<RenewalMethod|string>  $renewalMethods  The ways it may be renewed; empty where it is earned again from the start each time.
      * @param  Reference|null  $program  The program whose completion grants it; null for none.
      * @param  Reference|null  $refresherProgram  The program that refreshes it; null for none.
-     * @param  bool  $removesFromProgramChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the program that grants it, where the program has one; while false, that channel removes nobody.
      * @param  list<string>  $permissions  The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them.
      * @param  GrantedWithin|string|null  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it belongs to, or each program whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was deleted; null while it is offered. A deleted certification takes no change and is granted to nobody, and its holdings are kept.
@@ -50,7 +49,6 @@ final readonly class Certification
         public array $renewalMethods,
         public ?Reference $program,
         public ?Reference $refresherProgram,
-        public bool $removesFromProgramChannel,
         public array $permissions,
         public GrantedWithin|string|null $permissionsWithin,
         public ?\DateTimeImmutable $retiredAt,
@@ -84,7 +82,6 @@ final readonly class Certification
             renewalMethods: array_map(static fn (mixed $item): RenewalMethod|string => Decode::caseOrValue(RenewalMethod::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'renewalMethods'))),
             program: (Decode::field($data, 'program')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'program'))),
             refresherProgram: (Decode::field($data, 'refresherProgram')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'refresherProgram'))),
-            removesFromProgramChannel: Decode::asBool(Decode::field($data, 'removesFromProgramChannel')),
             permissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissions'))),
             permissionsWithin: (Decode::field($data, 'permissionsWithin')) === null ? null : Decode::caseOrValue(GrantedWithin::class, Decode::asString(Decode::field($data, 'permissionsWithin'))),
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
@@ -117,7 +114,6 @@ final readonly class Certification
         $fields['renewalMethods'] = array_map(static fn (RenewalMethod|string $item): string => ($item instanceof RenewalMethod ? $item->value : $item), $this->renewalMethods);
         $fields['program'] = $this->program === null ? null : $this->program->toArray();
         $fields['refresherProgram'] = $this->refresherProgram === null ? null : $this->refresherProgram->toArray();
-        $fields['removesFromProgramChannel'] = $this->removesFromProgramChannel;
         $fields['permissions'] = $this->permissions;
         $fields['permissionsWithin'] = $this->permissionsWithin === null ? null : ($this->permissionsWithin instanceof GrantedWithin ? $this->permissionsWithin->value : $this->permissionsWithin);
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);

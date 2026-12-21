@@ -8,7 +8,10 @@
     from $records, what was typed put back after a refusal. Where its address fixes the part ($fixed, from DirectorySyncInput::fixed()),
     Directory is one line, "Program directory: Laser cutting", and the set and its record are hidden fields with
     the mark that the form was sent fixed; a fixed part the form would not offer is refused above the usual
-    choices. Chat service is a radio for each of $services (the chat services that sync channels) where there
+    choices. Fixed to a program ($fixed['program'], DirectorySyncInput::programChoices()), Directory is a radio
+    for each of the program's directories, its completers chosen until one is typed, then the holders of each
+    certification it grants, each with its hint; where it grants none, the holders' choice is drawn disabled
+    with why, and the program's id is a hidden field. Chat service is a radio for each of $services (the chat services that sync channels) where there
     are several, the first chosen until one is typed, or one line with the service as a hidden field where
     there is one. Channel is an existing channel, chosen in the select of the chosen service's channels not
     synced yet ($channels, by the service's plugin id), or a new one with its name and whether it is private;
@@ -24,7 +27,6 @@
     or the channels was refused ($unread), the head has no Sync and the refusal is drawn with no form, and
     where no chat plugin that syncs channels is enabled ($noService) the sentence that says so.
 --}}
-@use('App\ApiClient\PeopleSetKey')
 @use('App\ApiClient\PeopleSetRecordType')
 @use('App\Http\Controllers\Admin\DirectorySyncs\AddDirectorySync')
 @use('App\Http\Controllers\Admin\DirectorySyncs\DirectorySyncInput')
@@ -46,7 +48,8 @@
     $chosenSet = $typed ? (string) old(MailingListInput::SET, '') : '';
     $chosenRecords = $typed ? collect(PeopleSetRecordType::cases())->mapWithKeys(static fn (PeopleSetRecordType $type): array => [MailingListInput::recordField($type) => (string) old(MailingListInput::recordField($type), '')])->all() : [];
     $several = count($services) > 1;
-    $within = is_array($fixed) && $fixed['set'] === PeopleSetKey::CompletedProgram->value ? DirectorySyncWords::WITHIN_PROGRAM : DirectorySyncWords::WITHIN;
+    $within = is_array($fixed) && $fixed['program'] !== null ? DirectorySyncWords::WITHIN_SOON : DirectorySyncWords::WITHIN;
+    $chosenDirectory = $typed ? (string) old(DirectorySyncInput::PROGRAM_DIRECTORY, DirectorySyncInput::COMPLETERS) : DirectorySyncInput::COMPLETERS;
 @endphp
 <x-layouts.admin :title="DirectorySyncWords::ADD">
     <x-slot:scripts>
@@ -81,7 +84,13 @@
                     @if ($saveWhyOff !== null)
                         <div class="form-hint mb-3" data-testid="directorySyncNoPermission">{{ $saveWhyOff }}</div>
                     @endif
-                    @if (is_array($fixed))
+                    @if (is_array($fixed) && $fixed['program'] !== null)
+                        <input type="hidden" name="{{ DirectorySyncInput::FIXED }}" value="1">
+                        <input type="hidden" name="{{ $fixed['field'] }}" value="{{ $fixed['recordId'] }}">
+                        <x-choices class="mb-3" data-testid="directorySyncProgramDirectory" :name="DirectorySyncInput::PROGRAM_DIRECTORY" :id="$form.'-programDirectory'" label="Directory" required stacked :hide-label="false"
+                                   :choices="$fixed['program']['choices']" :disabled-choices="$fixed['program']['disabled']" :hints="$fixed['program']['hints']" :value="$chosenDirectory"
+                                   :error="$faults->fieldFor($form, MailingListInput::SET_FIELD) ?? $faults->fieldFor($form, MailingListInput::RECORD_FIELD)" testid="programDirectory" />
+                    @elseif (is_array($fixed))
                         <input type="hidden" name="{{ DirectorySyncInput::FIXED }}" value="1">
                         <input type="hidden" name="{{ MailingListInput::SET }}" value="{{ $fixed['set'] }}">
                         @if ($fixed['field'] !== null)

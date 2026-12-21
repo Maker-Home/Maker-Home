@@ -32,7 +32,6 @@ use Illuminate\Validation\Validator;
 #[Describes(CertificationFields::RENEWAL_METHODS_WORDS.' Empty for none, so that it is earned again from the start each time.', field: 'renewalMethods')]
 #[Describes(CertificationFields::PROGRAM_WORDS, field: 'programId')]
 #[Describes(CertificationFields::REFRESHER_WORDS, field: 'refresherProgramId')]
-#[Describes(CertificationFields::PROGRAM_CHANNEL_WORDS, field: 'removesFromProgramChannel')]
 #[Describes(CertificationFields::DOCUMENTS_WORDS.' Left out, it is unchanged.', field: 'documentIds')]
 #[Describes(CertificationFields::REQUIREMENTS_WORDS.' Left out, it is unchanged.', field: 'requirements', checkedBeyondRules: true)]
 #[Describes(RequirementFields::TYPE_WORDS, field: 'requirements.*.type')]
@@ -126,15 +125,5 @@ final class ChangeCertificationRequest extends ApiRequest
     public function documentIds(): ?array
     {
         return AttachedDocumentFields::ids($this);
-    }
-
-    /**
-     * Whether it now removes people from its program's channel; null where it is not sent.
-     */
-    public function removesFromProgramChannel(): ?bool
-    {
-        $sent = $this->validated('removesFromProgramChannel');
-
-        return is_bool($sent) ? $sent : null;
     }
 }

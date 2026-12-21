@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Programs;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\DirectorySync;
 use App\ApiClient\DirectorySyncList;
 use App\ApiClient\DirectorySyncTransport;
 use App\ApiClient\PendingCall;
 use App\ApiClient\PeopleSetKey;
+use App\ApiClient\Program;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\DirectorySyncs\DirectorySyncTransports;
 use App\Services\Admin\CurrentPerson;
@@ -17,19 +19,21 @@ use App\Support\Api\ShownRefusal;
 
 /**
  * What the Synced program directory card of a program's page draws (docs/design.md SLK-4, SLK-12,
- * listDirectorySyncs): the directory syncs that follow the people who completed the program, read with the
- * set `completedProgram` and the program's id, or the list's refusal as the page shows it; null for a person
- * who may not call `listDirectorySyncs`, for whom nothing is read. Where the program has none, the chat services
- * that sync channels ({@see DirectorySyncTransports}), which name the card's button, drawn disabled where
- * there is none; empty otherwise. The page draws the button and Stop syncing disabled where the person may not
- * make their call (`createDirectorySync`, `removeDirectorySync`).
+ * listDirectorySyncs): the directory syncs that follow the program's directory, the people who completed it,
+ * read with the set `completedProgram` and the program's id, and the holders of each certification it
+ * grants, read with the set `certificationHolders` and the certification's id, all in one round; or the
+ * first refusal as the page shows it; null for a person who may not call `listDirectorySyncs`, for whom
+ * nothing is read. Where the program has none, the chat services that sync channels
+ * ({@see DirectorySyncTransports}), which name the card's button, drawn disabled where there is none; empty
+ * otherwise. The page draws the button and Stop syncing disabled where the person may not make their call
+ * (`createDirectorySync`, `removeDirectorySync`).
  */
 final readonly class ProgramDirectorySyncCard
 {
     /** The part of the program's page the button's save and Stop syncing redraw. */
     public const string PART = 'programDirectorySync';
 
-    /** The most directory syncs the card reads: a program usually has one. */
+    /** The most directory syncs the card reads of each directory: a program usually has one. */
     private const int MOST = 50;
 
     /**
@@ -46,32 +50,49 @@ final readonly class ProgramDirectorySyncCard
     ) {}
 
     /**
-     * The program's syncs, added to the request's pool, as {@see of()} reads them; null where the person may
-     * not list syncs.
+     * The program's syncs, added to the request's pool, as {@see of()} reads them: the completers' first,
+     * then each certification's holders'; null where the person may not list syncs.
      *
-     * @param  string  $programId  The program's id.
-     * @return ?PendingCall<DirectorySyncList>
+     * @param  Program  $program  The program.
+     * @return ?list<PendingCall<DirectorySyncList>>
      */
-    public function ask(string $programId): ?PendingCall
+    public function ask(Program $program): ?array
     {
-        return $this->access->mayCall('listDirectorySyncs') ? $this->pool->listDirectorySyncs(PeopleSetKey::CompletedProgram, $programId, limit: self::MOST) : null;
+        if (! $this->access->mayCall('listDirectorySyncs')) {
+            return null;
+        }
+        $asked = [$this->pool->listDirectorySyncs(PeopleSetKey::CompletedProgram, $program->id, limit: self::MOST)];
+        foreach ($program->grantedCertifications ?? [] as $certification) {
+            $asked[] = $this->pool->listDirectorySyncs(PeopleSetKey::CertificationHolders, $certification->id, limit: self::MOST);
+        }
+
+        return $asked;
     }
 
     /**
      * The card's facts.
      *
-     * @param  string  $programId  The program's id.
-     * @param  ?PendingCall<DirectorySyncList>  $asked  The program's syncs, asked ({@see ask()}); null to read them here.
-     * @return array{list: DirectorySyncList|ShownRefusal|null, services: list<DirectorySyncTransport>}
+     * @param  Program  $program  The program.
+     * @param  ?list<PendingCall<DirectorySyncList>>  $asked  The program's syncs, asked ({@see ask()}); null to read them here.
+     * @return array{list: list<DirectorySync>|ShownRefusal|null, services: list<DirectorySyncTransport>}
      */
-    public function of(string $programId, ?PendingCall $asked = null): array
+    public function of(Program $program, ?array $asked = null): array
     {
         $list = null;
         $services = [];
-        if ($this->access->mayCall('listDirectorySyncs')) {
-            $listed = ($asked ?? $this->pool->listDirectorySyncs(PeopleSetKey::CompletedProgram, $programId, limit: self::MOST))->answer();
-            $list = $listed instanceof Refusal ? $this->refusals->forPerson($listed, 'listDirectorySyncs') : $listed;
-            $services = $list instanceof DirectorySyncList && $list->items === [] ? $this->services->orNone() : [];
+        $asked ??= $this->ask($program);
+        if ($asked !== null) {
+            $list = [];
+            foreach ($asked as $call) {
+                $listed = $call->answer();
+                if ($listed instanceof Refusal) {
+                    $list = $this->refusals->forPerson($listed, 'listDirectorySyncs');
+
+                    break;
+                }
+                array_push($list, ...$listed->items);
+            }
+            $services = $list === [] ? $this->services->orNone() : [];
         }
 
         return [

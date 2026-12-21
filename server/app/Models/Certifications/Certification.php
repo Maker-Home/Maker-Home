@@ -17,7 +17,6 @@ use App\Models\Concerns\HasPublicId;
 use App\Models\People\WritesMoments;
 use App\Models\Programs\Program;
 use App\Services\Certifications\Certifications;
-use App\Services\Certifications\ProgramChannelRemovalColumn;
 use App\Support\Areas\AreaChain;
 use App\Support\Audit\AuditReference;
 use App\Support\Permissions\GrantLimit;
@@ -58,7 +57,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $renews_by_grant Whether a new grant by hand renews it.
  * @property ?int $program_id The program whose completion grants it; null for none.
  * @property ?int $refresher_program_id The program that refreshes it; null for none.
- * @property ?bool $removes_from_program_channel Whether a person whose holding of it expires or is revoked leaves the channel of the program that grants it; null while the migration that adds it is pending ({@see ProgramChannelRemovalColumn}).
  * @property ?CarbonImmutable $retired_at When it was deleted; null while it is offered.
  * @property ?string $permissions_within Where the permissions it carries reach: null for everywhere, `area` or `program` ({@see PermissionsWithin}).
  * @property CarbonImmutable $created_at
@@ -68,7 +66,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ?Program $refresherProgram
  */
 #[Table('certifications')]
-#[Fillable(['name', 'description', 'area_id', 'validity_days', 'validity_applies_from', 'renewal_opens_days', 'renewable_days_after_expiry', 'renews_by_refresher_program', 'renews_by_program', 'renews_by_grant', 'program_id', 'refresher_program_id', 'removes_from_program_channel', 'retired_at', 'permissions_within'])]
+#[Fillable(['name', 'description', 'area_id', 'validity_days', 'validity_applies_from', 'renewal_opens_days', 'renewable_days_after_expiry', 'renews_by_refresher_program', 'renews_by_program', 'renews_by_grant', 'program_id', 'refresher_program_id', 'retired_at', 'permissions_within'])]
 final class Certification extends Model implements AuditedRecord, LimitedRecord, Referable
 {
     use Audited;
@@ -106,7 +104,6 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
             'renews_by_grant' => AuditClass::Ordinary,
             'program_id' => AuditClass::Ordinary,
             'refresher_program_id' => AuditClass::Ordinary,
-            'removes_from_program_channel' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'permissions_within' => AuditClass::Ordinary,
         ];
@@ -245,7 +242,6 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
             'renews_by_grant' => 'boolean',
             'program_id' => 'integer',
             'refresher_program_id' => 'integer',
-            'removes_from_program_channel' => 'boolean',
             'retired_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

@@ -30,7 +30,6 @@ final readonly class CertificationChange
      * @param  ?Program  $program  The new program that grants it; null for none, or where it is not sent.
      * @param  bool  $changesRefresherProgram  Whether the program that refreshes it is sent.
      * @param  ?Program  $refresherProgram  The new program that refreshes it; null for none, or where it is not sent.
-     * @param  ?bool  $removesFromProgramChannel  Whether it now removes people from its program's channel; null where it is not sent.
      * @param  ?list<Document>  $documents  The documents it carries, whole, in order, each checked as the caller may name it; null where they are not sent.
      * @param  ?list<RequirementToSet>  $requirements  What a person must have before it is granted to them, whole, in order, each checked; null where they are not sent.
      */
@@ -48,7 +47,6 @@ final readonly class CertificationChange
         public ?Program $program = null,
         public bool $changesRefresherProgram = false,
         public ?Program $refresherProgram = null,
-        public ?bool $removesFromProgramChannel = null,
         public ?array $documents = null,
         public ?array $requirements = null,
     ) {}

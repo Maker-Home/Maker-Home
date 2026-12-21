@@ -19,9 +19,7 @@
     each open as $open says (App\Http\Controllers\Admin\Certifications\CertificationScreen), each drawn
     disabled with the kit's sentence where closed:
     - Details: its own fields (admin.certifications.fields), with $fieldsDrawn, the digest of them as drawn,
-      and beside them, as text, when its validity last changed, the channels of its program's directory syncs
-      the caller may see ($programChannels, "{chat service}: {channel}") with whether people are removed from
-      them, its status, and the tools and areas that require it, each a link to its page;
+      and beside them, as text, when its validity last changed, its status, and the tools and areas that require it, each a link to its page;
     - Requirements (admin.certifications.requirementsFields), from $agreements;
     - Documents, those it carries (admin.documents.carriedFields, $documentRows, or the list's refusal), with
       New document in its head, which opens the page that writes one for it, drawn disabled where the person
@@ -146,15 +144,6 @@
                                     <dl class="row mb-0">
                                         @if ($certification->validityDays !== null && $certification->validityAppliesFrom !== null)
                                             <dt class="col-5">Validity changed</dt><dd class="col-7">{{ MembershipWords::day($certification->validityAppliesFrom) }}</dd>
-                                        @endif
-                                        @if ($programChannels !== [])
-                                            <dt class="col-5">Program directory synced to</dt>
-                                            <dd class="col-7" data-testid="certificationProgramChannel">
-                                                {{ implode(', ', $programChannels) }}
-                                                @if ($certification->removesFromProgramChannel)
-                                                    <div class="text-secondary small">People are removed from the channel when this certification expires or is revoked.</div>
-                                                @endif
-                                            </dd>
                                         @endif
                                         <dt class="col-5">Status</dt><dd class="col-7" data-testid="certificationStatus">{{ $deleted ? 'Deleted '.$moments->show($certification->retiredAt) : 'Active' }}</dd>
                                         <dt class="col-5">Required by</dt>

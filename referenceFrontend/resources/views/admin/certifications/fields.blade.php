@@ -4,8 +4,7 @@
     empty for one that never expires, the ways it renews, each program-related way with a hint naming the
     program that renews by it, how many days before its end renewal opens and how many after its end it can
     still be renewed, read only Granted by and Refreshed by, the programs that grant and refresh it, each a
-    link to the program's page, which is where they are set, and whether people are removed from the
-    program's channel when it expires or is revoked. The form asks only what fits (<x-fits>): the ways, the
+    link to the program's page, which is where they are set. The form asks only what fits (<x-fits>): the ways, the
     days and Refreshed by only while Valid for holds a figure, the days only while a way is ticked, and a
     way's hint and Refreshed by only while that way is ticked; a field hidden keeps what it holds and is
     sent as drawn.
@@ -23,7 +22,6 @@
     $methodsChosen = $typed
         ? array_map('strval', (array) old('renewalMethods', []))
         : array_map(static fn (RenewalMethod|string $method): string => $method instanceof RenewalMethod ? $method->value : $method, $certification?->renewalMethods ?? []);
-    $removesFromChannel = $typed ? old('removesFromProgramChannel') === '1' : ($certification?->removesFromProgramChannel ?? false);
     $drawnValidity = $certification === null || $certification->validityDays === null ? '' : (string) $certification->validityDays;
     $validityTyped = $typed ? (string) old('validityDays', '') : $drawnValidity;
     $areasOff = $areas === null ? ($areasRefused?->message ?? \App\Support\Kit\NoPermission::WORDS) : null;
@@ -96,6 +94,4 @@
             <div class="form-hint">Set on the program's page.</div>
         </x-fits>
     </x-fits>
-    <input type="hidden" name="removesFromProgramChannel" value="0">
-    <x-field :form="$form" :faults="$faults" field="removesFromProgramChannel" id="certificationProgramChannel" label="Remove people from the program's channel when this certification expires or is revoked" type="checkbox" value="1" :checked="$removesFromChannel" hint="Turning this on removes from the program's channel, at the next sync, everyone whose certification has expired or been revoked. Each is told." testid="certificationRemovesFromProgramChannel" />
 </div>

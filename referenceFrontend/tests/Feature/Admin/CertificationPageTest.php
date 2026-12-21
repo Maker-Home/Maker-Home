@@ -88,7 +88,7 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->assertCount(1, $nodes($filled.'//*[@data-testid="renewalMethodsField"]'), 'The ways of renewal stand only while it expires.');
         $this->assertCount(1, $nodes($filled.'//*[@data-testid="certificationRenewalDays"]'));
         $this->assertCount(1, $nodes($filled.'//*[@data-testid="certificationRefreshedBy"]'));
-        $this->assertCount(0, $nodes($filled.'//*[@data-testid="certificationGrantedBy"] | '.$filled.'//*[@name="validityDays"] | '.$filled.'//*[@name="removesFromProgramChannel"]'), 'Granted by, Valid for and the channel stand always.');
+        $this->assertCount(0, $nodes($filled.'//*[@data-testid="certificationGrantedBy"] | '.$filled.'//*[@name="validityDays"]'), 'Granted by and Valid for stand always.');
         $this->assertSame('renewalMethods[]:refresherProgram program grant', $mark('//*[@data-testid="certificationRenewalDays"]', 'data-mh-shown-when'), 'The days of renewal stand while any way is ticked.');
         $this->assertCount(1, $nodes('//*[@data-testid="certificationRenewalDays"]//*[@name="renewalOpensDays"]'));
         $this->assertCount(1, $nodes('//*[@data-testid="certificationRenewalDays"]//*[@name="renewableDaysAfterExpiry"]'));
@@ -623,7 +623,7 @@ final class CertificationPageTest extends AdminScreenTestCase
 
         return $typed + [
             'etag' => self::TAG, 'name' => 'Laser engraver', 'description' => '', 'validityDays' => '', 'drawnValidityDays' => '', 'renewalOpensDays' => '60', 'renewableDaysAfterExpiry' => '90',
-            'removesFromProgramChannel' => '0', 'requirementsDrawn' => '1',
+            'requirementsDrawn' => '1',
             CertificationInput::DRAWN => CertificationInput::drawnDigest($drawn, false, true),
             'within' => 'everywhere', 'withinDrawn' => 'everywhere', 'permissions' => $carried, 'permissionsDrawn' => $carried,
         ];
@@ -649,7 +649,7 @@ final class CertificationPageTest extends AdminScreenTestCase
             'id' => self::id(),
             'etag' => self::TAG, 'name' => 'Laser engraver', 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'program' => null, 'refresherProgram' => null,
-            'removesFromProgramChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null,
+            'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null,
             'createdAt' => PlaceScreensTest::moment(), 'updatedAt' => PlaceScreensTest::moment(),
         ];
     }

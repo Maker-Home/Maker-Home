@@ -34,8 +34,6 @@ use Illuminate\Validation\Validator;
 #[Describes(CertificationFields::RENEWAL_METHODS_WORDS.' Left out for none, so that it is earned again from the start each time.', field: 'renewalMethods')]
 #[Describes(CertificationFields::PROGRAM_WORDS.' Left out for none.', field: 'programId')]
 #[Describes(CertificationFields::REFRESHER_WORDS.' Left out for none.', field: 'refresherProgramId')]
-#[Describes(CertificationFields::PROGRAM_CHANNEL_WORDS, field: 'removesFromProgramChannel')]
-#[InputDefault('removesFromProgramChannel', false)]
 #[Describes(CertificationFields::DOCUMENTS_WORDS.' Left out, it carries none.', field: 'documentIds')]
 #[Describes(CertificationFields::REQUIREMENTS_WORDS.' Left out for none.', field: 'requirements', checkedBeyondRules: true)]
 #[Describes(RequirementFields::TYPE_WORDS, field: 'requirements.*.type')]
@@ -159,13 +157,5 @@ final class CreateCertificationRequest extends ApiRequest
     public function refresherProgramId(): ?string
     {
         return CertificationFields::text($this->validated(), 'refresherProgramId');
-    }
-
-    /**
-     * Whether it removes people from its program's channel.
-     */
-    public function removesFromProgramChannel(): bool
-    {
-        return $this->validated('removesFromProgramChannel', InputDefault::of(self::class, 'removesFromProgramChannel')) === true;
     }
 }

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Enums\PeopleSets;
 
 use App\Contracts\PeopleSets\PeopleSetOfDocument;
-use App\Support\PeopleSets\PeopleSets;
 
 /**
  * The sets of people a record can name (docs/design.md MSG-3, CNT-1, SLK-4): a computed mailing list, a
@@ -76,11 +75,9 @@ enum PeopleSetKey: string
     }
 
     /**
-     * Whether the set only grows by its key, before the record it names is asked, so that a directory sync
-     * that follows it adds people and removes nobody (SLK-4, SLK-12). Only the people who completed a program
-     * do: a person leaves it only where an admin clears their mark of completion, which no channel acts on,
-     * unless the program grants a certification that removes people from its channel; the registry asks the
-     * set for that ({@see PeopleSets::isGrowOnly()}). Each of the others loses people.
+     * Whether the set only grows, so that a directory sync that follows it adds people and removes nobody
+     * (SLK-4, SLK-12). Only the people who completed a program do: a person leaves it only where an admin
+     * clears their mark of completion, which no channel acts on. Each of the others loses people.
      */
     public function isGrowOnly(): bool
     {

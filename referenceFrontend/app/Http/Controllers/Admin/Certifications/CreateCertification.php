@@ -108,7 +108,6 @@ final readonly class CreateCertification
             $figures['renewalOpensDays'] ?? Omitted::Field,
             $figures['renewableDaysAfterExpiry'] ?? Omitted::Field,
             CertificationInput::methods($request),
-            removesFromProgramChannel: FormInput::ticked($request, 'removesFromProgramChannel'),
             requirements: $requirements,
             documentIds: CarriedDocuments::toSend($request) ?? Omitted::Field,
         ), FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, self::FORM));

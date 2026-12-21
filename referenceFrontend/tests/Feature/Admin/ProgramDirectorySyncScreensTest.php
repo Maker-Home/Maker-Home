@@ -17,13 +17,15 @@ use Tests\Support\PricingLevelAnswers;
 
 /**
  * A program's Synced program directory card (docs/design.md SLK-4, SLK-12), with the client faked: the
- * directory syncs of the people who completed the program, read with the set and the program, each with its
- * channel named with its chat service, Last synced and Status, the line under the title following
- * removesPeople, and Stop syncing redrawing the card; with none, the button named for the one chat service,
- * or for several, or drawn disabled for none, which opens the Directory sync form with its directory fixed
- * to the program, sends the set and the program, and redraws the card; a fixed set the form does not offer
- * refused; the card for a person who may not see directory syncs, and its presses drawn disabled for one
- * who may not manage them.
+ * directory syncs of the people who completed the program, read with the set and the program, and of the
+ * holders of each certification it grants, read with that set and the certification, each with its channel
+ * named with its chat service, the directory it follows, Last synced and Status, and Stop syncing redrawing
+ * the card; with none, the button named for the one chat service, or for several, or drawn disabled for
+ * none, which opens the Directory sync form with its directory fixed to the program, where the program's
+ * completers are chosen from the start and the holders of a certification it grants are offered, drawn
+ * disabled where it grants none, and the choice is sent with the record it names; a fixed set the form does
+ * not offer refused; the card for a person who may not see directory syncs, and its presses drawn disabled
+ * for one who may not manage them.
  */
 final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
 {
@@ -55,8 +57,8 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $card = InPlace::part((string) $page->getContent(), ProgramDirectorySyncCard::PART);
         $this->assertStringContainsString('Synced program directory', $card);
-        $this->assertStringContainsString('Everyone who completes a class of this program is added to the channel. Nobody is removed.', $card);
-        $this->assertMatchesRegularExpression('#Chat: <a href="http://localhost/admin/directory-syncs/[A-Za-z0-9]+" data-testid="programDirectorySyncLink">laser-cutting</a>.*Private.*<time datetime="2030-01-15T09:30:00Z">.*OK.*Stop syncing#s', $card);
+        $this->assertStringContainsString('A channel follows the people who completed this program, or the holders of a certification it grants.', $card);
+        $this->assertMatchesRegularExpression('#Chat: <a href="http://localhost/admin/directory-syncs/[A-Za-z0-9]+" data-testid="programDirectorySyncLink">laser-cutting</a>.*Private.*Program directory: Laser cutting.*<time datetime="2030-01-15T09:30:00Z">.*OK.*Stop syncing#s', $card);
         $this->assertMatchesRegularExpression('#Chat: <a [^>]+>laser-old</a>.*Not yet.*Chat could not be reached\. Nothing was changed, and the next sync tries again\.#s', $card);
         $this->assertStringNotContainsString('data-testid="addProgramDirectorySync"', $card);
         $this->assertSame([], $this->api->callsTo('GET', self::SERVICES));
@@ -65,15 +67,17 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         $this->assertSame(A::id('program'), $call['query']['recordId']);
     }
 
-    public function test_the_line_under_the_title_says_people_are_removed_where_the_sync_removes_them(): void
+    public function test_the_card_reads_the_syncs_of_each_certification_s_holders_and_names_the_directory_each_follows(): void
     {
         $this->signInHolding(self::MANAGES);
-        $this->scriptProgram([['removesPeople' => true] + self::channel('laser', 'laser-cutting')]);
+        $this->scriptProgram([self::channel('laser', 'laser-cutting')], holders: [self::channel('safety', 'laser-safety', holders: true)]);
 
         $card = InPlace::part((string) $this->get($this->page())->assertOk()->getContent(), ProgramDirectorySyncCard::PART);
 
-        $this->assertStringContainsString('Everyone who completes a class of this program is added to the channel. A person whose certification expires or is revoked is removed and told.', $card);
-        $this->assertStringNotContainsString('Nobody is removed.', $card);
+        $this->assertMatchesRegularExpression('#laser-cutting</a>.*data-testid="programDirectorySyncDirectory"[^>]*>Program directory: Laser cutting<.*laser-safety</a>.*data-testid="programDirectorySyncDirectory"[^>]*>Certification directory: Laser safety<#s', $card);
+        $calls = $this->api->callsTo('GET', self::CHANNELS);
+        $this->assertSame(['completedProgram', A::id('program')], [$calls[0]['query']['set'], $calls[0]['query']['recordId']]);
+        $this->assertSame(['certificationHolders', A::id('safety')], [$calls[1]['query']['set'], $calls[1]['query']['recordId']]);
     }
 
     public function test_a_program_with_no_sync_says_so_and_offers_sync_to_the_one_service_with_its_directory_fixed(): void
@@ -84,7 +88,6 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         $card = InPlace::part((string) $this->get($this->page())->assertOk()->getContent(), ProgramDirectorySyncCard::PART);
 
         $this->assertStringContainsString('Not synced.', $card);
-        $this->assertStringContainsString('Everyone who completes a class of this program is added to the channel. Nobody is removed.', $card);
         $this->assertStringContainsString('href="http://localhost/admin/directory-syncs/new?set=completedProgram&amp;programId='.A::id('program').'" data-testid="addProgramDirectorySync">Sync to Chat</a>', $card);
     }
 
@@ -117,11 +120,28 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="'.e($this->page()).'" title="Back to the page you came from" data-testid="back"', InPlace::part($html, 'directorySyncNewHead'));
         $this->assertStringContainsString('action="http://localhost/admin/directory-syncs/new?'.e($query).'&amp;'.$from.'"', $html, 'It is sent to its own address as it was opened.');
         $form->assertSee('<input type="hidden" name="'.ListUrl::FIELD.'" value="'.e($this->page()).'">', false);
-        $form->assertSee('data-testid="directorySyncFixedPart">Program directory: Laser cutting</p>', false)->assertSee('name="fixed" value="1"', false);
-        $form->assertSee('<input type="hidden" name="set" value="completedProgram">', false);
+        $form->assertSee('name="fixed" value="1"', false)->assertDontSee('<input type="hidden" name="set"', false);
         $form->assertSee('<input type="hidden" name="programId" value="'.A::id('program').'">', false);
-        $form->assertSee("People who complete a class of this program are added within ten minutes. They stay, unless the program's certification removes them when it expires or is revoked.");
+        $this->assertMatchesRegularExpression('#name="programDirectory" value="completedProgram" required checked data-testid="programDirectory-completedProgram".*Program directory: Laser cutting.*Everyone who completes a class of this program is added\. Nobody is removed\.#s', $html);
+        $this->assertMatchesRegularExpression('#name="programDirectory" value="certificationHolders" disabled required data-testid="programDirectory-certificationHolders".*Certification directory.*You can&\#039;t choose this until the program grants a certification\.#s', $html);
+        $form->assertSee('People are added within ten minutes.');
         $form->assertDontSee('data-testid="directorySyncParts"', false)->assertDontSee('<select class="form-select" id="directorySync-programId"', false);
+    }
+
+    public function test_a_program_that_grants_a_certification_offers_its_holders_and_the_add_sends_that_set_and_goes_to_the_program(): void
+    {
+        $this->signInHolding(self::MANAGES);
+        $this->scriptForm(['grantedCertifications' => [['id' => A::id('safety'), 'etag' => '"r3c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f"', 'name' => 'Laser safety']]]);
+        $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
+        $this->api->respond('POST', self::CHANNELS, 201, self::channel('safety', 'laser-safety', holders: true));
+        $value = 'certificationHolders:'.A::id('safety');
+
+        $html = (string) $this->get('/admin/directory-syncs/new?set=completedProgram&programId='.A::id('program'))->assertOk()->getContent();
+        $this->post('/admin/directory-syncs/new', ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'channelId' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'programDirectory' => $value, 'programId' => A::id('program'), IdempotencyKeys::FIELD => self::KEY])
+            ->assertRedirect(url($this->page()));
+
+        $this->assertMatchesRegularExpression('#name="programDirectory" value="'.$value.'" required data-testid="programDirectory-'.$value.'".*Certification directory: Laser safety.*A holder is added while their certification counts, and removed and told once it does not\.#s', $html);
+        $this->assertSame(['pluginId' => A::id('chatPlugin'), 'peopleSet' => ['set' => 'certificationHolders', 'recordId' => A::id('safety')], 'channelId' => 'C0LASER'], $this->api->callsTo('POST', self::CHANNELS)[0]['body']);
     }
 
     public function test_a_fixed_set_the_form_does_not_offer_is_refused_as_the_form_refuses_one(): void
@@ -145,7 +165,7 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->respond('POST', self::CHANNELS, 201, self::channel('laser', 'laser-cutting'));
         $this->api->respond('POST', self::CHANNELS, 201, self::channel('laser', 'laser-cutting'));
-        $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'channelId' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'set' => 'completedProgram', 'programId' => A::id('program'), IdempotencyKeys::FIELD => self::KEY];
+        $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'channelId' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'programDirectory' => 'completedProgram', 'programId' => A::id('program'), IdempotencyKeys::FIELD => self::KEY];
 
         $this->from($new)->post('/admin/directory-syncs/new', $fields)->assertRedirect($page);
         $done = session(AdminFeedback::DONE);
@@ -165,7 +185,7 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', self::CHANNELS, 409, A::refusal('channelAlreadySynced', 'That channel is synced already.'));
         $this->api->respond('POST', self::CHANNELS, 409, A::refusal('channelAlreadySynced', 'That channel is synced already.'));
         $from = ListUrl::FIELD.'='.rawurlencode($this->page());
-        $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'channelId' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'set' => 'completedProgram', 'programId' => A::id('program'), IdempotencyKeys::FIELD => self::KEY];
+        $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'channelId' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'programDirectory' => 'completedProgram', 'programId' => A::id('program'), IdempotencyKeys::FIELD => self::KEY];
 
         $this->post('/admin/directory-syncs/new?'.$from, $fields)->assertRedirect('/admin/directory-syncs/new?set=completedProgram&programId='.A::id('program').'&'.$from);
         $this->post('/admin/directory-syncs/new', [ListUrl::FIELD => $this->page()] + $fields)->assertRedirect('/admin/directory-syncs/new?set=completedProgram&programId='.A::id('program').'&'.$from);
@@ -253,13 +273,17 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
      *
      * @param  ?list<array<string, mixed>>  $channels  The syncs listDirectorySyncs answers; null where the page reads none.
      * @param  ?list<array<string, mixed>>  $services  The chat services that sync channels, read where the program has no sync; one unless given.
+     * @param  ?list<array<string, mixed>>  $holders  The syncs of the holders of the one certification the program then grants, Laser safety; null where it grants none.
      */
-    private function scriptProgram(?array $channels, ?array $services = null): void
+    private function scriptProgram(?array $channels, ?array $services = null, ?array $holders = null): void
     {
-        $this->api->respond('GET', '/api/v1/programs/'.A::id('program'), 200, self::program());
+        $this->api->respond('GET', '/api/v1/programs/'.A::id('program'), 200, $holders === null ? self::program() : self::program(['grantedCertifications' => [['id' => A::id('safety'), 'etag' => '"r3c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f"', 'name' => 'Laser safety']]]));
         $this->api->respond('GET', '/api/v1/programs/'.A::id('program').'/instructors', 200, A::list([]));
         if ($channels !== null) {
             $this->api->respond('GET', self::CHANNELS, 200, A::list($channels));
+        }
+        if ($channels !== null && $holders !== null) {
+            $this->api->respond('GET', self::CHANNELS, 200, A::list($holders));
         }
         if ($channels === []) {
             $this->api->respond('GET', self::SERVICES, 200, A::list($services ?? [self::service('chatPlugin', 'Chat')]));
@@ -268,10 +292,13 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * Script the reads the Directory sync form makes: one chat service, one listed chat channel, the sets and the programs.
+     * Script the reads the Directory sync form makes: one chat service, one listed chat channel, the sets, the programs and the program.
+     *
+     * @param  array<string, mixed>  $program  What the program's read answers in place of its usual fields.
      */
-    private function scriptForm(): void
+    private function scriptForm(array $program = []): void
     {
+        $this->api->fallback('GET', '/api/v1/programs/'.A::id('program'), 200, self::program($program));
         $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
         $this->api->fallback('GET', '/api/v1/chatChannels', 200, A::list([
             ['etag' => '"r08e550769dadff9dfa5584116dffe430"', 'plugin' => ['id' => A::id('chatPlugin'), 'etag' => '"r5435d98aa161912cf3e9823677396231"', 'name' => 'Chat'], 'channelId' => 'C0LASER', 'name' => 'laser-cutting', 'private' => false, 'directorySyncId' => null],
@@ -290,6 +317,7 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         return [
             ['etag' => '"rf040e7c00ed6ed447163fe1e5dbac6b4"', 'set' => 'goodStandingOrGrace', 'recordType' => null, 'words' => 'members'],
             ['etag' => '"r40bce31639fc5671c0a549b404cfd9e3"', 'set' => 'completedProgram', 'recordType' => 'program', 'words' => 'the people who completed one program'],
+            ['etag' => '"r50bce31639fc5671c0a549b404cfd9e4"', 'set' => 'certificationHolders', 'recordType' => 'certification', 'words' => 'the holders of one certification'],
         ];
     }
 
@@ -308,11 +336,12 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
     /**
      * The program as readProgram answers it.
      *
+     * @param  array<string, mixed>  $fields  What it answers in place of its usual fields.
      * @return array<string, mixed>
      */
-    private static function program(): array
+    private static function program(array $fields = []): array
     {
-        return [
+        return $fields + [
             'id' => A::id('program'),
             'etag' => '"rbaa78d20cb7b7a1f236fa2f3a024a216"', 'name' => 'Laser cutting', 'description' => '', 'pricingLevels' => PricingLevelAnswers::one(null, null, null),
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
@@ -332,15 +361,18 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
      * @param  bool  $private  Whether it is private.
      * @param  ?string  $syncedAt  When its last run finished; null before the first.
      * @param  ?string  $problem  What stopped its last run; null for nothing.
+     * @param  bool  $holders  Whether it follows the holders of Laser safety in place of the program's completers.
      * @return array<string, mixed>
      */
-    private static function channel(string $word, string $name, bool $private = false, ?string $syncedAt = null, ?string $problem = null): array
+    private static function channel(string $word, string $name, bool $private = false, ?string $syncedAt = null, ?string $problem = null, bool $holders = false): array
     {
         return [
             'id' => A::id($word),
             'etag' => '"rffbeb1a2f010a2c7e38f588ae201048d"', 'plugin' => ['id' => A::id('chatPlugin'), 'etag' => '"r5435d98aa161912cf3e9823677396231"', 'name' => 'Chat'], 'channelId' => 'C0'.strtoupper($word), 'channelName' => $name, 'channelPrivate' => $private,
-            'peopleSet' => ['set' => 'completedProgram', 'record' => ['id' => A::id('program'), 'etag' => '"rbaa78d20cb7b7a1f236fa2f3a024a216"', 'name' => 'Laser cutting']],
-            'removesPeople' => false, 'syncedAt' => $syncedAt, 'problem' => $problem, 'createdAt' => A::MOMENT,
+            'peopleSet' => $holders
+                ? ['set' => 'certificationHolders', 'record' => ['id' => A::id('safety'), 'etag' => '"r3c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f"', 'name' => 'Laser safety']]
+                : ['set' => 'completedProgram', 'record' => ['id' => A::id('program'), 'etag' => '"rbaa78d20cb7b7a1f236fa2f3a024a216"', 'name' => 'Laser cutting']],
+            'removesPeople' => $holders, 'syncedAt' => $syncedAt, 'problem' => $problem, 'createdAt' => A::MOMENT,
         ];
     }
 }

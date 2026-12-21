@@ -68,8 +68,9 @@
     the card but on a retired program, each drawn disabled where the admin may not make its call; "No
     instructors yet" for none; null for an Event program, which has none and is not asked, drawn with
     the words of notAClass) and its Synced program directory ($channel, ProgramDirectorySyncCard: each
-    directory sync, its channel's name a link to its page, with Last synced, Status and Stop syncing, or "Not synced." with the button that leads
-    to the page that adds a directory sync; "You can't see directory syncs." where the admin may not see them).
+    directory sync of the program's completers or of the holders of a certification it grants, its channel's name a link to its page, with
+    the directory it follows in the words of the sync's page, Last synced, Status and Stop syncing, or "Not synced." with the button that leads
+    to the page that adds a directory sync, fixed to the program; "You can't see directory syncs." where the admin may not see them).
 
     Every press acts in place (public/assets/parts.js). The page's parts: its head (#programHead) and
     everything under it (#programBody), which holds the form, the instructors (#instructorsList) and its
@@ -290,7 +291,7 @@
             @endunless
         </form>
         @unless ($new)
-        @php($syncs = $channel['list'] instanceof \App\ApiClient\DirectorySyncList ? $channel['list']->items : [])
+        @php($syncs = is_array($channel['list']) ? $channel['list'] : [])
         <x-record-section id="programSessions" title="Sessions" testid="sectionClasses">
             @if ($classes !== null)
                 <x-card title="Coming sessions" id="classesTitle" testid="classes" :level="3">
@@ -400,7 +401,7 @@
                         <x-pager target="instructorsList" :list="$instructors['list']" :cursor="$instructors['list']->nextCursor" :name="ProgramInstructorCard::CURSOR" :filters="[]" label="Pages of the instructors" :footer="true" />
                     @endif
                 </x-card>
-                <x-card :title="DirectorySyncWords::PROGRAM_TITLE" id="programDirectorySyncTitle" :level="3" part="programDirectorySync" testid="programDirectorySync" :subtitle="DirectorySyncWords::programLine($syncs)" flush>
+                <x-card :title="DirectorySyncWords::PROGRAM_TITLE" id="programDirectorySyncTitle" :level="3" part="programDirectorySync" testid="programDirectorySync" :subtitle="DirectorySyncWords::PROGRAM_LINE" flush>
                     @if ($faults->refusalFor(RemoveDirectorySync::FORM) !== null)
                         <div class="card-body pb-0" data-testid="programDirectorySyncRefused"><x-refusal :refusal="$faults->refusalFor(RemoveDirectorySync::FORM)" /></div>
                     @endif
@@ -421,10 +422,11 @@
                             @endif
                         </x-empty>
                     @else
-                        <x-table :label="DirectorySyncWords::PROGRAM_TITLE" :headings="['Channel', 'Last synced', 'Status', 'Actions']" :actions="true">
+                        <x-table :label="DirectorySyncWords::PROGRAM_TITLE" :headings="['Channel', 'Directory', 'Last synced', 'Status', 'Actions']" :actions="true">
                             @foreach ($syncs as $row)
                                 <tr data-testid="programDirectorySyncRow">
                                     <td>{{ $row->plugin->name }}: <a href="{{ route('admin.directorySyncs.show', ['directorySyncId' => $row->id]) }}" data-testid="programDirectorySyncLink">{{ $row->channelName }}</a>@if ($row->channelPrivate) <span class="badge bg-secondary-lt ms-1" data-testid="programChannelPrivate">Private</span>@endif</td>
+                                    <td data-testid="programDirectorySyncDirectory">{{ DirectorySyncWords::directory($row, []) }}</td>
                                     <td data-testid="programDirectorySyncSynced">@if ($row->syncedAt !== null)<x-moment :at="$row->syncedAt" />@else {{ DirectorySyncWords::NOT_YET }} @endif</td>
                                     <td data-testid="programDirectorySyncStatus">{{ DirectorySyncWords::status($row) }}</td>
                                     <td>

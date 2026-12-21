@@ -8,26 +8,18 @@ use App\Contracts\Certifications\CertificationRepository;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Certifications\Certification;
-use App\Models\Certifications\CertificationHolding;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Programs\Program;
-use App\Models\Registrations\Registration;
-use App\Models\Sessions\Session;
 use App\Services\Agreements\AskedAgreements;
 use App\Services\Agreements\PersonAgreementsInclude;
-use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\DocumentRepository;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
-use App\Services\Programs\ProgramInstructors;
 use App\Services\Programs\Programs;
-use App\Services\Registrations\AttendanceSubmissions;
-use App\Services\Registrations\CheckIns;
-use App\Services\Registrations\Completions;
 use App\Services\Sessions\SessionInstructors;
 use App\Support\ActedBy;
 use App\Support\Api\PageRequest;
@@ -35,12 +27,10 @@ use App\Support\Certifications\CertificationDetails;
 use App\Support\Documents\DocumentChange;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\RoleDefinition;
-use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\DocumentFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Registrations\RegistrationsTestCase;
-use Tests\Support\FakeActorContext;
 
 /**
  * Whom an agreement is asked of (docs/design.md AGR-4, CNT-7, P6): whoever may read it as its audience, read as
@@ -126,47 +116,6 @@ final class AskedAgreementsTest extends RegistrationsTestCase
             $this->assertSame($expected, $this->names($agreements, array_values(array_filter($all, static fn (Document $agreement): bool => $batch[$person->id][$agreement->id]))), "{$who}, in a batch.");
         }
         $this->assertSame(['everyone'], $this->names($agreements, $this->asked->of(null, $all, $now)), 'A person not on record is asked only what is for everyone.');
-    }
-
-    public function test_a_completer_who_left_the_set_by_a_removing_certification_is_not_asked_unless_they_teach_the_program(): void
-    {
-        // Its place asks nothing to be signed, so each check-in is made at once.
-        $this->ground->relist();
-        $programDetails = $this->ground->twoPriceProgram($this->money(0), $this->money(0), $this->money(0));
-        $program = $this->app->make(Programs::class)->record($programDetails->id);
-        $this->assertInstanceOf(Program::class, $program);
-        $session = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $programDetails, $this->at(2));
-        $admin = $this->people->withSignIn();
-        $people = ['lapsed' => $this->people->person(), 'teaches' => $this->people->person(), 'holds' => $this->people->person()];
-        $registrations = array_map(fn (Person $person): Registration => $this->registrations->byAdmin($session, $person, $admin), $people);
-        $this->travelTo(CarbonImmutable::instance($session->starts_at)->addMinutes(30));
-        foreach ($registrations as $registration) {
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($session, $registration, false, true, ActedBy::system()));
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->set($registration, null, ActedBy::person($admin), true));
-        }
-        $this->assertInstanceOf(Session::class, $this->app->make(AttendanceSubmissions::class)->submit($session, ActedBy::person($admin)));
-        $this->travelTo(CarbonImmutable::instance($session->starts_at)->addDays(5)->setTime(12, 0));
-        $removing = $this->actors->actingAs(FakeActorContext::person(), fn (): Certification => DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(
-            new CertificationDetails('Certification '.$this->ids->next()->value, '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], $program, null, true),
-        )));
-        $grants = $this->app->make(CertificationRepository::class);
-        foreach ($people as $person) {
-            $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $grants->grant(null, $person, $grants->findForUpdate($removing->id) ?? $removing))));
-        }
-        foreach (['lapsed', 'teaches'] as $who) {
-            $holding = $this->stored(CertificationHolding::class)->where('person_id', $people[$who]->id)->where('certification_id', $removing->id)->sole();
-            $this->assertInstanceOf(CertificationHolding::class, $holding);
-            $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Left the guard off.')));
-        }
-        $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(ProgramInstructors::class)->add(null, $program, $people['teaches'])));
-        $agreement = $this->app->make(DocumentFixture::class)->document(new PeopleSetChoice(PeopleSetKey::CompletedProgram, $programDetails->id));
-        $now = CarbonImmutable::now()->toDateTimeImmutable();
-        $batch = $this->asked->ofEach(array_values($people), [$agreement]);
-
-        foreach (['lapsed' => false, 'teaches' => true, 'holds' => true] as $who => $asked) {
-            $this->assertSame($asked, $this->asked->of($people[$who], [$agreement], $now) !== [], "{$who}, one at a moment.");
-            $this->assertSame($asked, $batch[$people[$who]->id][$agreement->id], "{$who}, in a batch.");
-        }
     }
 
     public function test_a_batch_of_fifty_costs_the_statements_of_a_batch_of_five(): void

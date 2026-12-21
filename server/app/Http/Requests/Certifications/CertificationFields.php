@@ -61,9 +61,6 @@ final class CertificationFields
     /** What the list of the documents it carries says: in the contract (CNT-7). */
     public const string DOCUMENTS_WORDS = 'The documents it carries, whole, in the order they are shown, up to 20: a document a person needs for as long as they may use the tool, such as its procedure, which they find on its card among their certifications. Empty for none. One document may also go with a program. A document named twice is refused with invalidArgument, and one not on record, retired, or one the caller neither reads nor writes that it does not carry already, with unknownReference. A caller who does not manage documents names only those it carries already and those they write as its steward: any other they read is refused with permissionMissing naming messages.document.edit.';
 
-    /** What removing people from the program's channel is for. */
-    public const string PROGRAM_CHANNEL_WORDS = 'Whether a person whose holding of it expires or is revoked is removed from the chat channel of the program that grants it, where the program has one. While it is false, that channel follows completion of the program alone and removes nobody.';
-
     /**
      * The rules of every field, each preceded by `required` or `sometimes` as the operation asks.
      *
@@ -83,7 +80,6 @@ final class CertificationFields
             'renewalMethods.*' => ['distinct', Rule::enum(RenewalMethod::class)],
             'programId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
             'refresherProgramId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
-            'removesFromProgramChannel' => ['sometimes', 'boolean:strict'],
             ...RequirementFields::rules(),
         ];
     }
