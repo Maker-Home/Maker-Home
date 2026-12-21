@@ -43,7 +43,6 @@ use App\Support\Sessions\SessionPlace;
 use App\Support\Sessions\SessionPlaceInput;
 use App\Support\Sessions\SessionRuleSet;
 use App\Support\Sessions\SessionSchedule;
-use App\Support\Sessions\SessionTermsSettings;
 use App\Support\Sessions\SessionTimes;
 use App\Support\Sessions\SessionTimesInput;
 use App\Support\Sessions\Spans;
@@ -1110,14 +1109,13 @@ final readonly class SessionRepository
     }
 
     /**
-     * The facts a new session of a program starts from with nothing to fill it: not private, on the settings' terms, its close of registration among them.
+     * The facts a new session of a program starts from with nothing to fill it: not private, stating no terms of its own.
      *
      * @param  int  $programKey  The row key of its program.
      */
     private function blank(int $programKey): SessionDetails
     {
-        return new SessionDetails($programKey, false, null,
-            $this->settings->integer(SessionTermsSettings::CANCEL_HOURS_BEFORE), $this->settings->integer(SessionTermsSettings::CANCELLATION_FEE_PERCENT), $this->settings->integer(SessionTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE));
+        return new SessionDetails($programKey, false, null);
     }
 
     /**
@@ -1136,9 +1134,9 @@ final readonly class SessionRepository
 
     /**
      * The facts of a session of a program: the program named, and what is the session's own kept. Of the
-     * program, only the terms its sessions start with are copied, each one it states, as the session's own
-     * (EVT-1, EVT-7), which a later change of the program's changes nothing of; its rules, pricing levels,
-     * length and seats are read from it.
+     * program, only the terms its sessions start with are copied, exactly as it states them, null where it
+     * follows the organization's setting, as the session's own (EVT-1, EVT-7), which a later change of the
+     * program's changes nothing of; its rules, pricing levels, length and seats are read from it.
      *
      * @param  SessionDetails  $base  The facts so far.
      * @param  ProgramDetails  $program  The program.
@@ -1146,10 +1144,10 @@ final readonly class SessionRepository
      */
     private static function fromProgram(SessionDetails $base, ProgramDetails $program, bool $takesTerms = true): SessionDetails
     {
-        $terms = $takesTerms ? $program->terms : null;
+        $terms = $program->terms;
 
-        return new SessionDetails($program->key, $base->private, $base->note, $terms->cancelHoursBefore ?? $base->cancelHoursBefore,
-            $terms->cancellationFeePercent ?? $base->cancellationFeePercent, $terms->registrationClosesHoursBefore ?? $base->registrationClosesHoursBefore, $base->guestLimit, $base->waitlistMode);
+        return new SessionDetails($program->key, $base->private, $base->note, $takesTerms ? $terms->cancelHoursBefore : $base->cancelHoursBefore,
+            $takesTerms ? $terms->cancellationFeePercent : $base->cancellationFeePercent, $takesTerms ? $terms->registrationClosesHoursBefore : $base->registrationClosesHoursBefore, $base->guestLimit, $base->waitlistMode);
     }
 
     /**

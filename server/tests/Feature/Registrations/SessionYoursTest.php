@@ -263,12 +263,12 @@ final class SessionYoursTest extends RegistrationsTestCase
         $this->settings->set(SessionTermsSettings::REGISTRATION_CLOSES_HOURS_BEFORE, 2);
 
         $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$id, ['cancellationFeePercent' => 30, 'registrationClosesHoursBefore' => null], $admin)->assertStatus(200)
-            ->assertJsonPath('effectiveTerms.cancelHoursBefore', 48)->assertJsonPath('effectiveTerms.cancellationFeePercent', 30)
+            ->assertJsonPath('effectiveTerms.cancelHoursBefore', 12)->assertJsonPath('effectiveTerms.cancellationFeePercent', 30)
             ->assertJsonPath('effectiveTerms.registrationClosesHoursBefore', 2)
             ->assertJsonPath('effectiveTerms.registrationClosesAt', CarbonImmutable::instance($this->at(6))->subHours(2)->format('Y-m-d\TH:i:s\Z'));
         $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$id, ['cancellationFeePercent' => 101], $admin)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $stored = $this->stored(Session::class)->where('public_id', $id)->sole();
-        $this->assertSame(48, $stored->cancel_hours_before, 'A later change to the setting changes no event already made.');
+        $this->assertNull($stored->cancel_hours_before, 'An event that states no hours of its own follows the setting as it stands.');
     }
 
     /**

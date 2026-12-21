@@ -95,6 +95,10 @@ final class SessionFollowsProgramTest extends SessionsTestCase
             ->assertJsonPath('cancelHoursBefore', 72)->assertJsonPath('cancellationFeePercent', 25)->assertJsonPath('registrationClosesHoursBefore', 5);
         $stored = $this->fresh($session);
         $this->assertSame([72, 25, 5], [$stored->cancel_hours_before, $stored->cancellation_fee_percent, $stored->registration_closes_hours_before], 'The class keeps the terms it was made with.');
+        $later = $this->sessions->event('A later class', [$this->ground->category()], self::elsewhere(), $this->at(8), ['programId' => $program->id]);
+        $this->callOperation('GET', '/api/v1/sessions/'.$later->public_id)->assertStatus(200)->assertJsonPath('cancelHoursBefore', 24)->assertJsonMissingPath('registrationClosesHoursBefore');
+        $storedLater = $this->fresh($later);
+        $this->assertSame([24, 25, null], [$storedLater->cancel_hours_before, $storedLater->cancellation_fee_percent, $storedLater->registration_closes_hours_before], 'A class takes the program\'s terms exactly as it states them, null where it follows the setting.');
 
         [, $as] = $this->admin();
         $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['fromSessionId' => $session->public_id, 'startsAt' => self::iso($this->at(12, 10))], [...$as, 'Idempotency-Key' => 'event-'.self::idempotencyKey()])
