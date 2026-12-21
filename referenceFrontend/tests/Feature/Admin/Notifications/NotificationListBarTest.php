@@ -38,7 +38,7 @@ final class NotificationListBarTest extends IntegrationScreenTestCase
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown from the start.');
         }
         $this->assertMatchesRegularExpression('#<span>Billing and account</span>.*<span>Classes and events</span>.*<span>Security</span>#s', $form, 'The groups in the order the Groups card draws them.');
-        $this->assertSame(3, substr_count($form, 'name="group" value="'), 'One choice for each of the three groups.');
+        $this->assertSame(4, substr_count($form, 'name="group" value="'), 'Any, then one choice for each of the three groups.');
         $this->assertMatchesRegularExpression('#name="status" value="on"\s*>\s*<span>On</span>.*name="status" value="off"\s*>\s*<span>Off</span>.*name="status" value="always"\s*>\s*<span>Always on</span>#s', $form);
         $views = self::between($html, 'data-testid="views"', '</details>');
         foreach (['on' => 'On', 'off' => 'Off'] as $status => $name) {
