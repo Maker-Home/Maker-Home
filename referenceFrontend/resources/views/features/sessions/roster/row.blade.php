@@ -18,8 +18,10 @@
     once the marks can no longer be changed, and Mark completed stays their button, which replaces the mark
     (EVT-10). A person marked Did not complete in an earlier class of the program (`notCompletedBefore`)
     reads "Did not complete before" under the line, the note itself on their sheet. Where there are messages
-    about the person's registration (`messages`, a count, EVT-46), the row reads "1 message" or "2 messages"
-    under the line, and the thread is on their sheet.
+    about the person's registration (`messages`, a count, EVT-46) and the page gives where their thread is
+    (`messagesHref`), the row draws a badge before its button: the chat icon and the count, "{n} messages
+    with {name}" to a screen reader, a link the modal opens, drawn filled (the kit's soft look) while any is
+    unread to the person reading (`unread`, a count above zero) and plain otherwise.
 
     The one button, each a form of its own, so the row works with script off, and drawn only while the
     marks can be changed (`editable`): Check in, a POST to `checkIn` carrying the idempotency key `key`,
@@ -30,9 +32,9 @@
     (`completionForm`), which the modal opens, and once set "Completed" with the check icon, drawn pressed,
     which a press undoes as a DELETE; either carries the version tag of the person's row of the roster
     that the page gives (`completionTag`), empty where it gives none. For a person waiting to sign, where the page gives `signing`
-    (its `action` and `key`), Show code to sign, a POST there with `delivery` `code`, the key and, where
+    (its `action` and `key`), Show code, a POST there with `delivery` `code`, the key and, where
     the page names what is left (`signing['documents']`, each its `documentId`, `title` and `key`), the
-    first's `documentId`; where more than one is left, one such form for each, "Show code to sign {title}",
+    first's `documentId`; where more than one is left, one such form for each, "Code: {title}",
     each with its own document and key, stacked; where
     `signing['permitted']` is false it is drawn disabled with the kit's sentence (<x-permitted-action>),
     whether or not the marks can be changed. Where the person may not take the attendance (`permitted`
@@ -59,23 +61,29 @@
     own press (`refusal`, App\Support\Api\ShownRefusal) is drawn under its line, in the server's words. Where
     the marks can no longer be changed (`editable` false, the record's state) the row draws the words,
     "Completed" on the right where it is set, and no button, no More and no form. `testid` names the row.
-    Show code to sign, Check in, Mark completed and More each name themselves for the guided tour of the
+    Show code, Check in, Mark completed and More each name themselves for the guided tour of the
     card (`data-mh-tour-target`, App\Support\Portal\TeachingCardTour), which lights the first on the page.
 
         <x-feature::sessions.roster.row name="Sample Person" :check-in="$checkIn" :key="$key" :more="$sheet" />
         <x-feature::sessions.roster.row name="Waiting Person" :signed="false" :arrived="true" :signing="$signing" sent="Link sent to s•••@g•••.com at 9:58" :more="$sheet" />
+        <x-feature::sessions.roster.row name="Writing Person" :messages="2" :unread="1" :messages-href="$thread" :check-in="$checkIn" :key="$key" :more="$sheet" />
         <x-feature::sessions.roster.row name="Here Person" :guests="3" :guests-present="3" :checked-in-at="$at" :completion="$completion" :more="$sheet" />
         <x-feature::sessions.roster.row name="Onboarding Person" :checked-in-at="$at" :onboard="['href' => $steps, 'permitted' => true, 'onboarded' => false]" :more="$sheet" />
 
     `level`, where given, is the name of the pricing level the person registered as, drawn muted after the
     name, as the page gives it where the session offers several (EVT-43).
 
+    The page chooses the look of the row's button by where the class stands: `checkInVariant` for Check in,
+    primary unless the page says secondary (after the class's end, when arriving is the exception), and
+    `completionVariant` for Mark completed, secondary unless the page says primary (after the end, when
+    completion is the work). A page that gives no `checkIn` and no `completion` draws More alone.
+
     Classes: .mh-roster__row, .mh-roster__row--photo, .mh-roster__row--waiting, .mh-roster__photo,
     .mh-roster__who, .mh-roster__name, .mh-roster__line, .mh-roster__unsigned, .mh-roster__mark,
     .mh-roster__mark--in, .mh-roster__mark--done, .mh-roster__mark--absent, .mh-roster__mark--waiting,
-    .mh-roster__hint, .mh-roster__aside, .mh-roster__form, .mh-roster__signs, .mh-roster__more.
+    .mh-roster__hint, .mh-roster__aside, .mh-roster__form, .mh-roster__signs, .mh-roster__messages, .mh-roster__more.
 --}}
-@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'signed' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow', 'onboard' => null, 'onboarded' => false, 'waitingLine' => null, 'completionTag' => null, 'level' => null, 'notCompleted' => false, 'notCompletedBefore' => false, 'messages' => 0])
+@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'signed' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow', 'onboard' => null, 'onboarded' => false, 'waitingLine' => null, 'completionTag' => null, 'level' => null, 'notCompleted' => false, 'notCompletedBefore' => false, 'messages' => 0, 'messagesHref' => null, 'unread' => 0, 'checkInVariant' => 'primary', 'completionVariant' => 'secondary'])
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
     $checkedIn = $checkedInAt instanceof \DateTimeInterface;
@@ -159,14 +167,15 @@
         @if ($notCompletedBefore)
             <span class="mh-roster__hint" data-testid="{{ $testid }}NotCompletedBefore">Did not complete before</span>
         @endif
-        @if ((int) $messages > 0)
-            <span class="mh-roster__hint" data-testid="{{ $testid }}Messages">{{ (int) $messages === 1 ? '1 message' : (int) $messages.' messages' }}</span>
-        @endif
         @if ($refusal !== null)
             <div class="mt-1" data-testid="{{ $testid }}Refused"><x-refusal :refusal="$refusal" /></div>
         @endif
     </div>
     <div class="mh-roster__aside">
+        @if ((int) $messages > 0 && $given($messagesHref))
+            <x-button :variant="(int) $unread > 0 ? 'soft' : 'secondary'" :href="$messagesHref" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER" class="mh-roster__messages"
+                      :testid="$testid.'Messages'" :aria-label="(int) $messages.((int) $messages === 1 ? ' message' : ' messages').' with '.$name" :data-mh-unread="(int) $unread > 0 ? 'true' : null" icon="message-circle">{{ (int) $messages }}</x-button>
+        @endif
         @if ($offersOnboard)
             @php($opens = ($onboard['onboarded'] ?? false) === true)
             <x-button :variant="$opens ? 'secondary' : 'primary'" :href="$onboard['href']" :of="$name" :testid="$testid.'Onboard'" :when="($onboard['permitted'] ?? false) === true">{{ $opens ? 'Open' : 'Onboard' }}</x-button>
@@ -174,7 +183,7 @@
         @if ($offersSigning && count($signChoices) > 1)
             <div class="mh-roster__signs" data-testid="{{ $testid }}SigningCodes">
                 @foreach ($signChoices as $choice)
-                    <x-permitted-action :when="$signsPermitted" :label="'Show code to sign '.$choice['title']" :testid="$testid.'SigningCode'">
+                    <x-permitted-action :when="$signsPermitted" :label="'Code: '.$choice['title']" :testid="$testid.'SigningCode'">
                         <form method="post" action="{{ $signing['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}SigningCode" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER }}">
                             @csrf
                             <input type="hidden" name="{{ \App\Services\Portal\TeachingSignatureRequests::DELIVERY }}" value="code">
@@ -182,13 +191,13 @@
                             @if (is_string($choice['key'] ?? null) && $choice['key'] !== '')
                                 <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $choice['key'] }}">
                             @endif
-                            <x-button variant="primary" :of="'for '.$name" :data-mh-tour-target="$loop->first ? 'signingCode' : null">Show code to sign {{ $choice['title'] }}</x-button>
+                            <x-button variant="primary" :of="'for '.$name" :data-mh-tour-target="$loop->first ? 'signingCode' : null">Code: {{ $choice['title'] }}</x-button>
                         </form>
                     </x-permitted-action>
                 @endforeach
             </div>
         @elseif ($offersSigning)
-            <x-permitted-action :when="$signsPermitted" label="Show code to sign" :testid="$testid.'SigningCode'">
+            <x-permitted-action :when="$signsPermitted" label="Show code" :testid="$testid.'SigningCode'">
                 <form method="post" action="{{ $signing['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}SigningCode" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER }}">
                     @csrf
                     <input type="hidden" name="{{ \App\Services\Portal\TeachingSignatureRequests::DELIVERY }}" value="code">
@@ -198,7 +207,7 @@
                     @if (is_string($signing['key'] ?? null) && $signing['key'] !== '')
                         <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $signing['key'] }}">
                     @endif
-                    <x-button variant="primary" :of="'for '.($name)" data-mh-tour-target="signingCode">Show code to sign</x-button>
+                    <x-button variant="primary" :of="'for '.($name)" data-mh-tour-target="signingCode">Show code</x-button>
                 </form>
             </x-permitted-action>
         @elseif ($offersCheckIn)
@@ -208,13 +217,13 @@
                     @if ($key !== null && $key !== '')
                         <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $key }}">
                     @endif
-                    <x-button variant="primary" :of="$name" data-mh-tour-target="checkIn">Check in</x-button>
+                    <x-button :variant="$checkInVariant" :of="$name" data-mh-tour-target="checkIn">Check in</x-button>
                 </form>
             </x-permitted-action>
         @elseif ($opensForm)
             <x-permitted-action :when="$permitted === true" label="Mark completed" :testid="$testid.'Completion'">
                 <div class="mh-roster__form" data-testid="{{ $testid }}Completion">
-                    <x-button :href="$completionForm" :of="'for '.($name)" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER">Mark completed</x-button>
+                    <x-button :variant="$completionVariant" :href="$completionForm" :of="'for '.($name)" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER">Mark completed</x-button>
                 </div>
             </x-permitted-action>
         @elseif ($offersCompletion)
@@ -228,7 +237,7 @@
                     @else
                         @method('PUT')
                         <x-record-tag :etag="$completionTag" />
-                        <x-button :of="'for '.($name)" data-mh-tour-target="markCompleted">Mark completed</x-button>
+                        <x-button :variant="$completionVariant" :of="'for '.($name)" data-mh-tour-target="markCompleted">Mark completed</x-button>
                     @endif
                 </form>
             </x-permitted-action>

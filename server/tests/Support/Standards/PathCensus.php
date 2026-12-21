@@ -66,6 +66,7 @@ final class PathCensus
         '/sessionPublishers/*/defaults' => ['PUT'],
         '/registrations/*/completion' => ['PUT', 'DELETE'],
         '/registrations/*/noShow' => ['PUT', 'DELETE'],
+        '/registrations/*/messages/readMark' => ['PUT'],
         '/programs/*/payArrangement' => ['PUT'],
         '/sessions/*/payArrangement' => ['PUT', 'DELETE'],
         '/certifications/*/permissions' => ['PUT'],

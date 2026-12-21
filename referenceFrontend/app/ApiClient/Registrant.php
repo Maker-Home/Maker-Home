@@ -41,6 +41,9 @@ final readonly class Registrant
      * @param  Reference|null  $pricingLevel  The pricing level they registered as, which the roster shows, with a count of each level, where the session offers several (EVT-43).
      * @param  int|null  $messageCount  How many messages there are about the registration, between its person's side and the session's instructors (EVT-46); null to a caller who may not read them, a check-in tablet's key among them.
      * @param  \DateTimeImmutable|null  $lastMessageAt  When the newest message about it was written; null for none, and to a caller who may not read them.
+     * @param  int|null  $unreadMessageCount  How many messages of the person's side are unread to the caller: written after the caller last opened the thread or replied in it, or all of them where the caller never has, never one the caller wrote (EVT-46); 0 to an integration key alone, and null to a caller who may not read them.
+     * @param  RegistrationMessageWrittenAs|string|null  $lastMessageWrittenAs  What the writer of the newest message was to the registration; null for none, and to a caller who may not read them.
+     * @param  string|null  $lastMessageExcerpt  The first line of the newest message's words, 120 characters at most; null for none, and to a caller who may not read them.
      */
     public function __construct(
         public string $id,
@@ -70,6 +73,9 @@ final readonly class Registrant
         public ?Reference $pricingLevel,
         public ?int $messageCount,
         public ?\DateTimeImmutable $lastMessageAt,
+        public ?int $unreadMessageCount,
+        public RegistrationMessageWrittenAs|string|null $lastMessageWrittenAs,
+        public ?string $lastMessageExcerpt,
     ) {}
 
     /**
@@ -109,6 +115,9 @@ final readonly class Registrant
             pricingLevel: (Decode::field($data, 'pricingLevel')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'pricingLevel'))),
             messageCount: ($data['messageCount'] ?? null) === null ? null : Decode::asInt($data['messageCount'] ?? null),
             lastMessageAt: ($data['lastMessageAt'] ?? null) === null ? null : Decode::asMoment($data['lastMessageAt'] ?? null),
+            unreadMessageCount: ($data['unreadMessageCount'] ?? null) === null ? null : Decode::asInt($data['unreadMessageCount'] ?? null),
+            lastMessageWrittenAs: ($data['lastMessageWrittenAs'] ?? null) === null ? null : Decode::caseOrValue(RegistrationMessageWrittenAs::class, Decode::asString($data['lastMessageWrittenAs'] ?? null)),
+            lastMessageExcerpt: ($data['lastMessageExcerpt'] ?? null) === null ? null : Decode::asString($data['lastMessageExcerpt'] ?? null),
         );
     }
 
@@ -147,6 +156,9 @@ final readonly class Registrant
         $fields['pricingLevel'] = $this->pricingLevel === null ? null : $this->pricingLevel->toArray();
         $fields['messageCount'] = $this->messageCount;
         $fields['lastMessageAt'] = $this->lastMessageAt === null ? null : Decode::moment($this->lastMessageAt);
+        $fields['unreadMessageCount'] = $this->unreadMessageCount;
+        $fields['lastMessageWrittenAs'] = $this->lastMessageWrittenAs === null ? null : ($this->lastMessageWrittenAs instanceof RegistrationMessageWrittenAs ? $this->lastMessageWrittenAs->value : $this->lastMessageWrittenAs);
+        $fields['lastMessageExcerpt'] = $this->lastMessageExcerpt;
 
         return $fields;
     }

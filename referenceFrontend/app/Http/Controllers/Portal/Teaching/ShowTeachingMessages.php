@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching;
 
+use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
@@ -31,13 +32,16 @@ use Illuminate\Http\Response;
  * {class}, {day}", "With {name}" from the newest message of the person's side, the thread newest first, then
  * "Your reply" and Send ({@see SendTeachingMessage}), drawn disabled with the kit's sentence where the person
  * may not write about the class's registrations. Once the instructor's time for messages has passed the server
- * refuses the thread, and the page says so in its words.
+ * refuses the thread, and the page says so in its words. Each read of the thread, a reply's included, since a
+ * reply comes back to it, marks it read to the person (`markRegistrationMessagesRead`), so the card counts none
+ * of what they have seen as unread; a refusal of the mark changes nothing of the page.
  */
 final readonly class ShowTeachingMessages
 {
     /**
      * @param  CurrentPerson  $access  Who is calling, read first, and whether they may write.
      * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  ApiClient  $api  Marks the thread read.
      * @param  PortalResponses  $responses  The page when the class or the thread cannot be read.
      * @param  PortalPerson  $person  Who is signed in, whose own messages read "You".
      * @param  IdempotencyKeys  $keys  The key the form carries.
@@ -49,6 +53,7 @@ final readonly class ShowTeachingMessages
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
+        private ApiClient $api,
         private PortalResponses $responses,
         private PortalPerson $person,
         private IdempotencyKeys $keys,
@@ -78,6 +83,7 @@ final readonly class ShowTeachingMessages
         if ($thread instanceof Refusal) {
             return $this->responses->refusedPage($thread, 'listRegistrationMessages', ShowRegistrationMessages::TITLE.$session->title);
         }
+        $this->api->markRegistrationMessagesRead($registrationId);
         $zone = $this->organization->zone();
         $token = $this->person->token();
         $with = MessageThread::with($thread->items);
@@ -95,6 +101,7 @@ final readonly class ShowTeachingMessages
             'action' => $this->urls->route('portal.teaching.messages.send', ['sessionId' => $sessionId, 'registrationId' => $registrationId]),
             'back' => $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]),
             'idempotencyKey' => $this->keys->forForm($request, SendTeachingMessage::FORM),
+            'changes' => true,
         ])->render());
     }
 }

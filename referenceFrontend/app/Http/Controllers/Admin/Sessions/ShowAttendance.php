@@ -77,7 +77,7 @@ final readonly class ShowAttendance
     public const string TITLE = 'Take attendance';
 
     /** The parts Submit attendance redraws: the whole page but the Class time card, the facts first, since a submitted roster offers nothing more to press. */
-    public const string WHOLE = 'cardFacts cardEarly cardCodes cardRoster cardSubmit';
+    public const string WHOLE = 'cardFacts cardEarly cardCodes cardRoster cardBar';
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
@@ -272,6 +272,8 @@ final readonly class ShowAttendance
             'earned' => $line->completed && count($line->earned) < count($granted) ? $line->earned : [],
             'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $line->registrationId)),
             'more' => $this->urls->route('admin.sessions.attendance.person', $at),
+            'messagesHref' => $this->urls->route('admin.sessions.attendance.messages', $at),
+            'unread' => $line->unreadMessageCount ?? 0,
             'signing' => $signing,
             'sent' => $signing['sent'] ?? null,
         ];

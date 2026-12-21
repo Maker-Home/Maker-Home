@@ -25,7 +25,7 @@
     (App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER), which this page draws too, each
     always, empty where it shows nothing: the place of a check-in too early (#cardEarly), the line that
     attendance is submitted and the facts (#cardFacts), the code to sign (#cardCodes), the roster
-    (#cardRoster) and Submit attendance (#cardSubmit); Submit's confirm redraws them all
+    (#cardRoster) and Submit attendance (#cardBar, the name the card gives its bar); Submit's confirm redraws them all
     (ShowAttendance::WHOLE). The code and the roster are drawn as they were when the page was loaded, and
     the browser's reload shows who has signed since. A refusal of a press is drawn beside it, in the server's words ($refused,
     ShowTeachingCard::refusals()): a row's in that row, Submit's over its button; one that names no place
@@ -86,7 +86,7 @@
                               :check-in="$row['checkIn']" :key="$row['key']" :arrived="$row['line']->arrived"
                               :completion="$row['completion']" :completion-form="$row['completionForm']" :earned="$row['earned']"
                               :completion-tag="\App\Support\Admin\RecordTags::forForm(request(), \App\Services\Sessions\RosterActions::form('completion', $row['line']->registrationId), $row['line']->registrationTag)"
-                              :guests-present="$row['line']->guestsPresent" :more="$row['more']"
+                              :guests-present="$row['line']->guestsPresent" :more="$row['more']" :messages-href="$row['messagesHref']" :unread="$row['unread']"
                               :signing="$row['signing']" :sent="$row['sent']" :refusal="$refused['rows'][$row['line']->registrationId] ?? null"
                               :waiting-line="$row['line']->waitingLine()" :level="($session->severalPricingLevels ?? false) ? $row['line']->level : null" />
             @endforeach
@@ -94,7 +94,7 @@
     @endif
     </div>
 
-    <div id="cardSubmit" data-mh-part>
+    <div id="cardBar" data-mh-part>
         @if ($submit !== null)
             <div class="mt-4" data-testid="submitAttendance">
                 @if ($refused['submit'] !== null)

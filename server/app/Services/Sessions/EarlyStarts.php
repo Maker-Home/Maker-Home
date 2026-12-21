@@ -67,9 +67,21 @@ final readonly class EarlyStarts
      */
     public function takenFrom(Session $session): \DateTimeImmutable
     {
+        return $this->opensAt($session->starts_at);
+    }
+
+    /**
+     * The moment from which a session that starts at a moment is begun without a word, which a session's read
+     * answers as `checkInOpensAt`: that start less the organization's minutes. Where an early one is refused
+     * outright, it is the moment from which one is taken at all.
+     *
+     * @param  \DateTimeInterface  $startsAt  When the session starts.
+     */
+    public function opensAt(\DateTimeInterface $startsAt): \DateTimeImmutable
+    {
         $minutes = max(1, $this->settings->integer(SessionSettings::EARLY_CHECK_IN_MINUTES));
 
-        return \DateTimeImmutable::createFromInterface($session->starts_at)->modify('-'.$minutes.' minutes');
+        return \DateTimeImmutable::createFromInterface($startsAt)->modify('-'.$minutes.' minutes');
     }
 
     /**

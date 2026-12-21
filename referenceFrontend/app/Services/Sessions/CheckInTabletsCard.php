@@ -23,8 +23,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The card "Check-in tablets" on a class's page (docs/design.md HW-11), on the teaching card and on the
- * admin's session page alike: every check-in tablet, read from `listSessionCheckInTablets`, by name, with
+ * The card "Check-in tablets" on a class's page (docs/design.md HW-11), in the class's options that the teaching
+ * card opens and on the admin's session page alike: every check-in tablet, read from `listSessionCheckInTablets`, by name, with
  * its location and status where the server gives them (only to a person who may see hardware), and Point
  * here on one that is available, Release behind its "are you sure" on one pointed here, with "Pointed
  * here" beside its name, and "In use" on one that is neither. No tablet: "No check-in tablets are set
@@ -46,8 +46,8 @@ final readonly class CheckInTabletsCard
     /** The route's default that names the page a press goes back to. */
     public const string BACK_TO = 'backTo';
 
-    /** @var array<string, string> The pages the card is drawn on, by the prefix of their routes: the route of each page, which takes `eventId`. */
-    public const array PAGES = ['portal.teaching' => 'portal.teaching.session', 'admin.sessions' => 'admin.sessions.show'];
+    /** @var array<string, string> The pages the card is drawn on, by the prefix of their routes: the route of each page, which takes `sessionId`; the teaching card's is its options, which hold the card. */
+    public const array PAGES = ['portal.teaching' => 'portal.teaching.options', 'admin.sessions' => 'admin.sessions.show'];
 
     /** The refusals that say the person may not point a tablet at the class. */
     private const array REFUSED_POINTING = [RefusalCode::PermissionMissing, RefusalCode::ScopeExcludes, RefusalCode::NotFound];

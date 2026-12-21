@@ -70,6 +70,8 @@ use App\Models\Programs\Program as ProgramRecord;
 use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
 use App\Services\Registrations\RegistrationChecks;
+use App\Services\Registrations\RegistrationMessages;
+use App\Services\Sessions\EarlyStarts;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionResources;
 use App\Support\Documents\MarkdownText;
@@ -106,11 +108,13 @@ final readonly class PracticeResources
      * @param  PictureUrls  $addresses  The address of a roster photo and a receipt.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  SessionDays  $days  The organization's days.
+     * @param  EarlyStarts  $early  When check-in at the class opens.
      */
     public function __construct(
         private PictureUrls $addresses,
         private SettingsReader $settings,
         private SessionDays $days,
+        private EarlyStarts $early,
     ) {}
 
     /**
@@ -198,6 +202,7 @@ final readonly class PracticeResources
             inRun: false,
             itemIds: [],
             keepsMaterialsFee: false,
+            checkInOpensAt: $this->early->opensAt($starts),
         );
     }
 
@@ -225,6 +230,9 @@ final readonly class PracticeResources
         $completed = self::moment($marks['completed'] ?? null);
         $messages = $this->messages($state, $key);
         $last = $messages === [] ? null : $messages[0]->createdAt;
+        // Unread to the instructor: the person's side's, written after the instructor last read the thread (EVT-46).
+        $readAt = self::moment($state['readMarks'][$key] ?? null);
+        $unread = count(array_filter($messages, static fn (RegistrationMessage $message): bool => $message->writtenAs->isStudentSide() && ($readAt === null || $message->createdAt > $readAt)));
         $noShow = ($marks['noShow'] ?? false) === true;
 
         return new Registrant(
@@ -254,6 +262,9 @@ final readonly class PracticeResources
             pricingLevel: Reference::byId(PracticeIds::id(PracticeIds::PRICING_LEVEL), 'Standard'),
             messageCount: count($messages),
             lastMessageAt: $last,
+            unreadMessageCount: $unread,
+            lastMessageWrittenAs: $messages === [] ? null : $messages[0]->writtenAs,
+            lastMessageExcerpt: $messages === [] ? null : RegistrationMessages::excerpt($messages[0]->text),
         );
     }
 

@@ -56,13 +56,13 @@ final class SessionNoteTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::SESSION_WORD), 200, $this->taught());
         $this->api->respond('PATCH', '/api/v1/sessions/'.A::id(self::SESSION_WORD), 200, $this->taught(['note' => 'Bring a pencil.']));
 
-        $card = (string) $this->get(self::card())->assertOk()->getContent();
+        $card = (string) $this->get(self::card('/options'))->assertOk()->getContent();
         $form = (string) $this->get(self::card('/note'))->assertOk()->getContent();
         $this->call('PATCH', self::card('/note'), ['etag' => self::TAG, SetSessionNote::FIELD => 'Bring a pencil.'], [], [], InPlace::fromModal(self::card()))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $after = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::LINKS))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#href="'.preg_quote(self::card('/note'), '#').'" data-mh-modal(="")? data-mh-target="'.ShowTeachingCard::LINKS.'" data-testid="sessionNote">Note</a>#', InPlace::part($card, 'cardFoot'), 'Note, in the card\'s foot, opens its form in the modal.');
+        $this->assertMatchesRegularExpression('#href="'.preg_quote(self::card('/note'), '#').'" data-mh-modal(="")? data-mh-target="'.ShowTeachingCard::LINKS.'" data-testid="sessionNote">Note</a>#', InPlace::part($card, 'cardFoot'), 'Note, among the class\'s options, opens its form in the modal.');
         $this->assertStringContainsString('action="'.self::card('/note').'"', $form);
         $this->assertStringContainsString('name="_method" value="PATCH"', $form);
         $this->assertStringContainsString('value="'.e(self::TAG).'"', $form);
@@ -80,7 +80,7 @@ final class SessionNoteTest extends PortalTestCase
         $notTheirs = $this->taught(['instructors' => [['id' => A::id('another'), 'etag' => '"rdca38957793b630deedc159ce6e52fee"', 'name' => 'Another Teacher', 'photoUrl' => null]]]);
         $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::SESSION_WORD), 200, $notTheirs);
 
-        $card = (string) $this->get(self::card())->assertOk()->getContent();
+        $card = (string) $this->get(self::card('/options'))->assertOk()->getContent();
         $form = (string) $this->get(self::card('/note'))->assertOk()->getContent();
 
         InPlace::assertDisabledIn(InPlace::part($card, 'cardFoot'), 'sessionNote');
@@ -95,7 +95,7 @@ final class SessionNoteTest extends PortalTestCase
         $this->signInTeaching(false);
         $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::SESSION_WORD), 200, $this->taught(['type' => 'event']));
 
-        $card = (string) $this->get(self::card())->assertOk()->getContent();
+        $card = (string) $this->get(self::card('/options'))->assertOk()->getContent();
         $form = (string) $this->get(self::card('/note'))->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#href="'.preg_quote(self::card('/note'), '#').'" data-mh-modal(="")? data-mh-target="'.ShowTeachingCard::LINKS.'" data-testid="sessionNote">Note</a>#', InPlace::part($card, 'cardFoot'), 'The session names them its host, which is enough.');

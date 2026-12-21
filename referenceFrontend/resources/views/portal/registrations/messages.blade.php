@@ -7,14 +7,15 @@
     ($saveDisabled). Where the thread is closed ($open false) the page's line ($closed) stands in the form's
     place, with no box and no Send. A refusal is drawn above the form in the server's words, with what was
     typed kept. $idempotencyKey is the key the form sends, so a second press sends once. $layout is the page's
-    layout, the portal's unless an admin's page gives its own.
+    layout, the portal's unless an admin's page gives its own. $changes, where true, marks a page whose read marks
+    the thread read, so the card under the modal is redrawn once it closes.
 --}}
 @use('App\Http\Controllers\Portal\Registrations\ShowRegistrationMessages')
 @use('App\Support\Admin\IdempotencyKeys')
 <x-dynamic-component :component="$layout ?? 'layouts.portal'" :title="$title" width="reading">
     @if ($open)
         <x-modal-page :title="$title" id="registrationMessages" testid="registrationMessagesForm" save="Send"
-                      :back="$back" :action="$action" :refusal="$faults->refusalFor($form)" :save-disabled="$saveDisabled">
+                      :back="$back" :action="$action" :refusal="$faults->refusalFor($form)" :save-disabled="$saveDisabled" :changes="$changes ?? false">
             <x-slot:line>{{ $line ?? '' }}</x-slot:line>
             <x-feature::sessions.message-thread :rows="$rows" />
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

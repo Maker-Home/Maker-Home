@@ -67,6 +67,9 @@ final readonly class RegistrationMessages implements MessageOriginReader
     /** An hour, in seconds. */
     private const int HOUR = 3_600;
 
+    /** The most characters of a message's first line a roster's row gives. */
+    private const int EXCERPT = 120;
+
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a message is written in. Its default connection is asked at each call.
      * @param  SessionInstructors  $instructors  Who is named on a class, and when its time for messages ends.
@@ -235,23 +238,61 @@ final readonly class RegistrationMessages implements MessageOriginReader
     }
 
     /**
-     * How many messages each of some registrations has, and when the newest was written, read in one statement.
+     * How many messages each of some registrations has, when the newest was written, what its writer was to the
+     * registration and the first line of its words, and how many are unread to a reader: those of the person's
+     * side written after the reader's read mark of the thread, or all of them where the reader has none, never one
+     * the reader wrote ({@see RegistrationMessageReadMarks}). Read in one statement.
      *
      * @param  list<int>  $registrationKeys  The registrations' row keys.
-     * @return array<int, array{count: int, last: CarbonImmutable}> By the registration's row key; one with none is left out.
+     * @param  ?int  $readerKey  The row key of the person reading; null for none, such as an integration key alone, to whom nothing is unread.
+     * @return array<int, array{count: int, last: CarbonImmutable, unread: int, lastWrittenAs: RegistrationMessageWrittenAs, lastExcerpt: string}> By the registration's row key; one with none is left out.
      */
-    public function countsOf(array $registrationKeys): array
+    public function countsOf(array $registrationKeys, ?int $readerKey = null): array
     {
         if ($registrationKeys === []) {
             return [];
         }
+        $studentSide = array_map(static fn (RegistrationMessageWrittenAs $as): string => $as->value, array_values(array_filter(RegistrationMessageWrittenAs::cases(), static fn (RegistrationMessageWrittenAs $as): bool => $as->isStudentSide())));
+        $in = implode(', ', array_fill(0, count($registrationKeys), '?'));
+        $sides = implode(', ', array_fill(0, count($studentSide), '?'));
+        // The newest message of each thread carries the thread's counts, worked out over the whole thread.
+        $rows = $this->connections->connection()->select(
+            'SELECT DISTINCT ON (message.registration_id) message.registration_id, message.written_as, message.text,'
+            .' count(*) OVER thread AS written, max(message.created_at) OVER thread AS last,'
+            .' count(*) FILTER (WHERE ?::bigint IS NOT NULL AND message.written_as IN ('.$sides.')'
+            .' AND (message.written_by_person_id IS NULL OR message.written_by_person_id <> ?::bigint)'
+            .' AND (mark.read_at IS NULL OR message.created_at > mark.read_at)) OVER thread AS unread'
+            .' FROM registration_messages message'
+            .' LEFT JOIN registration_message_read_marks mark ON mark.registration_id = message.registration_id AND mark.person_id = ?::bigint'
+            .' WHERE message.registration_id IN ('.$in.')'
+            .' WINDOW thread AS (PARTITION BY message.registration_id)'
+            .' ORDER BY message.registration_id, message.id DESC',
+            [$readerKey, ...$studentSide, $readerKey, $readerKey, ...$registrationKeys],
+        );
         $counts = [];
-        foreach (RegistrationMessage::query()->whereIn('registration_id', $registrationKeys)->groupBy('registration_id')
-            ->selectRaw('registration_id, count(*) as written, max(created_at) as last')->toBase()->get() as $row) {
-            $counts[(int) $row->registration_id] = ['count' => (int) $row->written, 'last' => CarbonImmutable::parse((string) $row->last)->utc()];
+        foreach ($rows as $row) {
+            $counts[(int) $row->registration_id] = [
+                'count' => (int) $row->written,
+                'last' => CarbonImmutable::parse((string) $row->last)->utc(),
+                'unread' => (int) $row->unread,
+                'lastWrittenAs' => RegistrationMessageWrittenAs::from((string) $row->written_as),
+                'lastExcerpt' => self::excerpt((string) $row->text),
+            ];
         }
 
         return $counts;
+    }
+
+    /**
+     * The first line of a message's words, 120 characters at most.
+     *
+     * @param  string  $text  Its words.
+     */
+    public static function excerpt(string $text): string
+    {
+        $first = trim(preg_split('/\R/u', trim($text), 2)[0] ?? '');
+
+        return mb_strlen($first) > self::EXCERPT ? rtrim(mb_substr($first, 0, self::EXCERPT - 1)).'…' : $first;
     }
 
     /**

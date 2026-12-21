@@ -12,8 +12,10 @@
  * still waiting; each lands on the class's roster. Ask for a reimbursement is a form sent with its receipt's
  * pictures, and Withdraw takes back a reimbursement request still waiting; each lands on the class's roster
  * (PAY-74). Note is the form that writes the session's note, beside Links. Links is the form that sets the class's own links and
- * the press that sends them whole, which lands on the class's roster. Point here and Release, on the card of the check-in
- * tablets (HW-11), point a tablet at the class and release it, and land there too.
+ * the press that sends them whole, which lands on the class's roster. The class's options, which Class options on the
+ * card opens, hold those acts, and Point here and Release, on the card of the check-in tablets (HW-11), which point a
+ * tablet at the class and release it and land back on the options. The class's threads list the people who wrote,
+ * each opening their thread.
  * The practice class (EVT-48, POR-21) is a class like any other, which the server serves, under its own id:
  * beside its card stand Start over, and Take the tour, a link, which sets the class for its guided tour; each
  * comes back to its card.
@@ -62,6 +64,8 @@ use App\Http\Controllers\Portal\Teaching\SetSessionNote;
 use App\Http\Controllers\Portal\Teaching\ShowApplyToTeach;
 use App\Http\Controllers\Portal\Teaching\ShowAskToCancel;
 use App\Http\Controllers\Portal\Teaching\ShowAskToMove;
+use App\Http\Controllers\Portal\Teaching\ShowClassMessages;
+use App\Http\Controllers\Portal\Teaching\ShowClassOptions;
 use App\Http\Controllers\Portal\Teaching\ShowMarkCompleted;
 use App\Http\Controllers\Portal\Teaching\ShowMarkNotCompleted;
 use App\Http\Controllers\Portal\Teaching\ShowRosterChooser;
@@ -102,6 +106,8 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
     Route::delete('/applications/{instructorApplicationId}', WithdrawInstructorApplication::class)->where('instructorApplicationId', $id)->name('.applications.withdraw');
     Route::get('/roster', ShowRosterChooser::class)->name('.roster');
     Route::get('/{sessionId}', ShowTeachingCard::class)->where($session)->name('.session');
+    Route::get('/{sessionId}/options', ShowClassOptions::class)->where($session)->name('.options');
+    Route::get('/{sessionId}/messages', ShowClassMessages::class)->where($session)->name('.threads');
     Route::post('/{sessionId}/reset', [PracticeResets::class, 'startOver'])->where($practice)->name('.practice.startOver');
     Route::get('/{sessionId}/tour', [PracticeResets::class, 'tour'])->where($practice)->name('.practice.tour');
     Route::get($person, ShowRosterPerson::class)->where($registration)->name('.person');
@@ -138,6 +144,6 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
     Route::put('/{sessionId}/links', SetSessionLinks::class)->where($session)->name('.links.set');
     Route::get('/{sessionId}/note', ShowSessionNote::class)->where($session)->name('.note');
     Route::patch('/{sessionId}/note', SetSessionNote::class)->where($session)->name('.note.set');
-    Route::put('/{sessionId}/check-in-tablets/{hardwareId}', PointCheckInTablet::class)->where([...$session, 'hardwareId' => $id])->defaults(CheckInTabletsCard::BACK_TO, 'portal.teaching.session')->name('.checkInTablets.point');
-    Route::delete('/{sessionId}/check-in-tablets/{hardwareId}', ReleaseCheckInTablet::class)->where([...$session, 'hardwareId' => $id])->defaults(CheckInTabletsCard::BACK_TO, 'portal.teaching.session')->name('.checkInTablets.release');
+    Route::put('/{sessionId}/check-in-tablets/{hardwareId}', PointCheckInTablet::class)->where([...$session, 'hardwareId' => $id])->defaults(CheckInTabletsCard::BACK_TO, 'portal.teaching.options')->name('.checkInTablets.point');
+    Route::delete('/{sessionId}/check-in-tablets/{hardwareId}', ReleaseCheckInTablet::class)->where([...$session, 'hardwareId' => $id])->defaults(CheckInTabletsCard::BACK_TO, 'portal.teaching.options')->name('.checkInTablets.release');
 });

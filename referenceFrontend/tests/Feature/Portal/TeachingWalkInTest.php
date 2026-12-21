@@ -75,8 +75,9 @@ final class TeachingWalkInTest extends PortalTestCase
         $html = (string) $this->get(self::card())->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/walk-in-codes" id="walkInNewCode" data-mh-target="'.ShowTeachingCard::SCAN.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*</form>#', $html);
-        $this->assertStringContainsString('<button type="submit" class="btn mh-btn--soft w-100" form="walkInNewCode" data-testid="addWalkIn">Add a walk-in</button>', $html);
-        $this->assertLessThan(strpos($html, 'data-testid="addWalkIn"'), strpos($html, 'id="scanPanel"'), 'Under Scan a code.');
+        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="walkInNewCode" data-testid="addWalkIn">Walk-in</button>', $html);
+        $this->assertLessThan(strpos($html, 'data-testid="addWalkIn"'), strpos($html, 'data-testid="scanButton"'), 'Beside Scan, in the bar.');
+        $this->assertStringContainsString('data-testid="addWalkIn"', InPlace::part($html, 'cardBar'));
         $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'data-testid="addWalkIn"'));
         $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
         $this->assertMatchesRegularExpression('#data-mh-walk-in-encoder="/assets/vendor/qrcode-generator/qrcode\.js\?v=\d+"#', $html);

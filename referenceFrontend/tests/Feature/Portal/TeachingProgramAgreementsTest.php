@@ -100,7 +100,7 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
 
         $this->assertStringNotContainsString('waitingGroup', $roster);
         $this->assertStringContainsString('Not here yet (1)', $roster);
-        $this->assertStringNotContainsString('Show code to sign', $roster);
+        $this->assertStringNotContainsString('Show code', $roster);
         $checkIn = self::card().'/registrations/'.A::id('zed').'/check-in';
         $this->assertStringContainsString('<form method="post" action="'.$checkIn.'" class="mh-roster__form" data-testid="rosterRowCheckIn"', $roster);
         $this->assertSame(1, preg_match('#data-testid="rosterRowCheckIn"[^>]*>.*?name="idempotencyKey" value="([0-9a-f]{32})"#s', $roster, $key));
@@ -143,7 +143,7 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
 
         $this->assertSame(2, substr_count($row, 'data-testid="rosterRowSigningCode"'));
         foreach ([[A::id('liability'), 'Liability agreement'], [A::id('laserRules'), 'Laser safety rules']] as [$documentId, $title]) {
-            $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="documentId" value="'.$documentId.'">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary"[^>]*>Show code to sign '.$title.'<span class="visually-hidden"> for Zed Waiting</span></button>#', $row);
+            $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="documentId" value="'.$documentId.'">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary"[^>]*>Code: '.$title.'<span class="visually-hidden"> for Zed Waiting</span></button>#', $row);
         }
         preg_match_all('#name="idempotencyKey" value="([0-9a-f]{32})"#', $row, $keys);
         $this->assertCount(2, array_unique($keys[1]), 'Each form carries a key of its own.');
@@ -293,8 +293,8 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
         $row = $this->waitingRow();
         $sheet = (string) $this->get(self::person('zed'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled title="You do not have permission for this." data-testid="rosterRowSigningCode">Show code to sign Liability agreement<span class="visually-hidden">, You do not have permission for this.</span></button>', $row);
-        $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled title="You do not have permission for this." data-testid="rosterRowSigningCode">Show code to sign Laser safety rules<span class="visually-hidden">, You do not have permission for this.</span></button>', $row);
+        $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled title="You do not have permission for this." data-testid="rosterRowSigningCode">Code: Liability agreement<span class="visually-hidden">, You do not have permission for this.</span></button>', $row);
+        $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled title="You do not have permission for this." data-testid="rosterRowSigningCode">Code: Laser safety rules<span class="visually-hidden">, You do not have permission for this.</span></button>', $row);
         $this->assertStringNotContainsString('<form', $row);
         $this->assertSame(2, substr_count($sheet, 'disabled title="You do not have permission for this." data-testid="rosterSheetEmailSend"'));
     }

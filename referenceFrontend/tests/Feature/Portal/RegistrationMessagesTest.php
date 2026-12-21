@@ -111,23 +111,28 @@ final class RegistrationMessagesTest extends PortalTestCase
             $this->message('question', A::personSummary('student', 'Sample Student'), 'student', 'Do I need safety glasses?'),
         ]));
 
+        $this->api->respond('PUT', '/api/v1/registrations/'.A::id(self::REGISTRATION).'/messages/readMark', 204);
+
         $page = $this->get('/portal/teaching/'.A::id('event').'/registrations/'.A::id(self::REGISTRATION).'/messages')->assertOk();
 
         $page->assertSeeTextInOrder(['Messages about Woodshop basics, Wed 16 Jan', 'With Sample Student', 'Sample Student', 'Do I need safety glasses?', 'Your reply', 'Send']);
         $page->assertSee('action="http://localhost/portal/teaching/'.A::id('event').'/registrations/'.A::id(self::REGISTRATION).'/messages"', false);
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/registrations/'.A::id(self::REGISTRATION).'/messages/readMark'), 'Opening the thread marks it read.');
+        $this->assertMatchesRegularExpression('#data-mh-modal-stays data-mh-modal-changes#', (string) $page->getContent(), 'The card under the dialog is redrawn once it closes.');
     }
 
-    public function test_the_roster_row_counts_the_messages_and_the_sheet_offers_messages(): void
+    public function test_the_roster_row_draws_a_badge_of_the_messages_filled_while_one_is_unread_and_the_sheet_offers_messages(): void
     {
-        $row = Blade::render('<x-feature::sessions.roster.row name="Sample Person" :messages="2" :editable="false" />');
-        $one = Blade::render('<x-feature::sessions.roster.row name="Sample Person" :messages="1" :editable="false" />');
-        $none = Blade::render('<x-feature::sessions.roster.row name="Sample Person" :editable="false" />');
-        $sheet = Blade::render('<x-feature::sessions.roster.sheet name="Sample Person" back="/back" messages="/thread" />');
+        $unread = Blade::render('<x-feature::sessions.roster.row name="Sample Person" :messages="2" :unread="1" messages-href="/thread" :editable="false" />');
+        $read = Blade::render('<x-feature::sessions.roster.row name="Sample Person" :messages="1" messages-href="/thread" :editable="false" />');
+        $none = Blade::render('<x-feature::sessions.roster.row name="Sample Person" messages-href="/thread" :editable="false" />');
+        $sheet = Blade::render('<x-feature::sessions.roster.sheet name="Sample Person" back="/back" messages="/thread" :message-count="2" />');
 
-        $this->assertStringContainsString('2 messages', $row);
-        $this->assertStringContainsString('1 message<', $one);
+        $this->assertMatchesRegularExpression('#<a class="btn mh-btn--soft mh-roster__messages" href="/thread" data-mh-modal aria-label="2 messages with Sample Person" data-mh-unread="true" data-mh-target="[^"]+" data-testid="rosterRowMessages">#', $unread, 'An unread message fills the badge.');
+        $this->assertMatchesRegularExpression('#<a class="btn btn-outline-primary mh-roster__messages" href="/thread" data-mh-modal aria-label="1 message with Sample Person" data-mh-target="[^"]+" data-testid="rosterRowMessages">#', $read, 'All read, the badge is plain.');
         $this->assertStringNotContainsString('rosterRowMessages', $none);
+        $this->assertStringNotContainsString('1 message<', $read, 'The count stands in the badge, not under the line.');
         $this->assertStringContainsString('href="/thread"', $sheet);
-        $this->assertStringContainsString('data-testid="rosterSheetMessages"', $sheet);
+        $this->assertStringContainsString('Messages (2)', $sheet);
     }
 }

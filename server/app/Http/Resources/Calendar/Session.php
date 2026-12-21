@@ -238,6 +238,8 @@ final readonly class Session
         #[MayBeLeftOut] #[Derived] public ?EffectiveTerms $effectiveTerms = null,
         /** @var ?bool Whether it asks the people checked in for a review once its attendance is handed in, in force: its program's, or the setting reviewsAsked's where its program states none (EVT-47). Given with the whole answer of a session of a class, and left out for an event's and of the short answer. */
         #[MayBeLeftOut] #[Derived] public ?bool $effectiveReviewsAsked = null,
+        /** @var ?\DateTimeInterface When check-in at it opens, and its instructor's Start class is taken, without a word: its start less the setting sessionEarlyCheckInMinutes, the moment a check-in too early names as `opensAt` (EVT-9). Given with every whole answer, and left out of the short answer. */
+        #[MayBeLeftOut] #[Derived] public ?\DateTimeInterface $checkInOpensAt = null,
         /** @var array<string, object> */
         #[IncludeDependent(SessionInclude::class)] public ?array $included = null,
         /** @var list<SessionInclude> */

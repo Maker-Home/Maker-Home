@@ -5,17 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Teaching;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReimbursementRequest;
 use App\ApiClient\ReimbursementRequestList;
 use App\ApiClient\ReimbursementRequestState;
-use App\ApiClient\Relationship;
 use App\ApiClient\Session;
-use App\ApiClient\SessionChangeRequest;
-use App\ApiClient\SessionChangeRequestList;
 use App\Enums\ScanTone;
-use App\Http\Controllers\Portal\Reimbursements\ShowAskReimbursement;
 use App\Http\Controllers\Portal\Reimbursements\WithdrawReimbursement;
 use App\Http\Controllers\Portal\Teaching\Practice\PracticeResets;
 use App\Services\Admin\AdminFeedback;
@@ -26,8 +21,6 @@ use App\Services\Portal\TeachingSessions;
 use App\Services\Portal\TeachingSignatureRequests;
 use App\Services\Portal\TeachingTime;
 use App\Services\Portal\TeachingWalkIns;
-use App\Services\Sessions\ChangeRequestReader;
-use App\Services\Sessions\CheckInTabletsCard;
 use App\Services\Sessions\EarlyCheckIns;
 use App\Services\Sessions\RosterActions;
 use App\Services\Sessions\RosterReader;
@@ -38,7 +31,7 @@ use App\Support\Api\ShownRefusal;
 use App\Support\Portal\RosterScreen;
 use App\Support\Portal\RosterScreens;
 use App\Support\Portal\TeachingCardTour;
-use App\Support\Sessions\ChangeRequestWords;
+use App\Support\Portal\TeachingStage;
 use App\Support\Sessions\GuestWords;
 use App\Support\Sessions\PracticeId;
 use App\Support\Sessions\RosterLine;
@@ -51,89 +44,75 @@ use Illuminate\Session\Store;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /portal/teaching/{sessionId}`: a class's roster, on the
- * member's side, laid out in the order an instructor works (docs/design.md POR-12, EVT-9, EVT-10, EVT-11,
- * EVT-40, INS-2, AGR-6), for a phone first. The class as the server answers it (`readSession`), drawn by
- * the screen of its roster type (`rosterType`, EVT-1, {@see RosterScreens}), and by the standard roster's
- * for a type that has none or a session that answers none: the screen says what each row gives beyond the
- * card's own, how Submit's box counts, and whether the card's guided tour is offered. Everything below is
- * the same on every screen.
+ * `GET /portal/teaching/{sessionId}`: a class's roster, on the member's side, laid out in the order an instructor
+ * works and read by where the class stands ({@see TeachingStage}: before check-in opens, at the door, in
+ * progress, ended, submitted) (docs/design.md POR-12, EVT-9, EVT-10, EVT-11, EVT-40, EVT-46, INS-2, AGR-6), for a
+ * phone first. The class as the server answers it (`readSession`), drawn by the screen of its roster type
+ * (`rosterType`, EVT-1, {@see RosterScreens}), and by the standard roster's for a type that has none or a session
+ * that answers none: the screen says what each row gives beyond the card's own, how Submit's box counts, and
+ * whether the card's guided tour is offered. Everything below is the same on every screen.
  *
- * The top, always: the title, one line of when the class is and where ({@see self::whenWhere()}), and
- * the summary ({@see self::summary()}): how many of the roster are here, the guests, how many wait to
- * sign and how many completed, and, from the person's own time at the class for a timed class, when it started ({@see TeachingTime}); once
- * attendance is submitted, "Attendance submitted" with the counts in its place. Under it: Start class
- * for a timed class until it is pressed, End class once started while attendance cannot be submitted, Scan a code (the scan panel, drawn hidden for public/assets/portal/scan.js
- * to show where the browser can open a camera, with the answer kept for this page,
- * {@see RosterActions::scanned()}), and Add a walk-in with its code panel and the line of people paying
- * ({@see TeachingWalkIns}); none of them once attendance is submitted. Under the walk-in, the code panel of
- * the code to sign this browser made last ({@see TeachingSignatureRequests}), while the class is
- * not canceled and its attendance not submitted.
+ * The head: the title, one line of when the class is and where ({@see self::whenWhere()}), the chip of its stage,
+ * and Class options, which opens the class's sheet ({@see ShowClassOptions}). The summary ({@see self::summary()}):
+ * how many of the roster are here, or how many are registered before check-in opens, the guests, how many wait
+ * to sign and how many completed, from the person's own time at the class for a timed class when it started
+ * ({@see TeachingTime}), the pricing levels' counts, and where the server gives counts of messages, how many there
+ * are and how many are unread to the person, which opens the class's threads ({@see ShowClassMessages}); once
+ * attendance is submitted, "Attendance submitted" with the counts in its place.
  *
- * Then the roster ({@see RosterReader}) in groups, each a heading with its count, so the next person is
- * near the top ({@see self::groups()}): Waiting to sign while anyone is, Not here yet, Here; once
- * attendance is submitted, Here and Did not come. Each person is a row of the kit with one button: Show
- * code to sign for a person waiting to sign, under the line of where their newest link went, drawn
- * disabled where the person may not take the attendance; Check in for a person not here yet, and for one
- * who arrived and has nothing left to sign, whom the second check-in checks in; for a person here, once the class has started and the class grants
- * a certification, Mark completed, or the form that names which were earned where it grants more than one,
- * where the screen offers it ({@see RosterScreen::offersCompletion()}); and More, the person's sheet ({@see ShowRosterPerson}), with the rare acts. Every press is a form that
- * posts to a route of this page and comes back to the roster ({@see RosterActions}).
- * A refusal of one is shown beside it, in the server's words; a check-in or Start class answered as too
- * early opens the kit's confirm box with the server's words and one button that sends it again confirmed
- * ({@see EarlyCheckIns}). Submit attendance stands at the foot of the roster once the class has
- * started, behind a box that counts what is about to be submitted; for a timed class it reads Submit
- * attendance and end class, since submitting ends it.
+ * The bar (<x-action-bar>), under the thumb on a phone: Scan, which opens the camera of the scan panel (drawn
+ * hidden for public/assets/portal/scan.js to show where the browser can open a camera, with the answer kept for
+ * this page, {@see RosterActions::scanned()}); the stage's primary act ({@see self::primary()}): Start class for a
+ * timed class until it is pressed, End class once started while attendance cannot be submitted, otherwise Submit
+ * attendance once the class has started, behind a box that counts what is about to be submitted, which for a
+ * timed class reads Submit attendance and end class, since submitting ends it; and Walk-in, which makes a
+ * session walk-in code ({@see TeachingWalkIns}), whose code panel and the line of people paying stand under the
+ * summary. None of them once attendance is submitted. Under the walk-in, the code panel of the code to sign this
+ * browser made last ({@see TeachingSignatureRequests}), while the class is not canceled and its attendance not
+ * submitted.
  *
- * Above the foot, the card of the check-in tablets ({@see CheckInTabletsCard}), from which a tablet is pointed
- * at the class and released.
+ * Then the roster ({@see RosterReader}) in groups, each a heading with its count, in the stage's order, the group
+ * the instructor works next first ({@see self::groups()}). Each person is a row of the kit: the badge of their
+ * messages, filled while any is unread to the person, which opens their thread ({@see ShowTeachingMessages}); one
+ * button by the stage: none before check-in opens; Show code for a person waiting to sign, under the line of
+ * where their newest link went, drawn disabled where the person may not take the attendance; Check in for a
+ * person not here yet, and for one who arrived and has nothing left to sign, whom the second check-in checks in,
+ * drawn secondary once the class has ended; for a person here, once the class has started and the class grants a
+ * certification, Mark completed, primary once it has ended, or the form that names which were earned where it
+ * grants more than one, where the screen offers it ({@see RosterScreen::offersCompletion()}); and More, the
+ * person's sheet ({@see ShowRosterPerson}), with every act in sections. Every press is a form that posts to a route
+ * of this page and comes back to the roster ({@see RosterActions}). A refusal of one is shown beside it, in the
+ * server's words; a check-in or Start class answered as too early opens the kit's confirm box with the server's
+ * words and one button that sends it again confirmed ({@see EarlyCheckIns}).
  *
- * At the very foot, quiet: Ask to move and Ask to cancel, each opening its form ({@see ShowAskToMove},
- * {@see ShowAskToCancel}, EVT-11); where the session answers that a change by this person would be made at
- * once (`yours.mayMoveOrCancel`), Move and Cancel class. While a request of the class waits for an admin,
- * its notice stands there, with its reason and the day it was asked, read from the class's requests
- * ({@see ChangeRequestReader}), and Withdraw behind the kit's "are you sure" ({@see WithdrawChangeRequest});
- * the two buttons are then drawn only where they read Move and Cancel class. Neither asks first whether
- * the person may ask: the server refuses where they may not, in its own words at the top. Beside them,
- * while the class is not canceled, Message the class, opening its form ({@see ShowSessionMessage}), drawn
- * disabled where the class's own answer says the person may not message its people now
- * (`yours.mayMessage`); Links, opening the form of the class's own links ({@see ShowSessionLinks}), drawn
- * disabled where the class's own answer says the person may not set them now (`yours.maySetLinks`); and for
- * a class, Edit the program ({@see ProgramTextEntry}), drawn disabled for a
- * person not on the program's list of instructors.
+ * Under the roster, the person's own reimbursement requests on the class (`listPersonReimbursementRequests`,
+ * PAY-74, PAY-78), each with its amount, what it was for and where it stands, the treasurer's reason beside one
+ * declined or voided, and Withdraw behind the kit's "are you sure" beside one that waits
+ * ({@see WithdrawReimbursement}). Its presses redraw that part alone ({@see self::REIMBURSEMENTS}).
  *
- * Under the foot, the person's own reimbursement requests on the class (`listPersonReimbursementRequests`, PAY-74,
- * PAY-78), each with its amount, what it was for and where it stands, the treasurer's reason beside one declined
- * or voided, and Withdraw behind the kit's "are you sure" beside one that waits ({@see WithdrawReimbursement});
- * then Ask for a reimbursement, opening its form ({@see ShowAskReimbursement}), drawn disabled with the kit's
- * sentence for a person who may not ask, as their relationship to the class gives it. A class canceled or
- * submitted still offers it, since supplies bought are owed either way. Its presses redraw that part alone
- * ({@see self::REIMBURSEMENTS}).
+ * Whether the person may take the attendance is the class's own answer (`yours.mayTakeAttendance`), since an
+ * instructor holds that permission for their own class alone and no read of what the person holds can say so.
+ * Where it says they may not, each control that taking the attendance needs is drawn disabled with the kit's
+ * sentence (docs/codingStandards.md, Pages), in place of being left out: each row's one button and each act of
+ * its sheet, Scan, Walk-in while the class is not canceled and its attendance not submitted, Submit attendance
+ * once it can be submitted, and Show code. Once the attendance is submitted, a person who may not take it is
+ * shown the marks in words with no button: the class's instructors take nothing more once it is submitted
+ * (EVT-11).
  *
- * Whether the person may take the attendance is the class's own answer (`yours.mayTakeAttendance`),
- * since an instructor holds that permission for their own class alone and no read of what the person
- * holds can say so. Where it says they may not, each control that taking the attendance needs is drawn
- * disabled with the kit's sentence (docs/codingStandards.md, Pages), in place of being left out: each
- * row's one button and each act of its sheet, Scan a code, Add a walk-in while the class is not canceled
- * and its attendance not submitted, Submit attendance once it can be submitted, and Show code to sign.
- * Once the attendance is submitted, a person who may not take it is shown the marks in words with no
- * button: the class's instructors take nothing more once it is submitted (EVT-11).
- *
- * The walk-in costs the card one call, and the time one more, for a timed class's entries, and the
- * signature requests one more where someone waits to sign or a code to sign is kept; each read of
- * the card drops the secret of a code kept past the moment it runs out ({@see TeachingWalkIns::dropRunOut()},
- * {@see TeachingSignatureRequests::dropRunOut()}).
- * Every press acts in place (public/assets/parts.js): each names the parts of the card its answer
- * redraws, by the sets of this class ({@see self::ROSTER}, {@see self::SCAN}, {@see self::TIME},
- * {@see self::FOOT}, {@see self::WHOLE}), and its refusal is drawn beside it ({@see self::refusals()}).
- * The card shows the codes, the roster and the people paying as they were when it was loaded, and the
- * browser's reload shows them as they now are. While the person's second factor is not live the server
- * refuses the roster, and the refusal leads them to give it again, or to set one up, and back here.
+ * The walk-in costs the card one call, and the time one more, for a timed class's entries, and the signature
+ * requests one more where someone waits to sign or a code to sign is kept; each read of the card drops the secret
+ * of a code kept past the moment it runs out ({@see TeachingWalkIns::dropRunOut()},
+ * {@see TeachingSignatureRequests::dropRunOut()}). Every press acts in place (public/assets/parts.js): each names
+ * the parts of the card its answer redraws, by the sets of this class ({@see self::ROSTER}, {@see self::SCAN},
+ * {@see self::TIME}, {@see self::FOOT}, {@see self::WHOLE}), and its refusal is drawn beside it
+ * ({@see self::refusals()}). The card shows the codes, the roster and the people paying as they were when it was
+ * loaded, and the browser's reload shows them as they now are. While the person's second factor is not live the
+ * server refuses the roster, and the refusal leads them to give it again, or to set one up, and back here.
  *
  * The practice class (docs/design.md EVT-48, POR-21) is drawn as any class, since the server answers it as one,
- * marked by its id ({@see PracticeId}). Above it stands a banner that says it is practice, with Take the tour
- * and Start over ({@see PracticeResets}), and its guided tour ({@see TeachingCardTour}), which starts by itself
- * the first time and at once after Take the tour; drawn with its attendance submitted, it carries the mark
+ * marked by its id ({@see PracticeId}). Above it stands a banner that says it is practice, with Take the tour and
+ * Start over ({@see PracticeResets}), and its guided tour ({@see TeachingCardTour}), which starts by itself the
+ * first time and at once after Take the tour; drawn with its attendance submitted, it carries the mark
  * public/assets/portal/practice.js keeps the practice class as done by. A real class's card offers the tour, on
  * the practice class whose id the classes on today give ({@see TeachingSessions::practiceId()}), where its roster
  * type offers it.
@@ -149,25 +128,33 @@ final readonly class ShowTeachingCard
      * same people. Each row's press and its sheet, Show code to sign and the code to sign's New code and
      * Close name it; the admin's attendance page draws the same parts, so the row and the sheet are one.
      */
-    public const string ROSTER = 'cardEarly cardFacts cardCodes cardRoster cardSubmit';
+    public const string ROSTER = 'cardEarly cardFacts cardCodes cardRoster cardBar';
 
     /** The parts a scan redraws: the roster's, with the scan panel and its answer; Add a walk-in, which a scan's answer offers, and its code's New code and Close name it too. */
-    public const string SCAN = 'cardEarly cardFacts cardScan cardCodes cardRoster cardSubmit';
+    public const string SCAN = 'cardEarly cardFacts cardScan cardCodes cardRoster cardBar';
 
-    /** The parts Start class and End class redraw: the place of a press too early, the summary with the person's own times, and the two buttons. */
-    public const string TIME = 'cardEarly cardFacts cardTime';
+    /** The parts Start class and End class redraw: the place of a press too early, the head with the stage, the summary with the person's own times, the bar and the roster, whose order follows the stage. */
+    public const string TIME = 'cardEarly cardHead cardFacts cardBar cardRoster';
 
-    /** The part the class's requests redraw: the card's foot, with Ask to move, Ask to cancel and a request that waits. */
-    public const string FOOT = 'cardFoot';
+    /**
+     * The parts of the card a press from the class's options redraws ({@see ShowClassOptions}): the head, where the
+     * note and the links are shown and the stage stands, and every part under it, since a move or a cancel made
+     * at once changes all of them, and the reimbursement requests. Class options names them, and so does each of
+     * its acts.
+     */
+    public const string FOOT = 'cardHead cardFacts cardEarly cardBar cardScan cardCodes cardRoster cardReimbursements';
 
-    /** The part the person's reimbursement requests on the class redraw: the asks, Withdraw and Ask for a reimbursement. */
+    /** The part the person's reimbursement requests on the class redraw: the asks and Withdraw. */
     public const string REIMBURSEMENTS = 'cardReimbursements';
 
-    /** The parts of the card a save of the class's links redraws: the head, where they are shown, and the foot. */
-    public const string LINKS = 'cardHead cardFoot';
+    /** The parts of the card a save of the class's links or its note redraws: those of a press from the class's options. */
+    public const string LINKS = self::FOOT;
 
     /** The parts Submit attendance redraws: the whole card, the summary first, since a submitted card offers nothing more to press. */
-    public const string WHOLE = 'cardFacts cardEarly cardTime cardScan cardCodes cardRoster cardSubmit cardFoot';
+    public const string WHOLE = 'cardFacts cardEarly cardHead cardBar cardScan cardCodes cardRoster';
+
+    /** The parts a press of the bar's Start class or End class redraws: the stage changes the head, the bar and the roster's order. */
+    public const string BAR = 'cardEarly cardHead cardFacts cardBar cardRoster';
 
     /** What the practice class's banner says. */
     public const string PRACTICE_BANNER = 'Practice class. These people are made up, and nothing here is saved, charged or sent.';
@@ -190,6 +177,12 @@ final readonly class ShowTeachingCard
     /** What the button that opens the form asking to cancel the class reads. */
     public const string ASK_TO_CANCEL = 'Ask to cancel';
 
+    /** What the button in the card's head that opens the class's options reads, to a screen reader, and the title of the sheet. */
+    public const string CLASS_OPTIONS = 'Class options';
+
+    /** The title of the class's threads. */
+    public const string MESSAGES = 'Messages';
+
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
@@ -201,13 +194,11 @@ final readonly class ShowTeachingCard
      * @param  UrlGenerator  $urls  The page's routes.
      * @param  Store  $sessionStore  What the last form left, kept again for the next page on the script's read.
      * @param  Factory  $views  Blade.
-     * @param  ChangeRequestReader  $changeRequests  The request of the class that waits.
      * @param  RosterActions  $actions  The answer to the last scan.
      * @param  TeachingTime  $time  The person's own time at the class.
      * @param  TeachingWalkIns  $walkIns  The session walk-in.
      * @param  TeachingSignatureRequests  $signing  The signature requests of the people waiting to sign.
      * @param  RosterScreens  $screens  The screen of each roster type.
-     * @param  CheckInTabletsCard  $tablets  The card of the check-in tablets.
      * @param  ProgramTextEntry  $programText  Edit the program, among the rare acts of a class.
      * @param  TeachingSessions  $classes  The practice class's id, which a real class's card offers the tour on.
      * @param  AdminFeedback  $feedback  Whether Take the tour has just set the practice class for the tour.
@@ -223,13 +214,11 @@ final readonly class ShowTeachingCard
         private UrlGenerator $urls,
         private Store $sessionStore,
         private Factory $views,
-        private ChangeRequestReader $changeRequests,
         private RosterActions $actions,
         private TeachingTime $time,
         private TeachingWalkIns $walkIns,
         private TeachingSignatureRequests $signing,
         private RosterScreens $screens,
-        private CheckInTabletsCard $tablets,
         private ProgramTextEntry $programText,
         private TeachingSessions $classes,
         private AdminFeedback $feedback,
@@ -257,8 +246,7 @@ final readonly class ShowTeachingCard
         if ($session instanceof Refusal) {
             return $this->responses->refusedPage($session, 'readSession', self::TITLE);
         }
-        // The tablets and the program are read with the card's first reads once the class is given.
-        $askedTablets = $this->tablets->ask($sessionId);
+        // The program is read with the card's first reads, for the editor's assets that Edit the class's form needs.
         $askedProgram = $this->programText->ask($session);
         $screen = $this->screens->for($session->rosterType);
         $zone = $this->organization->zone();
@@ -266,10 +254,12 @@ final readonly class ShowTeachingCard
         $submittable = RosterActions::submittable($session, $now);
         $linesAsked = $this->roster->ask($sessionId);
         $timeAsked = $this->time->ask($sessionId);
-        $requestsAsked = $session->pendingChangeRequest !== null ? $this->changeRequests->ask($sessionId) : null;
         $lines = $this->roster->lines($sessionId, $linesAsked);
         $permitted = $session->yours?->mayTakeAttendance === true;
         $time = $this->time->of($session, $submittable, $timeAsked);
+        $line = $time['line'];
+        $arrived = is_array($lines) && array_filter($lines, static fn (RosterLine $one): bool => $one->checkedInAt !== null || $one->arrived) !== [];
+        $stage = TeachingStage::of($session, $line !== null, $line['startedAt'] ?? null, $line['endedAt'] ?? null, $now, $arrived);
         $walkIn = $permitted && is_array($lines) && $session->attendanceSubmittedAt === null ? $this->walkIns->of($request, $session) : null;
         $faults = FormFaults::fromSession($this->sessionStore);
         $early = $this->early($request, $faults, $sessionId);
@@ -281,37 +271,86 @@ final readonly class ShowTeachingCard
             $this->urls->route('portal.teaching.signingCode.close', ['sessionId' => $sessionId]),
             $permitted,
         ) : null;
+        $submit = $submittable && $roster ? $this->submit($request, $screen, $session, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null;
+        $scan = $roster && $session->attendanceSubmittedAt === null ? $this->scan($session, $walkIn['make'] ?? null) : null;
 
         return new Response($this->views->make('portal.teaching.card', [
             'session' => $session,
             'whenWhere' => self::whenWhere($session, $zone),
-            'summary' => self::summary($session, $roster ? $lines : null, $time['line']['words'] ?? null),
-            'groups' => $roster ? self::groups($lines, $session->attendanceSubmittedAt !== null, fn (RosterLine $line): array => $this->row($request, $screen, $session, $line, $completes, $signing['rows'][$line->checkInId ?? ''] ?? null)) : [],
+            'stage' => $stage,
+            'stageWords' => $stage->words($session, $line['startedAt'] ?? null, $line['endedAt'] ?? null, $now, $zone),
+            'summary' => self::summary($session, $roster ? $lines : null, $line['words'] ?? null),
+            'messages' => $roster ? $this->messages($session, $lines) : null,
+            'groups' => $roster ? self::groups($lines, $stage, fn (RosterLine $one): array => $this->row($request, $screen, $session, $one, $completes, $signing['rows'][$one->checkInId ?? ''] ?? null, $stage)) : [],
             'rosterRefused' => is_array($lines) || $session->attendanceSubmittedAt !== null ? null : $lines,
             'editable' => $permitted || $session->attendanceSubmittedAt === null,
             'permitted' => $permitted,
-            'submit' => $submittable && $roster ? $this->submit($request, $screen, $session, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null,
-            'scan' => $roster && $session->attendanceSubmittedAt === null ? $this->scan($session, $walkIn['make'] ?? null) : null,
+            'submit' => $submit,
+            'primary' => self::primary($stage, $line, $submit),
+            'scan' => $scan,
             'walkIn' => $walkIn,
             'walkInWithheld' => ! $permitted && $roster && $session->attendanceSubmittedAt === null && $session->cancellation === null,
             'signing' => $signing,
-            'time' => $time['line'],
+            'time' => $line,
             'faults' => $faults,
             'early' => $early,
             'refused' => self::refusals($faults, $early !== null),
             'back' => $this->urls->route('portal.teaching'),
-            'pending' => $this->pending($session, $requestsAsked),
-            'ask' => $this->ask($session),
+            'options' => $this->urls->route('portal.teaching.options', ['sessionId' => $sessionId]),
             'tour' => $screen->offersTour(),
             'practice' => $this->practice($sessionId, $session),
             'tourPage' => $this->tourPage($sessionId, $screen->offersTour()),
-            'tablets' => $this->tablets->of($sessionId, 'portal.teaching', $askedTablets),
-            'message' => $this->message($session),
-            'linksAct' => $this->links($session),
-            'noteAct' => $session->cancellation === null ? ['address' => $this->urls->route('portal.teaching.note', ['sessionId' => $session->id]), 'allowed' => ShowSessionNote::allowed($this->access, $session)] : null,
-            'editProgram' => $this->programText->of($session, $askedProgram),
             'reimbursements' => $this->reimbursements($request, $session, $askedReimbursements?->answer()),
+            'loads' => [
+                'links' => $session->cancellation === null && $session->yours?->maySetLinks === true,
+                'editor' => ($this->programText->of($session, $askedProgram)['allowed'] ?? false) === true,
+            ],
         ])->render());
+    }
+
+    /**
+     * The summary's line of messages, which opens the class's threads: how many messages the roster's threads
+     * hold and how many are unread to the person; null where the server gives no counts, or none is written.
+     *
+     * @param  Session  $session  The class.
+     * @param  list<RosterLine>  $lines  The roster.
+     * @return ?array{words: string, unread: bool, href: string}
+     */
+    private function messages(Session $session, array $lines): ?array
+    {
+        $counted = array_values(array_filter($lines, static fn (RosterLine $line): bool => $line->messageCount !== null));
+        $count = array_sum(array_map(static fn (RosterLine $line): int => $line->messageCount ?? 0, $counted));
+        if ($counted === [] || $count < 1) {
+            return null;
+        }
+        $unread = array_sum(array_map(static fn (RosterLine $line): int => $line->unreadMessageCount ?? 0, $counted));
+
+        return [
+            'words' => ($count === 1 ? '1 message' : $count.' messages').($unread > 0 ? ', '.$unread.' unread' : ''),
+            'unread' => $unread > 0,
+            'href' => $this->urls->route('portal.teaching.threads', ['sessionId' => $session->id]),
+        ];
+    }
+
+    /**
+     * The bar's primary act by the class's stage: Start class before the class starts where the person's time
+     * gives it, End class while it runs where it gives that, and otherwise Submit attendance where attendance can
+     * be submitted; null for none, as once it is submitted.
+     *
+     * @param  TeachingStage  $stage  Where the class stands.
+     * @param  ?array{start: ?string, end: ?string}  $time  The person's own time at the class; null for none.
+     * @param  ?array<string, mixed>  $submit  Submit attendance; null where it cannot be submitted.
+     * @return ?string `start`, `end` or `submit`.
+     */
+    public static function primary(TeachingStage $stage, ?array $time, ?array $submit): ?string
+    {
+        return match (true) {
+            $stage === TeachingStage::Submitted => null,
+            in_array($stage, [TeachingStage::Before, TeachingStage::AtTheDoor], true) && ($time['start'] ?? null) !== null => 'start',
+            $stage === TeachingStage::InProgress && ($time['end'] ?? null) !== null => 'end',
+            $submit !== null => 'submit',
+            default => null,
+        };
     }
 
     /**
@@ -340,11 +379,12 @@ final readonly class ShowTeachingCard
     /**
      * Where the refusal of the last press is drawn: beside the control that was pressed, inside the part
      * its press redraws (docs/codingStandards.md, Pages), by the name of the form it refused. A row's own
-     * press, Check in, Mark completed or Completed, and Show code to sign or the code to sign's New code,
-     * in that person's row (`rows`, by the registration); Start class and End class over the two buttons
-     * (`time`); a scan in the scan's place (`scan`); Add a walk-in and its code's New code and Close by the
-     * walk-in's panel (`walkIn`); Submit attendance over its button (`submit`); Withdraw in the card's foot
-     * (`foot`); Withdraw of a reimbursement request in its part (`reimbursements`). Any other form's refusal names no place of the card, and is drawn as a notice (`page`). A
+     * press, Check in, Mark completed or Completed, and Show code or the code to sign's New code,
+     * in that person's row (`rows`, by the registration); Start class and End class over the summary, above the
+     * bar that holds them (`time`); a scan in the scan's place (`scan`); Walk-in and its code's New code and Close
+     * by the walk-in's panel (`walkIn`); Submit attendance over the summary (`submit`); Withdraw of a request,
+     * pressed in the class's options, as a notice at the top of the card (`foot`); Withdraw of a reimbursement
+     * request in its part (`reimbursements`). Any other form's refusal names no place of the card, and is drawn as a notice (`page`). A
      * check-in or Start class too early draws its confirm box in place of any. The admin's attendance page draws
      * its own by it too.
      *
@@ -442,23 +482,36 @@ final readonly class ShowTeachingCard
     }
 
     /**
-     * The roster in groups, each with its heading and the rows the page gives for its people, by name, and
-     * each drawn only where it has anyone: Waiting to sign ({@see RosterLine::waiting()}), Not here yet,
-     * a person who arrived with nothing left to sign among them, and Here; once attendance is submitted,
-     * Here and Did not come.
+     * The roster in groups, each with its heading and the rows the page gives for its people, by name, in the
+     * order the class's stage gives, the group the instructor works next first, and each drawn only where it
+     * has anyone. Before check-in opens: Registered, everyone. At the door: Waiting to sign
+     * ({@see RosterLine::waiting()}), Not here yet, a person who arrived with nothing left to sign among them,
+     * Here, and Did not come, the people marked no-shows. While the class runs and once it has ended: Here,
+     * Waiting to sign, Not here yet, Did not come. Once attendance is submitted: Here and Did not come.
      *
      * @param  list<RosterLine>  $lines  The roster.
-     * @param  bool  $submitted  Whether attendance is submitted.
+     * @param  TeachingStage  $stage  Where the class stands.
      * @param  \Closure(RosterLine): array<string, mixed>  $row  What one row is given.
      * @return list<array{heading: string, testid: string, rows: list<array<string, mixed>>}>
      */
-    public static function groups(array $lines, bool $submitted, \Closure $row): array
+    public static function groups(array $lines, TeachingStage $stage, \Closure $row): array
     {
         $here = static fn (RosterLine $line): bool => $line->checkedInAt !== null;
         $waiting = static fn (RosterLine $line): bool => $line->waiting();
-        $sorted = $submitted
-            ? [['Here', 'here', $here], ['Did not come', 'didNotCome', static fn (RosterLine $line): bool => ! $here($line)]]
-            : [['Waiting to sign', 'waiting', $waiting], ['Not here yet', 'notHereYet', static fn (RosterLine $line): bool => ! $here($line) && ! $waiting($line)], ['Here', 'here', $here]];
+        $absent = static fn (RosterLine $line): bool => ! $here($line) && ! $waiting($line) && $line->noShow;
+        $coming = static fn (RosterLine $line): bool => ! $here($line) && ! $waiting($line) && ! $line->noShow;
+        $named = [
+            'here' => ['Here', 'here', $here],
+            'waiting' => ['Waiting to sign', 'waiting', $waiting],
+            'coming' => ['Not here yet', 'notHereYet', $coming],
+            'absent' => ['Did not come', 'didNotCome', $absent],
+        ];
+        $sorted = match ($stage) {
+            TeachingStage::Before => [['Registered', 'registered', static fn (RosterLine $line): bool => true]],
+            TeachingStage::AtTheDoor => [$named['waiting'], $named['coming'], $named['here'], $named['absent']],
+            TeachingStage::InProgress, TeachingStage::Ended => [$named['here'], $named['waiting'], $named['coming'], $named['absent']],
+            TeachingStage::Submitted => [$named['here'], ['Did not come', 'didNotCome', static fn (RosterLine $line): bool => ! $here($line)]],
+        };
         $groups = [];
         foreach ($sorted as [$heading, $testid, $belongs]) {
             $people = array_values(array_filter($lines, $belongs));
@@ -474,33 +527,43 @@ final readonly class ShowTeachingCard
      * What one row of the kit's roster is given: the person's marks, Check in with its key, More, and,
      * where the row offers it ($completes), Mark completed: where the program grants more than one
      * certification, it opens the form that names which were earned, and a row marked completed names
-     * those earned where they are fewer than it grants. Then what the screen gives the row beyond them
-     * ({@see RosterScreen::row()}).
+     * those earned where they are fewer than it grants. The stage chooses the button: before check-in opens
+     * the row has none and More alone, since nobody is checked in yet; once the class has ended Mark completed
+     * is the primary button and Check in is drawn secondary, since arriving now is the exception. The badge of
+     * the person's messages opens their thread ({@see ShowTeachingMessages}). Then what the screen gives the row
+     * beyond them ({@see RosterScreen::row()}).
      *
      * @param  Request  $request  The request, for the key the row's Check in carries.
      * @param  RosterScreen  $screen  The screen of the class's roster type.
      * @param  Session  $session  The class.
      * @param  RosterLine  $line  The person.
      * @param  bool  $completes  Whether Mark completed is the button of a row here: the class has started and the class grants a certification.
-     * @param  ?array{action: string, key: string, permitted: bool, sent: ?string}  $signing  Show code to sign and the line of the newest link, for a person waiting to sign; null for none.
+     * @param  ?array{action: string, key: string, permitted: bool, sent: ?string}  $signing  Show code and the line of the newest link, for a person waiting to sign; null for none.
+     * @param  TeachingStage  $stage  Where the class stands.
      * @return array<string, mixed>
      */
-    private function row(Request $request, RosterScreen $screen, Session $session, RosterLine $line, bool $completes, ?array $signing): array
+    private function row(Request $request, RosterScreen $screen, Session $session, RosterLine $line, bool $completes, ?array $signing, TeachingStage $stage): array
     {
         $at = ['sessionId' => $session->id, 'registrationId' => $line->registrationId];
         $granted = $session->grantedCertifications ?? [];
+        $before = $stage === TeachingStage::Before;
+        $ended = $stage === TeachingStage::Ended;
 
         return [
             'line' => $line,
             'photo' => $line->photo,
-            'checkIn' => $line->checkedInAt === null && ! $line->waiting() ? $this->urls->route('portal.teaching.checkIn', $at) : null,
+            'checkIn' => ! $before && $line->checkedInAt === null && ! $line->waiting() ? $this->urls->route('portal.teaching.checkIn', $at) : null,
+            'checkInVariant' => $ended ? 'secondary' : 'primary',
             'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $line->registrationId)),
-            'completion' => $completes ? $this->urls->route('portal.teaching.completion', $at) : null,
+            'completion' => $completes && ! $before ? $this->urls->route('portal.teaching.completion', $at) : null,
+            'completionVariant' => $ended ? 'primary' : 'secondary',
             'completionForm' => $completes && count($granted) > 1 && ! $line->completed ? $this->urls->route('portal.teaching.completion.show', $at) : null,
             'earned' => $line->completed && count($line->earned) < count($granted) ? $line->earned : [],
             'more' => $this->urls->route('portal.teaching.person', $at),
-            'signing' => $signing,
-            'sent' => $signing['sent'] ?? null,
+            'messagesHref' => $this->urls->route('portal.teaching.messages', $at),
+            'unread' => $line->unreadMessageCount ?? 0,
+            'signing' => $before ? null : $signing,
+            'sent' => $before ? null : $signing['sent'] ?? null,
             ...$screen->row($session, $line),
         ];
     }
@@ -554,108 +617,16 @@ final readonly class ShowTeachingCard
     }
 
     /**
-     * The two buttons under the roster, with their words: Move and Cancel class where a change by this
-     * person would be made at once, and otherwise Ask to move and Ask to cancel, which are not drawn while
-     * a request of the class waits.
-     *
-     * @param  Session  $session  The class.
-     * @return ?array{move: string, cancel: string, moveWords: string, cancelWords: string, atOnce: bool} Null where neither is drawn; `atOnce` where the change is made at once, so its form, saved, leads to the page drawn whole.
-     */
-    private function ask(Session $session): ?array
-    {
-        $atOnce = $session->yours?->mayMoveOrCancel === true;
-        if (! $atOnce && $session->pendingChangeRequest !== null) {
-            return null;
-        }
-
-        return [
-            'move' => $this->urls->route('portal.teaching.changeRequests.move', ['sessionId' => $session->id]),
-            'cancel' => $this->urls->route('portal.teaching.changeRequests.cancel', ['sessionId' => $session->id]),
-            'moveWords' => $atOnce ? 'Move' : self::ASK_TO_MOVE,
-            'cancelWords' => $atOnce ? 'Cancel class' : self::ASK_TO_CANCEL,
-            'atOnce' => $atOnce,
-        ];
-    }
-
-    /**
-     * Message the class: where its form is, and whether the person may send it now, as the class's own
-     * answer says (`yours.mayMessage`).
-     *
-     * @param  Session  $session  The class.
-     * @return ?array{address: string, allowed: bool} Null for a canceled class, which has no such act.
-     */
-    private function message(Session $session): ?array
-    {
-        if ($session->cancellation !== null) {
-            return null;
-        }
-
-        return [
-            'address' => $this->urls->route('portal.teaching.message', ['sessionId' => $session->id]),
-            'allowed' => $session->yours?->mayMessage === true,
-        ];
-    }
-
-    /**
-     * Links: where the form of the class's own links is, and whether the person may set them now, as the
-     * class's own answer says (`yours.maySetLinks`).
-     *
-     * @param  Session  $session  The class.
-     * @return ?array{address: string, allowed: bool} Null for a canceled class, whose links are not set.
-     */
-    private function links(Session $session): ?array
-    {
-        if ($session->cancellation !== null) {
-            return null;
-        }
-
-        return [
-            'address' => $this->urls->route('portal.teaching.links', ['sessionId' => $session->id]),
-            'allowed' => $session->yours?->maySetLinks === true,
-        ];
-    }
-
-    /**
-     * The request of the class that waits for an admin, as its notice draws it: what was asked, the reason
-     * and the day, where the class's requests can be read, and Withdraw.
-     *
-     * @param  Session  $session  The class.
-     * @param  ?PendingCall<SessionChangeRequestList>  $asked  The class's requests, asked with the card's reads; null where none waits.
-     * @return ?array{words: string, reason: ?string, asked: ?string, withdraw: string, etag: ?string} Null where none waits; the reason, the day and the request's version tag are null where the requests cannot be read.
-     */
-    private function pending(Session $session, ?PendingCall $asked): ?array
-    {
-        $pending = $session->pendingChangeRequest;
-        $words = $pending === null ? null : ChangeRequestWords::yours($pending->type);
-        if ($pending === null || $words === null) {
-            return null;
-        }
-        $request = $this->changeRequests->find($session->id, $pending->id, $asked);
-        $read = $request instanceof SessionChangeRequest ? $request : null;
-
-        return [
-            'words' => $words,
-            'reason' => $read?->reason,
-            'asked' => $read?->createdAt->setTimezone($this->organization->zone())->format('l j F'),
-            'withdraw' => $this->urls->route('portal.teaching.changeRequests.withdraw', ['sessionId' => $session->id, 'sessionChangeRequestId' => $pending->id]),
-            'etag' => $read?->etag,
-        ];
-    }
-
-    /**
-     * The person's own reimbursement requests on the class, as the card's part draws them, with where Ask for a
-     * reimbursement opens its form.
+     * The person's own reimbursement requests on the class, as the card's part draws them under the roster: each
+     * with Withdraw beside one that waits.
      *
      * @param  Request  $request  The request, for the version tag a form drew.
      * @param  Session  $session  The class.
      * @param  ReimbursementRequestList|Refusal|null  $listed  The person's requests on it; null where who is calling is not known.
-     * @return array{requests: list<array{request: ReimbursementRequest, withdraw: ?string, etag: ?string}>, refused: ?ShownRefusal, ask: string, relationships: list<Relationship>}
+     * @return array{requests: list<array{request: ReimbursementRequest, withdraw: ?string, etag: ?string}>, refused: ?ShownRefusal}
      */
     private function reimbursements(Request $request, Session $session, ReimbursementRequestList|Refusal|null $listed): array
     {
-        // The person asks for their own; a class is named on an ask only by a person the class names (PAY-74).
-        $personId = $this->access->id();
-        $named = $personId !== null && array_filter($session->instructors ?? [], static fn (object $instructor): bool => $instructor->id === $personId) !== [];
         $requests = [];
         foreach ($listed instanceof ReimbursementRequestList ? $listed->items : [] as $asked) {
             $waits = $asked->state === ReimbursementRequestState::Waiting;
@@ -669,8 +640,6 @@ final readonly class ShowTeachingCard
         return [
             'requests' => $requests,
             'refused' => $listed instanceof Refusal ? ShownRefusal::of($listed) : null,
-            'ask' => $this->urls->route('portal.teaching.reimbursements.new', ['sessionId' => $session->id]),
-            'relationships' => $named ? [Relationship::Own] : [],
         ];
     }
 

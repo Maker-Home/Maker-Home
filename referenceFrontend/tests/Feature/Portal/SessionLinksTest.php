@@ -194,12 +194,12 @@ final class SessionLinksTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptCard($this->taught());
 
-        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $html = (string) $this->get(self::card('/options'))->assertOk()->getContent();
 
         $foot = InPlace::part($html, 'cardFoot');
         $this->assertStringContainsString('href="'.self::card('/links').'" data-mh-modal data-mh-target="'.ShowTeachingCard::LINKS.'" data-testid="classLinks">Links</a>', $html);
         $this->assertLessThan(strpos($foot, 'data-testid="editProgram"'), strpos($foot, 'data-testid="classLinks"'));
-        $this->assertStringContainsString('/assets/orderRows.js', $html);
+        $this->assertStringContainsString('/assets/orderRows.js', (string) $this->get(self::card())->assertOk()->getContent(), 'The card loads the script the form of the links uses in the modal.');
         $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $this->get(self::card('/links'))->assertOk();
         $this->assertSame([], $this->writes());
@@ -210,7 +210,7 @@ final class SessionLinksTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptCard($this->taught(false));
 
-        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $html = (string) $this->get(self::card('/options'))->assertOk()->getContent();
 
         InPlace::assertDisabledIn(InPlace::part($html, 'cardFoot'), 'classLinks');
         $this->assertStringNotContainsString('href="'.self::card('/links').'"', $html);
@@ -305,8 +305,8 @@ final class SessionLinksTest extends PortalTestCase
         $this->scriptCard($saved);
         $html = (string) $this->get($card, InPlace::read(ShowTeachingCard::LINKS))->assertOk()->getContent();
         $this->assertStringContainsString('>Glue chart</a>', InPlace::part($html, 'cardHead'));
-        $this->assertStringContainsString('data-testid="classLinks"', InPlace::part($html, 'cardFoot'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.SetSessionLinks::SAVED.'</div>', $html);
+        $this->assertStringContainsString('data-testid="classLinks"', InPlace::part((string) $this->get(self::card('/options'))->assertOk()->getContent(), 'cardFoot'));
     }
 
     public function test_removing_every_link_sends_an_empty_list(): void

@@ -15,6 +15,7 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\RegistrationMessages\ListRegistrationMessages;
+use App\Http\Controllers\Api\RegistrationMessages\MarkRegistrationMessagesRead;
 use App\Http\Controllers\Api\RegistrationMessages\SendRegistrationMessage;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
@@ -33,6 +34,16 @@ Route::get('/registrations/{registrationId}/messages', [ListRegistrationMessages
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink),
+]);
+// Whoever reads the thread marks it read to their person, so the roster counts what is unread to them. It sets a
+// state, so a repeat changes nothing; an integration key alone marks nothing and is answered as made.
+Route::put('/registrations/{registrationId}/messages/readMark', [MarkRegistrationMessagesRead::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'registrationMessage', action: 'view', alsoFor: [Relationship::Guardian, Relationship::Own, Relationship::Registrar, Relationship::ScopeSubject, Relationship::Instructor]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::ManageRegistrationLink),
+    SetResponseStatus::using(204),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 // The messages about a registration (EVT-46), one thread between its person's side and the instructors named
 // on its class. The person, a guardian, whoever registered and paid for them, the link that manages it, and an

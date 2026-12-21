@@ -8,6 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Sessions\RosterActions;
 use App\Services\Sessions\RosterSheet;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Sessions\RosterLine;
@@ -83,7 +84,9 @@ final readonly class ShowAttendancePerson
                 'permitted' => $managed->mayTakeAttendance === true,
             ] : null,
             'completion' => $this->urls->route('admin.sessions.attendance.completion.clear', $at),
+            'completionForm' => count($session->grantedCertifications ?? []) > 1 ? $this->urls->route('admin.sessions.attendance.completion.show', $at) : null,
             'notCompleted' => $this->urls->route('admin.sessions.attendance.notCompleted.show', $at),
+            'arrive' => ['action' => $this->urls->route('admin.sessions.attendance.checkIn', $at), 'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $registrationId))],
             // The messages about the registration, with whom each went to (EVT-46).
             'messages' => $this->urls->route('admin.sessions.attendance.messages', $at),
         ], true, $this->urls->route('admin.sessions.attendance', ['sessionId' => $sessionId]), 'layouts.admin', $permitted);

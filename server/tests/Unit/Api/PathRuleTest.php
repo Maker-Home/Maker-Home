@@ -82,8 +82,8 @@ final class PathRuleTest extends TestCase
 
     public function test_the_censuses_hold_the_lines_the_design_writes(): void
     {
-        // The website directory's line is switched off with its routes (DIR-1 to DIR-5): 50 with it.
-        $this->assertCount(47, PathCensus::PARTS);
+        // The website directory's line is switched off with its routes (DIR-1 to DIR-5): 51 with it.
+        $this->assertCount(48, PathCensus::PARTS);
         $this->assertSame(['endAllSignInSessions', 'setSessionInstructors'], array_keys(PathCensus::WHOLE_COLLECTIONS));
         $this->assertCount(25, PathCensus::CREATES_READ_ELSEWHERE);
         $this->assertCount(6, PathCensus::SIGN_IN_FLOWS);

@@ -220,7 +220,7 @@ final class TeachingOnboardingTest extends PortalTestCase
 
         $this->assertMatchesRegularExpression('#Waiting to sign \(1\).*rosterRow-'.A::id('wes').'.*Not here yet \(1\).*rosterRow-'.A::id('nia').'.*Here \(2\).*rosterRow-'.A::id('hal').'.*rosterRow-'.A::id('oli').'#s', $roster);
         $waiting = self::row($roster, 'wes');
-        $this->assertStringContainsString('Show code to sign', $waiting);
+        $this->assertStringContainsString('Show code', $waiting);
         $this->assertStringNotContainsString('Onboard', $waiting);
 
         $notYet = self::row($roster, 'nia');

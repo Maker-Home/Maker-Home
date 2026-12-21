@@ -59,7 +59,7 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
             ['etag' => '"r0a3febb6180ad15b870c99d8237e4392"', 'hardwareId' => A::id('here'), 'name' => 'Shop tablet', 'pointedHere' => true, 'available' => false],
         ]]);
 
-        $card = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), CheckInTabletsCard::PART);
+        $card = InPlace::part((string) $this->get(self::classOptions())->assertOk()->getContent(), CheckInTabletsCard::PART);
 
         $this->assertStringContainsString(TabletWords::CARD_TITLE, $card);
         $this->assertStringContainsString('action="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/check-in-tablets/'.A::id('free').'" data-mh-target="'.CheckInTabletsCard::PART.'"', $card);
@@ -71,7 +71,7 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
     {
         $this->api->respond('GET', self::tablets(), 404, A::refusal('notFound', 'There is no such session.'));
 
-        $card = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), CheckInTabletsCard::PART);
+        $card = InPlace::part((string) $this->get(self::classOptions())->assertOk()->getContent(), CheckInTabletsCard::PART);
 
         InPlace::assertDisabledIn($card, 'pointTablet', TabletWords::CANT_POINT);
         $this->assertStringNotContainsString('There is no such session.', $card);
@@ -85,14 +85,23 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
         $this->api->fallback('GET', self::tablets(), 200, ['items' => []]);
         $press = 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/check-in-tablets/'.$tablet;
 
-        $this->call('PUT', $press, [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::card()))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
-        $read = (string) $this->get(self::card(), InPlace::read(CheckInTabletsCard::PART))->assertOk()->getContent();
-        $this->call('DELETE', $press, [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::card()))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
-        $this->delete($press)->assertStatus(303)->assertRedirect('http://localhost/portal/teaching/'.A::id(self::CLASS_WORD));
+        // The tablets stand in the class's options, and each press comes back to them, so the sheet is drawn again with the tablet as it now stands.
+        $this->call('PUT', $press, [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::classOptions()))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::classOptions());
+        $read = (string) $this->get(self::classOptions(), InPlace::read(CheckInTabletsCard::PART))->assertOk()->getContent();
+        $this->call('DELETE', $press, [], [], [], InPlace::pressed(CheckInTabletsCard::PART, self::classOptions()))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::classOptions());
+        $this->delete($press)->assertStatus(303)->assertRedirect(self::classOptions());
 
         InPlace::part($read, CheckInTabletsCard::PART);
         $this->assertStringNotContainsString('data-testid="done"', $read);
         $this->assertCount(2, $this->api->callsTo('DELETE', self::tablets().'/'.$tablet));
+    }
+
+    /**
+     * The class's options, which hold the card of the tablets.
+     */
+    private static function classOptions(): string
+    {
+        return self::card().'/options';
     }
 
     /**

@@ -45,7 +45,9 @@
 // the dialog shows read again in the dialog after those seconds, a set number of times for one charge,
 // as public/assets/parts.js reads it on a page of its own.
 // When a modal in which something was saved, by a step or by a page that stays, closes, the parts its
-// opener names are redrawn.
+// opener names are redrawn; so are they when it showed a page whose body is marked data-mh-modal-changes, a
+// page whose read itself changes what the page under it shows (a thread of messages, which its read marks
+// read).
 //
 // An "are you sure" box (a <details data-mh-confirm-action>) shows its own body in the dialog, and gets
 // it back when the dialog closes; its form is sent as an ordinary form, or, where it names parts
@@ -515,7 +517,7 @@
         targets = targetsOf(link);
         under = window.location.href;
         openedAt = address;
-        saved = false;
+        saved = body.hasAttribute('data-mh-modal-changes');
         nameOpener(link);
         show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'), body.hasAttribute('data-mh-modal-address') ? address : null, body.getAttribute('data-mh-modal-width'));
     };
@@ -573,6 +575,9 @@
         }
         current = answer && answer.url ? answer.url : address;
         typed = false;
+        if (body.hasAttribute('data-mh-modal-changes')) {
+            saved = true;
+        }
         show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'), null, body.getAttribute('data-mh-modal-width'));
     };
 

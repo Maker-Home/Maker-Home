@@ -25,7 +25,8 @@ final class AttendanceMessagesTest extends SessionsScreenTestCase
     }
 
     /**
-     * Script the registration, read with its messages: one, sent to an instructor by email.
+     * Script the registration, read with its messages: one, sent to an instructor by email; and the mark of the
+     * thread read, which each read of the page sends.
      */
     private function scriptThread(): void
     {
@@ -35,6 +36,7 @@ final class AttendanceMessagesTest extends SessionsScreenTestCase
                 'writtenByIntegrationKey' => null, 'writtenAs' => 'student', 'arrivedBy' => 'reply', 'text' => 'Is parking free?', 'attachmentsDropped' => 0, 'createdAt' => A::MOMENT,
                 'deliveries' => [['recipient' => A::personSummary('teacher', 'Sample Instructor'), 'channel' => 'email', 'state' => 'sent', 'sentAt' => A::MOMENT]],
             ]])], 'includable' => ['messages'], 'includeWaiting' => []]);
+        $this->api->respond('PUT', '/api/v1/registrations/'.A::id('registration').'/messages/readMark', 204);
     }
 
     public function test_the_thread_says_whom_each_message_went_to_and_send_is_offered_to_an_admin_who_writes(): void
@@ -46,6 +48,7 @@ final class AttendanceMessagesTest extends SessionsScreenTestCase
 
         $page->assertSeeTextInOrder(['Messages about Sample class', 'With Sample Member', 'Sample Member', 'Is parking free?', 'Sample Instructor, Email: Sent', 'Your message', 'Send']);
         $this->assertStringNotContainsString('data-testid="modalSave"', (string) $page->getContent(), 'Send is drawn to press.');
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/registrations/'.A::id('registration').'/messages/readMark'), 'Reading the thread marks it read.');
     }
 
     public function test_send_is_drawn_disabled_for_an_admin_who_may_not_write(): void

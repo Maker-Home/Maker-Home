@@ -81,7 +81,7 @@ final readonly class TeachingTime
      * @param  Session  $session  The class.
      * @param  bool  $submittable  Whether attendance can be submitted now.
      * @param  ?PendingCall<TimeEntryList>  $asked  Its entries, asked already ({@see ask()}); null to ask them now.
-     * @return array{timed: bool, line: ?array{words: ?string, start: ?string, end: ?string}} The line null where the list gives no entry for the person, or cannot be read.
+     * @return array{timed: bool, line: ?array{words: ?string, start: ?string, end: ?string, startedAt: ?\DateTimeImmutable, endedAt: ?\DateTimeImmutable}} The line null where the list gives no entry for the person, or cannot be read; with when Start class and End class were pressed, null for not yet.
      */
     public function of(Session $session, bool $submittable, ?PendingCall $asked = null): array
     {
@@ -97,6 +97,8 @@ final readonly class TeachingTime
             'words' => $this->words($entry, $submitted),
             'start' => ! $submitted && $entry->startedAt === null && $entry->stoppedAt === null ? $this->urls->route('portal.teaching.start', $at) : null,
             'end' => ! $submitted && ! $submittable && $entry->startedAt !== null && $entry->stoppedAt === null ? $this->urls->route('portal.teaching.end', $at) : null,
+            'startedAt' => $entry->startedAt,
+            'endedAt' => $entry->stoppedAt,
         ]];
     }
 

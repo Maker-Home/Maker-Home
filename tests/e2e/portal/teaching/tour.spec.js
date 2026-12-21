@@ -1,7 +1,8 @@
 // The guided tour of the instructor's card (docs/design.md POR-21, POR-12), at 360 pixels, for a person
 // who teaches: an admin named instructor of a class that takes registrations here, since a session nobody
 // registers for has no roster and makes nobody its teacher. The first time they open the class's card, a
-// notice offers the tour; Not now ends the offer for good and keeps the small "?" link in the card's head.
+// notice offers the tour; Not now ends the offer for good and keeps the small "?" link in the card's head,
+// beside Class options.
 // The watch fails any breach of the content security policy.
 
 import { runFixture } from '../../helpers/fixtures.js';
@@ -44,4 +45,5 @@ test('Not now ends the offer for good and shows the link in its place', async ({
     await page.reload();
     await expect(page.getByTestId('tourOffer')).toBeHidden();
     await expect(page.getByTestId('tourAgain')).toBeVisible();
+    await expect(page.getByTestId('classOptions')).toBeVisible();
 });

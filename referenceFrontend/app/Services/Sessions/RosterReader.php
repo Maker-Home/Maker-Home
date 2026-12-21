@@ -13,6 +13,7 @@ use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registrant;
 use App\ApiClient\RegistrantList;
+use App\ApiClient\RegistrationMessageWrittenAs;
 use App\ApiClient\RegistrationState;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
@@ -146,6 +147,10 @@ final readonly class RosterReader
             $registrant->completionNote,
             $registrant->notCompletedBefore,
             $registrant->messageCount,
+            $registrant->unreadMessageCount,
+            $registrant->lastMessageAt,
+            $registrant->lastMessageExcerpt,
+            in_array($registrant->lastMessageWrittenAs, [RegistrationMessageWrittenAs::Instructor, RegistrationMessageWrittenAs::Admin], true),
         );
     }
 }

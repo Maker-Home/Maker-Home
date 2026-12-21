@@ -228,6 +228,7 @@ enum KitGroup: string
                 'open-link' => ['Open link', 'The address of a document that is a link, with Open link.'],
             ],
             self::Flows => [
+                'action-bar' => ['Action bar', 'A page\'s quick acts, fixed to the foot on a phone.'],
                 'code-panel' => ['Code panel', 'A code a person scans with their phone, in its state.'],
                 'tour' => ['Guided tour', 'A tour of a page\'s controls.'],
             ],

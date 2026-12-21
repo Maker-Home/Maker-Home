@@ -6,6 +6,7 @@ namespace App\Http\Resources\Registrations;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Contract\StringFormat;
+use App\Enums\Registrations\RegistrationMessageWrittenAs;
 use App\Enums\Sessions\Attendance;
 use App\Enums\Sessions\RegistrationState;
 use App\Http\Resources\Reference;
@@ -35,7 +36,7 @@ use App\Support\PublicId;
  * refunded yet and the payment it is owed on (EVT-8), is given only to a caller who may see the person's money.
  * Whether the person has completed the session's program (EVT-1) is given only to a caller who may view the
  * holdings of every certification the program grants, a holding limited to the program counting. How many
- * messages there are about each registration, and when the newest was written (EVT-46), is given to a caller
+ * messages there are about each registration, how many of them are unread to the caller, and when the newest was written, by whom and its first line (EVT-46), is given to a caller
  * who may read them, an instructor named on the session among them, and never to a check-in tablet's key.
  */
 final readonly class Registrant implements ShownForRecord
@@ -97,6 +98,12 @@ final readonly class Registrant implements ShownForRecord
         #[ShownWith(Permission::EventsRegistrationMessageView, Permission::EventsRegistrationMessageMineView)] #[Derived] public ?int $messageCount = null,
         /** @var ?\DateTimeInterface When the newest message about it was written; null for none, and to a caller who may not read them. */
         #[ShownWith(Permission::EventsRegistrationMessageView, Permission::EventsRegistrationMessageMineView)] #[Derived] public ?\DateTimeInterface $lastMessageAt = null,
+        /** @var ?int How many messages of the person's side are unread to the caller: written after the caller last opened the thread or replied in it, or all of them where the caller never has, never one the caller wrote (EVT-46); 0 to an integration key alone, and null to a caller who may not read them. */
+        #[ShownWith(Permission::EventsRegistrationMessageView, Permission::EventsRegistrationMessageMineView)] #[Derived] public ?int $unreadMessageCount = null,
+        /** @var ?RegistrationMessageWrittenAs What the writer of the newest message was to the registration; null for none, and to a caller who may not read them. */
+        #[ShownWith(Permission::EventsRegistrationMessageView, Permission::EventsRegistrationMessageMineView)] #[Derived] public ?RegistrationMessageWrittenAs $lastMessageWrittenAs = null,
+        /** @var ?string The first line of the newest message's words, 120 characters at most; null for none, and to a caller who may not read them. */
+        #[ShownWith(Permission::EventsRegistrationMessageView, Permission::EventsRegistrationMessageMineView)] #[Derived] public ?string $lastMessageExcerpt = null,
     ) {}
 
     /**

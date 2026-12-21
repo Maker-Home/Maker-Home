@@ -377,12 +377,12 @@ final class KitRosterTest extends TestCase
             'data-testid="sampleSigningEnded"', 'The code ran out. A Third Person hasn&#039;t signed.',
             'data-testid="liveScan"',
             'data-testid="rosterParts"',
-            'data-testid="sampleWaitingGroupGroup"', 'Waiting to sign (3)', 'data-testid="sampleRowArrived"', 'Waiting to sign</span>', 'Ask them to sign it on their phone.', 'Show code to sign',
-            'data-testid="sampleRowLinkSent"', 'Link sent to s•••@e•••.com at 9:58', 'Show code to sign',
-            'data-testid="sampleRowSigningNoPermission"', 'disabled title="You do not have permission for this."', 'Show code to sign<span class="visually-hidden">, You do not have permission for this.</span>',
+            'data-testid="sampleWaitingGroupGroup"', 'Waiting to sign (3)', 'data-testid="sampleRowArrived"', 'Waiting to sign</span>', 'Ask them to sign it on their phone.', 'Show code',
+            'data-testid="sampleRowLinkSent"', 'Link sent to s•••@e•••.com at 9:58', 'Show code',
+            'data-testid="sampleRowSigningNoPermission"', 'disabled title="You do not have permission for this."', 'Show code<span class="visually-hidden">, You do not have permission for this.</span>',
             'data-testid="sampleRosterGroup"', 'Not here yet (5)',
             'data-testid="sampleRowWaiting"', 'Check in',
-            'data-testid="sampleRowGuests"', 'with 2 guests',
+            'data-testid="sampleRowGuests"', 'with 2 guests', 'aria-label="2 messages with Another Person" data-mh-unread="true"',
             'data-testid="sampleRowUnsigned"', 'Not signed yet',
             'data-testid="sampleRowPhoto"', 'mh-roster__photo',
             'data-testid="sampleRowNoShow"', 'No-show</span>', 'Check in',
@@ -395,7 +395,7 @@ final class KitRosterTest extends TestCase
             'data-testid="sampleLockedGroupGroup"', 'Did not come (1)', 'data-testid="sampleRowLockedNoShow"', 'No-show</span>',
             'id="sampleSheet"', 'data-testid="sampleSheet"', 'Guests here: 1 of 2', 'Fewer', 'More', 'Late</button>', 'Left early</button>', 'Undo check-in</button>',
             'id="sampleWaitingSheet"', 'data-testid="sampleWaitingSheetEmailLink"', 'Email the link', 'Send to s•••@e•••.com', 'Their parent or guardian on record gets it too.',
-            'Or another email address', 'Send</button>', 'Undo</button>',
+            'Or another email address', 'Send</button>', 'Undo arrival</button>',
         ]);
         $this->assertSame(11, substr_count($html, 'href="'.route('kit.roster', [], false).'#sampleSheet" data-mh-modal'), 'Each row that can be changed opens the sample sheet.');
         $this->assertSame(20, substr_count($html, 'action="'.$send.'"'), 'Every form of the rows that can be changed, of the two sheets, the code panel\'s three and the scan panel\'s one, sends to the kit\'s own address.');

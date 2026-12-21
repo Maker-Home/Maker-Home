@@ -10492,6 +10492,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Mark the messages about a registration read.
+     *
+     * `PUT /api/v1/registrations/{registrationId}/messages/readMark`, permission events.registrationMessage.view.
+     *
+     * @param  string  $registrationId  The registration's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function markRegistrationMessagesRead(string $registrationId): true|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/registrations/{registrationId}/messages/readMark', ['{registrationId}' => rawurlencode((string) $registrationId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * Take the seat offered to a place on a session's waitlist.
      *
      * `POST /api/v1/sessionWaitlistEntries/{sessionWaitlistEntryId}/purchases`, permission events.waitlistPurchase.create.

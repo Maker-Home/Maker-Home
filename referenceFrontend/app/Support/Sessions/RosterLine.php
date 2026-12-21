@@ -50,6 +50,10 @@ final readonly class RosterLine
      * @param  ?string  $completionNote  The note left with Did not complete, where the server gives it; null otherwise.
      * @param  ?NotCompletedBefore  $notCompletedBefore  The latest earlier class of the program they were marked Did not complete in, with its note, where the server gives it; null otherwise.
      * @param  ?int  $messageCount  How many messages there are about their registration (EVT-46), where the server gives it; null otherwise.
+     * @param  ?int  $unreadMessageCount  How many of the person's side's messages are unread to the caller, where the server gives it; null otherwise.
+     * @param  ?\DateTimeImmutable  $lastMessageAt  When the newest message was written, where the server gives it; null for none.
+     * @param  ?string  $lastMessageExcerpt  The first line of the newest message, where the server gives it; null for none.
+     * @param  bool  $lastMessageYours  Whether the newest message was written by the session's side: an instructor or an admin.
      */
     public function __construct(
         public string $registrationId,
@@ -79,6 +83,10 @@ final readonly class RosterLine
         public ?string $completionNote = null,
         public ?NotCompletedBefore $notCompletedBefore = null,
         public ?int $messageCount = null,
+        public ?int $unreadMessageCount = null,
+        public ?\DateTimeImmutable $lastMessageAt = null,
+        public ?string $lastMessageExcerpt = null,
+        public bool $lastMessageYours = false,
     ) {}
 
     /**

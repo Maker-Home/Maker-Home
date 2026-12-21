@@ -71,7 +71,9 @@ final class TeachingTest extends PortalTestCase
     }
 
     /**
-     * A class the person teaches, as listSessions and readSession answer it to them.
+     * A class the person teaches, as listSessions and readSession answer it to them, with check-in open from eight
+     * hours before it starts, as an organization that opens it all day sets it, so the card stands at the door
+     * from the test's noon on.
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $title  Its title.
@@ -83,9 +85,11 @@ final class TeachingTest extends PortalTestCase
     private static function taught(string $word, string $title, \DateTimeImmutable $starts, bool $mayTake = true, array $fields = []): array
     {
         $session = C::session($word, $title, $starts, [
+            'etag' => '"r2f8d90258c69986c40b60fe34292b959"',
             'priceFor' => 'member',
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => $mayTake, 'maySubmitAttendance' => $mayTake],
             'instructors' => [['id' => A::id('signedIn'), 'etag' => '"r0ad600f284e24ff14fdd05e69b2a7859"', 'name' => 'Sample Member', 'photoUrl' => null]],
+            'checkInOpensAt' => $starts->modify('-8 hours')->format(C::MOMENT),
         ]);
         if ($mayTake) {
             $session = [...$session, 'registeredCount' => 8, 'checkedInCount' => 5, 'noShowCount' => 1];
@@ -455,9 +459,9 @@ final class TeachingTest extends PortalTestCase
         $page = $this->get(self::card())->assertOk();
 
         self::assertPortalPage($page);
-        $page->assertSeeTextInOrder(['Woodshop basics', $this->now->format('D j F').' · 6:00 pm to 8:00 pm · Area one', '0', 'of 2 here', '3 guests', 'Scan a code', 'Add a walk-in', 'Not here yet (2)', 'Amy Arrived', 'Bob Brown', 'with 3 guests']);
+        $page->assertSeeTextInOrder(['Woodshop basics', $this->now->format('D j F').' · 6:00 pm to 8:00 pm · Area one', 'Check-in open · starts in 6 hours', '0', 'of 2 here', '3 guests', 'Scan', 'Walk-in', 'Not here yet (2)', 'Amy Arrived', 'Bob Brown', 'with 3 guests']);
         $page->assertDontSeeText('Registered')->assertDontSee('data-testid="classFacts"', false);
-        $page->assertSeeInOrder(['data-testid="classSummary"', 'data-testid="scanPanel"', 'data-testid="addWalkIn"', 'id="cardRoster"', 'data-testid="askForChange"'], false);
+        $page->assertSeeInOrder(['data-testid="classOptions"', 'data-testid="classSummary"', 'data-testid="cardBar"', 'data-testid="scanButton"', 'data-testid="addWalkIn"', 'data-testid="scanPanel"', 'id="cardRoster"'], false);
         $page->assertDontSee('data-testid="submitAttendance"', false);
     }
 
@@ -478,13 +482,14 @@ final class TeachingTest extends PortalTestCase
         $page = $this->get(self::card())->assertOk();
         $html = (string) $page->getContent();
 
-        $page->assertSeeTextInOrder(['1', 'of 4 here', '1 waiting to sign', 'Waiting to sign (1)', 'Zed Waiting', 'Not here yet (2)', 'Bob Absent', 'No-show', 'Dan Unsigned', 'Not signed yet', 'Here (1)', 'Amy Arrived', 'Late']);
+        $page->assertSeeTextInOrder(['1', 'of 4 here', '1 waiting to sign', 'Waiting to sign (1)', 'Zed Waiting', 'Not here yet (1)', 'Dan Unsigned', 'Not signed yet', 'Here (1)', 'Amy Arrived', 'Late', 'Did not come (1)', 'Bob Absent', 'No-show']);
         $page->assertDontSeeText('Held Unpaid')->assertDontSeeText('Not checked in');
-        $this->assertSame(2, substr_count(self::groupOf($html, 'notHereYet'), '>Check in<span'), 'Each person not here yet, a no-show too, has Check in.');
+        $this->assertSame(1, substr_count(self::groupOf($html, 'notHereYet'), '>Check in<span'), 'A person not here yet has Check in.');
+        $this->assertSame(1, substr_count(self::groupOf($html, 'didNotCome'), '>Check in<span'), 'A no-show has Check in too, since they may arrive after all.');
         $this->assertStringNotContainsString('<form', self::groupOf($html, 'here'), 'A person here has no button but More where the class grants nothing.');
         $this->assertStringContainsString('data-testid="rosterRowTime"', self::groupOf($html, 'here'));
-        $this->assertSame(1, substr_count(self::groupOf($html, 'waiting'), '<form'), 'A person waiting has Show code to sign alone.');
-        $this->assertStringContainsString('>Show code to sign<span', self::groupOf($html, 'waiting'));
+        $this->assertSame(1, substr_count(self::groupOf($html, 'waiting'), '<form'), 'A person waiting has Show code alone.');
+        $this->assertStringContainsString('>Show code<span', self::groupOf($html, 'waiting'));
         foreach (['zed', 'amy', 'bob', 'dan'] as $word) {
             $page->assertSee('href="'.self::person($word).'" data-mh-modal data-mh-tour-target="rowMore" data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false);
         }
@@ -582,7 +587,7 @@ final class TeachingTest extends PortalTestCase
         $this->get(self::card())->assertOk()->assertDontSeeText('Mark completed')->assertDontSee('data-testid="submitAttendance"', false);
 
         $this->travelTo($this->now->setTime(18, 30));
-        $html = (string) $this->get(self::card())->assertOk()->assertSeeTextInOrder(['1 completed', 'Here (2)', 'Amy Arrived', 'Mark completed', 'Cat Completed', 'Completed', 'Submit attendance'])->getContent();
+        $html = (string) $this->get(self::card())->assertOk()->assertSeeTextInOrder(['1 completed', 'Submit attendance', 'Here (2)', 'Amy Arrived', 'Mark completed', 'Cat Completed', 'Completed'])->getContent();
         $this->assertStringContainsString('<form method="post" action="'.self::person('amy').'/completion"', $html);
         $this->assertMatchesRegularExpression('#action="'.preg_quote(self::person('cat'), '#').'/completion"[^>]*>\s*<input type="hidden" name="_token"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">\s*<input type="hidden" name="etag" value="'.preg_quote(e((string) $people[1]['etag']), '#').'">\s*<button type="submit" class="btn mh-btn--soft mh-roster__done" aria-pressed="true">#', $html, 'Completed is pressed, a press undoes it, and it carries the tag of the person\'s row of the roster.');
         $this->assertStringNotContainsString('Mark completed', self::groupOf($html, 'notHereYet'));
@@ -649,7 +654,7 @@ final class TeachingTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/registrations', 403, A::refusal('permissionMissing', 'You can\'t see this roster any more.'));
 
         $this->get(self::card())->assertOk()
-            ->assertSeeTextInOrder(['Here (2)', 'Submit attendance', 'Submit attendance?', '2 checked in, 1 completed, 1 did not come.', 'Ask to move'])
+            ->assertSeeTextInOrder(['Submit attendance', 'Submit attendance?', '2 checked in, 1 completed, 1 did not come.', 'Here (2)'])
             ->assertSee('action="'.self::card().'/attendance-submission"', false);
 
         $this->api->respond('POST', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/submitAttendance', 200, $this->tonight());
@@ -677,7 +682,7 @@ final class TeachingTest extends PortalTestCase
 
         $this->scriptGuests($this->tonightWithGuests());
         $this->get(self::card())->assertOk()->assertSee('data-testid="submitRefused"', false)
-            ->assertSeeTextInOrder(['Amy Arrived', 'Amy Arrived is marked completed and has no ID check on record.', 'Submit attendance']);
+            ->assertSeeTextInOrder(['Amy Arrived is marked completed and has no ID check on record.', 'Submit attendance', 'Amy Arrived']);
     }
 
     public function test_the_card_shows_nothing_of_an_id_check_and_its_forms_are_gone(): void
@@ -776,7 +781,7 @@ final class TeachingTest extends PortalTestCase
         $card->assertSee('href="'.self::person('amy').'" data-mh-modal data-mh-tour-target="rowMore" data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false)
             ->assertDontSee('class="mh-roster__form"', false)->assertDontSee('/assets/portal/scan.js', false);
         $html = (string) $card->getContent();
-        foreach (['cardScan' => 'scanPanelButton', 'cardCodes' => 'addWalkIn', 'cardSubmit' => 'submitBox', 'cardRoster' => 'rosterRowCheckIn'] as $part => $testid) {
+        foreach ([['cardBar', 'scanPanelButton'], ['cardBar', 'addWalkIn'], ['cardBar', 'submitBox'], ['cardRoster', 'rosterRowCheckIn']] as [$part, $testid]) {
             $this->assertMatchesRegularExpression('#<button type="button"[^>]*\sdisabled[^>]*data-testid="'.$testid.'"#', InPlace::part($html, $part), 'Drawn disabled inside the part a press redraws: '.$testid.'.');
         }
 
@@ -903,7 +908,7 @@ final class TeachingTest extends PortalTestCase
         $parts = InPlace::parts($html, ShowTeachingCard::WHOLE);
         $this->assertStringContainsString('Attendance submitted', $parts['cardFacts']);
         $this->assertStringContainsString('Did not come (1)', $parts['cardRoster']);
-        foreach (['cardScan', 'cardSubmit', 'cardTime'] as $emptied) {
+        foreach (['cardScan', 'cardBar'] as $emptied) {
             $this->assertStringNotContainsString('<button', $parts[$emptied], $emptied.' offers nothing more.');
         }
         $this->assertStringContainsString('data-mh-notice data-testid="done">Attendance submitted</div>', $html);
@@ -916,13 +921,13 @@ final class TeachingTest extends PortalTestCase
         $this->scriptRoster($session, []);
         $this->api->respond('GET', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program', ['yours' => ProgramAnswers::yoursAsInstructor()]));
 
-        $listed = (string) $this->get('/portal/teaching/'.A::id(self::CLASS_WORD))->assertOk()->getContent();
+        $listed = (string) $this->get('/portal/teaching/'.A::id(self::CLASS_WORD).'/options')->assertOk()->getContent();
         $this->drawAfresh();
         $this->signInTeaching();
         $this->scriptRoster($session, []);
-        $notListed = $this->get('/portal/teaching/'.A::id(self::CLASS_WORD))->assertOk();
+        $notListed = $this->get('/portal/teaching/'.A::id(self::CLASS_WORD).'/options')->assertOk();
 
-        $this->assertStringContainsString('href="http://localhost/portal/teaching/programs/'.A::id('program').'/text?sessionId='.A::id(self::CLASS_WORD).'" data-mh-modal data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="editProgram">Edit the class</a>', $listed);
+        $this->assertStringContainsString('href="http://localhost/portal/teaching/programs/'.A::id('program').'/text?sessionId='.A::id(self::CLASS_WORD).'" data-mh-modal data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="editProgram">Edit the class</a>', $listed, 'Edit the class stands among the class\'s options.');
         $button = HTMLDocument::createFromString((string) $notListed->getContent(), LIBXML_NOERROR)->querySelector('[data-testid="editProgram"]');
         $this->assertNotNull($button);
         $this->assertSame('BUTTON', $button->tagName);
@@ -976,5 +981,128 @@ final class TeachingTest extends PortalTestCase
         $this->api->respond('DELETE', '/api/v1/registrations/'.A::id('amy').'/completion', 200, ['etag' => '"rca63e16d80e69da21164d86e1fc4eb35"', ...$people[0], 'notCompletedAt' => null, 'completionNote' => null]);
         $this->from(self::person('amy'))->delete(self::person('amy').'/completion', ['etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'undoing' => 'notCompleted', 'fromSheet' => '1'])
             ->assertRedirect(self::card())->assertSessionMissing(AdminFeedback::DONE);
+    }
+
+    public function test_the_card_reads_its_stage_and_orders_its_groups_chooses_each_rows_button_and_the_bars_primary_by_it(): void
+    {
+        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'CNC router']];
+        $people = [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']), self::registrant('dan', 'Dan Coming')];
+        $here = [self::checkIn('amy', 'Amy Arrived')];
+        $session = fn (array $fields = []): array => self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), true, ['grantedCertifications' => $granted, 'checkInOpensAt' => $this->now->setTime(17, 0)->format(C::MOMENT), ...$fields]);
+        $before = $this->cardAt('12:00', $session(), $people);
+        $this->assertStringContainsString('data-mh-stage="before">Starts in 6 hours</span>', $before);
+        $this->assertStringContainsString('2</span> registered', InPlace::part($before, 'cardFacts'));
+        $this->assertStringContainsString('Registered (2)', $before);
+        $this->assertStringNotContainsString('rosterRowCheckIn', $before, 'Before check-in opens a row has More alone.');
+        $this->assertStringNotContainsString('startTimeEntry', InPlace::part($before, 'cardBar'));
+        $this->assertStringNotContainsString('submitAttendance', InPlace::part($before, 'cardBar'), 'Before the class starts the bar holds Scan and Walk-in alone.');
+
+        $door = $this->cardAt('17:30', $session(), $people, $here);
+        $this->assertStringContainsString('data-mh-stage="door">Check-in open · starts in 30 min</span>', $door);
+        $this->assertMatchesRegularExpression('#Not here yet \(1\).*Dan Coming.*Here \(1\).*Amy Arrived#s', InPlace::part($door, 'cardRoster'));
+        $this->assertStringContainsString('<button type="submit" class="btn btn-primary" data-mh-tour-target="checkIn">Check in', self::groupOf($door, 'notHereYet'));
+
+        $running = $this->cardAt('18:30', $session(), $people, $here);
+        $this->assertStringContainsString('data-mh-stage="running">In progress · started 6:00</span>', $running);
+        $this->assertMatchesRegularExpression('#Here \(1\).*Amy Arrived.*Not here yet \(1\).*Dan Coming#s', InPlace::part($running, 'cardRoster'));
+        $this->assertStringContainsString('data-testid="submitAttendance"', InPlace::part($running, 'cardBar'), 'A class with no Start class submits its attendance once it runs.');
+        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" data-mh-tour-target="markCompleted">Mark completed', self::groupOf($running, 'here'));
+
+        $ended = $this->cardAt('20:30', $session(), $people, $here);
+        $this->assertStringContainsString('data-mh-stage="ended">Ended 8:00 · attendance due</span>', $ended);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-primary" data-mh-tour-target="markCompleted">Mark completed', self::groupOf($ended, 'here'), 'After the end, completion is the work.');
+        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" data-mh-tour-target="checkIn">Check in', self::groupOf($ended, 'notHereYet'), 'And arriving the exception.');
+        $this->assertStringContainsString('data-testid="submitAttendance"', InPlace::part($ended, 'cardBar'));
+
+        $submitted = $this->cardAt('21:00', $session(['attendanceSubmittedAt' => A::MOMENT]), $people, $here);
+        $this->assertStringContainsString('data-mh-stage="submitted">Attendance submitted</span>', $submitted);
+        $this->assertStringNotContainsString('data-testid="cardBar"', $submitted, 'Once submitted the bar is not drawn.');
+        $this->assertMatchesRegularExpression('#Here \(1\).*Did not come \(1\)#s', InPlace::part($submitted, 'cardRoster'));
+    }
+
+    public function test_the_summary_counts_the_messages_and_the_unread_and_opens_the_classs_threads_unread_first(): void
+    {
+        $this->signInTeaching();
+        $people = [
+            self::registrant('amy', 'Amy Arrived', ['etag' => '"r37e3895bbb228df3f75d5f47546303e6"', 'messageCount' => 2, 'unreadMessageCount' => 0, 'lastMessageAt' => $this->now->setTime(11, 0)->format(C::MOMENT), 'lastMessageWrittenAs' => 'instructor', 'lastMessageExcerpt' => 'Yes, bring it.']),
+            self::registrant('bob', 'Bob Brown', ['etag' => '"r34c5c8f3e4ca737f23dfba7f1fb3bfda"', 'messageCount' => 1, 'unreadMessageCount' => 1, 'lastMessageAt' => $this->now->modify('-1 day')->format(C::MOMENT), 'lastMessageWrittenAs' => 'student', 'lastMessageExcerpt' => 'Is there parking?']),
+            self::registrant('cat', 'Cat Quiet'),
+        ];
+        $this->scriptRoster($this->tonight(), $people);
+
+        $html = (string) $this->get(self::card())->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="'.self::card().'/messages" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="summaryMessages"><span class="mh-unread-dot" data-testid="summaryMessagesUnread"></span>3 messages, 1 unread</a>', $html);
+        $this->assertStringContainsString('data-testid="summaryMessages"', InPlace::part($html, 'cardFacts'), 'The line stands in the summary, which a press redraws.');
+        $this->assertStringContainsString('aria-label="1 message with Bob Brown" data-mh-unread="true"', $html, 'Bob\'s badge is filled.');
+        $this->assertStringContainsString('aria-label="2 messages with Amy Arrived" data-mh-target', $html, 'Amy\'s is plain.');
+
+        $this->scriptRoster($this->tonight(), $people);
+        $threads = $this->get(self::card().'/messages')->assertOk();
+        $threads->assertSee('data-mh-modal-stays', false)->assertSeeTextInOrder(['Messages', 'Woodshop basics', '3 messages, 1 unread', 'Bob Brown', 'Is there parking?', 'Yesterday', 'Amy Arrived', 'You: Yes, bring it.', '11:00 am']);
+        $threads->assertDontSeeText('Cat Quiet');
+        $this->assertSame(1, substr_count((string) $threads->getContent(), 'data-testid="threadUnread"'), 'Only Bob\'s thread carries the dot.');
+        $threads->assertSee('href="'.self::card().'/registrations/'.A::id('bob').'/messages" data-mh-modal', false);
+    }
+
+    public function test_class_options_hold_the_classs_acts_in_sections_and_draw_one_the_person_may_not_use_disabled(): void
+    {
+        $this->signInTeaching();
+        $this->scriptRoster($this->tonight(), []);
+
+        $card = (string) $this->get(self::card())->assertOk()->getContent();
+        $this->assertStringContainsString('href="'.self::card().'/options" data-mh-modal data-mh-tour-target="askForChange" aria-label="'.ShowTeachingCard::CLASS_OPTIONS.'" data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="classOptions"', $card);
+        $this->assertStringContainsString('data-testid="classOptions"', InPlace::part($card, 'cardHead'), 'Class options stands in the head.');
+        $this->assertStringNotContainsString('data-testid="messageClass"', $card, 'The card\'s acts on the class stand in its options.');
+
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
+        $this->api->respond('GET', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program', ['yours' => ProgramAnswers::yoursAsInstructor()]));
+        $options = $this->get(self::card().'/options')->assertOk();
+        $options->assertSee('data-mh-modal-stays', false)
+            ->assertSeeTextInOrder([ShowTeachingCard::CLASS_OPTIONS, 'Woodshop basics', 'People', 'Message the class', 'This session', 'Note', 'Links', 'Ask to move', 'Ask to cancel', 'Check-in tablets', 'The class', 'Edit the class', 'Money', 'Ask for a reimbursement', 'Close']);
+        self::assertControlDisabled($options, 'messageClass');
+    }
+
+    public function test_the_persons_sheet_stands_in_sections_each_drawn_only_where_it_has_an_act(): void
+    {
+        $this->travelTo($this->now->setTime(18, 30));
+        $this->signInTeaching();
+        $granted = [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'CNC router']];
+        $script = function () use ($granted): void {
+            $this->scriptRoster(self::taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), true, ['grantedCertifications' => $granted]), [
+                self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 2, 'messageCount' => 2]),
+                self::registrant('dan', 'Dan Coming'),
+            ], [self::checkIn('amy', 'Amy Arrived', ['guestCount' => 2, 'guestsPresent' => 1])]);
+        };
+
+        $script();
+        $here = $this->get(self::person('amy'))->assertOk();
+        $here->assertSeeTextInOrder(['Amy Arrived', 'Guests', 'Guests here: 1 of 2', 'Attendance', 'Late', 'Left early', 'Undo check-in', 'Completion', 'Mark completed', 'Did not complete', 'Registration', 'Messages (2)', 'Close']);
+        $here->assertDontSee('data-testid="rosterSheetSectionSign"', false);
+
+        $script();
+        $coming = $this->get(self::person('dan'))->assertOk();
+        $coming->assertSeeTextInOrder(['Dan Coming', 'Attendance', 'Check in', 'No-show', 'Registration', 'Messages']);
+        $coming->assertSee('action="'.self::person('dan').'/check-in"', false)->assertDontSeeText('Guests here')->assertDontSeeText('Completion');
+    }
+
+    /**
+     * The card as it is read at a time of today, signed in afresh, with the class, its registrations and its
+     * check-ins scripted.
+     *
+     * @param  string  $at  The time, as "17:30".
+     * @param  array<string, mixed>  $session  The class.
+     * @param  list<array<string, mixed>>  $people  Its registrations.
+     * @param  list<array<string, mixed>>  $checkIns  Its check-ins.
+     */
+    private function cardAt(string $at, array $session, array $people, array $checkIns = []): string
+    {
+        [$hour, $minute] = array_map(intval(...), explode(':', $at));
+        $this->travelTo($this->now->setTime($hour, $minute));
+        $this->drawAfresh();
+        $this->signInTeaching();
+        $this->scriptRoster($session, $people, $checkIns);
+
+        return (string) $this->get(self::card())->assertOk()->getContent();
     }
 }

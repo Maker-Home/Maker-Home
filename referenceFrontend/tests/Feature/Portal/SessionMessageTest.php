@@ -111,7 +111,7 @@ final class SessionMessageTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptCard($this->taught());
 
-        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $html = (string) $this->get(self::card('/options'))->assertOk()->getContent();
 
         $foot = InPlace::part($html, 'cardFoot');
         $this->assertStringContainsString('href="'.self::card('/message').'" data-mh-modal data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="messageClass">Message the class</a>', $html);
@@ -126,7 +126,7 @@ final class SessionMessageTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptCard($this->taught(false));
 
-        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $html = (string) $this->get(self::card('/options'))->assertOk()->getContent();
 
         InPlace::assertDisabledIn(InPlace::part($html, 'cardFoot'), 'messageClass');
         $this->assertStringNotContainsString('href="'.self::card('/message').'"', $html);
@@ -137,7 +137,7 @@ final class SessionMessageTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptCard($this->taught(false, ['cancellation' => ['canceledAt' => A::MOMENT, 'reason' => 'Snow.']]));
 
-        $this->get(self::card())->assertOk()->assertDontSee('data-testid="messageClass"', false);
+        $this->get(self::card('/options'))->assertOk()->assertDontSee('data-testid="messageClass"', false);
     }
 
     public function test_the_form_says_who_it_goes_to_and_asks_the_subject_and_the_message(): void
@@ -169,8 +169,8 @@ final class SessionMessageTest extends PortalTestCase
         $this->assertSame(str_repeat('a', 32), $sends[0]['headers']['Idempotency-Key'] ?? null);
         $this->scriptCard($this->taught());
         $html = (string) $this->get($card, InPlace::read(ShowTeachingCard::FOOT))->assertOk()->getContent();
-        $this->assertStringContainsString('data-testid="messageClass"', InPlace::part($html, 'cardFoot'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.SendSessionMessage::SENT.'</div>', $html);
+        $this->assertStringContainsString('data-testid="messageClass"', InPlace::part((string) $this->get(self::card('/options'))->assertOk()->getContent(), 'cardFoot'));
         $this->assertCount(1, $this->sends());
     }
 

@@ -230,8 +230,9 @@ final readonly class RosterActions
      * @param  string  $sessionId  The session.
      * @param  string  $registrationId  The registration.
      * @param  string  $backTo  The page's address.
+     * @param  ?string  $sheetAt  The person's sheet, where a refusal of a press there goes back to; null for none.
      */
-    public function checkIn(Request $request, string $sessionId, string $registrationId, string $backTo): RedirectResponse
+    public function checkIn(Request $request, string $sessionId, string $registrationId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
         $early = $this->early->allowed($request, $sessionId);
         $result = $this->api->checkInRegistration($sessionId, new CheckInRegistrationRequest(registrationId: $registrationId, allowEarly: $early ? true : Omitted::Field), FormInput::filled($request, IdempotencyKeys::FIELD));
@@ -242,7 +243,7 @@ final readonly class RosterActions
             return $this->outcome->shown($request, $backTo, ShowTeachingCard::ROSTER);
         }
 
-        return $this->after($request, $result, 'checkInRegistration', self::form('checkIn', $registrationId), $backTo);
+        return $this->after($request, $result, 'checkInRegistration', self::form('checkIn', $registrationId), $backTo, $sheetAt);
     }
 
     /**

@@ -90,7 +90,9 @@ final readonly class ShowRosterPerson
                 'permitted' => $permitted,
             ] : null,
             'completion' => $completes ? $this->urls->route('portal.teaching.completion.clear', $at) : null,
+            'completionForm' => $completes && count($session->grantedCertifications ?? []) > 1 ? $this->urls->route('portal.teaching.completion.show', $at) : null,
             'notCompleted' => $completes ? $this->urls->route('portal.teaching.notCompleted.show', $at) : null,
+            'arrive' => $open ? ['action' => $this->urls->route('portal.teaching.checkIn', $at), 'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $registrationId))] : null,
             // The thread with the person's side of the registration (EVT-46).
             'messages' => $this->urls->route('portal.teaching.messages', ['sessionId' => $sessionId, 'registrationId' => $registrationId]),
         ], $permitted || $open, $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]), 'layouts.portal', $permitted,

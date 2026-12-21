@@ -19,6 +19,10 @@
 // mh:parts, for the part that holds the panel), or after WAIT_MS and the quiet time, nothing is read for
 // QUIET_MS. Where the device can, it buzzes once for a code accepted and twice for any other answer.
 //
+// A page may draw the panel's button elsewhere as well, a button marked data-mh-scan-opens (the teaching card's
+// bar, which the card draws in place of the panel's own): drawn hidden as the panel is, it is shown with it,
+// opens and closes the view as the panel's own button does, and says whether the view is open.
+//
 // A panel drawn on a device people share may ask for its camera to be released sooner: where it is
 // marked data-mh-scan-close-on-send, the camera stops as soon as the page's scan form is sent, by the
 // camera or by a desk scanner, and where it is marked data-mh-scan-idle, in seconds, it stops once the
@@ -121,6 +125,16 @@
     };
 
     /**
+     * The page's other button that opens and closes the view, as the page holds it now, where it draws one.
+     *
+     * @returns {HTMLButtonElement|null}
+     */
+    const opener = () => {
+        const found = document.querySelector('button[data-mh-scan-opens]');
+        return found instanceof HTMLButtonElement ? found : null;
+    };
+
+    /**
      * The view the button opens, as the page holds it now.
      *
      * @returns {HTMLElement|null}
@@ -188,6 +202,7 @@
             shown.hidden = !viewOpen;
         }
         button()?.setAttribute('aria-expanded', viewOpen ? 'true' : 'false');
+        opener()?.setAttribute('aria-expanded', viewOpen ? 'true' : 'false');
     };
 
     /** Stop the camera and close the view. */
@@ -395,6 +410,11 @@
      */
     const redrawn = (event) => {
         const ids = event instanceof CustomEvent && event.detail && Array.isArray(event.detail.ids) ? event.detail.ids : [];
+        const other = opener();
+        if (other !== null && other.hidden) {
+            other.hidden = false;
+            other.setAttribute('aria-expanded', viewOpen ? 'true' : 'false');
+        }
         const here = panel();
         if (here === null || !ids.some((id) => document.getElementById(id)?.contains(here))) {
             return;
@@ -414,8 +434,8 @@
     };
 
     document.addEventListener('click', (event) => {
-        const pressed = event.target instanceof Element ? event.target.closest('button[aria-controls]') : null;
-        if (pressed === null || pressed !== button()) {
+        const pressed = event.target instanceof Element ? event.target.closest('button[aria-controls], button[data-mh-scan-opens]') : null;
+        if (pressed === null || (pressed !== button() && pressed !== opener())) {
             return;
         }
         if (viewOpen) {
@@ -455,4 +475,8 @@
     });
     document.addEventListener('mh:parts', redrawn);
     drawn.hidden = false;
+    const other = opener();
+    if (other !== null) {
+        other.hidden = false;
+    }
 })();

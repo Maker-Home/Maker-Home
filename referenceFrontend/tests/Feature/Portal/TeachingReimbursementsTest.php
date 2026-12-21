@@ -111,7 +111,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
         return '/api/v1/people/'.A::id('signedIn').'/reimbursementRequests';
     }
 
-    public function test_the_card_lists_the_persons_requests_on_the_class_and_offers_ask_for_a_reimbursement(): void
+    public function test_the_card_lists_the_persons_requests_on_the_class_and_its_options_offer_ask_for_a_reimbursement(): void
     {
         $this->signInTeaching();
         $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, $this->taught());
@@ -123,7 +123,8 @@ final class TeachingReimbursementsTest extends PortalTestCase
         $page = $this->get(self::card());
 
         self::assertPortalPage($page);
-        $page->assertSee('href="'.self::card('/reimbursements/new').'" data-mh-modal data-mh-target="'.ShowTeachingCard::REIMBURSEMENTS.'" data-testid="askReimbursement">Ask for a reimbursement</a>', false);
+        $this->get(self::card('/options'))->assertOk()
+            ->assertSee('href="'.self::card('/reimbursements/new').'" data-mh-modal data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="askReimbursement">Ask for a reimbursement</a>', false);
         $part = InPlace::part((string) $page->getContent(), ShowTeachingCard::REIMBURSEMENTS);
         $this->assertStringContainsString('$42.50', $part);
         $this->assertStringContainsString('Plywood and glue', $part);
@@ -140,7 +141,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, $this->taught(false));
         $this->api->respond('GET', self::theirs(), 200, A::list([]));
 
-        $part = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), ShowTeachingCard::REIMBURSEMENTS);
+        $part = InPlace::part((string) $this->get(self::card('/options'))->assertOk()->getContent(), 'cardFoot');
 
         $this->assertStringContainsString('disabled', $part);
         $this->assertStringContainsString('data-testid="askReimbursement">Ask for a reimbursement', $part);

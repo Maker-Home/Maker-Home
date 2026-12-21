@@ -11,6 +11,7 @@
     @else
         <x-feature::sessions.roster.sheet :name="$sheet['name']" :line="$sheet['line']" :back="$sheet['back']" :acts="$sheet['acts']" :email="$sheet['email'] ?? null"
                         :guests="$sheet['guests']" :refusal="$sheet['refusal']" :option="$sheet['option'] ?? null"
-                        :notes="$sheet['notes'] ?? []" :not-completed="$sheet['notCompleted'] ?? null" :messages="$sheet['messages'] ?? null" />
+                        :notes="$sheet['notes'] ?? []" :not-completed="$sheet['notCompleted'] ?? null" :messages="$sheet['messages'] ?? null"
+                        :message-count="$sheet['messageCount'] ?? 0" :codes="$sheet['codes'] ?? null" :arrive="$sheet['arrive'] ?? null" :complete="$sheet['complete'] ?? null" />
     @endif
 </x-dynamic-component>

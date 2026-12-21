@@ -94,6 +94,7 @@ final readonly class Session
      * @param  bool|null  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee, in force: its program's, or the setting sessionKeepsMaterialsFee's where its program states none (EVT-7). Left out of the short answer.
      * @param  EffectiveTerms|null  $effectiveTerms  Its terms for registering and canceling in force, worked out at each answer from what it and its program state and the organization's settings, so a client draws what applies without reading a setting (EVT-7, EVT-44, P6), with the moments its deadline and the close of registration fall on: its own, which a move changes nothing of; what holds for a registration is its own answer (EVT-8). Given with every whole answer, and left out of the short answer.
      * @param  bool|null  $effectiveReviewsAsked  Whether it asks the people checked in for a review once its attendance is handed in, in force: its program's, or the setting reviewsAsked's where its program states none (EVT-47). Given with the whole answer of a session of a class, and left out for an event's and of the short answer.
+     * @param  \DateTimeImmutable|null  $checkInOpensAt  When check-in at it opens, and its instructor's Start class is taken, without a word: its start less the setting sessionEarlyCheckInMinutes, the moment a check-in too early names as `opensAt` (EVT-9). Given with every whole answer, and left out of the short answer.
      * @param  list<SessionInclude|string>|null  $includable
      * @param  list<SessionInclude|string>|null  $includeWaiting
      */
@@ -178,6 +179,7 @@ final readonly class Session
         public ?bool $keepsMaterialsFee,
         public ?EffectiveTerms $effectiveTerms,
         public ?bool $effectiveReviewsAsked,
+        public ?\DateTimeImmutable $checkInOpensAt,
         public ?SessionIncluded $included,
         public ?array $includable,
         public ?array $includeWaiting,
@@ -273,6 +275,7 @@ final readonly class Session
             keepsMaterialsFee: ($data['keepsMaterialsFee'] ?? null) === null ? null : Decode::asBool($data['keepsMaterialsFee'] ?? null),
             effectiveTerms: ($data['effectiveTerms'] ?? null) === null ? null : EffectiveTerms::fromArray(Decode::asObject($data['effectiveTerms'] ?? null)),
             effectiveReviewsAsked: ($data['effectiveReviewsAsked'] ?? null) === null ? null : Decode::asBool($data['effectiveReviewsAsked'] ?? null),
+            checkInOpensAt: ($data['checkInOpensAt'] ?? null) === null ? null : Decode::asMoment($data['checkInOpensAt'] ?? null),
             included: ($data['included'] ?? null) === null ? null : SessionIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): SessionInclude|string => Decode::caseOrValue(SessionInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
             includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): SessionInclude|string => Decode::caseOrValue(SessionInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
@@ -367,6 +370,7 @@ final readonly class Session
         $fields['keepsMaterialsFee'] = $this->keepsMaterialsFee;
         $fields['effectiveTerms'] = $this->effectiveTerms === null ? null : $this->effectiveTerms->toArray();
         $fields['effectiveReviewsAsked'] = $this->effectiveReviewsAsked;
+        $fields['checkInOpensAt'] = $this->checkInOpensAt === null ? null : Decode::moment($this->checkInOpensAt);
         $fields['included'] = $this->included === null ? null : $this->included->toArray();
         $fields['includable'] = $this->includable === null ? null : array_map(static fn (SessionInclude|string $item): string => ($item instanceof SessionInclude ? $item->value : $item), $this->includable);
         $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (SessionInclude|string $item): string => ($item instanceof SessionInclude ? $item->value : $item), $this->includeWaiting);

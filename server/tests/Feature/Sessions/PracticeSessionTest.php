@@ -365,6 +365,20 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
         $this->assertNull($this->rowOf($this->callOperation('GET', self::EVENT.'/registrations', headers: $as), PracticeRoster::SAMPLE)['checkedInAt']);
     }
 
+    public function test_the_message_of_the_person_who_wrote_is_unread_until_the_instructor_opens_the_thread(): void
+    {
+        [, $teacher] = $this->realClass();
+        [, $as] = $this->signedIn(person: $teacher);
+        $roster = fn (): array => $this->rowOf($this->callOperation('GET', self::EVENT.'/registrations', headers: $as)->assertStatus(200), PracticeRoster::WROTE);
+
+        $this->assertSame([1, 1, 'student'], [$roster()['messageCount'], $roster()['unreadMessageCount'], $roster()['lastMessageWrittenAs']]);
+        $this->assertSame(PracticeRoster::WRITTEN, $roster()['lastMessageExcerpt']);
+        $this->callOperation('PUT', '/api/v1/registrations/'.PracticeRoster::registrationId(PracticeRoster::WROTE).'/messages/readMark', null, $as)->assertStatus(204);
+
+        $this->assertSame(0, $roster()['unreadMessageCount']);
+        $this->assertIsString($this->callOperation('GET', self::EVENT, headers: $as)->json('checkInOpensAt'));
+    }
+
     public function test_a_practice_id_beside_a_real_one_is_answered_as_an_id_of_none(): void
     {
         [$session, $teacher, $people] = $this->realClass();
@@ -463,6 +477,7 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
             'Withdraw' => ['DELETE', '/api/v1/sessionChangeRequests/'.PracticeIds::numbered(PracticeIds::CHANGE, 1), null, 200, self::EVENT.'/changeRequests'],
             'Message the class' => ['POST', self::EVENT.'/message', ['subject' => 'Practice', 'body' => 'Practice words.'], 200, null],
             'Reply' => ['POST', '/api/v1/registrations/'.PracticeRoster::registrationId(PracticeRoster::WROTE).'/messages', ['text' => 'Yes, bring them.'], 201, null],
+            'Mark the thread read' => ['PUT', '/api/v1/registrations/'.PracticeRoster::registrationId(PracticeRoster::WROTE).'/messages/readMark', null, 204, null],
             'Links' => ['PUT', self::EVENT.'/links', ['links' => [['title' => 'Slides', 'description' => '', 'url' => 'https://example.org/slides']]], 200, null],
             'Edit the program' => ['PATCH', '/api/v1/programs/'.PracticeIds::PROGRAM.'/text', ['description' => 'Practice words.'], 200, null],
             'Ask for a reimbursement' => ['POST', '/api/v1/people/'.$teacher->public_id.'/reimbursementRequests', ['amount' => ['amount' => 100, 'currency' => 'USD'], 'description' => 'Glue', 'method' => 'paidOut', 'sessionId' => PracticeIds::EVENT, 'receiptsBase64' => [base64_encode(self::png())]], 201, null],
@@ -532,6 +547,7 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
             'sendSessionMessage' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('POST', $on->session.'/message', ['subject' => 'Bring safety glasses', 'body' => 'We start at ten sharp.'], $key($as)),
             'sendRegistrationMessage' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('POST', '/api/v1/registrations/'.$on->registrations[PracticeRoster::SAMPLE].'/messages', ['text' => 'Hello'], $key($as)),
             'listRegistrationMessages' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('GET', '/api/v1/registrations/'.$on->registrations[PracticeRoster::SAMPLE].'/messages', headers: $as),
+            'markRegistrationMessagesRead' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('PUT', '/api/v1/registrations/'.$on->registrations[PracticeRoster::SAMPLE].'/messages/readMark', null, $as),
             'createReimbursementRequest' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('POST', '/api/v1/people/'.$on->teacher.'/reimbursementRequests', ['amount' => ['amount' => 100, 'currency' => 'USD'], 'description' => 'Glue', 'method' => 'paidOut', 'sessionId' => basename($on->session), 'receiptsBase64' => [base64_encode(self::png())]], $key($as)),
             'listPersonReimbursementRequests' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('GET', '/api/v1/people/'.$on->teacher.'/reimbursementRequests?sessionId='.basename($on->session), headers: $as),
             'withdrawReimbursementRequest' => fn (PracticeCalls $on, array $as): TestResponse => $this->fromRow('DELETE', '/api/v1/reimbursementRequests/'.$this->callOperation('GET', '/api/v1/people/'.$on->teacher.'/reimbursementRequests?sessionId='.basename($on->session), headers: $as)->json('items.0.id'), null, $as, '/api/v1/people/'.$on->teacher.'/reimbursementRequests?sessionId='.basename($on->session)),

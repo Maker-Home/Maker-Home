@@ -128,6 +128,7 @@ final readonly class PracticeAnswerer
             'listSessionTimeEntries' => $this->timeEntries($instructor, $input),
             'listSessionCheckInTablets' => new CheckInTabletList([]),
             'listRegistrationMessages' => $this->messages($instructor, $id('registrationId'), $input),
+            'markRegistrationMessagesRead' => $this->readMark($instructor, $id('registrationId')),
             'listPersonReimbursementRequests' => $this->listed(ReimbursementRequestList::class, $this->resources->reimbursements($this->states->read($instructor->publicId()), $instructor), $input),
             'readProgram' => $this->resources->program($this->states->read($instructor->publicId())),
             'readRegistrationPhoto' => $this->photo($id('registrationId')),
@@ -323,6 +324,32 @@ final readonly class PracticeAnswerer
         $items = $this->resources->messages($state, $key, $instructor);
 
         return new Page($items, null, null, ...self::total($items, $input));
+    }
+
+    /**
+     * Mark a person's thread read by the instructor, up to now (EVT-46); null for a registration not on the roster.
+     * Reading is no press of the card, so the class does not move on.
+     *
+     * @param  Person  $instructor  Whose class.
+     * @param  string  $registrationId  The registration.
+     */
+    private function readMark(Person $instructor, string $registrationId): ?Response
+    {
+        $marked = false;
+        $this->states->change($instructor->publicId(), function (array $state) use ($registrationId, &$marked): array {
+            $key = $this->onRoster($state, $registrationId);
+            if ($key === null) {
+                return $state;
+            }
+            $marks = is_array($state['readMarks'] ?? null) ? $state['readMarks'] : [];
+            $marks[$key] = $this->days->now()->getTimestamp();
+            $state['readMarks'] = $marks;
+            $marked = true;
+
+            return $state;
+        });
+
+        return $marked ? new Response('', 204) : null;
     }
 
     /**

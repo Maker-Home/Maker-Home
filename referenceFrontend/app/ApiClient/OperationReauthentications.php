@@ -416,6 +416,7 @@ final class OperationReauthentications
         'joinSessionWaitlist' => Reauthentication::None,
         'listRegistrationMessages' => Reauthentication::None,
         'sendRegistrationMessage' => Reauthentication::None,
+        'markRegistrationMessagesRead' => Reauthentication::None,
         'acceptWaitlistOffer' => Reauthentication::None,
         'listPersonSessionRequests' => Reauthentication::None,
         'requestSession' => Reauthentication::None,

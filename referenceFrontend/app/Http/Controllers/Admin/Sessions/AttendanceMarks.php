@@ -41,7 +41,7 @@ final readonly class AttendanceMarks
      */
     public function checkIn(Request $request, string $sessionId, string $registrationId): RedirectResponse
     {
-        return $this->actions->checkIn($request, $sessionId, $registrationId, $this->roster($sessionId));
+        return $this->actions->checkIn($request, $sessionId, $registrationId, $this->roster($sessionId), $this->sheet($sessionId, $registrationId));
     }
 
     /**

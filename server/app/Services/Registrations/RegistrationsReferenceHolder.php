@@ -15,13 +15,18 @@ use App\Support\Refusal;
 /**
  * The registrations' references to people, for a merge (docs/design.md MEM-14): a registration names its
  * person, who registered them and who canceled it, a check-in names who checked them in, and a message
- * about a registration names who wrote it (EVT-46), and each
- * moves to the person kept. Two records both
+ * about a registration names who wrote it (EVT-46), and a read mark of a thread names who read it, and each
+ * moves to the person kept, a thread both have a read mark on keeping the later. Two records both
  * registered for one session are not merged, since a person holds one registration for a session that is not
  * canceled, and a merge never chooses which seat to let go.
  */
 final readonly class RegistrationsReferenceHolder implements PersonReferenceHolder
 {
+    /**
+     * @param  RegistrationMessageReadMarks  $readMarks  The read marks of the threads.
+     */
+    public function __construct(private RegistrationMessageReadMarks $readMarks) {}
+
     /**
      * Refuse a merge of two people both registered for one session.
      *
@@ -59,5 +64,6 @@ final readonly class RegistrationsReferenceHolder implements PersonReferenceHold
         foreach (RegistrationMessage::query()->where('written_by_person_id', $merge->from->id)->orderBy('id')->get() as $message) {
             $message->movePersonReference('written_by_person_id', $merge);
         }
+        $this->readMarks->movePerson($merge->from->id, $merge->to->id);
     }
 }

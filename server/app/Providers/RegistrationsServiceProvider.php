@@ -100,6 +100,7 @@ use App\Services\Registrations\RegistrationDetailsReader;
 use App\Services\Registrations\RegistrationFullRefundColumn;
 use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\RegistrationMessageNotices;
+use App\Services\Registrations\RegistrationMessageReadMarks;
 use App\Services\Registrations\RegistrationMessages;
 use App\Services\Registrations\RegistrationMessagesInclude;
 use App\Services\Registrations\RegistrationNoShows;
@@ -283,6 +284,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->singleton(RegistrationDetailsReader::class);
         $this->app->singleton(RegistrationLinks::class);
         $this->app->singleton(RegistrationMessageNotices::class);
+        $this->app->singleton(RegistrationMessageReadMarks::class);
         $this->app->singleton(RegistrationMessages::class);
         $this->app->singleton(RegistrationMessagesInclude::class);
         $this->app->singleton(RegistrationNoShows::class);

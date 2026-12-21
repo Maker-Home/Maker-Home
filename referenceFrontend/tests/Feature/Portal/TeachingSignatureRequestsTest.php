@@ -68,7 +68,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->scriptRequests([]);
 
         $row = $this->waitingRow();
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="documentId" value="'.A::id('liability').'">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary" data-mh-tour-target="signingCode">Show code to sign<span class="visually-hidden"> for Zed Waiting</span></button>#', $row);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="documentId" value="'.A::id('liability').'">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary" data-mh-tour-target="signingCode">Show code<span class="visually-hidden"> for Zed Waiting</span></button>#', $row);
         $this->assertStringContainsString('data-testid="rosterRowHint">Ask them to sign it on their phone.</span>', $row);
 
         $this->scriptRequests([
@@ -213,7 +213,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
             $this->scriptClass($fields);
             $sheet = (string) $this->get(self::person('zed'))->assertOk()->getContent();
             $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" class="mb-3" data-testid="rosterSheetEmailLink">#', $sheet);
-            $this->assertSeeInOrderIn($sheet, ['Email the link', '<input type="hidden" name="delivery" value="email">', 'name="fromSheet" value="1"', '>'.$label.'</label>', 'name="email"', 'Send</button>', 'Undo</button>']);
+            $this->assertSeeInOrderIn($sheet, ['Email the link', '<input type="hidden" name="delivery" value="email">', 'name="fromSheet" value="1"', '>'.$label.'</label>', 'name="email"', 'Send</button>', 'Undo arrival</button>']);
             $hint === null ? $this->assertStringNotContainsString('Send to ', $sheet) : $this->assertStringContainsString('>'.$hint.'</p>', $sheet);
             $guardian === null ? $this->assertStringNotContainsString('rosterSheetEmailGuardian', $sheet) : $this->assertStringContainsString('>'.$guardian.'</p>', $sheet);
         }
@@ -265,7 +265,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->scriptRequests([]);
 
         $row = $this->waitingRow();
-        $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled title="You do not have permission for this." data-testid="rosterRowSigningCode">Show code to sign<span class="visually-hidden">, You do not have permission for this.</span></button>', $row);
+        $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled title="You do not have permission for this." data-testid="rosterRowSigningCode">Show code<span class="visually-hidden">, You do not have permission for this.</span></button>', $row);
         $this->assertStringNotContainsString('<form', $row);
         $sheet = (string) $this->get(self::person('zed'))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#name="email"\s*value="" autocomplete="off" inputmode="email"\s*disabled#', $sheet);
@@ -273,7 +273,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
 
         $this->scriptClass([], ['attendanceSubmittedAt' => $this->now->format(C::MOMENT)]);
         $html = (string) $this->get(self::card())->assertOk()->getContent();
-        $this->assertStringNotContainsString('Show code to sign', $html);
+        $this->assertStringNotContainsString('Show code', $html);
         $this->assertStringNotContainsString('id="signingPanel"', $html);
         $this->assertStringNotContainsString('Email the link', (string) $this->get(self::person('zed'))->assertOk()->getContent());
     }

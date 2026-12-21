@@ -586,7 +586,9 @@ final readonly class RegistrationResources
         $completed = $this->completedOf($session, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))), $caller);
         $levels = $this->levels->byKeys(array_map(static fn (Registration $registration): int => $registration->pricing_level_id, $registrations));
         $before = $this->notCompletedBefore($session, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))));
-        $messages = $this->messages->countsOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
+        // What is unread is the reader's own: a person's, and nothing to a key alone (EVT-46).
+        $reader = $caller?->personId === null ? null : Person::query()->where('public_id', $caller->personId->value)->value('id');
+        $messages = $this->messages->countsOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations), is_int($reader) ? $reader : null);
 
         return array_map(function (Registration $registration) use ($session, $people, $toSign, $withPhoto, $attended, $earned, $names, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes, $levels, $before, $messages): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
@@ -624,6 +626,9 @@ final readonly class RegistrationResources
                 Reference::of($levels[$registration->pricing_level_id] ?? throw new \LogicException('A registration names a pricing level on record.')),
                 $messages[$registration->id]['count'] ?? 0,
                 $messages[$registration->id]['last'] ?? null,
+                $messages[$registration->id]['unread'] ?? 0,
+                $messages[$registration->id]['lastWrittenAs'] ?? null,
+                $messages[$registration->id]['lastExcerpt'] ?? null,
             );
         }, $registrations);
     }

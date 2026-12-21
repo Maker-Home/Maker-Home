@@ -145,7 +145,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptCard($this->taught());
 
-        $page = $this->get(self::card());
+        $page = $this->get(self::card('/options'));
 
         self::assertPortalPage($page);
         $page->assertSee('href="'.self::card('/change-requests/move').'" data-mh-modal data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="askToMove">Ask to move</a>', false)
@@ -160,10 +160,10 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->scriptCard($this->taught('cancel'));
         $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
 
-        $page = $this->get(self::card());
+        $page = $this->get(self::card('/options'));
 
         self::assertPortalPage($page);
-        $page->assertSeeTextInOrder(['No one is registered.', 'You asked to cancel this class.', 'The saw is out for repair.', 'Asked '.$this->now->subDays(2)->format('l j F'), 'Withdraw']);
+        $page->assertSeeTextInOrder(['Class options', 'You asked to cancel this class.', 'The saw is out for repair.', 'Asked '.$this->now->subDays(2)->format('l j F'), 'Withdraw']);
         $page->assertSee('action="'.self::card('/change-requests/'.A::id(self::REQUEST_WORD)).'"', false)->assertSee('name="_method" value="DELETE"', false);
         $page->assertDontSee('data-testid="askToMove"', false)->assertDontSee('data-testid="askToCancel"', false);
     }
@@ -190,11 +190,11 @@ final class ChangeRequestsTest extends PortalTestCase
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
         $this->scriptCard($this->taught());
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::FOOT))->assertOk()->getContent();
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Request withdrawn</div>', $html);
 
-        $foot = InPlace::part($html, 'cardFoot');
+        $foot = InPlace::part((string) $this->get(self::card('/options'))->assertOk()->getContent(), 'cardFoot');
         $this->assertStringNotContainsString('data-testid="changeRequestPending"', $foot);
         $this->assertStringContainsString('data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="askToMove">Ask to move</a>', $foot);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Request withdrawn</div>', $html);
     }
 
     public function test_ask_to_cancel_sent_from_the_modal_closes_into_the_foot_of_the_card_it_was_opened_over(): void
@@ -208,8 +208,8 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
         $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::FOOT))->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-testid="changeRequestPending"', InPlace::part($html, 'cardFoot'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Request sent</div>', $html);
+        $this->assertStringContainsString('data-testid="changeRequestPending"', InPlace::part((string) $this->get(self::card('/options'))->assertOk()->getContent(), 'cardFoot'));
     }
 
     public function test_ask_to_move_draws_the_class_as_it_stands_and_the_areas_with_the_present_one_chosen(): void
@@ -250,8 +250,8 @@ final class ChangeRequestsTest extends PortalTestCase
             'startsAt' => $this->now->addDay()->setTime(17, 0)->format(C::MOMENT), 'endsAt' => $this->now->addDay()->setTime(20, 0)->format(C::MOMENT), 'areas' => [['areaId' => A::id('area')]],
         ], $call['body']);
         $this->assertSame(str_repeat('d', 32), $call['headers']['Idempotency-Key'] ?? null);
-        $this->get(self::card())->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Request sent')->assertSeeText('You asked to move this class.');
-        $this->get(self::card())->assertOk()->assertDontSeeText('Request sent');
+        $this->get(self::card())->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Request sent');
+        $this->get(self::card('/options'))->assertOk()->assertSeeText('You asked to move this class.')->assertDontSeeText('Request sent');
     }
 
     public function test_where_the_program_states_its_length_ask_to_move_shows_the_end_and_sends_none(): void
@@ -338,7 +338,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptCard($this->taught(atOnce: true));
 
-        $page = $this->get(self::card());
+        $page = $this->get(self::card('/options'));
 
         $page->assertOk()
             ->assertSee('href="'.self::card('/change-requests/move').'" data-mh-modal data-mh-page data-testid="askToMove">Move</a>', false)
@@ -352,7 +352,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->scriptCard($this->taught('cancel', true));
         $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/changeRequests', 200, A::list([$this->request('cancel')]));
 
-        $page = $this->get(self::card());
+        $page = $this->get(self::card('/options'));
 
         $page->assertOk()->assertSeeTextInOrder(['You asked to cancel this class.', 'Withdraw', 'Move', 'Cancel class']);
     }
@@ -416,8 +416,8 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->from(self::card('/change-requests/cancel'))->post(self::card('/change-requests'), ['idempotencyKey' => str_repeat('e', 32), 'type' => 'cancel', 'reason' => 'Too few registered.', 'mayMoveOrCancel' => '1', 'mayMessage' => false, 'maySetLinks' => false])
             ->assertRedirect(self::card());
 
-        $this->get(self::card())->assertOk()->assertSeeTextInOrder([RequestChange::SENT, 'You asked to cancel this class.']);
-        $this->get(self::card())->assertOk()->assertDontSeeText('Someone has signed up');
+        $this->get(self::card())->assertOk()->assertSeeText(RequestChange::SENT);
+        $this->get(self::card('/options'))->assertOk()->assertSeeText('You asked to cancel this class.')->assertDontSeeText('Someone has signed up');
     }
 
     public function test_a_double_booking_is_shown_with_move_anyway_which_sends_the_move_with_it_allowed(): void

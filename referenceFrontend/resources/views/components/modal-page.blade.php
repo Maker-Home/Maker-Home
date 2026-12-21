@@ -37,7 +37,11 @@
     only while a choice of the form fits it, and `saveCurrent` is that choice's value as the form is drawn,
     as <x-fits> takes them, where a second button in `actions` stands for the other choice. `etag` is the
     version of the record the form changes, as App\Support\Admin\RecordTags::forForm() gave it, drawn
-    beside the forgery token (<x-record-tag>); null for a form that changes no record of its own.
+    beside the forgery token (<x-record-tag>); null for a form that changes no record of its own. `changes`
+    marks a page whose read itself changes what the page under the modal shows, as a thread of messages its
+    read marks read: its answers stay in the modal (data-mh-modal-stays), and the parts its opener names are
+    redrawn once it closes (data-mh-modal-changes). `stays` keeps a box's answers in the modal alone, as a
+    sheet of acts whose presses come back to it does.
     `operation` names the call of the API the form's Save makes, by its id, with `also` and `relationships`
     as <x-permitted-action> takes them, and `when` is the server's own answer of whether the person may make
     it, as a record's `yours` gives it: Save is drawn by <x-permitted-action> with them, so that where the
@@ -52,12 +56,12 @@
     place of Cancel. It takes no `action` and no `save`, and `testid` names the box. A class given is added to
     the box's own, as a part of the page that styles what the box holds.
 --}}
-@props(['title', 'back', 'action' => null, 'save' => null, 'readOnly' => false, 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false, 'saveShownWhen' => null, 'saveCurrent' => null, 'etag' => null, 'width' => 'reading', 'saveDisabled' => null, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true])
+@props(['title', 'back', 'action' => null, 'save' => null, 'readOnly' => false, 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false, 'saveShownWhen' => null, 'saveCurrent' => null, 'etag' => null, 'width' => 'reading', 'saveDisabled' => null, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true, 'changes' => false, 'stays' => false])
 @php
     $verb = strtoupper($method);
     $boxWidth = \App\Enums\PageWidth::from($width);
 @endphp
-<section {{ $attributes->only('class')->class([$boxWidth->modalClasses()]) }} data-mh-modal-body data-mh-modal-title="{{ $title }}"@if ($readOnly && $testid !== null) data-testid="{{ $testid }}"@endif data-mh-modal-title-id="{{ $id }}Title" aria-labelledby="{{ $id }}Title"@if ($boxWidth !== \App\Enums\PageWidth::Reading) data-mh-modal-width="{{ $boxWidth->value }}"@endif>
+<section {{ $attributes->only('class')->class([$boxWidth->modalClasses()]) }} data-mh-modal-body data-mh-modal-title="{{ $title }}"@if ($readOnly && $testid !== null) data-testid="{{ $testid }}"@endif data-mh-modal-title-id="{{ $id }}Title" aria-labelledby="{{ $id }}Title"{!! ($changes || $stays ? ' data-mh-modal-stays' : '').($changes ? ' data-mh-modal-changes' : '') !!}@if ($boxWidth !== \App\Enums\PageWidth::Reading) data-mh-modal-width="{{ $boxWidth->value }}"@endif>
     <x-notices :drawn="$refusal" />
     <x-modal-header :title="$title" :id="$id.'Title'" :level="$level">
         @if ($line !== null && trim((string) $line) !== '')

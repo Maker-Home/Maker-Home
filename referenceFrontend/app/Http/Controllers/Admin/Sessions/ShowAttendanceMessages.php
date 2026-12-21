@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Sessions;
 
+use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
@@ -29,12 +30,15 @@ use Illuminate\Http\Response;
  * opens it in the dialog. The thread newest first, each message with whom it went to, on which channel and
  * where it stands, as the server gives that to a caller who reads every registration, then "Your message" and
  * Send ({@see SendAttendanceMessage}), which goes to both sides, drawn disabled with the kit's sentence where
- * the admin may not write about registrations.
+ * the admin may not write about registrations. Each read marks the thread read to the admin
+ * (`markRegistrationMessagesRead`), so the roster's badge counts none of it as unread to them; a refusal of the
+ * mark changes nothing of the page.
  */
 final readonly class ShowAttendanceMessages
 {
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
+     * @param  ApiClient  $api  Marks the thread read.
      * @param  AdminResponses  $responses  The page when the registration cannot be read.
      * @param  CurrentPerson  $person  Who is calling, whose own messages read "You", and whether they may write.
      * @param  IdempotencyKeys  $keys  The key the form carries.
@@ -45,6 +49,7 @@ final readonly class ShowAttendanceMessages
      */
     public function __construct(
         private ApiPool $pool,
+        private ApiClient $api,
         private AdminResponses $responses,
         private CurrentPerson $person,
         private IdempotencyKeys $keys,
@@ -68,6 +73,7 @@ final readonly class ShowAttendanceMessages
         if ($registration instanceof Refusal) {
             return $this->responses->refusedPage($registration, 'readRegistration', 'Messages');
         }
+        $this->api->markRegistrationMessagesRead($registrationId);
         $at = ['sessionId' => $sessionId, 'registrationId' => $registrationId];
 
         return new Response($this->views->make('portal.registrations.messages', [
@@ -84,6 +90,7 @@ final readonly class ShowAttendanceMessages
             'action' => $this->urls->route('admin.sessions.attendance.messages.send', $at),
             'back' => $this->urls->route('admin.sessions.attendance', ['sessionId' => $sessionId]),
             'idempotencyKey' => $this->keys->forForm($request, SendAttendanceMessage::FORM),
+            'changes' => true,
         ])->render());
     }
 }

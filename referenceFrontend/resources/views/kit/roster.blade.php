@@ -5,7 +5,7 @@
     states, open with a stand-in for the code, its buttons sending the page's own forms to $send, and with
     the words of the code to sign, open, signed and ended; then the
     roster (<x-feature::sessions.roster>) in its groups with a row in each state: not here yet, with guests, with something
-    not signed yet, with a photo, a no-show, waiting to sign with Show code to sign before and after a
+    not signed yet, with a photo and with a badge of messages, one unread, a no-show, waiting to sign with Show code before and after a
     link is sent, and with it drawn disabled, here with guests all or some, late, with
     Mark completed and Completed, and with marks that can no longer be changed; and a person's sheet
     (<x-feature::sessions.roster.sheet>), which each row's More ($more) opens in the modal, taken from this page, and the
@@ -134,7 +134,8 @@
         </x-feature::sessions.roster>
         <x-feature::sessions.roster heading="Not here yet" :count="5" testid="sampleRoster">
             <x-feature::sessions.roster.row name="Sample Person" :check-in="$send" :more="$more" key="sampleKeyOne" testid="sampleRowWaiting" />
-            <x-feature::sessions.roster.row name="Another Person" :guests="2" :check-in="$send" :more="$more" key="sampleKeyTwo" testid="sampleRowGuests" />
+            <x-feature::sessions.roster.row name="Another Person" :guests="2" :check-in="$send" :more="$more" key="sampleKeyTwo" testid="sampleRowGuests"
+                          :messages="2" :unread="1" :messages-href="route('kit.roster', [], false).'#sampleWaitingSheet'" />
             <x-feature::sessions.roster.row name="A Fourth Person" :signed="false" :check-in="$send" :more="$more" key="sampleKeyThree" testid="sampleRowUnsigned" />
             <x-feature::sessions.roster.row name="A Fifth Person" :photo="$photo" :photo-width="$photoSize" :photo-height="$photoSize" :check-in="$send" :more="$more" key="sampleKeySix" testid="sampleRowPhoto" />
             <x-feature::sessions.roster.row name="A Sixth Person" :no-show="true" :check-in="$send" :more="$more" key="sampleKeyTen" testid="sampleRowNoShow" />
@@ -164,7 +165,7 @@
                 <h3 class="mh-kit-sample__title">The sheet of a person waiting to sign</h3>
                 <x-feature::sessions.roster.sheet name="A Third Person" line="Waiting to sign: Shop safety agreement." :back="$components" testid="sampleWaitingSheet" :level="4"
                                 :email="['action' => $send, 'key' => 'sampleKeyEmail', 'hint' => 's•••@e•••.com', 'guardian' => true, 'permitted' => true, 'fault' => null, 'typed' => '']"
-                                :acts="[['words' => 'Undo', 'action' => $send, 'method' => 'DELETE', 'fields' => [], 'testid' => 'Undo']]" />
+                                :acts="[['words' => 'Undo arrival', 'action' => $send, 'method' => 'DELETE', 'fields' => [], 'testid' => 'Undo']]" />
             </div>
         </div>
     </section>

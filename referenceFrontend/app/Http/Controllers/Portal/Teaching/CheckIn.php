@@ -34,7 +34,7 @@ final readonly class CheckIn
      */
     public function __invoke(Request $request, string $sessionId, string $registrationId): RedirectResponse
     {
-        return $this->actions->checkIn($request, $sessionId, $registrationId, $this->card($sessionId));
+        return $this->actions->checkIn($request, $sessionId, $registrationId, $this->card($sessionId), $this->urls->route('portal.teaching.person', ['sessionId' => $sessionId, 'registrationId' => $registrationId]));
     }
 
     /**

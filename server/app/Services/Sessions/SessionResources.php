@@ -116,6 +116,7 @@ final readonly class SessionResources
      * @param  BatchVisibility  $visible  What the caller sees of the names of the other people they may register, read for them all at once.
      * @param  ListedItems  $items  The Store items each lists.
      * @param  PictureUrls  $addresses  The URL of each instructor's photo and of each session's picture.
+     * @param  EarlyStarts  $early  When check-in at each session opens.
      */
     public function __construct(
         private SessionRepository $repository,
@@ -150,6 +151,7 @@ final readonly class SessionResources
         private BatchVisibility $visible,
         private ListedItems $items,
         private PictureUrls $addresses,
+        private EarlyStarts $early,
     ) {}
 
     /**
@@ -470,6 +472,7 @@ final readonly class SessionResources
                 payArrangement: $details?->payArrangement,
                 listings: $details?->listings,
                 ranges: $details?->ranges,
+                checkInOpensAt: $this->early->opensAt($session->starts_at),
             );
         }, $sessions);
     }

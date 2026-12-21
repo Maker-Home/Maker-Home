@@ -522,7 +522,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $this->assertStringContainsString('Waiting to sign: Liability agreement and Laser safety rules</span>', $html);
         $this->assertSame(2, substr_count($html, 'data-testid="rosterRowSigningCode"'));
         $this->assertStringContainsString('<input type="hidden" name="documentId" value="'.$rules.'">', $html);
-        $this->assertStringContainsString('>Show code to sign Laser safety rules<span class="visually-hidden"> for Zed Waiting</span></button>', $html);
+        $this->assertStringContainsString('>Code: Laser safety rules<span class="visually-hidden"> for Zed Waiting</span></button>', $html);
     }
 
     public function test_an_admins_roster_offers_show_code_to_sign_with_its_panel_above_the_roster_and_email_the_link_on_the_sheet(): void
@@ -554,7 +554,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $this->scriptRoster(self::readable(), ...$waiting());
         $sheet = $this->get(self::person('zed'))->assertOk();
         self::assertAdminPage($sheet);
-        $sheet->assertSeeTextInOrder(['Zed Waiting', 'Email the link', 'Send to z•••@e•••.org', 'Or another email address', 'Send', 'Undo']);
+        $sheet->assertSeeTextInOrder(['Zed Waiting', 'Sign', 'Show code', 'Email the link', 'Send to z•••@e•••.org', 'Or another email address', 'Send', 'Attendance', 'Undo arrival']);
         $sheet->assertSee('<form method="post" action="'.$at.'" class="mb-3" data-testid="rosterSheetEmailLink">', false);
 
         $this->delete(self::roster().'/signing-code')->assertStatus(303)->assertRedirect(self::roster());
@@ -567,7 +567,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $this->scriptRoster(self::readable(false), ...$waiting());
 
         $html = (string) $this->get(self::roster())->assertOk()->getContent();
-        $this->assertStringContainsString('disabled title="You do not have permission for this." data-testid="rosterRowSigningCode">Show code to sign', $html);
+        $this->assertStringContainsString('disabled title="You do not have permission for this." data-testid="rosterRowSigningCode">Show code', $html);
         $this->assertStringNotContainsString('class="mh-roster__form" data-testid="rosterRowSigningCode"', $html);
 
         $this->scriptRoster(self::readable(false), ...$waiting());

@@ -4702,8 +4702,8 @@ dialog.mh-badge-dialog::backdrop {
 }
 
 /*
- * A person's sheet, which More opens in the modal: "Guests here" with its two buttons on one line, then
- * each rare act as a full-width button, one under the other.
+ * A person's sheet, which More opens in the modal: its sections (.mh-sheet-section), "Guests here" with its
+ * two buttons on one line, and each act as a full-width button.
  */
 .mh-roster-sheet__guests {
     display: flex;
@@ -4715,11 +4715,6 @@ dialog.mh-badge-dialog::backdrop {
 
 .mh-roster-sheet__guests > span {
     flex: 1 1 auto;
-}
-
-.mh-roster-sheet__acts {
-    display: grid;
-    gap: 0.5rem;
 }
 
 .mh-roster-sheet .btn {
@@ -4868,6 +4863,227 @@ dialog.mh-badge-dialog::backdrop {
         grid-template-columns: 22rem minmax(0, 1fr);
         align-items: start;
         gap: 2rem;
+    }
+}
+
+/* The bar's Scan stands for the scan panel's own button on the card, so the panel shows its view and its
+   answer alone. */
+.mh-teach__top #scanPanel .mh-scan__button {
+    display: none;
+}
+
+/* Class options in the card's head: the three dots alone on a phone, with its words from 62rem. */
+.mh-teach__options-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (min-width: 62rem) {
+    .mh-teach__options-words {
+        position: static;
+        width: auto;
+        height: auto;
+        margin-left: 0.35rem;
+        overflow: visible;
+        clip-path: none;
+    }
+}
+
+/* The stage of the class under the when and where, as a chip: blue before the day, amber at the door,
+   green while it runs, grey once ended, green once submitted; the words say it, so the colour is never
+   the only sign. */
+.mh-teach__stage {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.35rem;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    background: var(--mh-tint);
+    color: var(--tblr-body-color);
+}
+
+.mh-teach__stage--door {
+    background: color-mix(in oklab, var(--tblr-warning) 18%, transparent);
+}
+
+.mh-teach__stage--running,
+.mh-teach__stage--submitted {
+    background: color-mix(in oklab, var(--tblr-success) 16%, transparent);
+}
+
+.mh-teach__stage--ended {
+    background: color-mix(in oklab, var(--mh-muted) 18%, transparent);
+}
+
+/* The summary's line of messages, a link that opens the class's threads, with a dot while one is unread. */
+.mh-teach__messages {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.35rem;
+    font-size: 0.875rem;
+}
+
+.mh-unread-dot {
+    flex: none;
+    display: inline-block;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    background: var(--tblr-primary);
+}
+
+.mh-teach__levels {
+    margin-top: 0.25rem;
+    color: var(--mh-muted);
+    font-size: 0.875rem;
+}
+
+/* The roster row's badge of messages: the chat icon and the count, filled while one is unread. */
+.mh-roster__messages {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+/* The class's threads: one row a person, the dot and the name, the newest line under it, when on the right. */
+.mh-threads {
+    margin: 0 0 0.75rem;
+    padding: 0;
+    list-style: none;
+}
+
+.mh-threads__item a {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--mh-line);
+    color: inherit;
+    text-decoration: none;
+}
+
+.mh-threads__who {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.mh-threads__name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+}
+
+.mh-threads__line {
+    overflow: hidden;
+    color: var(--mh-muted);
+    font-size: 0.875rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mh-threads__when {
+    flex: none;
+    color: var(--mh-muted);
+    font-size: 0.8125rem;
+}
+
+/* A sheet's sections, each a small heading over its acts; toggles and pairs stand two up. */
+.mh-sheet-section {
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: 0.9rem;
+}
+
+.mh-sheet-section__title {
+    margin: 0;
+    color: var(--mh-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.mh-sheet-section__pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.mh-sheet-section__wide {
+    grid-column: 1 / -1;
+}
+
+.mh-sheet-section .btn {
+    width: 100%;
+    min-height: var(--mh-control);
+}
+
+/* ---------- The action bar: a page's quick acts, under the thumb on a phone ---------- */
+
+/*
+ * Up to three acts in one row, the middle one wider. Below 62rem it is fixed to the foot of the window, on
+ * the page's surface with a rule above it, and the body keeps room at its foot so the last row is never
+ * under it; from 62rem it is an ordinary row where the page draws it.
+ */
+.mh-action-bar {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.mh-action-bar > * {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.mh-action-bar > :nth-child(2):not(:last-child) {
+    flex-grow: 1.6;
+}
+
+.mh-action-bar .btn,
+.mh-action-bar details > summary.btn {
+    width: 100%;
+    min-height: var(--mh-control);
+}
+
+.mh-action-bar form {
+    margin: 0;
+}
+
+@media (max-width: 61.98rem) {
+    .mh-action-bar {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 1028;
+        padding: 0.5rem var(--mh-gutter) calc(0.5rem + env(safe-area-inset-bottom, 0px));
+        background: var(--tblr-bg-surface);
+        border-top: 1px solid var(--mh-line);
+        box-shadow: var(--mh-shadow-drop);
+    }
+
+    .mh-kit-sample--bar .mh-action-bar {
+        position: static;
+        padding: 0;
+        border-top: 0;
+        box-shadow: none;
+    }
+
+    body:has(.mh-action-bar:not(.mh-kit-sample--bar .mh-action-bar)) {
+        padding-bottom: calc(var(--mh-control) + 2rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    body:has(.mh-action-bar) .mh-up {
+        bottom: calc(var(--mh-control) + 2.5rem);
     }
 }
 
