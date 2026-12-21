@@ -14135,18 +14135,26 @@ final readonly class ApiClient
      *
      * `GET /api/v1/notifications`, permission messages.notification.view.
      *
+     * @param  string|null  $search  Words to find in the notification's key or its long version's default subject, case ignored. A notification is listed where every word is found.
      * @param  NotificationGroup|null  $group  Only the notifications of this group.
+     * @param  string|null  $status  Only notifications that stand one of these ways for the organization, by their values with a comma between, as `on,always`: `on` and `off` for one with a switch, `always` for one always enabled.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listNotifications(?NotificationGroup $group = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): NotificationList|Refusal
+    public function listNotifications(?string $search = null, ?NotificationGroup $group = null, ?string $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): NotificationList|Refusal
     {
         $query = [];
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
         if ($group !== null) {
             $query['group'] = $group->value;
+        }
+        if ($status !== null) {
+            $query['status'] = $status;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -14257,15 +14265,23 @@ final readonly class ApiClient
      * `GET /api/v1/notifications/{notificationKey}/neighbors`, permission messages.notification.view.
      *
      * @param  string  $notificationKey  The notification's key in the catalogue of notifications.
+     * @param  string|null  $search  Words to find in the notification's key or its long version's default subject, case ignored. A notification is listed where every word is found.
      * @param  NotificationGroup|null  $group  Only the notifications of this group.
+     * @param  string|null  $status  Only notifications that stand one of these ways for the organization, by their values with a comma between, as `on,always`: `on` and `off` for one with a switch, `always` for one always enabled.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readNotificationNeighbors(string $notificationKey, ?NotificationGroup $group = null): ListNeighbors|Refusal
+    public function readNotificationNeighbors(string $notificationKey, ?string $search = null, ?NotificationGroup $group = null, ?string $status = null): ListNeighbors|Refusal
     {
         $query = [];
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
         if ($group !== null) {
             $query['group'] = $group->value;
+        }
+        if ($status !== null) {
+            $query['status'] = $status;
         }
         $response = $this->transport->send('GET', strtr('/api/v1/notifications/{notificationKey}/neighbors', ['{notificationKey}' => rawurlencode((string) $notificationKey)]), $query, null, []);
         if (! $response->successful()) {

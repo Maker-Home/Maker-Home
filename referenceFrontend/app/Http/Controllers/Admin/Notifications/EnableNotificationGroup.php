@@ -35,13 +35,12 @@ final readonly class EnableNotificationGroup
     /**
      * Send it.
      *
-     * @param  Request  $request  The form: the catalogue's `cursor` where the page had one.
+     * @param  Request  $request  The form: the catalogue's search, filters and `cursor` where the page had them.
      * @param  string  $group  The group, from the path, which the route holds to the groups there are.
      */
     public function __invoke(Request $request, string $group): RedirectResponse
     {
-        $cursor = $request->input('cursor');
-        $page = $this->urls->route('admin.notifications', is_string($cursor) && $cursor !== '' ? ['cursor' => $cursor] : []);
+        $page = $this->urls->route(NotificationList::ROUTE, NotificationList::keptOf($request));
 
         return $this->responses->settleShown(
             $this->api->enableNotificationGroup(NotificationGroup::from($group)),

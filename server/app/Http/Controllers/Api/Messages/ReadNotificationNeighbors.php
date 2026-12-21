@@ -15,8 +15,8 @@ use App\Support\RecordKey;
  * Read where a notification stands in the catalogue of notifications (docs/design.md ADM-1, NTF-1): the
  * notifications before and after it in the list's own order, by key, its place and the total, so that a
  * notification's page can step through the list. The list shows every caller who may read it the whole
- * catalogue, or one group's, so the read takes the list's filter and is read as the list is, under its
- * permission. A key the catalogue does not declare is not found, as reading the notification is. Each
+ * catalogue, or the notifications its search and filters keep, so the read takes the list's search and
+ * filters and is read as the list is, under its permission. A key the catalogue does not declare is not found, as reading the notification is. Each
  * neighbor is named by its key, as the notification's path names it, and by that key again as its name, the
  * one field of the list's row that names it. The list is worked out afresh and nothing is kept.
  */
@@ -30,12 +30,12 @@ final readonly class ReadNotificationNeighbors
     /**
      * The notification's place.
      *
-     * @param  ReadNotificationNeighborsRequest  $request  The list's filter.
+     * @param  ReadNotificationNeighborsRequest  $request  The list's search and filters.
      * @param  NotificationEntry  $notificationKey  The notification the path named.
      */
     public function __invoke(ReadNotificationNeighborsRequest $request, NotificationEntry $notificationKey): ListNeighbors
     {
-        $neighbors = $this->listing->neighbors($notificationKey, $request->group());
+        $neighbors = $this->listing->neighbors($notificationKey, $request->filter());
 
         return ListNeighbors::of($neighbors->map(static fn (NotificationEntry $entry): ListNeighbor => new ListNeighbor(RecordKey::of($entry->key, NotificationEntry::KEY_SHAPE), $entry->key)));
     }

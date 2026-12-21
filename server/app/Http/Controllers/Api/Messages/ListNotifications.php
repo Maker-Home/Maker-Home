@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * List the catalogue of notifications (docs/design.md NTF-1, MSG-2, D201): each with the hook that
  * triggers it, who is told, its channels, whether it can be turned off, when it goes, and its long and its
  * short version where its channels carry them, and whether it is on for the organization, in key order: the
- * whole catalogue, or one group's.
+ * whole catalogue, or the notifications its search and its filters of group and status keep.
  */
 final readonly class ListNotifications
 {
@@ -38,12 +38,12 @@ final readonly class ListNotifications
     /**
      * One page of the catalogue.
      *
-     * @param  ListNotificationsRequest  $request  The page and the group.
+     * @param  ListNotificationsRequest  $request  The page, the search and the filters.
      * @return Page<Notification>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
     public function __invoke(ListNotificationsRequest $request): Page|Refusal
     {
-        $page = $this->listing->page($request->page(), $request->group());
+        $page = $this->listing->page($request->page(), $request->filter());
         if ($page instanceof Refusal) {
             return $page;
         }
