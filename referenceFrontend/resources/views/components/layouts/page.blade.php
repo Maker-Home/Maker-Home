@@ -38,7 +38,11 @@
     edge of every page, above the Feedback button and the development bar, stands a small Back to the top
     button, drawn hidden and shown once the page is scrolled down about a screen (assets/upButton.js). It is
     drawn at the end of the page's main region, so it stands in a landmark as everything shown does, and
-    not on a device's own page, where nothing a touch could follow is drawn.
+    not on a device's own page, where nothing a touch could follow is drawn. Above the top edge of every
+    page but a device's own stands the pull to refresh indicator, drawn hidden, which comes down as a
+    finger pulls the page down from its top and loads the page again when the pull is let go
+    (assets/refresh.js, POR-2); it is outside the main region, since it is decoration a screen reader
+    never hears.
 
     The page's notice (<x-notices>) is written once, before the page's own content and so before its
     head, and before the lead where there is one: the sentence a write flashed for what it did, and a
@@ -132,7 +136,7 @@
     $pageArea = \App\Enums\PageArea::from($area);
     $pageWidth = \App\Enums\PageWidth::from($width);
     $theme = app(\App\Services\Theme\ThemeChoice::class)->shown();
-    $assets = ['assets/theme.js', 'assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/combobox.js', 'assets/repeater.js', 'assets/camera.js', 'assets/upButton.js', 'assets/chips.js', 'assets/popover.js', 'assets/portal/icon.svg', \App\Support\Portal\PortalShell::ICONS['192x192']];
+    $assets = ['assets/theme.js', 'assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/combobox.js', 'assets/repeater.js', 'assets/camera.js', 'assets/upButton.js', 'assets/refresh.js', 'assets/chips.js', 'assets/popover.js', 'assets/portal/icon.svg', \App\Support\Portal\PortalShell::ICONS['192x192']];
     $versioned = [];
     foreach ($assets as $asset) {
         $versioned[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
@@ -199,6 +203,7 @@
     <script src="{{ $versioned['assets/repeater.js'] }}" defer></script>
     <script src="{{ $versioned['assets/camera.js'] }}" defer></script>
     <script src="{{ $versioned['assets/upButton.js'] }}" defer></script>
+    <script src="{{ $versioned['assets/refresh.js'] }}" defer></script>
     <script src="{{ $versioned['assets/chips.js'] }}" defer></script>
     <script src="{{ $versioned['assets/popover.js'] }}" defer></script>
     @if ($devBar)
@@ -303,6 +308,9 @@
         </div>
     @endif
     <x-feature::shell.feedback-widget :kiosk="$kiosk" />
+    @unless ($kiosk)
+        <div class="mh-refresh" data-mh-refresh hidden aria-hidden="true" data-testid="pullToRefresh"><x-icon name="refresh" /></div>
+    @endunless
     @unless ($kept)
         <form id="{{ \App\Http\Controllers\SignIn\SignOut::FORM_ID }}" method="post" action="{{ route('signOut', [], false) }}" data-mh-sign-out hidden>@csrf</form>
     @endunless

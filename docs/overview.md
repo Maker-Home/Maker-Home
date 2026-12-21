@@ -329,7 +329,7 @@ Built: 24 of 28.
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | Fully responsive | Launch | Asked | POR-1 | ✓ |
-| Installs on a phone like an app, named and iconed from the organization's settings | Launch | Asked | POR-2 | ✓ |
+| Installs on a phone like an app, named and iconed from the organization's settings; a page dragged down from its top refreshes, as in an app | Launch | Asked | POR-2 | ✓ |
 | Opens with no network as the badge, saying the phone is offline; one long press from the home screen | Launch | Asked | POR-3, POR-4 | ✓ |
 | The badge's screen shows the code to scan, on a white panel, and says nothing of membership or status. It asks the phone to keep its screen awake. The badge is opened from a button in the header at a phone's width, and from a tile on the home | Launch | Asked | POR-4 | ✓ |
 | The home has no membership card, the membership being on Billing; a warning at its top stands only while the person may become a member, join again or keep a canceled membership, or is suspended | Launch | Asked | POR-19 | ✓ |

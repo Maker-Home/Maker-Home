@@ -7246,6 +7246,67 @@ body.mh-devbar-on .mh-up {
 }
 
 /*
+ * The pull to refresh indicator the shell draws on every page but a kiosk's (assets/refresh.js): a round
+ * disc above the top edge, out of sight, that comes down as a finger pulls the page down from its top,
+ * its arrow turning with the pull, by the one share the script writes (--mh-pull, 1 at the pull that
+ * refreshes); filled in the primary colour once the pull is long enough, spinning while the page is
+ * loaded again, and going back up where the pull was let go short. While the script runs, the browser's
+ * own pull to refresh is turned off on the root, so there is one indicator and never two.
+ */
+html.mh-refresh-on {
+    overscroll-behavior-y: contain;
+}
+
+.mh-refresh {
+    --mh-pull: 0;
+    position: fixed;
+    top: env(safe-area-inset-top, 0px);
+    left: 50%;
+    z-index: 1045;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background: var(--tblr-bg-surface);
+    color: var(--tblr-primary);
+    box-shadow: var(--mh-shadow-drop);
+    transform: translate(-50%, calc(var(--mh-pull) * 4.5rem - 100%));
+    pointer-events: none;
+}
+
+.mh-refresh .icon {
+    transform: rotate(calc(var(--mh-pull) * 1turn));
+    opacity: calc(0.4 + var(--mh-pull) * 0.6);
+}
+
+.mh-refresh--ready {
+    background: var(--tblr-primary);
+    color: var(--tblr-primary-fg);
+}
+
+.mh-refresh--back {
+    transition: transform 0.2s ease-out;
+}
+
+.mh-refresh--refreshing .icon {
+    animation: mh-refresh-spin 0.8s linear infinite;
+}
+
+@keyframes mh-refresh-spin {
+    to {
+        transform: rotate(calc(var(--mh-pull) * 1turn + 1turn));
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mh-refresh--refreshing .icon {
+        animation: none;
+    }
+}
+
+/*
  * A set chosen from many, as one line of pills (<x-pills-field>): each chosen thing a pill in the kit's
  * status look, in the primary tint, with its remove mark; the add control under them, and the search
  * that opens under it (public/assets/pillsField.js), its results a list the keys move through.
