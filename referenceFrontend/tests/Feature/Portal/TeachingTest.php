@@ -1051,7 +1051,7 @@ final class TeachingTest extends PortalTestCase
         $this->scriptRoster($this->tonight(), []);
 
         $card = (string) $this->get(self::card())->assertOk()->getContent();
-        $this->assertStringContainsString('href="'.self::card().'/options" data-mh-modal data-mh-tour-target="askForChange" aria-label="'.ShowTeachingCard::CLASS_OPTIONS.'" data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="classOptions"', $card);
+        $this->assertStringContainsString('href="'.self::card().'/options" data-mh-modal data-mh-tour-target="askForChange" data-mh-target="'.ShowTeachingCard::FOOT.'" data-testid="classOptions">'.ShowTeachingCard::CLASS_OPTIONS.'<', $card, 'Class options reads in words at every width.');
         $this->assertStringContainsString('data-testid="classOptions"', InPlace::part($card, 'cardHead'), 'Class options stands in the head.');
         $this->assertStringNotContainsString('data-testid="messageClass"', $card, 'The card\'s acts on the class stand in its options.');
 

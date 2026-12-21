@@ -9,7 +9,7 @@
     {title}, {title}", each a link (portal.documents.carried), the class's note, and the chip of its stage
     ($stageWords): "Starts in 2 days", "Check-in open · starts in 25 min", "In progress · started 2:03",
     "Ended 4:02 · attendance due", "Attendance submitted". Its actions: the small "?" link of the tour where the
-    card offers it, and Class options, "⋯" with the words from 62rem, which opens the class's sheet
+    card offers it, and Class options, in words at every width, which opens the class's sheet
     ($options, portal.teaching.options) in the kit's modal, a page of its own with script off; its presses
     redraw the card (ShowTeachingCard::FOOT).
 
@@ -171,7 +171,7 @@
             @if ($practice === null && $tourPage !== null)
                 <x-tour.again :tour="TeachingCardTour::tour()" :href="$tourPage" />
             @endif
-            <x-button :href="$options" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::FOOT" testid="classOptions" class="mh-teach__options" data-mh-tour-target="askForChange" :aria-label="ShowTeachingCard::CLASS_OPTIONS"><span aria-hidden="true">&#8943;</span><span class="mh-teach__options-words">{{ ShowTeachingCard::CLASS_OPTIONS }}</span></x-button>
+            <x-button :href="$options" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::FOOT" testid="classOptions" class="mh-teach__options" data-mh-tour-target="askForChange">{{ ShowTeachingCard::CLASS_OPTIONS }}</x-button>
         </x-slot:actions>
     </x-page-header>
     @if ($refused['page'] !== null)

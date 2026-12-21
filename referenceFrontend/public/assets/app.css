@@ -4872,27 +4872,6 @@ dialog.mh-badge-dialog::backdrop {
     display: none;
 }
 
-/* Class options in the card's head: the three dots alone on a phone, with its words from 62rem. */
-.mh-teach__options-words {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
-
-@media (min-width: 62rem) {
-    .mh-teach__options-words {
-        position: static;
-        width: auto;
-        height: auto;
-        margin-left: 0.35rem;
-        overflow: visible;
-        clip-path: none;
-    }
-}
-
 /* The stage of the class under the when and where, as a chip: blue before the day, amber at the door,
    green while it runs, grey once ended, green once submitted; the words say it, so the colour is never
    the only sign. */
@@ -5094,6 +5073,28 @@ dialog.mh-badge-dialog::backdrop {
     body:has(.mh-action-bar:not(.mh-kit-sample--bar .mh-action-bar)) .mh-feedback-button {
         bottom: calc(var(--mh-control) + 1.75rem + env(safe-area-inset-bottom, 0px));
     }
+
+    /* With the development bar on, the bar and what floats above it stand above its strip too. */
+    body.mh-devbar-on .mh-action-bar:not(.mh-kit-sample--bar .mh-action-bar) {
+        bottom: var(--mh-devbar-strip, 2.25rem);
+    }
+
+    body.mh-devbar-on:has(.mh-action-bar:not(.mh-kit-sample--bar .mh-action-bar)) {
+        padding-bottom: calc(var(--mh-devbar-strip, 2.25rem) + var(--mh-control) + 2rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    body.mh-devbar-on:has(.mh-action-bar:not(.mh-kit-sample--bar .mh-action-bar)) .mh-up {
+        bottom: calc(var(--mh-devbar-strip, 2.25rem) + var(--mh-control) + 2.5rem);
+    }
+
+    body.mh-devbar-on:has(.mh-action-bar:not(.mh-kit-sample--bar .mh-action-bar)) .mh-feedback-button {
+        bottom: calc(var(--mh-devbar-strip, 2.25rem) + var(--mh-control) + 1.75rem + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* With the development bar on, the Feedback button stands above its strip, as the up button does. */
+body.mh-devbar-on .mh-feedback-button {
+    bottom: calc(var(--mh-devbar-strip, 2.25rem) + 0.75rem);
 }
 
 /* ---------- The code panel: a code a person scans to register and pay for one seat ---------- */
