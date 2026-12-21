@@ -207,7 +207,7 @@
                                 <span data-testid="summaryCompleted">{{ $summary['completed'] }} completed</span>
                             @endif
                             @if ($summary['waiting'] > 0)
-                                <span class="mh-teach__waiting" data-testid="summaryWaiting"><x-icon name="alert-triangle" /> {{ $summary['waiting'] }} waiting to sign</span>
+                                <span class="mh-teach__waiting" data-testid="summaryWaiting"><x-icon name="alert-triangle" /> {{ $summary['waiting'] }} waiting for a signature</span>
                             @endif
                             @if ($summary['times'] !== null)
                                 <span class="mh-teach__times" data-testid="teachingTimeWords">{{ $summary['times'] }}</span>

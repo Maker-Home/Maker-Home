@@ -483,7 +483,7 @@ final class TeachingTest extends PortalTestCase
         $page = $this->get(self::card())->assertOk();
         $html = (string) $page->getContent();
 
-        $page->assertSeeTextInOrder(['1', 'of 4 here', '1 waiting to sign', 'Waiting to sign (1)', 'Zed Waiting', 'Not here yet (1)', 'Dan Unsigned', 'Not signed yet', 'Here (1)', 'Amy Arrived', 'Late', 'Did not come (1)', 'Bob Absent', 'No-show']);
+        $page->assertSeeTextInOrder(['1', 'of 4 here', '1 waiting for a signature', 'Waiting for a signature (1)', 'Zed Waiting', 'Not here yet (1)', 'Dan Unsigned', 'Not signed yet', 'Here (1)', 'Amy Arrived', 'Late', 'Did not come (1)', 'Bob Absent', 'No-show']);
         $page->assertDontSeeText('Held Unpaid')->assertDontSeeText('Not checked in');
         $this->assertSame(1, substr_count(self::groupOf($html, 'notHereYet'), '>Check in<span'), 'A person not here yet has Check in.');
         $this->assertSame(1, substr_count(self::groupOf($html, 'didNotCome'), '>Check in<span'), 'A no-show has Check in too, since they may arrive after all.');
@@ -534,10 +534,10 @@ final class TeachingTest extends PortalTestCase
 
         $this->from(self::card())->post(self::person('zed').'/check-in', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::card());
         $this->get(self::card())->assertOk()
-            ->assertSeeTextInOrder(['1 waiting to sign', 'Waiting to sign (1)', 'Zed Waiting', 'Waiting to sign: Liability agreement', 'Ask them to sign it on their phone.'])
+            ->assertSeeTextInOrder(['1 waiting for a signature', 'Waiting for a signature (1)', 'Zed Waiting', 'Waiting for a signature: Liability agreement', 'Ask them to sign it on their phone.'])
             ->assertDontSee('data-testid="notHereYetGroup"', false);
 
-        $this->get(self::card())->assertOk()->assertSeeTextInOrder(['Here (1)', 'Zed Waiting'])->assertDontSeeText('Waiting to sign: Liability agreement');
+        $this->get(self::card())->assertOk()->assertSeeTextInOrder(['Here (1)', 'Zed Waiting'])->assertDontSeeText('Waiting for a signature: Liability agreement');
     }
 
     public function test_more_opens_the_persons_sheet_with_the_rare_acts_for_their_state_each_sent_to_the_rows_own_routes(): void
@@ -567,7 +567,7 @@ final class TeachingTest extends PortalTestCase
         $script();
         $this->get(self::person('cat'))->assertOk()->assertSeeTextInOrder(['Cat Coming', 'Not here yet.', 'No-show'])->assertSee('value="PUT"', false)->assertDontSeeText('Undo');
         $script();
-        $this->get(self::person('zed'))->assertOk()->assertSeeTextInOrder(['Zed Waiting', 'Waiting to sign: Liability agreement.', 'Undo'])->assertSee('action="'.self::person('zed').'/check-ins/'.A::id('zedC').'"', false)->assertDontSeeText('Late');
+        $this->get(self::person('zed'))->assertOk()->assertSeeTextInOrder(['Zed Waiting', 'Waiting for a signature: Liability agreement.', 'Undo'])->assertSee('action="'.self::person('zed').'/check-ins/'.A::id('zedC').'"', false)->assertDontSeeText('Late');
         $script();
         $this->get(self::person('noSuchPerson'))->assertNotFound();
     }

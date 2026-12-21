@@ -470,10 +470,10 @@ final readonly class ShowTeachingCard
     /**
      * The roster in groups, each with its heading and the rows the page gives for its people, by name, in the
      * order the class's stage gives, the group the instructor works next first, and each drawn only where it
-     * has anyone. Before check-in opens: Registered, everyone. At the door: Waiting to sign
+     * has anyone. Before check-in opens: Registered, everyone. At the door: Waiting for a signature
      * ({@see RosterLine::waiting()}), Not here yet, a person who arrived with nothing left to sign among them,
      * Here, and Did not come, the people marked no-shows. While the class runs and once it has ended: Here,
-     * Waiting to sign, Not here yet, Did not come. Once attendance is submitted: Here and Did not come.
+     * Waiting for a signature, Not here yet, Did not come. Once attendance is submitted: Here and Did not come.
      *
      * @param  list<RosterLine>  $lines  The roster.
      * @param  TeachingStage  $stage  Where the class stands.
@@ -488,7 +488,7 @@ final readonly class ShowTeachingCard
         $coming = static fn (RosterLine $line): bool => ! $here($line) && ! $waiting($line) && ! $line->noShow;
         $named = [
             'here' => ['Here', 'here', $here],
-            'waiting' => ['Waiting to sign', 'waiting', $waiting],
+            'waiting' => ['Waiting for a signature', 'waiting', $waiting],
             'coming' => ['Not here yet', 'notHereYet', $coming],
             'absent' => ['Did not come', 'didNotCome', $absent],
         ];

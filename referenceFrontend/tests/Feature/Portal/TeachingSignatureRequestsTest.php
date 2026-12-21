@@ -94,10 +94,10 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
             $lines[] = $this->waitingRow();
         }
 
-        $this->assertStringContainsString('Waiting to sign: Liability agreement (a parent or guardian still signs)</span>', $lines[0]);
-        $this->assertStringContainsString('Waiting to sign: Liability agreement (Zed Waiting and a parent or guardian still sign)</span>', $lines[1]);
-        $this->assertStringContainsString('Waiting to sign: Liability agreement (Zed Waiting still signs)</span>', $lines[2], 'A minor whose parent or guardian has signed still signs their own part.');
-        $this->assertMatchesRegularExpression('#mh-roster__mark--waiting">.*?</svg>\s*Waiting to sign: Liability agreement</span>#s', $lines[3], 'An adult\'s line names no one.');
+        $this->assertStringContainsString('Waiting for a signature: Liability agreement (a parent or guardian still signs)</span>', $lines[0]);
+        $this->assertStringContainsString('Waiting for a signature: Liability agreement (Zed Waiting and a parent or guardian still sign)</span>', $lines[1]);
+        $this->assertStringContainsString('Waiting for a signature: Liability agreement (Zed Waiting still signs)</span>', $lines[2], 'A minor whose parent or guardian has signed still signs their own part.');
+        $this->assertMatchesRegularExpression('#mh-roster__mark--waiting">.*?</svg>\s*Waiting for a signature: Liability agreement</span>#s', $lines[3], 'An adult\'s line names no one.');
     }
 
     public function test_the_code_page_opened_in_the_modal_makes_a_code_for_the_document_with_a_key_of_its_own_and_draws_it_open(): void

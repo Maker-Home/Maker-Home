@@ -9,7 +9,7 @@
     The line says what the person's state needs said, each with its words and its icon, so the colour is
     never the only sign. Not here yet: "with 3 guests" where they bring any (`guests`), "Not signed yet"
     in amber where something the session asks is left for them to sign (`signed` false), and "No-show" in
-    amber where they are marked one (`noShow`). Waiting to sign (`arrived`, a check-in with no time, and
+    amber where they are marked one (`noShow`). Waiting for a signature (`arrived`, a check-in with no time, and
     `signed` false): the page's line of what is left and who still signs it (`waitingLine`), or "Waiting
     to sign" where it gives none, in amber and, under it, "Ask them to sign it on their phone." until a
     link is sent, then the page's line of where it went (`sent`), and the row has an amber edge. A person
@@ -124,7 +124,7 @@
         @endif
         @if ($waiting)
             <span class="mh-roster__line" data-testid="{{ $testid }}State">
-                <span class="mh-roster__mark mh-roster__mark--waiting"><x-icon name="alert-triangle" /> {{ is_string($waitingLine) && $waitingLine !== '' ? $waitingLine : 'Waiting to sign' }}</span>
+                <span class="mh-roster__mark mh-roster__mark--waiting"><x-icon name="alert-triangle" /> {{ is_string($waitingLine) && $waitingLine !== '' ? $waitingLine : 'Waiting for a signature' }}</span>
             </span>
             <span class="mh-roster__hint" data-testid="{{ $testid }}Hint">{{ is_string($sent) && $sent !== '' ? $sent : \App\Services\Portal\TeachingSignatureRequests::ASK }}</span>
         @elseif ($checkedIn)

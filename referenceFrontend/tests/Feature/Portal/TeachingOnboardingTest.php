@@ -218,7 +218,7 @@ final class TeachingOnboardingTest extends PortalTestCase
         $html = (string) $this->get(self::card())->assertOk()->getContent();
         $roster = InPlace::part($html, 'cardRoster');
 
-        $this->assertMatchesRegularExpression('#Waiting to sign \(1\).*rosterRow-'.A::id('wes').'.*Not here yet \(1\).*rosterRow-'.A::id('nia').'.*Here \(2\).*rosterRow-'.A::id('hal').'.*rosterRow-'.A::id('oli').'#s', $roster);
+        $this->assertMatchesRegularExpression('#Waiting for a signature \(1\).*rosterRow-'.A::id('wes').'.*Not here yet \(1\).*rosterRow-'.A::id('nia').'.*Here \(2\).*rosterRow-'.A::id('hal').'.*rosterRow-'.A::id('oli').'#s', $roster);
         $waiting = self::row($roster, 'wes');
         $this->assertStringContainsString('Show code', $waiting);
         $this->assertStringNotContainsString('Onboard', $waiting);
@@ -250,7 +250,7 @@ final class TeachingOnboardingTest extends PortalTestCase
 
         $roster = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardRoster');
 
-        $this->assertStringContainsString('Waiting to sign (1)', $roster);
+        $this->assertStringContainsString('Waiting for a signature (1)', $roster);
         $this->assertStringContainsString('Not signed yet', self::row($roster, 'una'));
         $this->assertStringNotContainsString('Onboarded', $roster);
     }

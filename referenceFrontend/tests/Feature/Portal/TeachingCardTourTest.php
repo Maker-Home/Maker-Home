@@ -68,7 +68,7 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->assertSame(['teachingCard', 1], [$tour->name, $tour->version]);
         $this->assertSame([
             [null, 'This is a practice class. Nothing you press here is saved, charged or sent.'],
-            ['classSummary', 'How many people are here, the guests with them, and anyone still waiting to sign.'],
+            ['classSummary', 'How many people are here, the guests with them, and anyone still waiting for a signature.'],
             ['startTimeEntry', 'Only on a class paid by the hours taught. Press it when you start.'],
             ['scanPanel', "Scan opens the camera. Scan each person's badge or pass as they arrive, and the answer shows there."],
             ['addWalkIn', 'A walk-in is a person at the door who is not on the roster. You can let them in even if the class is full or has started.'],

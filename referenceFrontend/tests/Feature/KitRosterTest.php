@@ -76,7 +76,7 @@ final class KitRosterTest extends TestCase
 
         $this->assertSeeInOrderIn($html, [
             '<li class="mh-roster__row mh-roster__row--waiting" data-testid="rosterRow">',
-            '<span class="mh-roster__mark mh-roster__mark--waiting"><svg', 'Waiting to sign</span>',
+            '<span class="mh-roster__mark mh-roster__mark--waiting"><svg', 'Waiting for a signature</span>',
             '<span class="mh-roster__hint" data-testid="rosterRowHint">Ask them to sign it on their phone.</span>',
             'data-testid="rosterRowMore"',
         ]);
@@ -395,7 +395,7 @@ final class KitRosterTest extends TestCase
             'data-testid="sampleSigningEnded"', 'The code ran out. A Third Person hasn&#039;t signed.',
             'data-testid="liveScan"',
             'data-testid="rosterParts"',
-            'data-testid="sampleWaitingGroupGroup"', 'Waiting to sign (3)', 'data-testid="sampleRowArrived"', 'Waiting to sign</span>', 'Ask them to sign it on their phone.', 'Show code',
+            'data-testid="sampleWaitingGroupGroup"', 'Waiting for a signature (3)', 'data-testid="sampleRowArrived"', 'Waiting for a signature</span>', 'Ask them to sign it on their phone.', 'Show code',
             'data-testid="sampleRowLinkSent"', 'Link sent to s•••@e•••.com at 9:58', 'Show code',
             'data-testid="sampleRowSigningNoPermission"', 'disabled title="You do not have permission for this."', 'Show code<span class="visually-hidden">, You do not have permission for this.</span>',
             'data-testid="sampleRosterGroup"', 'Not here yet (5)',

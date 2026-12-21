@@ -124,7 +124,7 @@
     <section class="mh-kit-part" aria-labelledby="rosterPartsTitle" data-testid="rosterParts">
         <h2 class="mh-kit-part__title" id="rosterPartsTitle">The roster</h2>
         <p class="mh-kit-part__line">Each button is a form of its own and works with script off. Nothing here is kept.</p>
-        <x-feature::sessions.roster heading="Waiting to sign" :count="3" testid="sampleWaitingGroup">
+        <x-feature::sessions.roster heading="Waiting for a signature" :count="3" testid="sampleWaitingGroup">
             <x-feature::sessions.roster.row name="A Third Person" :signed="false" :arrived="true" :more="$more" testid="sampleRowArrived"
                           :signing="['href' => $code, 'permitted' => true]" />
             <x-feature::sessions.roster.row name="A Thirteenth Person" :signed="false" :arrived="true" :more="$more" testid="sampleRowLinkSent"
@@ -163,7 +163,7 @@
             </div>
             <div class="mh-kit-sample" id="sampleWaitingSheet">
                 <h3 class="mh-kit-sample__title">The sheet of a person waiting to sign</h3>
-                <x-feature::sessions.roster.sheet name="A Third Person" line="Waiting to sign: Shop safety agreement." :back="$components" testid="sampleWaitingSheet" :level="4"
+                <x-feature::sessions.roster.sheet name="A Third Person" line="Waiting for a signature: Shop safety agreement." :back="$components" testid="sampleWaitingSheet" :level="4"
                                 :email="['action' => $send, 'key' => 'sampleKeyEmail', 'hint' => 's•••@e•••.com', 'guardian' => true, 'permitted' => true, 'fault' => null, 'typed' => '']"
                                 :acts="[['words' => 'Undo arrival', 'action' => $send, 'method' => 'DELETE', 'fields' => [], 'testid' => 'Undo']]" />
             </div>

@@ -16,7 +16,7 @@ use Tests\Support\PricingLevelAnswers;
 /**
  * The teaching card of a class that asks the agreement of its place and one of its program (docs/design.md
  * AGR-5, AGR-6, CNT-7, POR-12), with the client faked: the class's documents as one line under its head;
- * the waiting group, Waiting to sign; each waiting row saying what is left from the server's `toSign`
+ * the waiting group, Waiting for a signature; each waiting row saying what is left from the server's `toSign`
  * alone, each document by its title, for an adult and for a minor; one Show code to sign for each document left, each asking its
  * own; Email the link the same; and the code panel saying, once one is signed, what is still left. The
  * card decides nothing: it offers what the server names, and the check-in is the server's.
@@ -58,8 +58,8 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
 
         $head = InPlace::part($html, 'cardHead');
         $this->assertStringContainsString('<span data-testid="classDocuments">Documents: <a href="http://localhost/portal/documents/'.A::id('handout').'" data-testid="classDocumentsLink">Laser handout</a>, <a href="http://localhost/portal/documents/'.A::id('laserRules').'" data-testid="classDocumentsLink">Laser safety rules</a></span>', $head);
-        $this->assertStringContainsString('Waiting to sign', InPlace::part($html, 'cardRoster'));
-        $this->assertStringContainsString('1 waiting to sign', InPlace::part($html, 'cardFacts'));
+        $this->assertStringContainsString('Waiting for a signature', InPlace::part($html, 'cardRoster'));
+        $this->assertStringContainsString('1 waiting for a signature', InPlace::part($html, 'cardFacts'));
     }
 
     public function test_a_document_that_is_a_link_is_named_under_the_cards_head_as_a_link_that_opens_in_a_new_tab(): void
@@ -83,8 +83,8 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
 
         $roster = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardRoster');
 
-        $this->assertStringContainsString('Waiting to sign (1)', $roster);
-        $this->assertStringContainsString('Waiting to sign: Liability agreement</span>', $roster);
+        $this->assertStringContainsString('Waiting for a signature (1)', $roster);
+        $this->assertStringContainsString('Waiting for a signature: Liability agreement</span>', $roster);
         $this->assertSame(1, substr_count($roster, 'data-testid="rosterRowSigningCode"'), 'One button.');
         $this->assertStringContainsString('href="'.e($this->codePage('liability')).'" data-mh-modal', $roster);
     }
@@ -120,12 +120,12 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
         $this->scriptRequests([]);
         $minor = ['person', 'guardian'];
         $cases = [
-            [['toSign' => [self::rules(['person'], ['person'])]], 'Waiting to sign: Laser safety rules</span>'],
-            [[], 'Waiting to sign: Liability agreement and Laser safety rules</span>'],
-            [['toSign' => [self::rules(['guardian'], $minor)]], 'Waiting to sign: Laser safety rules (a parent or guardian still signs)</span>'],
+            [['toSign' => [self::rules(['person'], ['person'])]], 'Waiting for a signature: Laser safety rules</span>'],
+            [[], 'Waiting for a signature: Liability agreement and Laser safety rules</span>'],
+            [['toSign' => [self::rules(['guardian'], $minor)]], 'Waiting for a signature: Laser safety rules (a parent or guardian still signs)</span>'],
             [['toSign' => [self::agreement($minor, $minor), self::rules(['person'], $minor)]],
-                'Waiting to sign: Liability agreement (Zed Waiting and a parent or guardian still sign) and Laser safety rules (Zed Waiting still signs)</span>'],
-            [['toSign' => [self::agreement(['guardian'], $minor)]], 'Waiting to sign: Liability agreement (a parent or guardian still signs)</span>'],
+                'Waiting for a signature: Liability agreement (Zed Waiting and a parent or guardian still sign) and Laser safety rules (Zed Waiting still signs)</span>'],
+            [['toSign' => [self::agreement(['guardian'], $minor)]], 'Waiting for a signature: Liability agreement (a parent or guardian still signs)</span>'],
         ];
         foreach ($cases as [$fields, $line]) {
             $this->scriptClass($fields);
@@ -178,7 +178,7 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
 
         $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Used:</span>\s*Zed Waiting signed Laser safety rules\. Still to sign: Liability agreement\.</p>#', $html);
         $this->assertMatchesRegularExpression('#id="signingNewCode"[^>]*>.*?<input type="hidden" name="documentId" value="'.A::id('liability').'">#s', $html, 'New code asks what is left.');
-        $this->assertStringContainsString('Waiting to sign: Liability agreement', InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardRoster'), 'The row is the server\'s: still waiting.');
+        $this->assertStringContainsString('Waiting for a signature: Liability agreement', InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardRoster'), 'The row is the server\'s: still waiting.');
     }
 
     public function test_the_sheet_offers_a_form_and_a_key_for_each_left_and_each_send_names_its_document(): void
@@ -204,7 +204,7 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
             $this->assertStringContainsString('data-testid="rosterSheetEmailSend">'.$send.'</button>', $forms[1][$at]);
         }
         $this->assertCount(2, array_unique($keys), 'Each Send carries a key of its own.');
-        $this->assertStringContainsString('Waiting to sign: Liability agreement and Laser safety rules.', $sheet);
+        $this->assertStringContainsString('Waiting for a signature: Liability agreement and Laser safety rules.', $sheet);
         $this->api->respond('POST', $this->createPath(), 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org']));
 
         $this->post($this->requestsAt(), ['delivery' => 'email', 'email' => '', 'documentId' => A::id('laserRules'), 'idempotencyKey' => $keys[1], 'fromSheet' => '1'])->assertRedirect(self::card());
@@ -222,10 +222,10 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
         $roster = InPlace::part($html, 'cardRoster');
         $sheet = (string) $this->get(self::person('zed'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('Waiting to sign: Laser safety rules</span>', $roster);
-        $this->assertStringContainsString('1 waiting to sign', InPlace::part($html, 'cardFacts'));
+        $this->assertStringContainsString('Waiting for a signature: Laser safety rules</span>', $roster);
+        $this->assertStringContainsString('1 waiting for a signature', InPlace::part($html, 'cardFacts'));
         $this->assertStringContainsString('href="'.e($this->codePage('laserRules')).'" data-mh-modal', $this->waitingRow());
-        $this->assertStringContainsString('Waiting to sign: Laser safety rules.', $sheet);
+        $this->assertStringContainsString('Waiting for a signature: Laser safety rules.', $sheet);
         $this->assertStringContainsString('<input type="hidden" name="documentId" value="'.A::id('laserRules').'">', $sheet);
         $this->assertStringNotContainsString('Liability agreement', $sheet);
         $this->makeCode('rules', self::SECRET);
@@ -247,8 +247,8 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
         $html = (string) $this->get(self::card())->assertOk()->getContent();
         $roster = InPlace::part($html, 'cardRoster');
 
-        $this->assertSeeInOrderIn($roster, ['Waiting to sign (1)', 'Zed Waiting', 'Not here yet (1)', 'Amy Later', 'Not signed yet']);
-        $this->assertStringContainsString('1 waiting to sign', InPlace::part($html, 'cardFacts'));
+        $this->assertSeeInOrderIn($roster, ['Waiting for a signature (1)', 'Zed Waiting', 'Not here yet (1)', 'Amy Later', 'Not signed yet']);
+        $this->assertStringContainsString('1 waiting for a signature', InPlace::part($html, 'cardFacts'));
     }
 
     public function test_a_document_the_server_refuses_is_drawn_on_its_code_page_in_the_servers_words(): void
@@ -275,7 +275,7 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
 
         $row = $this->waitingRow();
 
-        $this->assertStringContainsString('Waiting to sign: Liability agreement (a parent or guardian still signs) and Laser safety rules (a parent or guardian still signs)</span>', $row);
+        $this->assertStringContainsString('Waiting for a signature: Liability agreement (a parent or guardian still signs) and Laser safety rules (a parent or guardian still signs)</span>', $row);
         $this->assertStringNotContainsString('Zed Waiting and', $row, 'Only the guardian\'s part is left.');
         $this->assertSame(2, substr_count($row, 'data-testid="rosterRowSigningCode"'));
         $this->api->respond('POST', $this->createPath(), 201, $this->request('rules', 'open', ['secret' => self::SECRET, 'stillToSign' => ['guardian'], 'signers' => $minor]));

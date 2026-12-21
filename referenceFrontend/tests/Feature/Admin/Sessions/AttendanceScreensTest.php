@@ -519,11 +519,11 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
 
         $page = $this->get(self::roster())->assertOk();
 
-        $page->assertSeeTextInOrder(['Zed Waiting', 'Waiting to sign: Liability agreement', 'Ask them to sign it on their phone.']);
+        $page->assertSeeTextInOrder(['Zed Waiting', 'Waiting for a signature: Liability agreement', 'Ask them to sign it on their phone.']);
         $page->assertDontSee('data-testid="rosterRowCheckIn"', false)->assertDontSeeText('Mark completed');
         $sheet = $this->get(self::person('zed'))->assertOk();
         self::assertAdminPage($sheet);
-        $sheet->assertSeeTextInOrder(['Zed Waiting', 'Waiting to sign: Liability agreement.', 'Undo'])->assertSee('action="'.self::person('zed').'/check-ins/'.A::id('zedC').'"', false);
+        $sheet->assertSeeTextInOrder(['Zed Waiting', 'Waiting for a signature: Liability agreement.', 'Undo'])->assertSee('action="'.self::person('zed').'/check-ins/'.A::id('zedC').'"', false);
     }
 
     public function test_the_admins_roster_names_the_classs_documents_and_offers_a_code_for_each_left_to_sign(): void
@@ -539,7 +539,7 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $html = (string) $this->get(self::roster())->assertOk()->getContent();
 
         $this->assertStringContainsString('<span data-testid="classDocuments">Documents: <a href="http://localhost/portal/documents/'.$rules.'" data-testid="classDocumentsLink">Laser safety rules</a></span>', $html);
-        $this->assertStringContainsString('Waiting to sign: Liability agreement and Laser safety rules</span>', $html);
+        $this->assertStringContainsString('Waiting for a signature: Liability agreement and Laser safety rules</span>', $html);
         $this->assertSame(2, substr_count($html, 'data-testid="rosterRowSigningCode"'));
         $this->assertStringContainsString('href="'.self::person('zed').'/signing-code?documentId='.$rules.'" data-mh-modal', $html);
         $this->assertStringContainsString('>Code: Laser safety rules<span class="visually-hidden"> for Zed Waiting</span></a>', $html);

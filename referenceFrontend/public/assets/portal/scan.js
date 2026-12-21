@@ -38,7 +38,10 @@
 // The camera stays open across every redraw of the panel: the panel, its form, its field, its button and
 // its view are found again by their ids each time they are used, and once the panel is redrawn the
 // camera's video element, which this file keeps from the first panel it finds, is put back into the new
-// panel's view, which is shown again while the camera is open.
+// panel's view, which is shown again while the camera is open. The modal's page is parsed apart from the
+// document and its nodes adopted into it, and a video element born that way shows no picture in some
+// browsers, so in the modal this file makes the video element itself, in the document, and puts it in the
+// panel's view in place of the one drawn.
 //
 // This file reads no answer and builds nothing from text. Nothing is kept: no text read goes into a
 // browser store, the page's address or the console, and this file talks to no address but the
@@ -408,8 +411,28 @@
     };
 
     /**
+     * A video element made in this document, marked and set as the one drawn: muted, playing in place, so
+     * the browser plays the camera's stream in it without a press.
+     *
+     * @param {HTMLVideoElement} drawnVideo The video element the page drew.
+     * @returns {HTMLVideoElement}
+     */
+    const ownVideo = (drawnVideo) => {
+        const made = document.createElement('video');
+        made.setAttribute('data-mh-scan-video', '');
+        made.setAttribute('playsinline', '');
+        made.setAttribute('muted', '');
+        made.playsInline = true;
+        made.muted = true;
+        made.autoplay = true;
+        made.className = drawnVideo.className;
+        return made;
+    };
+
+    /**
      * Show the panel the page holds now, with the camera's video in its view, and the view as it stands;
-     * the first panel found gives the video that is kept.
+     * the first panel found gives the video that is kept, made anew in this document where the panel is
+     * the modal's.
      *
      * @param {HTMLElement} here The panel.
      */
@@ -417,8 +440,11 @@
         here.hidden = false;
         const placed = here.querySelector('video[data-mh-scan-video]');
         if (video === null && placed instanceof HTMLVideoElement) {
-            video = placed;
-        } else if (placed instanceof HTMLVideoElement && video !== null && placed !== video) {
+            video = placed.ownerDocument === document && !(dialog instanceof HTMLDialogElement && dialog.contains(placed))
+                ? placed
+                : ownVideo(placed);
+        }
+        if (placed instanceof HTMLVideoElement && video !== null && placed !== video) {
             placed.replaceWith(video);
         }
         showView();

@@ -142,9 +142,9 @@ final readonly class RosterLine
     }
 
     /**
-     * The line of a person waiting to sign: "Waiting to sign: " and each document left by its title,
+     * The line of a person waiting to sign: "Waiting for a signature: " and each document left by its title,
      * joined by "and", each followed, for a person whose part a parent or guardian signs too, by who of
-     * them still signs it: "Waiting to sign: Liability agreement (a parent or guardian still signs) and
+     * them still signs it: "Waiting for a signature: Liability agreement (a parent or guardian still signs) and
      * Laser safety rules". Null where nothing is left.
      */
     public function waitingLine(): ?string
@@ -158,7 +158,7 @@ final readonly class RosterLine
             $parts[] = $sign->title.($who === null ? '' : ' ('.$who.')');
         }
 
-        return 'Waiting to sign: '.self::joined($parts);
+        return 'Waiting for a signature: '.self::joined($parts);
     }
 
     /**
