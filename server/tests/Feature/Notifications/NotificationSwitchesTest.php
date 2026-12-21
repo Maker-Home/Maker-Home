@@ -147,10 +147,10 @@ final class NotificationSwitchesTest extends NotificationsTestCase
         [, $none] = $this->signedIn([Permission::MessagesNotificationView]);
         [, $as] = $this->signedIn([Permission::MessagesNotificationEnable]);
 
-        $this->callOperation('POST', '/api/v1/notificationGroups/roles/enable', headers: $none)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/notificationGroups/roles/disable', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/notificationGroups/security/enable', headers: $none)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/notificationGroups/security/disable', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->reauthentications->given = false;
-        $this->callOperation('POST', '/api/v1/notificationGroups/roles/enable', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperation('POST', '/api/v1/notificationGroups/security/enable', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
     }
 
     public function test_a_notification_is_enabled_and_disabled_and_answers_as_it_now_stands(): void

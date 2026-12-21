@@ -61,7 +61,7 @@ final class NotificationEntryTest extends TestCase
             'a timing nothing carries out' => [static fn (): NotificationEntry => self::entry(timing: Timing::DecentHour)],
             'a value always carried with no made-up value' => [static fn (): NotificationEntry => self::entry(alwaysCarried: ['pass'])],
             'a notice to the person with no group' => [static fn (): NotificationEntry => self::entry(group: null)],
-            'a notice to the payer in the group of a role\'s notices' => [static fn (): NotificationEntry => self::entry(audience: Audience::Payer, group: NotificationGroup::Roles)],
+            'a notice to a role with no group' => [static fn (): NotificationEntry => self::entry(audience: Audience::Role, group: null)],
             'a link asked for that is not always enabled' => [static fn (): NotificationEntry => self::entry(askedFor: true)],
         ];
     }
@@ -75,6 +75,15 @@ final class NotificationEntryTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
 
         $make();
+    }
+
+    public function test_a_notice_to_a_role_is_in_its_declared_group_and_a_post_in_none(): void
+    {
+        $toRole = self::entry(audience: Audience::Role, group: NotificationGroup::Security);
+        $post = self::entry(audience: Audience::Channel, channels: [Channel::ChatChannel], defaults: [Wording::short('x')], group: NotificationGroup::Security);
+
+        $this->assertSame(NotificationGroup::Security, $toRole->group);
+        $this->assertNull($post->group);
     }
 
     public function test_the_record_keeps_every_plain_parameter_and_no_secret_one(): void

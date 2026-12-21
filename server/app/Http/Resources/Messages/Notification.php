@@ -31,7 +31,7 @@ final readonly class Notification
      * @param  string  $key  Its key in the catalogue.
      * @param  ?HookName  $hook  The hook that triggers it; null where what triggers it is not a hook.
      * @param  Audience  $audience  Who is told.
-     * @param  ?NotificationGroup  $group  The group a person finds it under where they choose how they are told (NTF-3, POR-9): its part's for a notice to the person concerned or the payer, the group of a role's notices for one to a role; null for a post to a destination, which nobody chooses for.
+     * @param  ?NotificationGroup  $group  The group a person finds it under where they choose how they are told (NTF-3, POR-9), as its part declares it by what the notice is about, for a notice to a role as for one to a person; null for a post to a destination, which nobody chooses for.
      * @param  list<PublicId>  $roleIds  The roles told, where the audience is a role (NTF-5).
      * @param  list<Channel>  $channels  The channels it may use.
      * @param  bool  $canBeTurnedOff  Whether the person can turn it off entirely (NTF-3).

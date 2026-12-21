@@ -7,6 +7,7 @@ namespace App\Services\Permissions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Services\Notifications\NoticeValues;
 use App\Support\Notifications\NotificationEntry;
@@ -38,6 +39,7 @@ final class RoleNotices
             hook: HookName::RoleNeededCertificationStopped,
             receivers: NeededCertificationStoppedReceivers::class,
             audience: Audience::Role,
+            group: NotificationGroup::Security,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

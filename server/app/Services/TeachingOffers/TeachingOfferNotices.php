@@ -79,6 +79,7 @@ final readonly class TeachingOfferNotices
                 hook: HookName::TeachingOfferCreated,
                 receivers: RoleHoldersOfEntry::class,
                 audience: Audience::Role,
+                group: NotificationGroup::ClassesAndEvents,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: true,
                 everywhere: false,

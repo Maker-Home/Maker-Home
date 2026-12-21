@@ -54,6 +54,7 @@ final readonly class InstructorApplicationNotices
                 hook: HookName::InstructorApplicationCreated,
                 receivers: RoleHoldersOfEntry::class,
                 audience: Audience::Role,
+                group: NotificationGroup::ClassesAndEvents,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: true,
                 everywhere: false,

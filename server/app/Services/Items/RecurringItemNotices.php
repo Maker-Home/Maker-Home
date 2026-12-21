@@ -220,6 +220,7 @@ final readonly class RecurringItemNotices
             hook: HookName::RecurringItemExpired,
             receivers: RoleHoldersOfEntry::class,
             audience: Audience::Role,
+            group: NotificationGroup::BillingAndAccount,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

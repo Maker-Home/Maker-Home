@@ -15,6 +15,7 @@ use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\NeighborsRead;
 use App\Support\Admin\NotificationGroupSwitch;
+use App\Support\Portal\NoticeWords;
 use Illuminate\Http\Request;
 
 /**
@@ -64,7 +65,7 @@ final readonly class NotificationList implements NeighborsRead
             filters: [
                 ListFilter::choice(self::GROUP, 'Group', array_combine(
                     array_map(static fn (NotificationGroup $group): string => $group->value, NotificationGroupSwitch::ORDER),
-                    array_map(NotificationGroupSwitch::title(...), NotificationGroupSwitch::ORDER),
+                    array_map(NoticeWords::groupTitle(...), NotificationGroupSwitch::ORDER),
                 ))->shownFromStart(),
                 ListFilter::choice(self::STATUS, 'Status', self::STATUSES)->shownFromStart(),
             ],

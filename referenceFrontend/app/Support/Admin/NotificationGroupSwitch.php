@@ -36,7 +36,7 @@ final readonly class NotificationGroupSwitch
     public const string ALWAYS_PAGE_LINE = 'Always sent.';
 
     /** The groups in the order the catalogue draws them. */
-    public const array ORDER = [NotificationGroup::BillingAndAccount, NotificationGroup::ClassesAndEvents, NotificationGroup::Security, NotificationGroup::Roles];
+    public const array ORDER = [NotificationGroup::BillingAndAccount, NotificationGroup::ClassesAndEvents, NotificationGroup::Security];
 
     /**
      * @param  NotificationGroup  $group  The group.
@@ -67,25 +67,15 @@ final readonly class NotificationGroupSwitch
     }
 
     /**
-     * A group's name as an admin reads it: the portal's words ({@see NoticeWords::groupTitle()}), but for the
-     * group of a role's notices, which the portal calls the person's own and an admin reads as "Roles".
-     *
-     * @param  NotificationGroup  $group  The group.
-     */
-    public static function title(NotificationGroup $group): string
-    {
-        return $group === NotificationGroup::Roles ? 'Roles' : NoticeWords::groupTitle($group);
-    }
-
-    /**
-     * What the catalogue says of a notification's group: its group's name, and None for a post to a
+     * What the catalogue says of a notification's group: its group's name, as the portal says it
+     * ({@see NoticeWords::groupTitle()}), and None for a post to a
      * destination, which is in no group.
      *
      * @param  NotificationGroup|string|null  $group  The notification's group as the server answers it.
      */
     public static function groupName(NotificationGroup|string|null $group): string
     {
-        return $group instanceof NotificationGroup ? self::title($group) : ($group ?? 'None');
+        return $group instanceof NotificationGroup ? NoticeWords::groupTitle($group) : ($group ?? 'None');
     }
 
     /**

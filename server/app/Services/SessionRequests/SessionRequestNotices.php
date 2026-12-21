@@ -79,6 +79,7 @@ final readonly class SessionRequestNotices
                 hook: HookName::SessionRequestCreated,
                 receivers: ProgramSuggestionReceivers::class,
                 audience: Audience::Role,
+                group: NotificationGroup::ClassesAndEvents,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: true,
                 everywhere: false,

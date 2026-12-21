@@ -161,6 +161,7 @@ final readonly class SecurityNotices
             hook: $hook,
             receivers: RoleHoldersOfEntry::class,
             audience: Audience::Role,
+            group: NotificationGroup::Security,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

@@ -8,6 +8,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
@@ -89,6 +90,7 @@ final readonly class KeySummaries
             hook: null,
             receivers: null,
             audience: Audience::Role,
+            group: NotificationGroup::Security,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

@@ -15,6 +15,7 @@
     use App\Support\Admin\IntegrationWords;
     use App\Support\Admin\NotificationGroupSwitch;
     use App\Support\Admin\Words;
+    use App\Support\Portal\NoticeWords;
 
     // Dotted parts in words, each but the first in small letters: `security.passwordChanged` reads
     // "Security: password changed" as a title, and `password.changed` "Password changed" as a trigger.
@@ -36,7 +37,7 @@
         <x-table label="Groups of notifications" :headings="['Group', 'Status', 'Actions']" actions data-testid="notificationGroupRows">
             @foreach ($groups as $switch)
                 @php
-                    $name = NotificationGroupSwitch::title($switch->group);
+                    $name = NoticeWords::groupTitle($switch->group);
                     $status = $switch->status();
                 @endphp
                 <tr data-testid="notificationGroup">

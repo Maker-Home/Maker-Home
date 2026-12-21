@@ -63,6 +63,7 @@ final readonly class ReimbursementRequestNotices
                 hook: HookName::ReimbursementRequestCreated,
                 receivers: RoleHoldersOfEntry::class,
                 audience: Audience::Role,
+                group: NotificationGroup::BillingAndAccount,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: true,
                 everywhere: false,

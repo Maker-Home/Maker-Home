@@ -16,7 +16,7 @@ final readonly class NotificationPreference
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $notificationKey  The notification's key in the catalogue.
-     * @param  NotificationGroup|string  $group  The group a person finds it under where they choose how they are told, as the notification's part declares it; the group of a role's notices for a notice to a role.
+     * @param  NotificationGroup|string  $group  The group a person finds it under where they choose how they are told, as the notification's part declares it by what the notice is about; a notice to a role is in its part's group.
      * @param  list<Channel|string>  $channels  The channels the notification may go on, in its own order.
      * @param  bool  $canBeTurnedOff  Whether the person may switch it off entirely; where not, at least one channel stays on (NTF-3).
      * @param  bool  $everywhere  Whether it goes on every channel the person has, whatever they chose (NTF-9).

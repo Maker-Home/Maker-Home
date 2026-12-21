@@ -11,6 +11,7 @@ use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\SecondFactor\Authenticator;
 use App\Models\SecondFactor\Passkey;
@@ -144,6 +145,7 @@ final class SecondFactorServiceProvider extends ServiceProvider
             hook: HookName::SecondFactorReset,
             receivers: ResetToSystemAdmins::class,
             audience: Audience::Role,
+            group: NotificationGroup::Security,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

@@ -76,6 +76,7 @@ final readonly class JoiningNotices
                 hook: null,
                 receivers: null,
                 audience: Audience::Role,
+                group: NotificationGroup::BillingAndAccount,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: false,
                 everywhere: false,

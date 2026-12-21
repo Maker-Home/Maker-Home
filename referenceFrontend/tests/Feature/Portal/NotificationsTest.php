@@ -91,10 +91,28 @@ final class NotificationsTest extends PortalTestCase
         $page->assertSeeText('Password changed')->assertSeeText('Weekly summary')->assertSeeText('Email')->assertSeeText('Off')
             ->assertSeeText('always reaches you one way')->assertSeeText('You have not agreed to texts.')
             ->assertDontSeeText('security.passwordChanged')->assertDontSeeText('chatDirectMessage');
-        $this->assertSame(['Classes and events', 'Security'], self::groupTitles($page), 'One card for each group the person has, in the page\'s order, and none for roles they do not hold.');
+        $this->assertSame(['Classes and events', 'Security'], self::groupTitles($page), 'One card for each group the person has, in the page\'s order, and none for a group they have nothing in.');
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="notice"'));
         $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/notificationPreferences'));
         $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/textConsent'));
+    }
+
+    public function test_a_notice_to_a_role_the_person_holds_is_drawn_in_the_card_of_its_group(): void
+    {
+        $this->signInAsMember();
+        $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list([
+            self::preference('billing.paymentFailed', ['email'], ['email'], false, 'billingAndAccount'),
+            self::preference('security.passwordChanged', ['email'], ['email'], false, 'security'),
+            self::preference('sessionRequest.suggested', ['email', 'chatDirectMessage'], ['email']),
+        ]));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
+
+        $page = $this->get('/portal/notifications')->assertOk();
+
+        $this->assertSame(['Classes and events', 'Billing and account', 'Security'], self::groupTitles($page), 'Three cards, one for each group.');
+        $html = (string) $page->getContent();
+        $classes = substr($html, (int) strpos($html, '>Classes and events</h2>'), (int) strpos($html, '>Billing and account</h2>') - (int) strpos($html, '>Classes and events</h2>'));
+        $this->assertStringContainsString('Session request: suggested', $classes, 'A notice to a role is listed under what it is about.');
     }
 
     public function test_the_page_and_a_notices_form_leave_out_no_control_for_want_of_a_permission(): void

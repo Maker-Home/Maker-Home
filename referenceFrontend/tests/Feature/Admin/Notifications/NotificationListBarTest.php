@@ -37,7 +37,8 @@ final class NotificationListBarTest extends IntegrationScreenTestCase
         foreach (['group' => 'Group', 'status' => 'Status'] as $field => $label) {
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $form, $label.' is shown from the start.');
         }
-        $this->assertMatchesRegularExpression('#<span>Billing and account</span>.*<span>Classes and events</span>.*<span>Security</span>.*<span>Roles</span>#s', $form, 'The groups in the order the Groups card draws them.');
+        $this->assertMatchesRegularExpression('#<span>Billing and account</span>.*<span>Classes and events</span>.*<span>Security</span>#s', $form, 'The groups in the order the Groups card draws them.');
+        $this->assertSame(3, substr_count($form, 'name="group" value="'), 'One choice for each of the three groups.');
         $this->assertMatchesRegularExpression('#name="status" value="on"\s*>\s*<span>On</span>.*name="status" value="off"\s*>\s*<span>Off</span>.*name="status" value="always"\s*>\s*<span>Always on</span>#s', $form);
         $views = self::between($html, 'data-testid="views"', '</details>');
         foreach (['on' => 'On', 'off' => 'Off'] as $status => $name) {
@@ -53,21 +54,21 @@ final class NotificationListBarTest extends IntegrationScreenTestCase
         $this->groupsRead();
         $this->api->respond('GET', '/api/v1/notifications', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => 'nextNotifications']);
 
-        $html = (string) $this->get('/admin/notifications?search=lapsed&group=roles&status=on')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/notifications?search=lapsed&group=security&status=on')->assertOk()->getContent();
 
-        $this->assertSame([['search' => 'lapsed', 'group' => 'roles', 'status' => 'on', 'returnTotalSize' => 'true']], $this->listCalls());
-        $this->assertStringContainsString('>Group: Roles', self::between($html, 'data-testid="pill-group"', '</details>'));
+        $this->assertSame([['search' => 'lapsed', 'group' => 'security', 'status' => 'on', 'returnTotalSize' => 'true']], $this->listCalls());
+        $this->assertStringContainsString('>Group: Security', self::between($html, 'data-testid="pill-group"', '</details>'));
         $this->assertStringContainsString('>Status: On', self::between($html, 'data-testid="pill-status"', '</details>'));
         $this->assertStringContainsString('data-testid="noNotificationsMatch"', $html);
-        $this->assertStringContainsString('href="'.self::LIST.'?search=lapsed&amp;group=roles&amp;status=on&amp;cursor=nextNotifications"', $html, 'The next page keeps the search and the filters.');
-        $enable = self::between($html, 'data-testid="groupOn-roles"', '</form>');
-        foreach (['search' => 'lapsed', 'group' => 'roles', 'status' => 'on'] as $field => $value) {
+        $this->assertStringContainsString('href="'.self::LIST.'?search=lapsed&amp;group=security&amp;status=on&amp;cursor=nextNotifications"', $html, 'The next page keeps the search and the filters.');
+        $enable = self::between($html, 'data-testid="groupOn-security"', '</form>');
+        foreach (['search' => 'lapsed', 'group' => 'security', 'status' => 'on'] as $field => $value) {
             $this->assertStringContainsString('<input type="hidden" name="'.$field.'" value="'.$value.'">', $enable);
         }
 
-        $this->api->respond('POST', '/api/v1/notificationGroups/roles/enable', 200, ['changed' => 1]);
-        $this->post('/admin/notification-groups/roles/enable', ['search' => 'lapsed', 'group' => 'roles', 'status' => 'on', 'cursor' => 'nextNotifications'])
-            ->assertRedirect(self::LIST.'?search=lapsed&group=roles&status=on&cursor=nextNotifications');
+        $this->api->respond('POST', '/api/v1/notificationGroups/security/enable', 200, ['changed' => 1]);
+        $this->post('/admin/notification-groups/security/enable', ['search' => 'lapsed', 'group' => 'security', 'status' => 'on', 'cursor' => 'nextNotifications'])
+            ->assertRedirect(self::LIST.'?search=lapsed&group=security&status=on&cursor=nextNotifications');
     }
 
     public function test_a_built_in_view_opens_with_its_status(): void
@@ -127,7 +128,7 @@ final class NotificationListBarTest extends IntegrationScreenTestCase
                 'etag' => '"r819709b7a4088ef1a743ef8693c266b9"',
                 'key' => 'one.'.$group->value,
                 'hook' => null,
-                'audience' => $group->value === 'roles' ? 'role' : 'person',
+                'audience' => 'person',
                 'group' => $group->value,
                 'roleIds' => [],
                 'channels' => ['email'],

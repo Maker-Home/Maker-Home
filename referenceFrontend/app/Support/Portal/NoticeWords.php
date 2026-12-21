@@ -49,7 +49,6 @@ final class NoticeWords
             NotificationGroup::ClassesAndEvents => 'Classes and events',
             NotificationGroup::BillingAndAccount => 'Billing and account',
             NotificationGroup::Security => 'Security',
-            NotificationGroup::Roles => 'Your roles',
         };
     }
 
@@ -64,7 +63,6 @@ final class NoticeWords
             NotificationGroup::ClassesAndEvents => 'Your registrations, waitlists, session passes, signatures, reviews and no-shows, messages with instructors, teaching, and your certifications.',
             NotificationGroup::BillingAndAccount => 'Payments, cards, invoices and refunds, your membership and household, agreements, items you rent, and messages from the staff.',
             NotificationGroup::Security => 'Sign-in links and codes you asked for, a new device, a changed password, sign-in address or second factor, your roles, and your access card.',
-            NotificationGroup::Roles => 'Notices to a role you hold: classes scheduled, moved or canceled, offers to teach, and the board\'s and admins\' notices.',
         };
     }
 
@@ -127,7 +125,6 @@ final class NoticeWords
             NotificationGroup::ClassesAndEvents => ['events'],
             NotificationGroup::BillingAndAccount => ['billing'],
             NotificationGroup::Security => ['security'],
-            NotificationGroup::Roles => [],
         };
     }
 

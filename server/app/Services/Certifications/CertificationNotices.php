@@ -88,6 +88,7 @@ final class CertificationNotices
             hook: HookName::CertificationPermissionsChanged,
             receivers: PermissionsChangedToSystemAdmins::class,
             audience: Audience::Role,
+            group: NotificationGroup::ClassesAndEvents,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

@@ -7,6 +7,7 @@ namespace App\Services\TeachingOffers;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\People\Person;
 use App\Models\Sessions\Session;
@@ -80,6 +81,7 @@ final readonly class TeacherNeededWarning
             hook: null,
             receivers: null,
             audience: Audience::Role,
+            group: NotificationGroup::ClassesAndEvents,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: true,
             everywhere: false,

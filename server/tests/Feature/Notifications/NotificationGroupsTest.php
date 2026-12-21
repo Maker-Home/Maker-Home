@@ -16,7 +16,6 @@ use App\Services\Permissions\RoleNotices;
 use App\Services\SessionRequests\SessionRequestNotices;
 use App\Support\ActedBy;
 use App\Support\Notifications\NotificationCatalogue;
-use App\Support\Notifications\NotificationEntry;
 use App\Support\Permissions\StartingRoles;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,7 +23,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The groups of a person's notifications and the change of a group at once (docs/design.md NTF-3, POR-9):
  * every notification to people is in a group its part declares, which the list of a person's choices
- * gives; a notice to a role is listed only for a person it tells now; and one batch changes several
+ * gives, a notice to a role as any other, and a post to a destination is in none; a notice to a role is
+ * listed only for a person it tells now; and one batch changes several
  * choices, every one or none, each held to its tag and to the rule that a notice which cannot be switched
  * off keeps a channel, by the person alone.
  */
@@ -37,9 +37,8 @@ final class NotificationGroupsTest extends NotificationChoicesTestCase
 
         $items = $this->listOf($person, $own);
 
-        $declared = array_values(array_filter($this->app->make(NotificationCatalogue::class)->all(), static fn (NotificationEntry $entry): bool => $entry->audience->isPersonal()));
-        foreach ($declared as $entry) {
-            $this->assertInstanceOf(NotificationGroup::class, $entry->group, "{$entry->key} declares its group.");
+        foreach ($this->app->make(NotificationCatalogue::class)->all() as $entry) {
+            $this->assertSame($entry->audience->isPersonal(), $entry->group instanceof NotificationGroup, "{$entry->key} is in a group exactly where it is not a post to a destination.");
         }
         $this->assertNotSame([], $items);
         foreach ($items as $key => $item) {
@@ -47,7 +46,7 @@ final class NotificationGroupsTest extends NotificationChoicesTestCase
         }
         $this->assertSame('classesAndEvents', $items[CertificationNotices::GRANTED]['group']);
         [, $asAdmin] = $this->signedIn([Permission::MessagesNotificationView]);
-        $this->callOperation('GET', '/api/v1/notifications/'.CertificationNotices::PERMISSIONS_CHANGED, headers: $asAdmin)->assertStatus(200)->assertJsonPath('group', 'roles');
+        $this->callOperation('GET', '/api/v1/notifications/'.CertificationNotices::PERMISSIONS_CHANGED, headers: $asAdmin)->assertStatus(200)->assertJsonPath('group', 'classesAndEvents');
     }
 
     public function test_a_notice_to_a_role_is_listed_only_for_a_person_it_tells(): void
@@ -63,8 +62,9 @@ final class NotificationGroupsTest extends NotificationChoicesTestCase
         $sessionsItems = $this->listOf($sessions, $asSessions);
         $adminItems = $this->listOf($admin, $asAdmin);
 
-        $this->assertSame([], array_keys(array_filter($memberItems, static fn (array $item): bool => $item['group'] === 'roles')), 'A person who holds no role is given no notice to one.');
-        $this->assertSame('roles', $sessionsItems[SessionRequestNotices::SUGGESTED]['group']);
+        $this->assertArrayNotHasKey(SessionRequestNotices::SUGGESTED, $memberItems, 'A person who holds no role is given no notice to one.');
+        $this->assertArrayNotHasKey(CertificationNotices::PERMISSIONS_CHANGED, $memberItems);
+        $this->assertSame('classesAndEvents', $sessionsItems[SessionRequestNotices::SUGGESTED]['group'], 'A notice to a role is listed under the group of what it is about.');
         $this->assertArrayNotHasKey(RoleNotices::NEEDED_CERTIFICATION_STOPPED, $sessionsItems, 'The board\'s notice is not the events role\'s.');
         $this->assertArrayHasKey(RoleNotices::NEEDED_CERTIFICATION_STOPPED, $adminItems, 'A system admin is given every notice to a role.');
         $this->assertArrayHasKey(CertificationNotices::PERMISSIONS_CHANGED, $adminItems);

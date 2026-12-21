@@ -39,8 +39,8 @@ use App\Enums\Notifications\WordingVersion;
  * is sent for, where it is not sent for every hook of its name; the source its messages are of (MSG-8); and
  * whether it is a message a person wrote, which is sent each time it is written and never dropped as a
  * repeat (NTF-7); and, for a notice to people, the group a person finds it under where they choose how
- * they are told (NTF-3, POR-9), which a notice to a role does not declare, since it is in the group of a
- * role's notices whatever it says; and whether it is always enabled: sent whatever the organization's
+ * they are told (NTF-3, POR-9), which its part declares by what the notice is about, for a notice to a
+ * role as for one to the person concerned or the payer; and whether it is always enabled: sent whatever the organization's
  * switches say, with no switch of its own (NTF-1, MIG-42), as a notice a person asks for in the moment and an
  * admin's own message are, where every other notification is on or off for the whole organization.
  *
@@ -107,9 +107,10 @@ final readonly class NotificationEntry
      * @param  bool  $sentEachTime  Whether it carries a message a person wrote, an admin's to a person or one
      *                              of a registration's thread, which is sent each time it is written, the same
      *                              words twice in a day included (NTF-7, ADM-2, EVT-46).
-     * @param  ?NotificationGroup  $group  For a notice to the person concerned or the payer, the group a
-     *                                     person finds it under (NTF-3, POR-9); a notice to a role is in the
-     *                                     group of a role's notices, and one to a destination in none.
+     * @param  ?NotificationGroup  $group  For a notice to people (the person concerned, the payer or the
+     *                                     holders of a role), the group a person finds it under, by what
+     *                                     the notice is about (NTF-3, POR-9); a post to a destination is in
+     *                                     none, whatever it declares.
      * @param  bool  $alwaysEnabled  Whether it is sent whatever the organization's switches say, and has no
      *                               switch (NTF-1, MIG-42): a notice a person asks for in the moment (a
      *                               sign-in link, a confirmation code, an undo) and an admin's own message.
@@ -121,8 +122,7 @@ final readonly class NotificationEntry
      *                                   subject its version does not take, a
      *                                   personal notice on a destination, a hook with no receivers, a
      *                                   timing nothing carries out, which is a decent hour, or a notice to
-     *                                   the person concerned or the payer with no group or in the group of
-     *                                   a role's notices, or a link a person asked for that is not
+     *                                   people with no group, or a link a person asked for that is not
      *                                   always enabled.
      */
     public function __construct(
@@ -205,15 +205,10 @@ final readonly class NotificationEntry
             // Nothing holds a notice for the decent hours yet, so it would go at once at any hour (NTF-7).
             throw new \InvalidArgumentException("The notification {$key} goes at a decent hour, which nothing carries out yet: it goes at once, or in a summary its own job sends.");
         }
-        $toPeople = $audience === Audience::Person || $audience === Audience::Payer;
-        if ($toPeople && ($group === null || $group === NotificationGroup::Roles)) {
-            throw new \InvalidArgumentException("The notification {$key} tells the person concerned or the payer, so it declares the group a person finds it under, which is not the group of a role's notices.");
+        if ($audience->isPersonal() && $group === null) {
+            throw new \InvalidArgumentException("The notification {$key} tells people, so it declares the group a person finds it under.");
         }
-        $this->group = match ($audience) {
-            Audience::Role => NotificationGroup::Roles,
-            Audience::Channel => null,
-            default => $group,
-        };
+        $this->group = $audience->isPersonal() ? $group : null;
     }
 
     /**

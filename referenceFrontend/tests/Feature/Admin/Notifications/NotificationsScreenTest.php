@@ -95,7 +95,8 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
         $groups = InPlace::part((string) $this->get('/admin/notifications')->assertOk()->getContent(), ShowNotifications::GROUPS);
 
-        $this->assertMatchesRegularExpression('#Billing and account</td>.*>On</span>.*data-testid="groupOff-billingAndAccount".*Classes and events</td>.*'.preg_quote(NotificationGroupSwitch::OFF_LINE, '#').'.*data-testid="groupOn-classesAndEvents".*Security</td>.*>1 of 2 on</span>.*groupOn-security.*groupOff-security.*Roles</td>#s', $groups);
+        $this->assertMatchesRegularExpression('#Billing and account</td>.*>On</span>.*data-testid="groupOff-billingAndAccount".*Classes and events</td>.*'.preg_quote(NotificationGroupSwitch::OFF_LINE, '#').'.*data-testid="groupOn-classesAndEvents".*Security</td>.*>1 of 2 on</span>.*groupOn-security.*groupOff-security#s', $groups);
+        $this->assertSame(3, substr_count($groups, 'data-testid="notificationGroup"'), 'One row for each of the three groups.');
         $this->assertStringNotContainsString('groupOn-billingAndAccount', $groups, 'Nothing of a group that is all on is left to enable.');
         $this->assertStringNotContainsString('groupOff-classesAndEvents', $groups, 'Nothing of a group that is all off is left to disable.');
         $this->assertSame(['group' => 'security', 'limit' => '200'], array_values(array_filter(array_column($this->api->callsTo('GET', '/api/v1/notifications'), 'query'), static fn (array $query): bool => ($query['group'] ?? null) === 'security'))[0] ?? null);
@@ -119,12 +120,12 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     public function test_the_acts_are_drawn_disabled_for_a_person_who_may_not_turn_notifications(): void
     {
         $this->holding(PermissionKey::MessagesNotificationView);
-        $this->groupsRead(['roles' => [self::notification(['key' => 'board.one', 'etag' => '"rde6d9d57e83a30deb2ef730d1e79b978"', 'group' => 'roles', 'audience' => 'role', 'enabled' => true]), self::notification(['key' => 'board.two', 'group' => 'roles', 'audience' => 'role'])]]);
+        $this->groupsRead(['security' => [self::notification(['key' => 'board.one', 'etag' => '"rde6d9d57e83a30deb2ef730d1e79b978"', 'group' => 'security', 'audience' => 'role', 'enabled' => true]), self::notification(['key' => 'board.two', 'group' => 'security', 'audience' => 'role'])]]);
         $this->api->respond('GET', '/api/v1/notifications', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $groups = InPlace::part((string) $this->get('/admin/notifications')->assertOk()->getContent(), ShowNotifications::GROUPS);
 
-        foreach (['groupOn-roles', 'groupOff-roles', 'groupOn-billingAndAccount'] as $control) {
+        foreach (['groupOn-security', 'groupOff-security', 'groupOn-billingAndAccount'] as $control) {
             $this->assertMatchesRegularExpression('/disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="'.$control.'"/', $groups, $control);
         }
     }

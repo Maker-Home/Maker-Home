@@ -26,7 +26,7 @@ final readonly class NotificationPreference implements PersonRecordResource
     /**
      * @param  PublicId  $personId  Whose choice it is; not a field.
      * @param  string  $notificationKey  The notification's key in the catalogue.
-     * @param  NotificationGroup  $group  The group a person finds it under where they choose how they are told, as the notification's part declares it; the group of a role's notices for a notice to a role.
+     * @param  NotificationGroup  $group  The group a person finds it under where they choose how they are told, as the notification's part declares it by what the notice is about; a notice to a role is in its part's group.
      * @param  list<Channel>  $channels  The channels the notification may go on, in its own order.
      * @param  bool  $canBeTurnedOff  Whether the person may switch it off entirely; where not, at least one channel stays on (NTF-3).
      * @param  bool  $everywhere  Whether it goes on every channel the person has, whatever they chose (NTF-9).
