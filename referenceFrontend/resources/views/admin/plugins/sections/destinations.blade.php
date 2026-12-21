@@ -29,7 +29,7 @@
                 @foreach ($destinations['rows'] as $destination)
                     <tr data-testid="destination">
                         <td>{{ $destination->name }}</td>
-                        <td>{{ $destination->private ? 'Yes' : '' }}</td>
+                        <td>{{ $destination->private ? 'Yes' : 'No' }}</td>
                         <td>{{ $destination->pinMaxLength === null ? '' : SystemWords::count($destination->pinMaxLength, 'character', 'characters') }}</td>
                     </tr>
                 @endforeach
