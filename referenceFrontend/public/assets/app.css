@@ -5089,6 +5089,11 @@ dialog.mh-badge-dialog::backdrop {
     body:has(.mh-action-bar) .mh-up {
         bottom: calc(var(--mh-control) + 2.5rem);
     }
+
+    /* The Feedback button stands above the bar, as the up button does, never over its right act. */
+    body:has(.mh-action-bar:not(.mh-kit-sample--bar .mh-action-bar)) .mh-feedback-button {
+        bottom: calc(var(--mh-control) + 1.75rem + env(safe-area-inset-bottom, 0px));
+    }
 }
 
 /* ---------- The code panel: a code a person scans to register and pay for one seat ---------- */
