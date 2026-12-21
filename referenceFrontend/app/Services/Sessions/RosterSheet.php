@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Sessions;
 
+use App\ApiClient\RefusalCode;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\TeachingSignatureRequests;
 use App\Support\Admin\FormFaults;
@@ -30,7 +31,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * always posted to ({@see RosterActions}), at the addresses the page gives; this works nothing out of the
  * server's rules. Where the page says the person may not take the attendance, each act and each step of
  * the guests is drawn disabled with the kit's sentence (`permitted` false), in place of being left out
- * (docs/codingStandards.md, Pages). A refusal of one of them comes back to the sheet, in the server's words.
+ * (docs/codingStandards.md, Pages). A refusal of one of them comes back to the sheet, in the server's words; a
+ * Check in answered as too early (EVT-9) comes back as the server's question, which the sheet asks as the kit's
+ * confirm, Check in anyway or Cancel, in place of a refusal.
  *
  * The page of a real roster ({@see self::page()}) reads the roster as the roster does, and
  * is drawn in the layout of the roster it was opened from, by the view sessions/rosterPerson.
@@ -58,7 +61,7 @@ final readonly class RosterSheet
      *
      * @param  string  $sessionId  The session.
      * @param  string  $registrationId  The registration.
-     * @param  \Closure(RosterLine): array{checkIn: ?string, noShow: string, guestsChange: bool, email?: ?array{action: string, keyFor: \Closure(string): string, codeAt: \Closure(?string): string, permitted: bool}, completion?: ?string, completionForm?: ?string, notCompleted?: ?string, messages?: ?string, arrive?: ?array{action: string, key: string}}  $addresses  Where the person's acts send, by their line, with Email the link where the page offers it, the key each of its forms carries, by the form's name, and the page of the person's code to sign Show code opens; where the page marks completion, the address Mark completed and Undo of Did not complete send to, the form that names the certifications where the class grants several, and the form of Did not complete; where the page offers it, the thread of messages with the person's side (EVT-46); and where the page offers it, Check in, with its key.
+     * @param  \Closure(RosterLine): array{checkIn: ?string, noShow: string, guestsChange: bool, email?: ?array{action: string, keyFor: \Closure(string): string, codeAt: \Closure(?string): string, permitted: bool}, completion?: ?string, completionForm?: ?string, notCompleted?: ?string, messages?: ?string, arrive?: ?array{action: string, key: string}}  $addresses  Where the person's acts send, by their line, with Email the link where the page offers it, the key each of its forms carries, by the form's name, and the page of the person's code to sign Show code opens; where the page marks completion, the address Mark completed and Undo of Did not complete send to, the form that names the certifications where the class grants several, and the form of Did not complete; where the page offers it, the thread of messages with the person's side (EVT-46); and where the page offers it, Check in, with its key; a check-in from the sheet answered as too early gives Check in the server's question (`early`), which the sheet asks as the kit's confirm.
      * @param  bool  $editable  Whether the marks can still be changed.
      * @param  string  $back  The roster.
      * @param  string  $layout  The layout of the roster it was opened from.
@@ -84,6 +87,9 @@ final readonly class RosterSheet
         $emailed = TeachingSignatureRequests::emailDocumentOf($faults->form, $registrationId) === null ? null : $faults->refusal;
         $refusal = $faults->refusalFor(RosterActions::form('checkIn', $registrationId)) ?? $faults->refusalFor(RosterActions::form('noShow', $registrationId))
             ?? ($emailed !== null && ! $emailed->concerns(TeachingSignatureRequests::EMAIL) ? $emailed : null);
+        // A check-in pressed here too early (EVT-9) is asked again in the sheet as the kit's confirm, in the server's words, and not drawn as a refusal.
+        $early = $refusal !== null && $refusal->knownCode() === RefusalCode::TooEarly && $faults->refusalFor(RosterActions::form('checkIn', $registrationId)) !== null ? $refusal->message : null;
+        $refusal = $early === null ? $refusal : null;
         $at = $line === null ? null : $addresses($line);
         $email = $at['email'] ?? null;
 
@@ -96,7 +102,7 @@ final readonly class RosterSheet
                 ...$this->of($line, $at['checkIn'], $at['noShow'], $editable, $at['guestsChange'], $back, $refusal, $permitted, $at['completion'] ?? null, $at['notCompleted'] ?? null),
                 'email' => $email === null ? null : $this->email($line, $email['action'], $email['keyFor'], $email['permitted'], $faults),
                 'codes' => $email === null || ! $editable ? null : self::codes($line, $email['codeAt'], $email['permitted']),
-                'arrive' => $editable && $line->checkedInAt === null && ! $line->waiting() && isset($at['arrive']) ? [...$at['arrive'], 'permitted' => $permitted] : null,
+                'arrive' => $editable && $line->checkedInAt === null && ! $line->waiting() && isset($at['arrive']) ? [...$at['arrive'], 'permitted' => $permitted, 'early' => $early] : null,
                 'complete' => $editable && $line->checkedInAt !== null && ! $line->completed && ($at['completion'] ?? null) !== null
                     ? ['action' => $at['completion'], 'form' => $at['completionForm'] ?? null, 'etag' => $line->registrationTag, 'tagForm' => RosterActions::form('completion', $line->registrationId), 'permitted' => $permitted]
                     : null,

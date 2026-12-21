@@ -59,6 +59,11 @@
     notice (<x-notices>), said from $faults. A check-in or Start class answered as too early ($early) draws the
     kit's confirm box with the server's words and one button (admin.events.earlyCheckIn) in #cardEarly.
 
+    Where the server says why the person's reach over the class is closed ($closed, the session's
+    `teachingClosedReason`: a draft, or one that ended more than the organization's days ago), the card is
+    read-only: that sentence stands at the top (#cardClosed), the rows are words, a roster that cannot be read
+    draws nothing in its place, and the bar holds nothing, so no control is drawn disabled for it.
+
     Where the person may not take the attendance ($permitted false, the class's own answer), each of those
     controls is drawn disabled with the kit's sentence (<x-permitted-action>), in place of being left out: Scan,
     Walk-in ($walkInWithheld, while the class is not canceled and its attendance not submitted), and each row's
@@ -108,6 +113,8 @@
     $refused ??= ShowTeachingCard::refusals(new \App\Support\Admin\FormFaults, false);
     $tourPage ??= null;
     $messages ??= null;
+    $closed ??= null;
+    $rosterRead ??= true;
     $primary ??= null;
     $loads ??= ['links' => false, 'editor' => false];
     $rosterLines = array_map(static fn (array $row): \App\Support\Sessions\RosterLine => $row['line'], array_merge([], ...array_map(static fn (array $group): array => $group['rows'], $groups)));
@@ -162,6 +169,9 @@
             <x-button :href="$options" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::FOOT" testid="classOptions" class="mh-teach__options" data-mh-tour-target="askForChange">{{ ShowTeachingCard::CLASS_OPTIONS }}</x-button>
         </x-slot:actions>
     </x-page-header>
+    @if ($closed !== null)
+        <x-alert tone="info" id="cardClosed" data-testid="cardClosed"><p class="mb-0">{{ $closed }}</p></x-alert>
+    @endif
     @if ($refused['page'] !== null)
         <x-refusal :refusal="$refused['page']" notice />
     @endif
@@ -269,7 +279,7 @@
             <div id="cardRoster" data-mh-part>
                 @if ($rosterRefused !== null)
                     <div data-testid="rosterRefused"><x-refusal :refusal="$rosterRefused" /></div>
-                @elseif ($groups === [] && $summary['submitted'] === null)
+                @elseif ($groups === [] && $summary['submitted'] === null && $rosterRead)
                     <x-empty icon="user" testid="nobodyRegistered">No one is registered.</x-empty>
                 @else
                     @foreach ($groups as $group)

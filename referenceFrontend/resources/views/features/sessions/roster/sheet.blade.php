@@ -3,7 +3,10 @@
     that person, the row's one button among them, in sections with small headings, each drawn only where it
     has an act, so a long sheet reads at a glance. It is an ordinary page, the element marked
     data-mh-modal-body, which public/assets/modal.js shows in the kit's modal over the roster; with script off it
-    is a page of its own, and each of its forms works as it stands.
+    is a page of its own, and each of its forms works as it stands. It stays in the modal (data-mh-modal-stays):
+    a link of it marked for the modal (Messages, Show code, Mark completed's and Did not complete's forms, Edit
+    option) opens its page in the same dialog, as the class's options do, and a press whose answer leads to the
+    roster closes the dialog and redraws the parts its opener names.
 
     The title is the person's `name`, and under it a line of their marks (`line`), then each note of Did
     not complete the page gives (`notes`, EVT-10), a line each. A refusal of one of its
@@ -16,7 +19,10 @@
     only where it has somewhere to go. Each is a step (data-mh-step): its answer comes back to this sheet, and
     in the modal the sheet stays open and is drawn again with the new count, so 3 to 1 is two presses; the
     parts its opener names are redrawn when it closes. Every other act closes the sheet and has them redrawn.
-    Attendance: for a person not here yet, Check in (`arrive`: its `action` and `key`), a POST as the row's;
+    Attendance: for a person not here yet, Check in (`arrive`: its `action` and `key`), a POST as the row's,
+    and where it was answered too early (`arrive['early']`, the server's question, EVT-9) the kit's confirm drawn
+    open in its place, the question with Check in anyway, which sends it again with
+    {@see \App\Services\Sessions\EarlyCheckIns::FIELD}, and Cancel;
     then the acts (`acts`) of the section `attendance`, those marked `pair` (Late and Left early) two up as
     toggles, and the rest under them, Undo check-in and Undo arrival last, since they go back.
     Sign: for a person waiting to sign, Show code (`codes`, one link for each of its `forms`, "Show code", or
@@ -107,7 +113,7 @@
         ['to' => (int) $guests['present'] + 1, 'glyph' => '+', 'words' => 'More', 'testid' => 'More'],
     ] : [];
 @endphp
-<section class="mh-modal-page mh-roster-sheet" data-mh-modal-body data-mh-modal-title="{{ $name }}" data-mh-modal-title-id="{{ $testid }}Title" aria-labelledby="{{ $testid }}Title" data-testid="{{ $testid }}">
+<section class="mh-modal-page mh-roster-sheet" data-mh-modal-body data-mh-modal-title="{{ $name }}" data-mh-modal-title-id="{{ $testid }}Title" aria-labelledby="{{ $testid }}Title" data-testid="{{ $testid }}" data-mh-modal-stays>
     <x-modal-header :title="$name" :id="$testid.'Title'" :level="$level">
         @if (is_string($line) && $line !== '')
             <p class="mh-modal__line" data-testid="{{ $testid }}Line">{{ $line }}</p>
@@ -151,7 +157,20 @@
                 <div class="mh-sheet-section__pair">
                     @foreach ($items[$section] as $item)
                         <div @class(['mh-sheet-section__wide' => $item['wide']])>
-                            @if ($item['type'] === 'arrive')
+                            @if ($item['type'] === 'arrive' && is_string($arrive['early'] ?? null) && ($arrive['permitted'] ?? true) === true)
+                                <div data-testid="{{ $testid }}CheckInEarly">
+                                    <x-confirm-action :id="$testid.'CheckInEarly'" label="Check in" :title="$arrive['early']" :confirm="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::CHECK_IN_ANYWAY" tone="primary" open :level="(int) $level + 1"
+                                                      :action="$arrive['action']">
+                                        <x-slot:fields>
+                                            <input type="hidden" name="{{ \App\Services\Sessions\EarlyCheckIns::FIELD }}" value="1">
+                                            @if (is_string($arrive['key'] ?? null) && $arrive['key'] !== '')
+                                                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $arrive['key'] }}">
+                                            @endif
+                                            <input type="hidden" name="{{ RosterActions::FROM_SHEET }}" value="1">
+                                        </x-slot:fields>
+                                    </x-confirm-action>
+                                </div>
+                            @elseif ($item['type'] === 'arrive')
                                 <x-permitted-action :when="($arrive['permitted'] ?? true) === true" label="Check in" :testid="$testid.'CheckIn'" class="w-100">
                                     <form method="post" action="{{ $arrive['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}CheckIn">
                                         @csrf

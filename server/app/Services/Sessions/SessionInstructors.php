@@ -446,7 +446,7 @@ final readonly class SessionInstructors implements Teaching
      */
     public function getAuthorizationEndsAt(\DateTimeInterface $lastEnd): \DateTimeImmutable
     {
-        return $this->days->movedByDays($lastEnd, $this->daysAfterEnd());
+        return $this->days->movedByDays($lastEnd, $this->getDaysAfterEnd());
     }
 
     /**
@@ -464,7 +464,7 @@ final readonly class SessionInstructors implements Teaching
     {
         $at = CarbonImmutable::instance($this->days->now());
         $now = $at->format(self::MOMENT);
-        $endedAfter = CarbonImmutable::instance($this->days->movedByDays($at, -$this->daysAfterEnd()))->utc()->format(self::MOMENT);
+        $endedAfter = CarbonImmutable::instance($this->days->movedByDays($at, -$this->getDaysAfterEnd()))->utc()->format(self::MOMENT);
 
         return $this->connections->connection()->table('session_instructors')
             ->join('sessions', 'sessions.id', '=', 'session_instructors.session_id')
@@ -495,8 +495,20 @@ final readonly class SessionInstructors implements Teaching
     /**
      * How many days after a session ends its instructors' reach ends, 1 at least.
      */
-    private function daysAfterEnd(): int
+    public function getDaysAfterEnd(): int
     {
         return max(1, $this->settings->integer(SessionSettings::INSTRUCTOR_DAYS_AFTER_END));
+    }
+
+    /**
+     * Whether a person is named to teach a session, whatever it is and whatever became of it: a draft and a
+     * private one included, which its named instructors read (EVT-11); one statement.
+     *
+     * @param  int  $personKey  The person's row key.
+     * @param  int  $sessionKey  The session's row key.
+     */
+    public function isNamedOn(int $personKey, int $sessionKey): bool
+    {
+        return SessionInstructor::query()->where('person_id', $personKey)->where('session_id', $sessionKey)->exists();
     }
 }

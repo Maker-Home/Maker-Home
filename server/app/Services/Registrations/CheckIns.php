@@ -461,7 +461,7 @@ final readonly class CheckIns
             $registration->session_id !== $session->id => self::notValid('That registration is for another event.'),
             $registration->state() !== RegistrationState::Confirmed => self::unconfirmed($registration),
             $allowEarly !== null => $this->early->checkInRefusal($session, $allowEarly),
-            $this->days->dayOf($this->days->now()) < $this->days->dayOf($session->starts_at) => self::notValid('You can\'t check people in before the day of the class. This class is on '.$this->days->local($session->starts_at)->format('l, F j').'.'),
+            $this->days->dayOf($this->days->now()) < $this->days->dayOf($session->starts_at) => self::notValid('A no-show is recorded on the day of the class. This class is on '.$this->days->local($session->starts_at)->format('l, F j').'.'),
             default => null,
         };
         if ($refusal !== null) {

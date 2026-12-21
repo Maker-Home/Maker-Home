@@ -27,10 +27,13 @@ use Illuminate\Http\Response;
 /**
  * `GET /portal/teaching/{sessionId}/registrations/{registrationId}/messages`: the messages about one person's
  * registration for a class the person teaches (docs/design.md EVT-46, W-136, `listRegistrationMessages`,
- * `readSession`). Messages on the person's sheet of the roster opens it in the dialog, and the Reply link of a
- * student's message opens it as a page of its own, a signed-out instructor signing in first. "Messages about
- * {class}, {day}", "With {name}" from the newest message of the person's side, the thread newest first, then
- * "Your reply" and Send ({@see SendTeachingMessage}), drawn disabled with the kit's sentence where the person
+ * `readSession`). Messages on the person's sheet of the roster opens it in the same dialog as the sheet, the
+ * badge of their row in the kit's modal, and the Reply link of a student's message opens it as a page of its
+ * own, a signed-out instructor signing in first. Its route is the page the modal loads and the one the email's
+ * Reply link opens. It stays in the modal, so a message sent draws the thread
+ * again there, and the roster under it is redrawn when the modal closes. "Messages about {class}, {day}",
+ * "With {name}" from the newest message of the person's side, the thread newest first, then the box, labelled
+ * Message where nobody has written yet and Reply otherwise, and Send ({@see SendTeachingMessage}), drawn disabled with the kit's sentence where the person
  * may not write about the class's registrations. Once the instructor's time for messages has passed the server
  * refuses the thread, and the page says so in its words. Each read of the thread, a reply's included, since a
  * reply comes back to it, marks it read to the person (`markRegistrationMessagesRead`), so the card counts none
@@ -38,6 +41,12 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowTeachingMessages
 {
+    /** What the box is labelled where nobody has written yet. */
+    public const string MESSAGE = 'Message';
+
+    /** What the box is labelled once the thread holds a message. */
+    public const string REPLY = 'Reply';
+
     /**
      * @param  CurrentPerson  $access  Who is calling, read first, and whether they may write.
      * @param  ApiPool  $pool  The request's reads sent together.
@@ -94,7 +103,7 @@ final readonly class ShowTeachingMessages
             'rows' => MessageThread::rows($thread->items, $token instanceof CurrentToken ? $token->person->id : null, $zone),
             'open' => true,
             'closed' => null,
-            'label' => 'Your reply',
+            'label' => $thread->items === [] ? self::MESSAGE : self::REPLY,
             'saveDisabled' => $this->access->mayCallAs('sendRegistrationMessage', [Relationship::Instructor]) ? null : NoPermission::WORDS,
             'faults' => FormFaults::fromSession($this->sessionStore),
             'form' => SendTeachingMessage::FORM,

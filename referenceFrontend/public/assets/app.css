@@ -5035,7 +5035,9 @@ dialog.mh-badge-dialog::backdrop {
 /*
  * Up to three acts in one row, the middle one wider. Below 62rem it is fixed to the foot of the window, on
  * the page's surface with a rule above it, and the body keeps room at its foot so the last row is never
- * under it; from 62rem it is an ordinary row where the page draws it.
+ * under it, nor under the Feedback button, which stands above the bar: the room is the bar's height
+ * (--mh-action-bar-height), and over it the button's (--mh-action-bar-above); from 62rem it is an ordinary
+ * row where the page draws it.
  */
 .mh-action-bar {
     display: flex;
@@ -5083,17 +5085,26 @@ dialog.mh-badge-dialog::backdrop {
         box-shadow: none;
     }
 
+    /*
+     * The room the bar takes at most: its acts, a label wrapped to two lines included, its padding and its rule,
+     * with the phone's safe area; and the room the Feedback button takes above it, with a gap on each side.
+     */
+    :root {
+        --mh-action-bar-height: calc(var(--mh-control) + 1.75rem + 1px + env(safe-area-inset-bottom, 0px));
+        --mh-action-bar-above: 2.25rem;
+    }
+
     body:has(.mh-action-bar:not(.mh-kit-sample--bar .mh-action-bar)) {
-        padding-bottom: calc(var(--mh-control) + 2rem + env(safe-area-inset-bottom, 0px));
+        padding-bottom: calc(var(--mh-action-bar-height) + var(--mh-action-bar-above));
     }
 
     body:has(.mh-action-bar) .mh-up {
-        bottom: calc(var(--mh-control) + 2.5rem);
+        bottom: calc(var(--mh-action-bar-height) + var(--mh-action-bar-above));
     }
 
-    /* The Feedback button stands above the bar, as the up button does, never over its right act. */
+    /* The Feedback button stands above the bar, as the up button does, never over its acts or the page's last row. */
     body:has(.mh-action-bar:not(.mh-kit-sample--bar .mh-action-bar)) .mh-feedback-button {
-        bottom: calc(var(--mh-control) + 1.75rem + env(safe-area-inset-bottom, 0px));
+        bottom: calc(var(--mh-action-bar-height) + 0.5rem);
     }
 
     /* With the development bar on, the bar and what floats above it stand above its strip too. */
@@ -5102,15 +5113,15 @@ dialog.mh-badge-dialog::backdrop {
     }
 
     body.mh-devbar-on:has(.mh-action-bar:not(.mh-kit-sample--bar .mh-action-bar)) {
-        padding-bottom: calc(var(--mh-devbar-strip, 2.25rem) + var(--mh-control) + 2rem + env(safe-area-inset-bottom, 0px));
+        padding-bottom: calc(var(--mh-devbar-strip, 2.25rem) + var(--mh-action-bar-height) + var(--mh-action-bar-above));
     }
 
     body.mh-devbar-on:has(.mh-action-bar:not(.mh-kit-sample--bar .mh-action-bar)) .mh-up {
-        bottom: calc(var(--mh-devbar-strip, 2.25rem) + var(--mh-control) + 2.5rem);
+        bottom: calc(var(--mh-devbar-strip, 2.25rem) + var(--mh-action-bar-height) + var(--mh-action-bar-above));
     }
 
     body.mh-devbar-on:has(.mh-action-bar:not(.mh-kit-sample--bar .mh-action-bar)) .mh-feedback-button {
-        bottom: calc(var(--mh-devbar-strip, 2.25rem) + var(--mh-control) + 1.75rem + env(safe-area-inset-bottom, 0px));
+        bottom: calc(var(--mh-devbar-strip, 2.25rem) + var(--mh-action-bar-height) + 0.5rem);
     }
 }
 

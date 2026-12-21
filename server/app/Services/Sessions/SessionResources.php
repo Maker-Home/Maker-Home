@@ -83,6 +83,9 @@ use Illuminate\Database\ConnectionResolverInterface;
  */
 final readonly class SessionResources
 {
+    /** Why a draft is closed to its instructors, as its named instructor is told it. */
+    public const string DRAFT_CLOSED = 'This session is a draft. Ask an admin to publish it or to take attendance.';
+
     /**
      * @param  SessionRepository  $repository  The sessions, their areas, categories and age lines.
      * @param  SessionSeats  $seats  How the seats stand.
@@ -196,7 +199,9 @@ final readonly class SessionResources
         $short = array_values(array_filter($sessions, static fn (Session $session): bool => ! isset($whole[$session->id])));
         $rules = $this->rules->of($short);
         $teaching = $this->teachingYours($short, $caller, $asking);
-        $closed = $this->teachingClosed($short, $caller, $caller === null ? [] : $this->instructors->of($short), $rules);
+        $shortTaught = $caller === null ? [] : $this->instructors->of($short);
+        $closed = $this->teachingClosed($short, $caller, $shortTaught, $rules);
+        $reasons = $this->teachingClosedReasons($short, $caller, $shortTaught, $rules, $closed, array_keys(array_filter($teaching, static fn (SessionYours $one): bool => $one->mayTakeAttendance)));
         // A class's program is read by anyone, so the short answer names it (EVT-2, EVT-17).
         $programs = $this->programs->getByKeys(array_values(array_unique(array_map(static fn (Session $session): int => $session->program_id, $short))));
 
@@ -216,6 +221,7 @@ final readonly class SessionResources
             move: self::move($session, false),
             yours: $teaching[$session->id] ?? null,
             teachingClosedAt: $closed[$session->id] ?? null,
+            teachingClosedReason: $reasons[$session->id] ?? null,
             inRun: ($teaching[$session->id] ?? null)?->maySetLinks === true ? self::inRun($session) : null,
         ), $sessions);
     }
@@ -300,6 +306,45 @@ final readonly class SessionResources
     }
 
     /**
+     * Why each of some sessions is closed to its instructors, for a caller named as one of them who may not
+     * take its attendance (EVT-11), in the one sentence a page shows in place of the controls of taking it: a
+     * draft, which no instructor reaches until it is published, or one closed since the organization's days
+     * after it ended passed ({@see self::teachingClosed()}). Nothing for a session canceled, one not
+     * registered for here, or one whose attendance is submitted, nor for a session the caller may take the
+     * attendance of by a role.
+     *
+     * @param  list<Session>  $sessions  The sessions.
+     * @param  ?Person  $caller  The person signed in; null for none.
+     * @param  array<int, list<Person>>  $taught  Who is named on each, by their row keys.
+     * @param  array<int, SessionRuleSet>  $rules  What each is, by their row keys, with its program's registration.
+     * @param  array<int, \DateTimeImmutable>  $closed  When each closed to its instructors, as {@see self::teachingClosed()} answers it.
+     * @param  list<int>  $takers  The row keys of the sessions whose attendance the caller may take.
+     * @return array<int, string> By the sessions' row keys.
+     */
+    private function teachingClosedReasons(array $sessions, ?Person $caller, array $taught, array $rules, array $closed, array $takers): array
+    {
+        if ($caller === null) {
+            return [];
+        }
+        $reasons = [];
+        foreach ($sessions as $session) {
+            $named = in_array($caller->id, array_map(static fn (Person $person): int => $person->id, $taught[$session->id] ?? []), true);
+            if (! $named || in_array($session->id, $takers, true) || $session->attendance_submitted_at !== null || $session->canceled_at !== null
+                || $rules[$session->id]->program->registration !== SessionRegistration::Here) {
+                continue;
+            }
+            if ($session->published_at === null && ! $session->private) {
+                $reasons[$session->id] = self::DRAFT_CLOSED;
+            } elseif (isset($closed[$session->id])) {
+                $days = $this->instructors->getDaysAfterEnd();
+                $reasons[$session->id] = 'This session ended more than '.$days.' '.($days === 1 ? 'day' : 'days').' ago. An admin takes its attendance now.';
+            }
+        }
+
+        return $reasons;
+    }
+
+    /**
      * Sessions answered whole, as a caller in their audience and the admins read them.
      *
      * @param  list<Session>  $sessions  The sessions.
@@ -360,6 +405,7 @@ final readonly class SessionResources
         $pending = $this->pendingChangeRequests($changeReaders);
         $movable = $yours === [] ? [] : $this->movable($sessions, $askers);
         $closed = $this->teachingClosed($sessions, $caller, $taught, $rules);
+        $reasons = $this->teachingClosedReasons($sessions, $caller, $taught, $rules, $closed, $takers);
         // A session's picture is its program's, read for them all however many there are.
         $pictures = $withPictures ? $this->pictures->of(array_values(array_unique(array_map(static fn (Session $session): int => $session->program_id, $sessions)))) : [];
         // A class's documents are its program's, read for the page at once and kept to those the caller may read (CNT-7).
@@ -374,7 +420,7 @@ final readonly class SessionResources
         // What each session asks to be signed, read for the page at once by the one function that decides it.
         $agreements = array_map(static fn (array $asked): array => array_map(static fn (array $one): SessionToSign => SessionToSign::of(['documentId' => $one['document']->public_id, 'versionNumber' => $one['version']->number, 'title' => $one['version']->title]), $asked), $this->agreements->ofEach($sessions, $rules));
 
-        return array_map(function (Session $session) use ($agreements, $booked, $rules, $seats, $soldOut, $areas, $programs, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links, $programLinks, $submitters, $others, $items, $withItems): SessionResource {
+        return array_map(function (Session $session) use ($agreements, $booked, $rules, $seats, $soldOut, $areas, $programs, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $reasons, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links, $programLinks, $submitters, $others, $items, $withItems): SessionResource {
             $details = $managed[$session->id] ?? null;
             $set = $rules[$session->id];
             $program = $programs[$session->program_id] ?? throw new \LogicException('A session names a program that is on record.');
@@ -448,6 +494,7 @@ final readonly class SessionResources
                 rosterType: isset($counts[$session->id]) ? $this->rosterTypes->inForce($program->rosterType) : null,
                 attendanceSubmittedAt: isset($counts[$session->id]) || in_array($session->id, $submitted, true) ? $session->attendance_submitted_at : null,
                 teachingClosedAt: $closed[$session->id] ?? null,
+                teachingClosedReason: $reasons[$session->id] ?? null,
                 pendingChangeRequest: $pending[$session->id] ?? null,
                 picture: isset($pictures[$session->program_id]) ? ProgramPicture::of($pictures[$session->program_id][0], $this->addresses->ofProgramPicture($program->id, $pictures[$session->program_id][0]->publicId())) : null,
                 documents: $presentedTo === null ? null : $documents[$session->program_id] ?? [],

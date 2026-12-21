@@ -62,6 +62,7 @@ final readonly class Session
      * @param  string|null  $rosterType  The key of the roster type in force, which page its instructors use for its people: a session's program's where that type is declared, and the standard roster otherwise, a session of an event's included; left out for a caller who may not read its roster.
      * @param  \DateTimeImmutable|null  $attendanceSubmittedAt  When its attendance was submitted, to a caller who may read its roster; left out before that, and for any other caller.
      * @param  \DateTimeImmutable|null  $teachingClosedAt  When the session closed to its instructors, its attendance not submitted: the organization's number of days after it ended, from which they read no roster and change no mark (EVT-11). Given to a caller named as one of its instructors once it has passed, while its attendance is not submitted; left out otherwise, and for any other caller.
+     * @param  string|null  $teachingClosedReason  Why its instructors take no attendance at it now, in one sentence to the caller, which a page shows in place of the controls of taking it: that it is a draft and an admin is to publish it or take its attendance, or that it ended more than the organization's number of days ago and an admin takes its attendance now (EVT-11). Given to a caller named as one of its instructors who may not take its attendance, while it is not canceled, is registered for here and its attendance is not submitted; left out otherwise, and for any other caller.
      * @param  PendingChangeRequest|null  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the session and an admin who runs events; left out where none waits, and for any other caller.
      * @param  ProgramPicture|null  $picture  Its program's picture, which its page and the calendar show: the URL of the program's picture, with its id, width and height. Left out where it has none, of the short answer and of the answer a walk-in code gives.
      * @param  list<DocumentSummary>|null  $documents  The documents a session's program carries, such as a handout, that the caller may read, in the program's order, beside its program's picture: empty where there are none or the caller may read none; left out of the short answer (CNT-7).
@@ -147,6 +148,7 @@ final readonly class Session
         public ?string $rosterType,
         public ?\DateTimeImmutable $attendanceSubmittedAt,
         public ?\DateTimeImmutable $teachingClosedAt,
+        public ?string $teachingClosedReason,
         public ?PendingChangeRequest $pendingChangeRequest,
         public ?ProgramPicture $picture,
         public ?array $documents,
@@ -243,6 +245,7 @@ final readonly class Session
             rosterType: ($data['rosterType'] ?? null) === null ? null : Decode::asString($data['rosterType'] ?? null),
             attendanceSubmittedAt: ($data['attendanceSubmittedAt'] ?? null) === null ? null : Decode::asMoment($data['attendanceSubmittedAt'] ?? null),
             teachingClosedAt: ($data['teachingClosedAt'] ?? null) === null ? null : Decode::asMoment($data['teachingClosedAt'] ?? null),
+            teachingClosedReason: ($data['teachingClosedReason'] ?? null) === null ? null : Decode::asString($data['teachingClosedReason'] ?? null),
             pendingChangeRequest: ($data['pendingChangeRequest'] ?? null) === null ? null : PendingChangeRequest::fromArray(Decode::asObject($data['pendingChangeRequest'] ?? null)),
             picture: ($data['picture'] ?? null) === null ? null : ProgramPicture::fromArray(Decode::asObject($data['picture'] ?? null)),
             documents: ($data['documents'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList($data['documents'] ?? null)),
@@ -338,6 +341,7 @@ final readonly class Session
         $fields['rosterType'] = $this->rosterType;
         $fields['attendanceSubmittedAt'] = $this->attendanceSubmittedAt === null ? null : Decode::moment($this->attendanceSubmittedAt);
         $fields['teachingClosedAt'] = $this->teachingClosedAt === null ? null : Decode::moment($this->teachingClosedAt);
+        $fields['teachingClosedReason'] = $this->teachingClosedReason;
         $fields['pendingChangeRequest'] = $this->pendingChangeRequest === null ? null : $this->pendingChangeRequest->toArray();
         $fields['picture'] = $this->picture === null ? null : $this->picture->toArray();
         $fields['documents'] = $this->documents === null ? null : array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);

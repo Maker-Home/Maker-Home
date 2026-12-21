@@ -29,8 +29,8 @@ use Tests\Support\PricingLevelAnswers;
  * kit's code panel in each of its four states on the page; the line above the roster with one and two people
  * paying; the script on the card and on no other page; a refusal on the page. And the code's secret: in no
  * address, link, visible field, header or log line after each state, drawn only as what the script draws the
- * QR code from, kept in the session only while its code is open, and gone after Close, a new code and a
- * sign-out.
+ * QR code from, kept in the session only while its code is open, and gone after a new code and a sign-out;
+ * the page's one Close is the box's, which keeps the code.
  */
 final class TeachingWalkInTest extends PortalTestCase
 {
@@ -146,9 +146,10 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->assertStringContainsString('<li>They scan this code with their phone.</li>', $html);
         $this->assertStringContainsString('<li>One person, and the people they register with them. The code lasts 10 minutes.</li>', $html);
         $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="walkInNewCode" data-testid="codePanelNewCode">New code</button>', $html);
-        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="walkInClose" data-testid="codePanelClose">Close</button>', $html);
+        $this->assertStringNotContainsString('data-testid="codePanelClose"', $html, 'The box\'s own Close is the one Close; New code is the way to a fresh code.');
+        $this->assertSame(1, preg_match_all('#>\s*Close\s*</(?:a|button)>#', $html), 'One Close, the box\'s, which keeps the code.');
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/walk-in-codes" id="walkInNewCode">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*</form>#', $html);
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/walk-in-code" id="walkInClose">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">#', $html);
+        $this->assertStringNotContainsString('id="walkInClose"', $html);
 
         $this->scriptCodes([$this->code('first', 'open')]);
         $again = (string) $this->get(self::page(), [RespondToModal::HEADER => '1'])->assertOk()->getContent();
@@ -156,7 +157,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->assertStringContainsString('<span data-mh-walk-in-code="'.e($this->url('first', self::SECRET)).'"></span>', $again);
     }
 
-    public function test_new_code_from_the_modal_makes_a_code_with_the_forms_key_and_comes_back_to_the_page_in_the_dialog_and_close_closes_it(): void
+    public function test_new_code_from_the_modal_makes_a_code_with_the_forms_key_and_comes_back_to_the_page_in_the_dialog(): void
     {
         $this->signInTeaching();
         $this->scriptClass();
@@ -169,10 +170,6 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->assertSame($key, $this->api->callsTo('POST', $this->codesPath())[0]['headers']['Idempotency-Key'] ?? null);
         $this->scriptCodes([$this->code('first', 'open')]);
         $this->assertStringContainsString('<span data-mh-walk-in-code="'.e($this->url('first', self::SECRET)).'"></span>', (string) $this->get(self::page())->assertOk()->getContent());
-
-        $this->delete(self::card().'/walk-in-code', [], [RespondToModal::HEADER => '1'])
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
-        $this->assertNull(session(TeachingWalkIns::SESSION));
     }
 
     public function test_the_address_drawn_opens_the_persons_landing_with_the_code_and_its_secret(): void
@@ -380,7 +377,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->assertStringNotContainsString(self::OTHER_SECRET, serialize(session(TeachingWalkIns::SESSION)), 'Dropped on the card of a class submitted.');
     }
 
-    public function test_close_and_a_new_code_forget_the_secret(): void
+    public function test_a_new_code_forgets_the_secret(): void
     {
         $this->signInTeaching();
         $this->scriptClass();
@@ -390,11 +387,6 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->scriptCodes([$this->code('second', 'open'), $this->code('first', 'open')]);
         $this->assertDrawnOnlyForTheCode(self::OTHER_SECRET, $this->get(self::page())->assertOk());
         $this->assertKeptNowhere(self::SECRET, $this->get(self::page())->assertOk());
-
-        $closed = $this->delete(self::card().'/walk-in-code')->assertStatus(303)->assertRedirect(self::card());
-
-        $this->assertKeptNowhere(self::OTHER_SECRET, $closed, $this->get(self::card())->assertOk());
-        $this->assertNull(session(TeachingWalkIns::SESSION));
     }
 
     public function test_a_sign_out_forgets_the_secret(): void

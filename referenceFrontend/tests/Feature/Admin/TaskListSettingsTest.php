@@ -78,7 +78,8 @@ final class TaskListSettingsTest extends AdminTestCase
 
     public function test_a_person_who_reaches_no_task_list_is_answered_the_refused_page_naming_the_permission(): void
     {
-        $this->holding();
+        // An admin by a role of their own, to whom a refusal names the permission missing.
+        $this->holding(PermissionKey::MembersPersonView);
         foreach (self::taskListKeys() as $key) {
             $this->api->respond('GET', '/api/v1/taskLists/'.$key, 403, A::refusal('permissionMissing', 'You may not see the lists.', permission: 'system.taskList.view'));
         }

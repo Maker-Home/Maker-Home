@@ -8,7 +8,8 @@
     Open: a square place for the code, which is the slot (the page draws the code there), on a white
     ground with a quiet zone round it, so a phone reads it in a dark theme too; beside it, or under it in
     a narrow panel, the lines of what to do, as a list, the walk-in's four, the last saying whom one code is
-    for and how long it lasts (`minutes`, 10 unless the page says otherwise); then "New code" and "Close".
+    for and how long it lasts (`minutes`, 10 unless the page says otherwise); then "New code", and "Close" where
+    the page names `close-form` (the walk-in's page names none: the box's own Close is its one Close).
     Paying: "A person is paying." and "Add another walk-in".
     Used: the walk-in's "{name} is on the roster. Check them in.", the name being `name`, unless the page
     gives `used`, as the card does for a person and the people they registered; then "Add another walk-in"
@@ -23,8 +24,9 @@
 
     Each button submits the page's own form, named by its id (`new-code-form`, `close-form`,
     `let-in-form`), so the page decides the address, the method and the key, and it works with script
-    off. A button of the open or the paying code with no form named is a plain button for the page's
-    script; one of a code used or ended is drawn only where its form is named. `testid` names the panel,
+    off. New code of the open code and Add another walk-in of the paying code, with no form named, are plain
+    buttons for the page's script; Close of the open code, and a button of a code used or ended, is drawn only
+    where its form is named. `testid` names the panel,
     its line, its place, its list and its buttons for the tests.
 
     The panel holds no script and makes no code: the page that uses it brings what draws the code.
@@ -65,7 +67,7 @@
     $buttons = match ($state) {
         \App\Enums\CodePanelState::Open => [
             ['words' => 'New code', 'form' => $newCodeForm, 'testid' => $testid.'NewCode'],
-            ['words' => 'Close', 'form' => $closeForm, 'testid' => $testid.'Close'],
+            ...(is_string($closeForm) && $closeForm !== '' ? [['words' => 'Close', 'form' => $closeForm, 'testid' => $testid.'Close']] : []),
         ],
         \App\Enums\CodePanelState::Paying => [
             ['words' => 'Add another walk-in', 'form' => $letInForm, 'testid' => $testid.'LetIn'],

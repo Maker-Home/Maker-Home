@@ -118,6 +118,7 @@ final readonly class Session
      * @param  ?string  $rosterType  The key of the roster type in force, which page its instructors use for its people: a session's program's where that type is declared, and the standard roster otherwise, a session of an event's included; left out for a caller who may not read its roster.
      * @param  ?\DateTimeInterface  $attendanceSubmittedAt  When its attendance was submitted, to a caller who may read its roster; left out before that, and for any other caller.
      * @param  ?\DateTimeInterface  $teachingClosedAt  When the session closed to its instructors, its attendance not submitted: the organization's number of days after it ended, from which they read no roster and change no mark (EVT-11). Given to a caller named as one of its instructors once it has passed, while its attendance is not submitted; left out otherwise, and for any other caller.
+     * @param  ?string  $teachingClosedReason  Why its instructors take no attendance at it now, in one sentence to the caller, which a page shows in place of the controls of taking it: that it is a draft and an admin is to publish it or take its attendance, or that it ended more than the organization's number of days ago and an admin takes its attendance now (EVT-11). Given to a caller named as one of its instructors who may not take its attendance, while it is not canceled, is registered for here and its attendance is not submitted; left out otherwise, and for any other caller.
      * @param  ?ProgramPicture  $picture  Its program's picture, which its page and the calendar show: the URL of the program's picture, with its id, width and height. Left out where it has none, of the short answer and of the answer a walk-in code gives.
      * @param  ?list<DocumentSummary>  $documents  The documents a session's program carries, such as a handout, that the caller may read, in the program's order, beside its program's picture: empty where there are none or the caller may read none; left out of the short answer (CNT-7).
      * @param  ?list<SessionLink>  $links  The links it lists of its own, such as an instructor's slides or a video, in order, after its program's documents: given to a person whose registration for it is confirmed and not canceled, the guardian of such a person under 18, the people named to teach it and a caller who reads every session, and once it is canceled to the last alone; empty where it lists none, and left out for every other caller and of the short answer (EVT-11).
@@ -195,6 +196,7 @@ final readonly class Session
         #[MayBeLeftOut] public ?string $rosterType = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $attendanceSubmittedAt = null,
         #[MayBeLeftOut] #[Derived] public ?\DateTimeInterface $teachingClosedAt = null,
+        #[MayBeLeftOut] #[Derived] public ?string $teachingClosedReason = null,
         #[MayBeLeftOut] #[Derived] public ?PendingChangeRequest $pendingChangeRequest = null,
         #[MayBeLeftOut] public ?ProgramPicture $picture = null,
         #[MayBeLeftOut] public ?array $documents = null,

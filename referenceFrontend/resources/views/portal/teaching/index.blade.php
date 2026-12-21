@@ -5,8 +5,8 @@
     For an instructor ($teacher), the main column, in the order they work: "Sessions you teach" ($sessions,
     App\Support\Portal\TaughtSessionLine), each one link to its card, with when and where and how many are
     registered and checked in, today's first, and the mark of a request to move or cancel it that waits. A
-    session closed to its instructors with its attendance not submitted ($line->closed) is drawn with the line
-    that says so, and its roster drawn disabled, never followed. With none, "No sessions to teach". A refusal of
+    session closed to its instructors with its attendance not submitted ($line->closed) links to its card as
+    any other, with the line that says so; the card says why it is read-only. With none, "No sessions to teach". A refusal of
     the list ($sessionsRefused) is shown in its place. The practice session ($practice, its line,
     docs/design.md EVT-48, POR-21), where the server lists it, is the first row, in the primary color, and the
     only one where the person teaches nothing, so the empty state is then not drawn;
@@ -93,25 +93,19 @@
                                 </a>
                             @endif
                             @foreach ($sessions as $line)
-                                @if ($line->closed !== null)
-                                    <div class="list-group-item" data-testid="teachingSessionClosed">
-                                        <span class="d-block fw-bold">{{ $line->title }}</span>
-                                        <span class="d-block text-secondary">{{ $line->whenAndWhere() }}</span>
-                                        <span class="d-block mb-2" data-testid="teachingClosed">{{ $line->closed }}</span>
-                                        <span class="btn btn-sm disabled" role="link" aria-disabled="true" data-testid="teachingRosterDisabled">Roster<span class="visually-hidden">, closed</span></span>
-                                    </div>
-                                @else
-                                    <a class="list-group-item list-group-item-action" href="{{ $line->href }}" data-testid="teachingSession">
-                                        <span class="d-block fw-bold">{{ $line->title }}</span>
-                                        @if ($line->requested !== null)
-                                            <x-status tone="warning" data-testid="changeRequested">{{ $line->requested }}</x-status>
-                                        @endif
-                                        <span class="d-block text-secondary">{{ $line->whenAndWhere() }}</span>
-                                        @if ($line->counts !== null)
-                                            <span class="d-block" data-testid="teachingCounts">{{ $line->counts }}</span>
-                                        @endif
-                                    </a>
-                                @endif
+                                <a class="list-group-item list-group-item-action" href="{{ $line->href }}" data-testid="{{ $line->closed !== null ? 'teachingSessionClosed' : 'teachingSession' }}">
+                                    <span class="d-block fw-bold">{{ $line->title }}</span>
+                                    @if ($line->requested !== null)
+                                        <x-status tone="warning" data-testid="changeRequested">{{ $line->requested }}</x-status>
+                                    @endif
+                                    <span class="d-block text-secondary">{{ $line->whenAndWhere() }}</span>
+                                    @if ($line->counts !== null)
+                                        <span class="d-block" data-testid="teachingCounts">{{ $line->counts }}</span>
+                                    @endif
+                                    @if ($line->closed !== null)
+                                        <span class="d-block" data-testid="teachingClosed">{{ $line->closed }}</span>
+                                    @endif
+                                </a>
                             @endforeach
                         </div>
                     @endif

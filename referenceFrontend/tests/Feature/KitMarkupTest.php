@@ -84,7 +84,6 @@ final class KitMarkupTest extends TestCase
             'portal/classes/card.blade.php',
             'portal/referrals/show.blade.php',
             'portal/registrations/calendarFeed.blade.php',
-            'portal/teaching/index.blade.php',
             'public/sessions/nonmemberSide.blade.php',
             'sessions/linkRow.blade.php',
         ],

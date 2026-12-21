@@ -6,14 +6,14 @@
     ($walkIn['panel']): open, with the address the code opens held for public/assets/portal/walkIn.js, which the
     card loads, to draw as a QR code, or "Turn on scripts to show the code." with script off, and, hidden, "The
     code could not be drawn. Reload the page.", which the script shows where the encoder cannot load, with its
-    steps, New code and Close; paying, with Add another walk-in; used, naming everyone on the roster by it
+    steps and New code; paying, with Add another walk-in; used, naming everyone on the roster by it
     (TeachingWalkIns::usedWords()), with Add another walk-in; or ended, with New code. New code and Add another
     walk-in send the hidden form #walkInNewCode, whose answer is this page again, drawn in the same dialog
-    (data-mh-modal-stays); Close sends #walkInClose, which forgets the code and closes the modal. A refusal of a
-    code in the server's words stands over the panel ($walkIn['refusal']), and where the person may not make a
-    code ($walkIn['offered'] false) the page says so. Close of the box, back to the card ($back), keeps the code;
-    either way the card's parts its opener names are redrawn when the modal closes (data-mh-modal-changes), and
-    the card's line of people paying with them.
+    (data-mh-modal-stays); New code is the way to a fresh code. A refusal of a code in the server's words stands
+    over the panel ($walkIn['refusal']), and where the person may not make a code ($walkIn['offered'] false) the
+    page says so. The box's one Close, back to the card ($back), keeps the code, as the scan's does; the card's
+    parts its opener names are redrawn when the modal closes (data-mh-modal-changes), and the card's line of
+    people paying with them.
 --}}
 @use('App\Enums\CodePanelState')
 @use('App\Services\Portal\TeachingWalkIns')
@@ -30,16 +30,12 @@
                     @csrf
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $walkIn['make']['key'] }}">
                 </form>
-                <form method="post" action="{{ $walkIn['close'] }}" id="{{ TeachingWalkIns::CLOSE_FORM }}">
-                    @csrf
-                    @method('DELETE')
-                </form>
             </div>
             <div id="walkInPanel" data-mh-walk-in
                  data-mh-walk-in-encoder="/{{ PortalShell::ENCODER }}?v={{ (int) filemtime(public_path(PortalShell::ENCODER)) }}">
                 @if ($walkIn['panel'] !== null)
                     <x-code-panel :state="$walkIn['panel']['state']" :used="TeachingWalkIns::usedWords($walkIn['panel']['names'])" :new-code-form="TeachingWalkIns::NEW_CODE_FORM"
-                                  :close-form="TeachingWalkIns::CLOSE_FORM" :let-in-form="TeachingWalkIns::NEW_CODE_FORM"
+                                  :let-in-form="TeachingWalkIns::NEW_CODE_FORM"
                                   id="walkInCodePanel" :data-mh-reveal="$walkIn['panel']['state'] === CodePanelState::Open">
                         @if ($walkIn['panel']['address'] !== null)
                             <span data-mh-walk-in-code="{{ $walkIn['panel']['address'] }}"></span>

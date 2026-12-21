@@ -39,7 +39,8 @@ use Psr\Clock\ClockInterface;
  *   over is kept unless the server says it was submitted: its roster then leads them to give the factor.
  *   A class whose instructors' reach has ended, its attendance never submitted, is kept too, as the
  *   server says by `teachingClosedAt`: its line says so, and that an admin submits it (EVT-11), but
- *   where the person may still take its attendance by a role, whose roster it leads to as any admin's.
+ *   where the person may still take its attendance by a role. Either way it leads to its card, which says
+ *   why it is read-only.
  * - **Roster in the Utilities card** reads only today: one call, made only for a person who teaches, which
  *   the home asks with its other reads ({@see self::ask()}). It is bound for the request, so the card
  *   reads the call the home asked. The practice class is not counted there.

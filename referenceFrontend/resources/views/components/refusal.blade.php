@@ -3,7 +3,9 @@
     the refusal names (App\Support\Api\ShownRefusal), leaving out a field's words that only repeat the
     sentence. For a missing permission, one line names the
     permission the API says was missing and that a system admin can give a role that holds it (PRM-8,
-    R238). The developer's message is never here. Every value came from the API, so each is escaped.
+    R238), to a person who holds a role (App\Services\Admin\CurrentPerson::hasRolePermission()); a member who
+    holds none reads the sentence alone, and the key stays in the development bar and the log. The developer's
+    message is never here. Every value came from the API, so each is escaped.
 
     A refusal because the role's powers have lapsed (`secondFactorNeeded`, docs/design.md SEC-21) on a
     page draws the dialog that asks the second factor again over the page, and leads to it
@@ -29,6 +31,7 @@
 @php
     $lapsed = $refusal->code === \App\ApiClient\RefusalCode::SecondFactorNeeded->value;
     $wayOn = $lapsed ? app(\App\Services\Admin\Reauthentications::class)->wayOn($refusal, request()) : null;
+    $namesPermission = $refusal->permission !== null && app(\App\Services\Admin\CurrentPerson::class)->hasRolePermission();
     $signInNeeded = $refusal->code === \App\ApiClient\RefusalCode::SignInNeeded->value;
     $comeBackTo = $signInNeeded && request()->isMethod('GET') && ! \App\Support\SecretFields::inUrl(request()) ? request()->getPathInfo() : null;
     app(\App\Support\Kit\PageNotices::class)->drew($refusal);
@@ -40,7 +43,7 @@
         </div>
         <div>
             <h2 class="alert-title h4">{{ $refusal->message }}</h2>
-            @if ($refusal->permission !== null)
+            @if ($namesPermission)
                 <p class="mb-0" data-testid="refusalPermission">The permission missing is <code>{{ $refusal->permission }}</code>. A system admin can give you a role that has it.</p>
             @endif
             @php($fieldMessages = array_filter($refusal->fields, static fn (string $fieldMessage): bool => $fieldMessage !== $refusal->message))

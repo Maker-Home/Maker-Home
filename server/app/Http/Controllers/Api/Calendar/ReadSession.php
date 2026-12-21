@@ -12,6 +12,7 @@ use App\Models\Sessions\Session;
 use App\Services\Includes\IncludeReader;
 use App\Services\Permissions\RecordPermissions;
 use App\Services\Sessions\ProgramAudiences;
+use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionResources;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -19,7 +20,8 @@ use App\Support\Refusal;
 /**
  * Read one session's page (docs/design.md EVT-2, EVT-12, EVT-16, R402, ADM-1, API-25): the session as the
  * calendar answers it. A draft and a private session are refused, naming the permission to read every session, to
- * every caller but one who reads every session; an id that names no session is not found. A session for members is answered to a caller outside its audience in the short form, its id,
+ * every caller but one who reads every session and a person named to teach it, who reads it to see why they
+ * take no attendance at it (`teachingClosedReason`, EVT-11); an id that names no session is not found. A session for members is answered to a caller outside its audience in the short form, its id,
  * title, audience, start and end, with the words that say who it is for, since its being there is no secret;
  * nothing else of it is given. A whole answer names the people who teach it, to everyone, and no other
  * person. A whole answer gives the session's terms, and to a signed-in caller what the session is to them:
@@ -45,12 +47,14 @@ final readonly class ReadSession
      * @param  ProgramAudiences  $audiences  Whether the caller is a member, and whether they read every session, each asked once, and the stamp of a use where a draft or a private session is given.
      * @param  PersonRepository  $people  The person signed in.
      * @param  IncludeReader  $includes  Gives the includes named.
+     * @param  SessionInstructors  $instructors  Whether the person signed in is named to teach a draft or a private session.
      */
     public function __construct(
         private SessionResources $resources,
         private ProgramAudiences $audiences,
         private PersonRepository $people,
         private IncludeReader $includes,
+        private SessionInstructors $instructors,
     ) {}
 
     /**
@@ -59,21 +63,22 @@ final readonly class ReadSession
      * @param  ReadSessionRequest  $request  The includes named, and the caller.
      * @param  Session  $sessionId  The session the path names.
      * @return SessionResource|Refusal A refusal with code `permissionMissing` naming `events.session.view` for a draft or a
-     *                                 private session, to a caller who does not read every session.
+     *                                 private session, to a caller who does not read every session and is not named to teach it.
      */
     public function __invoke(ReadSessionRequest $request, Session $sessionId): SessionResource|Refusal
     {
         $caller = Caller::of($request);
         $everySession = $this->audiences->readsEverySession($caller);
-        if (! $everySession && ($sessionId->published_at === null || $sessionId->private)) {
+        $personId = $caller->signedInPersonId();
+        $person = $personId === null ? null : $this->people->find($personId->value);
+        $hidden = $sessionId->published_at === null || $sessionId->private;
+        if (! $everySession && $hidden && ($person === null || ! $this->instructors->isNamedOn($person->id, $sessionId->id))) {
             return RecordPermissions::notPermitted($request, Permission::EventsSessionView);
         }
         if ($everySession) {
             $this->audiences->stampWhereHidden($caller, [$sessionId]);
         }
         $viewer = $this->audiences->viewerOf($caller);
-        $personId = $caller->signedInPersonId();
-        $person = $personId === null ? null : $this->people->find($personId->value);
 
         $session = $this->resources->calendar([$sessionId], $viewer, $person, byId: true, asking: $caller, everySession: $everySession, withOthers: true)[0];
 

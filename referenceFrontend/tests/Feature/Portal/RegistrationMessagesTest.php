@@ -13,7 +13,7 @@ use Tests\Support\CalendarAnswers as C;
  * registration where the server says its person may write, and "Messages closed {day}." once the class's time
  * for messages has passed; the thread, newest first, with "You" for the person's own and "Instructor" for an
  * instructor the server names to nobody; Send, which sends the words once with the form's key; the thread under
- * Teaching with whom it is and "Your reply"; the admin's thread with whom each message went to, Send drawn
+ * Teaching with whom it is and Reply, or Message where nobody has written yet; the admin's thread with whom each message went to, Send drawn
  * disabled for an admin without the permission to write; and the roster's count and Messages on a person's
  * sheet.
  */
@@ -115,10 +115,23 @@ final class RegistrationMessagesTest extends PortalTestCase
 
         $page = $this->get('/portal/teaching/'.A::id('event').'/registrations/'.A::id(self::REGISTRATION).'/messages')->assertOk();
 
-        $page->assertSeeTextInOrder(['Messages about Woodshop basics, Wed 16 Jan', 'With Sample Student', 'Sample Student', 'Do I need safety glasses?', 'Your reply', 'Send']);
+        $page->assertSeeTextInOrder(['Messages about Woodshop basics, Wed 16 Jan', 'With Sample Student', 'Sample Student', 'Do I need safety glasses?', 'Reply', 'Send']);
         $page->assertSee('action="http://localhost/portal/teaching/'.A::id('event').'/registrations/'.A::id(self::REGISTRATION).'/messages"', false);
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/registrations/'.A::id(self::REGISTRATION).'/messages/readMark'), 'Opening the thread marks it read.');
         $this->assertMatchesRegularExpression('#data-mh-modal-stays data-mh-modal-changes#', (string) $page->getContent(), 'The card under the dialog is redrawn once it closes.');
+    }
+
+    public function test_an_empty_thread_under_teaching_asks_a_message(): void
+    {
+        $this->signInAsMember();
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id('event'), 200, C::session('event', 'Woodshop basics', new \DateTimeImmutable('2030-01-16 18:00', new \DateTimeZone('UTC'))));
+        $this->api->respond('GET', '/api/v1/registrations/'.A::id(self::REGISTRATION).'/messages', 200, A::list([]));
+        $this->api->respond('PUT', '/api/v1/registrations/'.A::id(self::REGISTRATION).'/messages/readMark', 204);
+
+        $page = $this->get('/portal/teaching/'.A::id('event').'/registrations/'.A::id(self::REGISTRATION).'/messages')->assertOk();
+
+        $page->assertSeeTextInOrder(['Messages about Woodshop basics, Wed 16 Jan', 'Message', 'Send']);
+        $page->assertDontSeeText('Reply');
     }
 
     public function test_the_roster_row_draws_a_badge_of_the_messages_filled_while_one_is_unread_and_the_sheet_offers_messages(): void

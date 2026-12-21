@@ -37,10 +37,10 @@ use Psr\Clock\ClockInterface;
  * draws the QR code from. It is kept while that code is open, with the moment the code runs out beside it,
  * and any read of the keeper past that moment drops it, the list of classes and the card of a class whose
  * attendance is submitted among them ({@see self::dropRunOut()}). It is forgotten sooner once the code is
- * read as anything else, when another code is made, on Close, and with the rest of the session on a
+ * read as anything else, when another code is made, and with the rest of the session on a
  * sign-out.
  * The code's id, which alone is no credential, is kept beside it until the panel has shown that the code
- * was used or ran out, or is closed, so the panel follows the code after the QR code is gone.
+ * was used or ran out, so the panel follows the code after the QR code is gone.
  */
 final readonly class TeachingWalkIns
 {
@@ -52,9 +52,6 @@ final readonly class TeachingWalkIns
 
     /** The id of the walk-in page's hidden form that New code and Add another walk-in send. */
     public const string NEW_CODE_FORM = 'walkInNewCode';
-
-    /** The id of the walk-in page's hidden form that Close sends. */
-    public const string CLOSE_FORM = 'walkInClose';
 
     /** What the walk-in's page says where the person may not make a code. */
     public const string NOT_OFFERED = 'You can\'t add a walk-in to this class.';
@@ -108,18 +105,6 @@ final readonly class TeachingWalkIns
     }
 
     /**
-     * Close the panel: forget the code kept for the session, and go back to the card.
-     *
-     * @param  string  $sessionId  The class.
-     */
-    public function close(string $sessionId): RedirectResponse
-    {
-        $this->forget($sessionId);
-
-        return new RedirectResponse($this->card($sessionId), 303);
-    }
-
-    /**
      * What the card draws of the session walk-in: Walk-in, the walk-in's page, where the person may make a
      * code, and how many people are paying. The person may make a code as one of the session's instructors
      * who may take its attendance now, while it is not canceled and its attendance is not submitted, which is
@@ -140,14 +125,14 @@ final readonly class TeachingWalkIns
      * What the walk-in's page draws (EVT-40, POR-12): the panel of the code kept, open, paying, used or ended,
      * the last two said once; where none is kept, a code made as the page opens, as Walk-in made one
      * (`createWalkInCode`, a key of its own), and drawn open; the refusal of that code, or of New code or Add
-     * another walk-in that came back here, in the server's words; and the forms New code, Add another walk-in
-     * and Close send. Nothing is made, and nothing is drawn but the refusal, where the person may not make a
+     * another walk-in that came back here, in the server's words; and the form New code and Add another walk-in
+     * send. Nothing is made, and nothing is drawn but the refusal, where the person may not make a
      * code ({@see self::mayMake()}), which `offered` says.
      *
      * @param  Request  $request  The request, for the key New code carries.
      * @param  Session  $session  The class.
      * @param  ?ShownRefusal  $refused  The refusal the last press of New code or Add another walk-in left; null for none.
-     * @return array{offered: bool, make: ?array{action: string, key: string}, close: string, panel: ?array{state: CodePanelState, names: list<string>, address: ?string}, refusal: ?ShownRefusal}
+     * @return array{offered: bool, make: ?array{action: string, key: string}, panel: ?array{state: CodePanelState, names: list<string>, address: ?string}, refusal: ?ShownRefusal}
      */
     public function page(Request $request, Session $session, ?ShownRefusal $refused): array
     {
@@ -170,7 +155,6 @@ final readonly class TeachingWalkIns
                 'action' => $this->urls->route('portal.teaching.walkInCodes', ['sessionId' => $session->id]),
                 'key' => $this->keys->forForm($request, self::FORM),
             ] : null,
-            'close' => $this->urls->route('portal.teaching.walkInCode.close', ['sessionId' => $session->id]),
             'panel' => $panel,
             'refusal' => $refusal,
         ];
@@ -434,15 +418,5 @@ final readonly class TeachingWalkIns
         }
 
         return $kept;
-    }
-
-    /**
-     * The card.
-     *
-     * @param  string  $sessionId  The class.
-     */
-    private function card(string $sessionId): string
-    {
-        return $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]);
     }
 }

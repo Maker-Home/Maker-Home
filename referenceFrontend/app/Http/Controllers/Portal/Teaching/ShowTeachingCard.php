@@ -88,6 +88,11 @@ use Psr\Clock\ClockInterface;
  * declined or voided, and Withdraw behind the kit's "are you sure" beside one that waits
  * ({@see WithdrawReimbursement}). Its presses redraw that part alone ({@see self::REIMBURSEMENTS}).
  *
+ * Where the server says why the person's reach over the class is closed (`teachingClosedReason`, EVT-11: a draft,
+ * or one that ended more than the organization's days ago), the card is drawn read-only: that sentence at the
+ * top, the roster's rows as words where it can be read and nothing in its place where it cannot, and no Scan,
+ * Walk-in, primary act or Show code, so nothing is drawn disabled by hand.
+ *
  * Whether the person may take the attendance is the class's own answer (`yours.mayTakeAttendance`), since an
  * instructor holds that permission for their own class alone and no read of what the person holds can say so.
  * Where it says they may not, each control that taking the attendance needs is drawn disabled with the kit's
@@ -172,6 +177,9 @@ final readonly class ShowTeachingCard
     /** What the button in the card's head that opens the class's options reads, to a screen reader, and the title of the sheet. */
     public const string CLASS_OPTIONS = 'Class options';
 
+    /** What the confirm of a check-in answered as too early sends it again with. */
+    public const string CHECK_IN_ANYWAY = 'Check in anyway';
+
     /** The title of the class's threads. */
     public const string MESSAGES = 'Messages';
 
@@ -246,22 +254,25 @@ final readonly class ShowTeachingCard
         $timeAsked = $this->time->ask($sessionId);
         $lines = $this->roster->lines($sessionId, $linesAsked);
         $permitted = $session->yours?->mayTakeAttendance === true;
+        // Where the server says why the person's reach over the class is closed, the card is drawn read-only, with that sentence.
+        $closed = $session->teachingClosedReason;
+        $open = $closed === null;
         $time = $this->time->of($session, $submittable, $timeAsked);
         $line = $time['line'];
         $arrived = is_array($lines) && array_filter($lines, static fn (RosterLine $one): bool => $one->checkedInAt !== null || $one->arrived) !== [];
         $stage = TeachingStage::of($session, $line !== null, $line['startedAt'] ?? null, $line['endedAt'] ?? null, $now, $arrived);
-        $walkIn = $permitted && is_array($lines) && $session->attendanceSubmittedAt === null ? $this->walkIns->of($session) : null;
+        $walkIn = $open && $permitted && is_array($lines) && $session->attendanceSubmittedAt === null ? $this->walkIns->of($session) : null;
         $faults = FormFaults::fromSession($this->sessionStore);
         $early = $this->early($request, $faults, $sessionId);
         $roster = is_array($lines);
         $completes = $roster && $submittable && ($session->grantedCertifications ?? []) !== [] && $screen->offersCompletion();
-        $signing = $roster && $session->attendanceSubmittedAt === null && $session->cancellation === null ? $this->signing->of(
+        $signing = $open && $roster && $session->attendanceSubmittedAt === null && $session->cancellation === null ? $this->signing->of(
             $session, $lines,
             fn (string $registrationId, ?string $documentId): string => $this->urls->route('portal.teaching.signingCode', ['sessionId' => $sessionId, 'registrationId' => $registrationId, ...($documentId === null ? [] : [TeachingSignatureRequests::DOCUMENT => $documentId])]),
             $permitted,
         ) : null;
-        $submit = $submittable && $roster ? $this->submit($request, $screen, $session, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null;
-        $scan = $roster && $session->attendanceSubmittedAt === null ? $this->urls->route('portal.teaching.scan.show', ['sessionId' => $sessionId]) : null;
+        $submit = $open && $submittable && $roster ? $this->submit($request, $screen, $session, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null;
+        $scan = $open && $roster && $session->attendanceSubmittedAt === null ? $this->urls->route('portal.teaching.scan.show', ['sessionId' => $sessionId]) : null;
 
         return new Response($this->views->make('portal.teaching.card', [
             'session' => $session,
@@ -271,14 +282,16 @@ final readonly class ShowTeachingCard
             'summary' => self::summary($session, $roster ? $lines : null, $line['words'] ?? null),
             'messages' => $roster ? $this->messages($session, $lines) : null,
             'groups' => $roster ? self::groups($lines, $stage, fn (RosterLine $one): array => $this->row($request, $screen, $session, $one, $completes, $signing['rows'][$one->checkInId ?? ''] ?? null, $stage)) : [],
-            'rosterRefused' => is_array($lines) || $session->attendanceSubmittedAt !== null ? null : $lines,
-            'editable' => $permitted || $session->attendanceSubmittedAt === null,
+            'rosterRefused' => is_array($lines) || $session->attendanceSubmittedAt !== null || ! $open ? null : $lines,
+            'rosterRead' => $roster,
+            'editable' => $open && ($permitted || $session->attendanceSubmittedAt === null),
+            'closed' => $closed,
             'permitted' => $permitted,
             'submit' => $submit,
-            'primary' => self::primary($stage, $line, $submit),
+            'primary' => $open ? self::primary($stage, $line, $submit) : null,
             'scan' => $scan,
             'walkIn' => $walkIn,
-            'walkInWithheld' => ! $permitted && $roster && $session->attendanceSubmittedAt === null && $session->cancellation === null,
+            'walkInWithheld' => $open && ! $permitted && $roster && $session->attendanceSubmittedAt === null && $session->cancellation === null,
             'signing' => $signing,
             'time' => $line,
             'faults' => $faults,
@@ -358,7 +371,7 @@ final readonly class ShowTeachingCard
         return EarlyCheckIns::box($faults, fn (string $form): ?array => match (true) {
             str_starts_with($form, RosterActions::form('checkIn', '')) => [
                 'action' => $this->urls->route('portal.teaching.checkIn', [...$at, 'registrationId' => substr($form, strlen(RosterActions::form('checkIn', '')))]),
-                'method' => 'post', 'confirm' => 'Check in', 'key' => $this->keys->forForm($request, $form),
+                'method' => 'post', 'confirm' => self::CHECK_IN_ANYWAY, 'key' => $this->keys->forForm($request, $form),
             ],
             $form === TeachingTime::START_FORM => ['action' => $this->urls->route('portal.teaching.start', $at), 'method' => 'put', 'confirm' => 'Start class', 'key' => null],
             default => null,

@@ -188,7 +188,7 @@ final class KitRosterTest extends TestCase
         ]);
 
         $this->assertSeeInOrderIn($html, [
-            '<section class="mh-modal-page mh-roster-sheet" data-mh-modal-body data-mh-modal-title="Sample Person"',
+            '<section class="mh-modal-page mh-roster-sheet" data-mh-modal-body data-mh-modal-title="Sample Person"', 'data-mh-modal-stays>',
             '<h1 class="mh-modal__title" id="rosterSheetTitle">Sample Person</h1>', 'Checked in 9:52.',
             'data-testid="rosterSheetGuests"', 'Guests here: 3 of 3',
             'data-testid="rosterSheetGuestsFewer"', 'value="PATCH"', 'name="guestsPresent" value="2"', 'name="fromSheet" value="1"', 'Fewer',
@@ -295,13 +295,13 @@ final class KitRosterTest extends TestCase
         }
     }
 
-    public function test_the_code_panel_says_the_minutes_the_page_gives_and_draws_plain_buttons_where_no_form_is_named(): void
+    public function test_the_code_panel_says_the_minutes_the_page_gives_draws_new_code_plain_and_no_close_where_no_form_is_named(): void
     {
         $html = (string) $this->blade('<x-code-panel :minutes="15"><span>The drawing</span></x-code-panel>');
 
         $this->assertStringContainsString('<li>One person, and the people they register with them. The code lasts 15 minutes.</li>', $html);
         $this->assertStringContainsString('<button type="button" class="btn btn-outline-primary" data-testid="codePanelNewCode">New code</button>', $html);
-        $this->assertStringContainsString('<button type="button" class="btn btn-outline-primary" data-testid="codePanelClose">Close</button>', $html);
+        $this->assertStringNotContainsString('data-testid="codePanelClose"', $html, 'Close is drawn only where the page names the form it sends.');
         $this->assertStringNotContainsString(' form="', $html);
     }
 

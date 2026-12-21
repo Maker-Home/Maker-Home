@@ -72,7 +72,8 @@ final class CheckInEarlyTest extends AttendanceTestCase
 
         $this->travelTo((new \DateTimeImmutable('@'.$dayStarts->getTimestamp()))->modify('-1 second'));
         [, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
-        $this->callOperation('PUT', $path, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid');
+        $this->callOperation('PUT', $path, headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid')
+            ->assertJsonPath('error.message', 'A no-show is recorded on the day of the class. This class is on '.$days->local($session->starts_at)->format('l, F j').'.');
         $this->travelTo($dayStarts);
         [, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
         $this->callOperation('PUT', $path, headers: $as)->assertStatus(200);

@@ -21,8 +21,8 @@ use Illuminate\Session\Store;
  * the card's Walk-in, and Add a walk-in under a scan's answer ({@see ShowScan}), open in the kit's modal, a page of
  * its own with script off: the code panel of the code this browser keeps for the class, in its state, or a code
  * made as the page opens where none is kept ({@see TeachingWalkIns::page()}), with New code, Add another walk-in
- * ({@see AddWalkIn}), which come back here, and Close ({@see CloseWalkInCode}), which closes it. Every read drops
- * the secret of a code kept past the moment it runs out.
+ * ({@see AddWalkIn}), which come back here, and the box's Close, back to the card, which keeps the code. Every
+ * read drops the secret of a code kept past the moment it runs out.
  */
 final readonly class ShowWalkIn
 {

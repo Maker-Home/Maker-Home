@@ -48,7 +48,6 @@ use App\Http\Controllers\Portal\Teaching\CheckIn;
 use App\Http\Controllers\Portal\Teaching\ClearCompleted;
 use App\Http\Controllers\Portal\Teaching\ClearNoShow;
 use App\Http\Controllers\Portal\Teaching\CloseSigningCode;
-use App\Http\Controllers\Portal\Teaching\CloseWalkInCode;
 use App\Http\Controllers\Portal\Teaching\EndSession;
 use App\Http\Controllers\Portal\Teaching\MakeSignatureRequest;
 use App\Http\Controllers\Portal\Teaching\MarkCompleted;
@@ -134,7 +133,6 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
     Route::post('/{sessionId}/scan', ScanCode::class)->where($session)->name('.scan');
     Route::get('/{sessionId}/walk-in', ShowWalkIn::class)->where($session)->name('.walkIn');
     Route::post('/{sessionId}/walk-in-codes', AddWalkIn::class)->where($session)->name('.walkInCodes');
-    Route::delete('/{sessionId}/walk-in-code', CloseWalkInCode::class)->where($session)->name('.walkInCode.close');
     Route::delete('/{sessionId}/signing-code', CloseSigningCode::class)->where($session)->name('.signingCode.close');
     Route::put('/{sessionId}/start', StartSession::class)->where($session)->name('.start');
     Route::put('/{sessionId}/end', EndSession::class)->where($session)->name('.end');

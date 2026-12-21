@@ -21,7 +21,7 @@ use Tests\Support\PricingLevelAnswers;
  * scans and Start class at it are sent with `allowEarly` and not asked again, never at another class or
  * for another person; a scan sent as its script sends it is answered in the panel's
  * line with Check in, which sends no code and asks for it again; the plain refusal is drawn as any is. And Classes you teach, which keeps a
- * class closed to its instructors with the line that says so and its roster drawn disabled, but for a
+ * class closed to its instructors with the line that says so and a link to its card, the line left out for a
  * person who may still take its attendance by a role (EVT-11).
  */
 final class TeachingEarlyTest extends PortalTestCase
@@ -73,7 +73,7 @@ final class TeachingEarlyTest extends PortalTestCase
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="earlyCheckInBox" data-mh-confirm-action\s+open\s+data-mh-confirm-action-opens\s*>#', $html, 'Drawn open, so with script off it stands in the page, and marked to open as a modal.');
         $this->assertStringContainsString(e(self::CHECK_IN_WORDS), $html);
-        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="'.preg_quote(self::person('amy'), '#').'/check-in" data-mh-target="'.ShowTeachingCard::ROSTER.'" >.*?name="allowEarly" value="1".*?name="idempotencyKey" value="[0-9a-f]{32}".*?<button type="submit" class="btn btn-primary">Check in</button>#s', $html);
+        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="'.preg_quote(self::person('amy'), '#').'/check-in" data-mh-target="'.ShowTeachingCard::ROSTER.'" >.*?name="allowEarly" value="1".*?name="idempotencyKey" value="[0-9a-f]{32}".*?<button type="submit" class="btn btn-primary">Check in anyway</button>#s', $html);
         $this->assertDoesNotMatchRegularExpression('#name="idempotencyKey" value="'.str_repeat('a', 32).'"#', $html, 'The confirmed press is a new one, with a key of its own.');
 
         $this->from(self::card())->post(self::person('amy').'/check-in', ['allowEarly' => '1', 'idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::card());
@@ -83,6 +83,18 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->assertSame(['registrationId' => A::id('amy'), 'allowEarly' => true], $calls[1]['body']);
         $this->assertSame(['registrationId' => A::id('bob'), 'allowEarly' => true], $calls[2]['body'], 'The next person is not asked again.');
         $this->get(self::card())->assertOk()->assertDontSee('data-testid="earlyCheckIn"', false);
+    }
+
+    public function test_a_check_in_too_early_from_the_sheet_is_asked_there_as_the_kits_confirm_and_not_drawn_as_a_refusal(): void
+    {
+        $this->api->respond('POST', $this->checkIns(), 409, A::refusal('tooEarly', self::CHECK_IN_WORDS));
+
+        $this->from(self::person('amy'))->post(self::person('amy').'/check-in', ['idempotencyKey' => str_repeat('a', 32), 'fromSheet' => '1'])->assertRedirect(self::person('amy'));
+        $html = (string) $this->get(self::person('amy'))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-testid="rosterSheetRefused"', $html, 'The question is asked, not drawn as an error.');
+        $this->assertMatchesRegularExpression('#data-testid="rosterSheetCheckInEarly">\s*<details class="mh-confirm-action" id="rosterSheetCheckInEarly" data-mh-confirm-action\s+open\s*>#', $html);
+        $this->assertMatchesRegularExpression('#'.preg_quote(e(self::CHECK_IN_WORDS), '#').'.*?<form class="mh-modal__form" method="post" action="'.preg_quote(self::person('amy'), '#').'/check-in">.*?name="allowEarly" value="1".*?name="idempotencyKey" value="[0-9a-f]{32}".*?name="fromSheet" value="1".*?>Cancel</a>.*?<button type="submit" class="btn btn-primary">Check in anyway</button>#s', $html);
     }
 
     public function test_a_check_in_too_early_in_place_draws_its_confirm_box_in_the_place_the_check_in_redraws_naming_the_same_parts(): void
@@ -178,7 +190,7 @@ final class TeachingEarlyTest extends PortalTestCase
             ->assertSeeText('You can\'t check people in until 5:00 pm on Friday, December 4.');
     }
 
-    public function test_the_list_keeps_a_class_closed_to_its_instructors_with_its_line_and_its_roster_disabled(): void
+    public function test_the_list_keeps_a_class_closed_to_its_instructors_with_its_line_and_a_link_to_its_card(): void
     {
         $ended = $this->now->modify('-4 days')->setTime(18, 0);
         $closed = $this->taught('closedClass', 'Closed class', $ended, ['teachingClosedAt' => $ended->modify('+3 days')->setTime(20, 0)->format(C::MOMENT)]);
@@ -189,9 +201,8 @@ final class TeachingEarlyTest extends PortalTestCase
 
         $page = $this->get('/portal/teaching')->assertOk();
 
-        $page->assertSeeTextInOrder(['Closed class', 'This class closed 3 days after it ended. Ask an admin to submit its attendance.', 'Roster']);
-        $page->assertSee('data-testid="teachingRosterDisabled"', false)->assertSee('aria-disabled="true"', false);
-        $page->assertDontSee('href="http://localhost/portal/teaching/'.A::id('closedClass').'"', false);
+        $page->assertSeeTextInOrder(['Closed class', 'This class closed 3 days after it ended. Ask an admin to submit its attendance.']);
+        $page->assertSee('<a class="list-group-item list-group-item-action" href="http://localhost/portal/teaching/'.A::id('closedClass').'" data-testid="teachingSessionClosed">', false);
     }
 
     public function test_a_person_who_may_still_take_the_attendance_by_a_role_gets_the_roster_and_no_closing_line(): void
@@ -203,7 +214,7 @@ final class TeachingEarlyTest extends PortalTestCase
 
         $page = $this->get('/portal/teaching')->assertOk();
 
-        $page->assertSeeText('Closed class')->assertDontSeeText('This class closed')->assertDontSee('data-testid="teachingRosterDisabled"', false);
+        $page->assertSeeText('Closed class')->assertDontSeeText('This class closed');
         $page->assertSee('href="http://localhost/portal/teaching/'.A::id('closedClass').'"', false);
     }
 
