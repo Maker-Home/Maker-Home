@@ -47,7 +47,7 @@ final readonly class DisputeNotices
                 hook: HookName::PaymentDisputed,
                 receivers: PayerOfDisputeHook::class,
                 audience: Audience::Payer,
-                group: NotificationGroup::BillingAndAccount,
+                group: NotificationGroup::Billing,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: false,
                 everywhere: true,

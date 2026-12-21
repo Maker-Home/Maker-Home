@@ -98,7 +98,7 @@ final readonly class ClosureNotices
                 hook: null,
                 receivers: null,
                 audience: Audience::Person,
-                group: NotificationGroup::ClassesAndEvents,
+                group: NotificationGroup::Teaching,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: false,
                 everywhere: false,

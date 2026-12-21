@@ -162,7 +162,7 @@ final readonly class MembershipNotices
             hook: null,
             receivers: null,
             audience: Audience::Person,
-            group: NotificationGroup::BillingAndAccount,
+            group: NotificationGroup::MembershipAndAccount,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

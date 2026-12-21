@@ -35,7 +35,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
         $response->assertOk();
         self::assertAnAdminPage($response);
         self::assertMenuOffers($response, 'Notifications', true);
-        $response->assertSeeInOrder(['/admin/notifications/'.self::KEY.'?from=%2Fadmin%2Fnotifications">Membership lapsed</a>', '<td data-label="Group">Billing and account</td>', '<td data-testid="notificationStatus" data-label="Status">Off</td>', '<td data-label="Sent when">Membership lapsed</td>', 'The person concerned', 'Email, Chat direct message', 'At a decent hour', 'No'], false);
+        $response->assertSeeInOrder(['/admin/notifications/'.self::KEY.'?from=%2Fadmin%2Fnotifications">Membership lapsed</a>', '<td data-label="Group">Membership and account</td>', '<td data-testid="notificationStatus" data-label="Status">Off</td>', '<td data-label="Sent when">Membership lapsed</td>', 'The person concerned', 'Email, Chat direct message', 'At a decent hour', 'No'], false);
         $response->assertDontSee('membership.lapsed');
         $response->assertSee('href="http://localhost/admin/notifications?cursor=nextNotifications"', false);
     }
@@ -87,7 +87,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationEnable, PermissionKey::MessagesNotificationDisable);
         $this->groupsRead([
-            'billingAndAccount' => [self::notification(['enabled' => true]), self::notification(['key' => 'admin.message', 'enabled' => true, 'alwaysEnabled' => true])],
+            'membershipAndAccount' => [self::notification(['enabled' => true]), self::notification(['key' => 'admin.message', 'enabled' => true, 'alwaysEnabled' => true])],
             'classesAndEvents' => [self::notification(['key' => 'registration.made', 'group' => 'classesAndEvents'])],
             'security' => [self::notification(['key' => 'security.one', 'group' => 'security', 'enabled' => true]), self::notification(['key' => 'security.two', 'group' => 'security']), self::notification(['key' => 'signIn.link', 'etag' => '"r4562aaf7a1e9dd89cbd60f26ede13847"', 'group' => 'security', 'enabled' => true, 'alwaysEnabled' => true])],
         ]);
@@ -95,9 +95,10 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
         $groups = InPlace::part((string) $this->get('/admin/notifications')->assertOk()->getContent(), ShowNotifications::GROUPS);
 
-        $this->assertMatchesRegularExpression('#Billing and account</td>.*>On</span>.*data-testid="groupOff-billingAndAccount".*Classes and events</td>.*'.preg_quote(NotificationGroupSwitch::OFF_LINE, '#').'.*data-testid="groupOn-classesAndEvents".*Security</td>.*>1 of 2 on</span>.*groupOn-security.*groupOff-security#s', $groups);
-        $this->assertSame(3, substr_count($groups, 'data-testid="notificationGroup"'), 'One row for each of the three groups.');
-        $this->assertStringNotContainsString('groupOn-billingAndAccount', $groups, 'Nothing of a group that is all on is left to enable.');
+        $off = preg_quote(NotificationGroupSwitch::OFF_LINE, '#');
+        $this->assertMatchesRegularExpression('#Billing</td>.*'.$off.'.*data-testid="groupOn-billing".*Membership and account</td>.*>On</span>.*data-testid="groupOff-membershipAndAccount".*Classes and events</td>.*'.$off.'.*data-testid="groupOn-classesAndEvents".*Teaching</td>.*'.$off.'.*data-testid="groupOn-teaching".*Security</td>.*>1 of 2 on</span>.*groupOn-security.*groupOff-security#s', $groups);
+        $this->assertSame(5, substr_count($groups, 'data-testid="notificationGroup"'), 'One row for each of the five groups, in order.');
+        $this->assertStringNotContainsString('groupOn-membershipAndAccount', $groups, 'Nothing of a group that is all on is left to enable.');
         $this->assertStringNotContainsString('groupOff-classesAndEvents', $groups, 'Nothing of a group that is all off is left to disable.');
         $this->assertSame(['group' => 'security', 'limit' => '200'], array_values(array_filter(array_column($this->api->callsTo('GET', '/api/v1/notifications'), 'query'), static fn (array $query): bool => ($query['group'] ?? null) === 'security'))[0] ?? null);
     }
@@ -125,7 +126,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
 
         $groups = InPlace::part((string) $this->get('/admin/notifications')->assertOk()->getContent(), ShowNotifications::GROUPS);
 
-        foreach (['groupOn-security', 'groupOff-security', 'groupOn-billingAndAccount'] as $control) {
+        foreach (['groupOn-security', 'groupOff-security', 'groupOn-membershipAndAccount'] as $control) {
             $this->assertMatchesRegularExpression('/disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="'.$control.'"/', $groups, $control);
         }
     }
@@ -155,7 +156,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
             'key' => self::KEY,
             'hook' => 'membership.lapsed',
             'audience' => 'person',
-            'group' => 'billingAndAccount',
+            'group' => 'membershipAndAccount',
             'roleIds' => [],
             'channels' => ['email', 'chatDirectMessage'],
             'canBeTurnedOff' => false,

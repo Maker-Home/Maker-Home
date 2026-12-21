@@ -126,7 +126,7 @@ final class MessageContentTest extends BroadcastsTestCase
             hook: null,
             receivers: null,
             audience: Audience::Person,
-            group: NotificationGroup::BillingAndAccount,
+            group: NotificationGroup::MembershipAndAccount,
             channels: [Channel::Email],
             canBeTurnedOff: false,
             everywhere: false,

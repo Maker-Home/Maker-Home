@@ -35,7 +35,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $items = array_column((array) $response->json('items'), null, 'notificationKey');
         $this->assertArrayNotHasKey($posted->key, $items, 'A post to a destination is nobody\'s to choose.');
         $this->assertSame(self::FIELDS, array_keys($items[$optional->key]));
-        $this->assertSame(['notificationKey' => $optional->key, 'group' => 'billingAndAccount', 'channels' => ['email', 'chatDirectMessage'], 'canBeTurnedOff' => true, 'everywhere' => false, 'chosen' => false, 'wanted' => true, 'chosenChannels' => ['email', 'chatDirectMessage']], ApiTestCase::withoutTags($items[$optional->key]));
+        $this->assertSame(['notificationKey' => $optional->key, 'group' => 'membershipAndAccount', 'channels' => ['email', 'chatDirectMessage'], 'canBeTurnedOff' => true, 'everywhere' => false, 'chosen' => false, 'wanted' => true, 'chosenChannels' => ['email', 'chatDirectMessage']], ApiTestCase::withoutTags($items[$optional->key]));
     }
 
     public function test_a_notice_about_a_failed_payment_is_listed_as_going_everywhere(): void

@@ -13,11 +13,17 @@ namespace App\Enums\Notifications;
  */
 enum NotificationGroup: string
 {
-    /** Registrations, waitlists, session passes, signatures asked for a session, reviews and no-shows, messages with instructors, teaching, and certifications; and to the holders of a role, sessions scheduled, asked for or changed by an instructor, sessions that need a teacher, offers to teach, instructor applications and certifications to sign off. */
+    /** What the payer is told about money: cards, invoices, payments, disputes, refunds, donations, the recovery of a failed payment, a renewal coming, and reimbursement requests. */
+    case Billing = 'billing';
+
+    /** The membership and household, invitations, agreements and signatures, items rented and their waitlists, joining, referrals, violations, reports, the import's asks, directory syncs, and a message from an admin. */
+    case MembershipAndAccount = 'membershipAndAccount';
+
+    /** Registrations, waitlists, session passes, signatures asked for a session, reviews and no-shows, messages from an instructor, and certifications. */
     case ClassesAndEvents = 'classesAndEvents';
 
-    /** Payments, cards, invoices and refunds, the membership and household, agreements, items rented, and messages from an admin; and to the holders of a role, people joining, recurring items, reimbursement requests and directory syncs. */
-    case BillingAndAccount = 'billingAndAccount';
+    /** Offers to teach, instructor applications, session requests and change requests, a teacher needed, a student's message, and to the holders of a role, sessions scheduled, moved or canceled. */
+    case Teaching = 'teaching';
 
     /** Sign-in links and codes asked for, a new device, a changed password, sign-in address or second factor, roles given or ended, and access cards; and to the holders of a role, second factors, roles given or ended, and summaries of integration keys. */
     case Security = 'security';

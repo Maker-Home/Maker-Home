@@ -42,11 +42,11 @@ final class NotificationGroupsTest extends NotificationChoicesTestCase
         }
         $this->assertNotSame([], $items);
         foreach ($items as $key => $item) {
-            $this->assertContains($item['group'], ['classesAndEvents', 'billingAndAccount', 'security'], "{$key} is listed in its group.");
+            $this->assertContains($item['group'], ['billing', 'membershipAndAccount', 'classesAndEvents', 'teaching', 'security'], "{$key} is listed in its group.");
         }
         $this->assertSame('classesAndEvents', $items[CertificationNotices::GRANTED]['group']);
         [, $asAdmin] = $this->signedIn([Permission::MessagesNotificationView]);
-        $this->callOperation('GET', '/api/v1/notifications/'.CertificationNotices::PERMISSIONS_CHANGED, headers: $asAdmin)->assertStatus(200)->assertJsonPath('group', 'classesAndEvents');
+        $this->callOperation('GET', '/api/v1/notifications/'.CertificationNotices::PERMISSIONS_CHANGED, headers: $asAdmin)->assertStatus(200)->assertJsonPath('group', 'teaching');
     }
 
     public function test_a_notice_to_a_role_is_listed_only_for_a_person_it_tells(): void
@@ -64,7 +64,7 @@ final class NotificationGroupsTest extends NotificationChoicesTestCase
 
         $this->assertArrayNotHasKey(SessionRequestNotices::SUGGESTED, $memberItems, 'A person who holds no role is given no notice to one.');
         $this->assertArrayNotHasKey(CertificationNotices::PERMISSIONS_CHANGED, $memberItems);
-        $this->assertSame('classesAndEvents', $sessionsItems[SessionRequestNotices::SUGGESTED]['group'], 'A notice to a role is listed under the group of what it is about.');
+        $this->assertSame('teaching', $sessionsItems[SessionRequestNotices::SUGGESTED]['group'], 'A notice to a role is listed under the group of what it is about.');
         $this->assertArrayNotHasKey(RoleNotices::NEEDED_CERTIFICATION_STOPPED, $sessionsItems, 'The board\'s notice is not the events role\'s.');
         $this->assertArrayHasKey(RoleNotices::NEEDED_CERTIFICATION_STOPPED, $adminItems, 'A system admin is given every notice to a role.');
         $this->assertArrayHasKey(CertificationNotices::PERMISSIONS_CHANGED, $adminItems);

@@ -85,7 +85,7 @@ final readonly class SessionScheduledNotice
             hook: null,
             receivers: null,
             audience: Audience::Role,
-            group: NotificationGroup::ClassesAndEvents,
+            group: NotificationGroup::Teaching,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: true,
             everywhere: false,

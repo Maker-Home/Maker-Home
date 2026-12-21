@@ -93,7 +93,7 @@ final class MessageRecordTest extends NotificationsTestCase
             hook: HookName::PersonUpdated,
             receivers: SecretReceivers::class,
             audience: Audience::Person,
-            group: NotificationGroup::BillingAndAccount,
+            group: NotificationGroup::MembershipAndAccount,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

@@ -31,7 +31,7 @@ Route::prefix('portal/notifications')->middleware(RequireSignIn::ALIAS)->name('p
     Route::delete('/texts', WithdrawTextConsent::class)->name('.texts.withdraw');
     Route::post('/texts/confirmations', BeginPhoneConfirmation::class)->name('.texts.confirm');
     Route::post('/texts/confirmations/answers', AnswerPhoneConfirmation::class)->name('.texts.answer');
-    Route::put('/groups/{group}', ChangeNotificationGroup::class)->where('group', 'classesAndEvents|billingAndAccount|security|roles')->name('.groups.change');
+    Route::put('/groups/{group}', ChangeNotificationGroup::class)->where('group', 'billing|membershipAndAccount|classesAndEvents|teaching|security')->name('.groups.change');
     Route::get('/{notificationKey}/edit', ShowNotificationForm::class)->where($key)->name('.edit');
     Route::put('/{notificationKey}', ChangeNotification::class)->where($key)->name('.change');
 });

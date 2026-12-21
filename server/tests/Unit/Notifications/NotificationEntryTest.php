@@ -218,7 +218,7 @@ final class NotificationEntryTest extends TestCase
         array $onlyWhen = [],
         Timing $timing = Timing::AtOnce,
         array $alwaysCarried = [],
-        ?NotificationGroup $group = NotificationGroup::BillingAndAccount,
+        ?NotificationGroup $group = NotificationGroup::MembershipAndAccount,
         bool $askedFor = false,
     ): NotificationEntry {
         return new NotificationEntry(

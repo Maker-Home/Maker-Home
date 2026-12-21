@@ -101,7 +101,7 @@ final readonly class DonationReceipts
             hook: null,
             receivers: null,
             audience: Audience::Payer,
-            group: NotificationGroup::BillingAndAccount,
+            group: NotificationGroup::Billing,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

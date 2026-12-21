@@ -274,7 +274,7 @@ abstract class NotificationsTestCase extends ApiTestCase
             hook: HookName::PersonUpdated,
             receivers: PersonOfHook::class,
             audience: $audience,
-            group: NotificationGroup::BillingAndAccount,
+            group: NotificationGroup::MembershipAndAccount,
             channels: $channels,
             canBeTurnedOff: $canBeTurnedOff,
             everywhere: false,

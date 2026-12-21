@@ -192,7 +192,7 @@ final readonly class RegistrationMessageNotices
     /**
      * One of the two entries: to a person, by email and chat direct message, not to be switched off, a reply to
      * it taken into the thread, and sent each time it is written, since the same words twice in a thread are
-     * two messages (NTF-7).
+     * two messages (NTF-7). A student's message is to the one who teaches, so it is in the group of teaching.
      *
      * @param  string  $key  Its key.
      * @param  MessageSource  $source  Who wrote what it carries: a student or an instructor (MSG-8).
@@ -210,7 +210,7 @@ final readonly class RegistrationMessageNotices
             hook: null,
             receivers: null,
             audience: Audience::Person,
-            group: NotificationGroup::ClassesAndEvents,
+            group: $source === MessageSource::Student ? NotificationGroup::Teaching : NotificationGroup::ClassesAndEvents,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

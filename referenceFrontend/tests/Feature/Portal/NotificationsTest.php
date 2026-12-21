@@ -97,22 +97,24 @@ final class NotificationsTest extends PortalTestCase
         $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/textConsent'));
     }
 
-    public function test_a_notice_to_a_role_the_person_holds_is_drawn_in_the_card_of_its_group(): void
+    public function test_a_notice_to_a_role_the_person_holds_is_drawn_in_the_card_of_its_group_and_the_five_groups_in_order(): void
     {
         $this->signInAsMember();
         $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list([
-            self::preference('billing.paymentFailed', ['email'], ['email'], false, 'billingAndAccount'),
             self::preference('security.passwordChanged', ['email'], ['email'], false, 'security'),
-            self::preference('sessionRequest.suggested', ['email', 'chatDirectMessage'], ['email']),
+            self::preference('sessionRequest.suggested', ['email', 'chatDirectMessage'], ['email'], group: 'teaching'),
+            self::preference('events.registered', ['email'], ['email'], false),
+            self::preference('membership.canceled', ['email'], ['email'], false, 'membershipAndAccount'),
+            self::preference('recovery.paymentFailed', ['email'], ['email'], false, 'billing'),
         ]));
         $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
 
         $page = $this->get('/portal/notifications')->assertOk();
 
-        $this->assertSame(['Classes and events', 'Billing and account', 'Security'], self::groupTitles($page), 'Three cards, one for each group.');
+        $this->assertSame(['Billing', 'Membership and account', 'Classes and events', 'Teaching', 'Security'], self::groupTitles($page), 'Five cards, one for each group, in the page\'s order.');
         $html = (string) $page->getContent();
-        $classes = substr($html, (int) strpos($html, '>Classes and events</h2>'), (int) strpos($html, '>Billing and account</h2>') - (int) strpos($html, '>Classes and events</h2>'));
-        $this->assertStringContainsString('Session request: suggested', $classes, 'A notice to a role is listed under what it is about.');
+        $teaching = substr($html, (int) strpos($html, '>Teaching</h2>'), (int) strpos($html, '>Security</h2>') - (int) strpos($html, '>Teaching</h2>'));
+        $this->assertStringContainsString('Session request: suggested', $teaching, 'A notice to a role is listed under what it is about.');
     }
 
     public function test_the_page_and_a_notices_form_leave_out_no_control_for_want_of_a_permission(): void
@@ -334,26 +336,26 @@ final class NotificationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list([
-            self::preference('program.teacherNeeded', ['email', 'chatDirectMessage'], ['email']),
-            self::preference('session.teacherNeeded', ['email', 'chatDirectMessage'], []),
+            self::preference('events.waitlistOpened', ['email', 'chatDirectMessage'], ['email']),
+            self::preference('events.signReminder', ['email', 'chatDirectMessage'], []),
             self::preference('events.registered', ['email', 'chatDirectMessage'], ['email'], false),
             self::preference('events.purchaseConfirmed', ['email'], ['email'], false),
-            self::preference('billing.cardExpired', ['email', 'chatDirectMessage'], ['email', 'chatDirectMessage'], false, 'billingAndAccount', true),
-            self::preference('payment.received', ['email', 'chatDirectMessage'], ['chatDirectMessage'], false, 'billingAndAccount'),
+            self::preference('billing.cardExpired', ['email', 'chatDirectMessage'], ['email', 'chatDirectMessage'], false, 'billing', true),
+            self::preference('payment.received', ['email', 'chatDirectMessage'], ['chatDirectMessage'], false, 'billing'),
         ]));
         $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
 
         $html = (string) $this->get('/portal/notifications')->assertOk()->getContent();
 
-        $classes = substr($html, 0, (int) strpos($html, 'id="noticeGroupBillingAndAccountTitle"'));
+        $classes = substr($html, (int) strpos($html, 'id="noticeGroupClassesAndEventsTitle"'));
         $this->assertMatchesRegularExpression('#id="noticeGroupClassesAndEvents-optional" name="optional" value="on"[^>]*data-mh-send-on-change[^>]*data-mh-mixed#', $classes, 'One of two that may be turned off is on, so the switch is half ticked.');
         $this->assertStringContainsString('2 of 4 can be turned off.', $classes);
         $this->assertMatchesRegularExpression('#id="noticeGroupClassesAndEvents-channel-email"[^>]*checked[^>]*disabled#', $classes, 'Clearing email would leave a notice that must reach the person with none.');
         $this->assertStringContainsString('<input type="hidden" name="channels[]" value="email">', $classes, 'The locked box is still sent.');
         $this->assertStringContainsString('1 of these go by email alone, whatever you tick.', $classes);
-        $billing = substr($html, (int) strpos($html, 'id="noticeGroupBillingAndAccountTitle"'));
+        $billing = substr($html, 0, (int) strpos($html, 'id="noticeGroupClassesAndEventsTitle"'));
         $this->assertStringContainsString('data-testid="noticeGroupAlwaysOn">Always on</span>', $billing);
-        $this->assertMatchesRegularExpression('#id="noticeGroupBillingAndAccount-channel-email"[^>]*data-mh-mixed#', $billing, 'One goes by email and one does not.');
+        $this->assertMatchesRegularExpression('#id="noticeGroupBilling-channel-email"[^>]*data-mh-mixed#', $billing, 'One goes by email and one does not.');
         $this->assertStringContainsString('1 of these go by every way you have', $billing);
         $this->assertStringContainsString('Always on, every way', $billing);
     }
@@ -362,11 +364,11 @@ final class NotificationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list([
-            self::preference('program.teacherNeeded', ['email', 'chatDirectMessage'], ['email']),
-            self::preference('session.teacherNeeded', ['email', 'chatDirectMessage'], ['chatDirectMessage', 'email']),
+            self::preference('events.waitlistOpened', ['email', 'chatDirectMessage'], ['email']),
+            self::preference('events.signReminder', ['email', 'chatDirectMessage'], ['chatDirectMessage', 'email']),
             self::preference('events.registered', ['email', 'chatDirectMessage'], ['email'], false),
             self::preference('events.purchaseConfirmed', ['email'], ['email'], false),
-            self::preference('billing.cardExpired', ['email', 'chatDirectMessage'], ['email'], false, 'billingAndAccount'),
+            self::preference('billing.cardExpired', ['email', 'chatDirectMessage'], ['email'], false, 'billing'),
         ]));
         $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
         $this->api->respond('POST', $this->person().'/notificationPreferences/batchChange', 200, ['notificationPreferences' => []]);
@@ -377,8 +379,8 @@ final class NotificationsTest extends PortalTestCase
         $sent = $this->api->callsTo('POST', $this->person().'/notificationPreferences/batchChange');
         $this->assertCount(1, $sent, 'One batch for the whole press.');
         $this->assertSame(['changes' => [
-            ['notificationKey' => 'program.teacherNeeded', 'etag' => self::CHOICE_TAG, 'channels' => []],
-            ['notificationKey' => 'session.teacherNeeded', 'etag' => self::CHOICE_TAG, 'channels' => []],
+            ['notificationKey' => 'events.waitlistOpened', 'etag' => self::CHOICE_TAG, 'channels' => []],
+            ['notificationKey' => 'events.signReminder', 'etag' => self::CHOICE_TAG, 'channels' => []],
             ['notificationKey' => 'events.registered', 'etag' => self::CHOICE_TAG, 'channels' => ['email', 'chatDirectMessage']],
         ]], $sent[0]['body'], 'The switch turned off both that may be; the newly ticked box adds chat to the one that must reach the person; the notice that goes by email alone and the other group are not touched.');
     }

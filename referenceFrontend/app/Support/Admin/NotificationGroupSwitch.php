@@ -36,7 +36,7 @@ final readonly class NotificationGroupSwitch
     public const string ALWAYS_PAGE_LINE = 'Always sent.';
 
     /** The groups in the order the catalogue draws them. */
-    public const array ORDER = [NotificationGroup::BillingAndAccount, NotificationGroup::ClassesAndEvents, NotificationGroup::Security];
+    public const array ORDER = [NotificationGroup::Billing, NotificationGroup::MembershipAndAccount, NotificationGroup::ClassesAndEvents, NotificationGroup::Teaching, NotificationGroup::Security];
 
     /**
      * @param  NotificationGroup  $group  The group.

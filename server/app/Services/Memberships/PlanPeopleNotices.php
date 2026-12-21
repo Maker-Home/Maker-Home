@@ -186,7 +186,7 @@ final readonly class PlanPeopleNotices
             hook: null,
             receivers: null,
             audience: Audience::Person,
-            group: NotificationGroup::BillingAndAccount,
+            group: NotificationGroup::MembershipAndAccount,
             channels: $channels,
             canBeTurnedOff: false,
             everywhere: false,

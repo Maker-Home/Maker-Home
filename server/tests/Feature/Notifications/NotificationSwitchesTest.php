@@ -190,12 +190,12 @@ final class NotificationSwitchesTest extends NotificationsTestCase
         DB::transaction(fn (): true|Refusal => $this->switches->set($entry, true));
         [, $as] = $this->signedIn([Permission::MessagesNotificationView]);
 
-        $billing = $this->callOperation('GET', '/api/v1/notifications?group=billingAndAccount&limit=200', headers: $as);
+        $membership = $this->callOperation('GET', '/api/v1/notifications?group=membershipAndAccount&limit=200', headers: $as);
 
-        $billing->assertStatus(200);
-        $items = (array) $billing->json('items');
-        $this->assertSame(['billingAndAccount'], array_values(array_unique(array_column($items, 'group'))));
-        $expected = array_map(static fn (NotificationEntry $listed): string => $listed->key, array_values(array_filter($this->app->make(NotificationCatalogue::class)->all(), static fn (NotificationEntry $listed): bool => $listed->group === NotificationGroup::BillingAndAccount)));
+        $membership->assertStatus(200);
+        $items = (array) $membership->json('items');
+        $this->assertSame(['membershipAndAccount'], array_values(array_unique(array_column($items, 'group'))));
+        $expected = array_map(static fn (NotificationEntry $listed): string => $listed->key, array_values(array_filter($this->app->make(NotificationCatalogue::class)->all(), static fn (NotificationEntry $listed): bool => $listed->group === NotificationGroup::MembershipAndAccount)));
         $this->assertSame($expected, array_column($items, 'key'));
         $enabled = array_column($items, 'enabled', 'key');
         $this->assertTrue($enabled[$entry->key]);

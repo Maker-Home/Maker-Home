@@ -243,7 +243,7 @@ final readonly class RecoveryNotices
             hook: null,
             receivers: null,
             audience: $audience,
-            group: NotificationGroup::BillingAndAccount,
+            group: NotificationGroup::Billing,
             channels: $channels,
             canBeTurnedOff: false,
             everywhere: $everywhere,

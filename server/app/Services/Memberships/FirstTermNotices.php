@@ -70,7 +70,7 @@ final readonly class FirstTermNotices implements NotificationReceivers
                 hook: HookName::MembershipFirstTermStarted,
                 receivers: self::class,
                 audience: Audience::Person,
-                group: NotificationGroup::BillingAndAccount,
+                group: NotificationGroup::MembershipAndAccount,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
                 canBeTurnedOff: false,
                 everywhere: false,

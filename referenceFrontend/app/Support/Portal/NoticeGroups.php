@@ -38,7 +38,7 @@ final class NoticeGroups
     public const string KEEP = 'keep';
 
     /** The groups in the order the page draws them. */
-    private const array ORDER = [NotificationGroup::ClassesAndEvents, NotificationGroup::BillingAndAccount, NotificationGroup::Security];
+    private const array ORDER = [NotificationGroup::Billing, NotificationGroup::MembershipAndAccount, NotificationGroup::ClassesAndEvents, NotificationGroup::Teaching, NotificationGroup::Security];
 
     /** The channels a group draws, in their order. */
     private const array CHANNELS = [Channel::Email, Channel::ChatDirectMessage, Channel::Text];

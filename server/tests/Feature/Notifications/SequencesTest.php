@@ -617,7 +617,7 @@ final class SequencesTest extends NotificationChoicesTestCase
             hook: null,
             receivers: null,
             audience: Audience::Payer,
-            group: NotificationGroup::BillingAndAccount,
+            group: NotificationGroup::MembershipAndAccount,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
             everywhere: false,

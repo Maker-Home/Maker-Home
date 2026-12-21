@@ -55,7 +55,7 @@ final class RecoveryNoticesTest extends TestCase
             hook: null,
             receivers: null,
             audience: Audience::Person,
-            group: NotificationGroup::BillingAndAccount,
+            group: NotificationGroup::Billing,
             channels: [Channel::Email, Channel::Text],
             canBeTurnedOff: false,
             everywhere: false,

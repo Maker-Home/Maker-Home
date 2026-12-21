@@ -91,7 +91,7 @@ final class NotificationListFiltersTest extends NotificationsTestCase
         $expected = [$entry->key, $other->key];
         sort($expected);
         $this->assertSame($expected, $this->sortedKeys($this->listed('search=wombatreport&status=off', $as)));
-        $this->assertSame([$entry->key], array_column($this->listed('search=wombatreport&status=off&group=billingAndAccount', $as), 'key'));
+        $this->assertSame([$entry->key], array_column($this->listed('search=wombatreport&status=off&group=membershipAndAccount', $as), 'key'));
         $this->assertSame([], $this->listed('search=wombatreport&status=on', $as));
         DB::transaction(fn (): true|Refusal => $this->switches->set($entry, true));
         $this->assertSame([$entry->key], array_column($this->listed('search=wombatreport&status='.urlencode('on,always'), $as), 'key'));
@@ -148,7 +148,7 @@ final class NotificationListFiltersTest extends NotificationsTestCase
      * @param  string  $subject  The long version's subject.
      * @param  NotificationGroup  $group  Its group.
      */
-    private function declareWithSubject(string $subject, NotificationGroup $group = NotificationGroup::BillingAndAccount): NotificationEntry
+    private function declareWithSubject(string $subject, NotificationGroup $group = NotificationGroup::MembershipAndAccount): NotificationEntry
     {
         $entry = new NotificationEntry(
             key: 'test.notice'.ucfirst(strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop')),

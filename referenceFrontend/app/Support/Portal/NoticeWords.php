@@ -46,8 +46,10 @@ final class NoticeWords
     public static function groupTitle(NotificationGroup $group): string
     {
         return match ($group) {
+            NotificationGroup::Billing => 'Billing',
+            NotificationGroup::MembershipAndAccount => 'Membership and account',
             NotificationGroup::ClassesAndEvents => 'Classes and events',
-            NotificationGroup::BillingAndAccount => 'Billing and account',
+            NotificationGroup::Teaching => 'Teaching',
             NotificationGroup::Security => 'Security',
         };
     }
@@ -60,8 +62,10 @@ final class NoticeWords
     public static function groupLine(NotificationGroup $group): string
     {
         return match ($group) {
-            NotificationGroup::ClassesAndEvents => 'Your registrations, waitlists, session passes, signatures, reviews and no-shows, messages with instructors, teaching, and your certifications.',
-            NotificationGroup::BillingAndAccount => 'Payments, cards, invoices and refunds, your membership and household, agreements, items you rent, and messages from the admins.',
+            NotificationGroup::Billing => 'Your cards, invoices, payments and refunds, your donations, a payment that failed, your renewal coming, and your reimbursement requests.',
+            NotificationGroup::MembershipAndAccount => 'Your membership and household, invitations, agreements and signatures, items you rent and their waitlists, referrals, reports you asked for, and messages from the admins.',
+            NotificationGroup::ClassesAndEvents => 'Your registrations, waitlists, session passes, signatures for a session, reviews and no-shows, messages from your instructors, and your certifications.',
+            NotificationGroup::Teaching => 'Classes you teach: your offers to teach and instructor applications, your session requests and changes, a teacher needed, and messages from your students.',
             NotificationGroup::Security => 'Sign-in links and codes you asked for, a new device, a changed password, sign-in address or second factor, your roles, and your access card.',
         };
     }
@@ -122,8 +126,10 @@ final class NoticeWords
     private static function wordsOfGroup(NotificationGroup $group): array
     {
         return match ($group) {
+            NotificationGroup::Billing => ['billing'],
+            NotificationGroup::MembershipAndAccount => ['membership'],
             NotificationGroup::ClassesAndEvents => ['events'],
-            NotificationGroup::BillingAndAccount => ['billing'],
+            NotificationGroup::Teaching => [],
             NotificationGroup::Security => ['security'],
         };
     }

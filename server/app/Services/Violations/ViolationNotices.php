@@ -78,7 +78,7 @@ final readonly class ViolationNotices
                 defaults: [Wording::long('A message about your membership at {organization}', $recorded), Wording::short($recorded)],
                 samples: self::SAMPLES,
                 secretParameters: ['violationType', 'day', 'words', 'countsUntil'],
-                group: NotificationGroup::BillingAndAccount,
+                group: NotificationGroup::MembershipAndAccount,
             ),
             new NotificationEntry(
                 key: self::WITHDRAWN,
@@ -92,7 +92,7 @@ final readonly class ViolationNotices
                 defaults: [Wording::long('A message about your membership at {organization}', $withdrawn), Wording::short($withdrawn)],
                 samples: ['name' => self::SAMPLES['name'], 'organization' => self::SAMPLES['organization'], 'violationType' => self::SAMPLES['violationType'], 'day' => self::SAMPLES['day']],
                 secretParameters: ['violationType', 'day'],
-                group: NotificationGroup::BillingAndAccount,
+                group: NotificationGroup::MembershipAndAccount,
             ),
         ];
     }

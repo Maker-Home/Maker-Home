@@ -513,7 +513,7 @@ final class WaitingStubsTest extends TestCase
             hook: null,
             receivers: null,
             audience: Audience::Payer,
-            group: NotificationGroup::BillingAndAccount,
+            group: NotificationGroup::MembershipAndAccount,
             channels: $channels,
             canBeTurnedOff: false,
             everywhere: false,
