@@ -5046,14 +5046,18 @@ dialog.mh-badge-dialog::backdrop {
     min-width: 0;
 }
 
-.mh-action-bar > :nth-child(2):not(:last-child) {
-    flex-grow: 1.6;
-}
-
+/* A long label, "Submit attendance and end class", wraps inside its button and never runs over its neighbours. */
 .mh-action-bar .btn,
 .mh-action-bar details > summary.btn {
     width: 100%;
     min-height: var(--mh-control);
+    padding-inline: 0.5rem;
+    white-space: normal;
+    line-height: 1.2;
+}
+
+.mh-action-bar > :nth-child(2):not(:last-child) {
+    flex-grow: 2.2;
 }
 
 .mh-action-bar form {
