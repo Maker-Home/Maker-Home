@@ -61,7 +61,7 @@ final class NoticeWords
     {
         return match ($group) {
             NotificationGroup::ClassesAndEvents => 'Your registrations, waitlists, session passes, signatures, reviews and no-shows, messages with instructors, teaching, and your certifications.',
-            NotificationGroup::BillingAndAccount => 'Payments, cards, invoices and refunds, your membership and household, agreements, items you rent, and messages from the staff.',
+            NotificationGroup::BillingAndAccount => 'Payments, cards, invoices and refunds, your membership and household, agreements, items you rent, and messages from the admins.',
             NotificationGroup::Security => 'Sign-in links and codes you asked for, a new device, a changed password, sign-in address or second factor, your roles, and your access card.',
         };
     }
