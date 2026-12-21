@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\ChatChannelDescription;
 use App\Contracts\Capabilities\ChatChannelMemberPage;
 use App\Contracts\Capabilities\ChatChannelMembership;
 use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationList;
 use App\Contracts\Capabilities\MessageDestinationPage;
 use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageRecipient;
@@ -101,7 +102,7 @@ abstract class MessageTransportInterfaceConformance extends TestCase
             return null;
         }
         $listed = $transport->listDestinations();
-        foreach (is_array($listed) ? $listed : [] as $destination) {
+        foreach ($listed instanceof MessageDestinationList ? $listed->destinations : [] as $destination) {
             if ($destination->descriptionMaxLength !== null) {
                 return $destination->id;
             }
@@ -207,9 +208,9 @@ abstract class MessageTransportInterfaceConformance extends TestCase
 
         $destinations = $transport->listDestinations();
 
-        $this->assertIsArray($destinations, 'It lists the destinations, or says why it cannot.');
-        $this->assertLessThanOrEqual(MessageDestinations::MOST, count($destinations));
-        $ids = array_map(static fn (MessageDestination $destination): string => $destination->id, $destinations);
+        $this->assertInstanceOf(MessageDestinationList::class, $destinations, 'It lists the destinations, or says why it cannot.');
+        $this->assertLessThanOrEqual(MessageDestinations::MOST_LISTED, count($destinations->destinations));
+        $ids = array_map(static fn (MessageDestination $destination): string => $destination->id, $destinations->destinations);
         $this->assertSame(array_values(array_unique($ids)), $ids, 'Each destination is listed once.');
     }
 
@@ -247,8 +248,8 @@ abstract class MessageTransportInterfaceConformance extends TestCase
 
         $destinations = $transport->listDestinations();
 
-        $this->assertIsArray($destinations);
-        $this->assertSame([], array_values(array_filter($destinations, static fn (MessageDestination $destination): bool => $destination->descriptionMaxLength !== null)), 'A transport that does not manage chat channel descriptions lists no destination with a most.');
+        $this->assertInstanceOf(MessageDestinationList::class, $destinations);
+        $this->assertSame([], array_values(array_filter($destinations->destinations, static fn (MessageDestination $destination): bool => $destination->descriptionMaxLength !== null)), 'A transport that does not manage chat channel descriptions lists no destination with a most.');
     }
 
     public function test_a_write_answers_the_text_a_read_straight_after_answers(): void
@@ -330,7 +331,7 @@ abstract class MessageTransportInterfaceConformance extends TestCase
         $this->assertNotNull($channelId, 'A transport that manages chat channel descriptions lists one.');
         $most = null;
         $listed = $keeper->listDestinations();
-        foreach (is_array($listed) ? $listed : [] as $each) {
+        foreach ($listed instanceof MessageDestinationList ? $listed->destinations : [] as $each) {
             if ($each->id === $channelId) {
                 $most = $each->descriptionMaxLength;
             }

@@ -24,8 +24,8 @@ use Tests\Support\Integrations\Conformance\MessageTransportInterfaceConformance;
 /**
  * Chat through Slack (docs/design.md MSG-1, SLK-1, SLK-2, SLK-7, SLK-11) passes the `messageTransportInterface`
  * conformance suite with the abilities its manifest declares, and posts as Slack's reference documents
- * chat.postMessage: a direct message to an account by its id, a post to a channel its settings name and
- * no other, the text escaped, with the bot token in the settings and nothing taken from anywhere else.
+ * chat.postMessage: a direct message to an account by its id, a post to a channel by its id, which Slack
+ * alone takes or refuses, the text escaped, with the bot token in the settings and nothing taken from anywhere else.
  */
 final class SlackTransportTest extends MessageTransportInterfaceConformance
 {
@@ -83,7 +83,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
     }
 
     /**
-     * A channel the settings name.
+     * A channel the app is a member of.
      */
     #[\Override]
     protected function destination(): string
@@ -105,7 +105,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertNotNull($manifest->webhookContractVersion);
         $this->assertTrue($manifest->setting('botToken')?->secret);
         $this->assertTrue($manifest->setting('signingSecret')?->secret);
-        $this->assertFalse($manifest->setting('channels')?->secret);
+        $this->assertNull($manifest->setting('channels'), 'No setting names a channel.');
     }
 
     /**
@@ -125,9 +125,9 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
     }
 
     /**
-     * A post to a channel the settings name goes to that channel.
+     * A post to a channel goes to that channel.
      */
-    public function test_a_post_to_a_channel_the_settings_name_goes_to_that_channel(): void
+    public function test_a_post_to_a_channel_goes_to_that_channel(): void
     {
         $sent = $this->harness->transport()->send(new OutgoingMessage('message-2', MessageChannel::Chat, MessageRecipient::destination(RecordedSlack::CHANNEL), null, 'The workshop opens at six.'));
 
@@ -137,15 +137,15 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
     }
 
     /**
-     * A channel the settings do not name is refused without calling Slack.
+     * A post to a channel the plugin has not listed is not refused by the plugin: Slack is asked, and its refusal answered.
      */
-    public function test_a_channel_the_settings_do_not_name_is_refused_without_calling_slack(): void
+    public function test_a_post_to_a_channel_not_listed_is_asked_of_slack_and_its_refusal_answered(): void
     {
         $sent = $this->harness->transport()->send(new OutgoingMessage('message-3', MessageChannel::Chat, MessageRecipient::destination('C5555OTHERX'), null, 'Words.'));
 
         $this->assertInstanceOf(Refusal::class, $sent);
-        $this->assertSame(RefusalCode::ChannelUnsupported, $sent->code);
-        $this->assertSame([], $this->harness->slack->requests());
+        $this->assertSame([RefusalCode::ChannelUnsupported, 'Slack refused the message (channel_not_found).'], [$sent->code, $sent->devMessage]);
+        $this->assertCount(1, $this->harness->slack->requestsTo('chat.postMessage'));
     }
 
     /**
@@ -384,7 +384,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $outcome = $this->harness->transport()->selfTest();
 
         $this->assertTrue($outcome->passed);
-        $this->assertSame('Slack took the token, for the workspace Example Workspace. 2 channel(s) are set for posts.', $outcome->detail);
+        $this->assertSame('Slack took the token, for the workspace Example Workspace.', $outcome->detail);
         $this->assertCount(1, $this->harness->slack->requestsTo('auth.test'));
     }
 
@@ -401,14 +401,13 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
     }
 
     /**
-     * Its own test says when events cannot be heard and a channel is not an id.
+     * Its own test says when events cannot be heard.
      */
-    public function test_its_own_test_says_when_events_cannot_be_heard_and_a_channel_is_not_an_id(): void
+    public function test_its_own_test_says_when_events_cannot_be_heard(): void
     {
-        $outcome = $this->harness->transport(['signingSecret' => null, 'channels' => RecordedSlack::CHANNEL.', #general'])->selfTest();
+        $outcome = $this->harness->transport(['signingSecret' => null])->selfTest();
 
         $this->assertTrue($outcome->passed);
-        $this->assertStringContainsString('1 channel(s) are set for posts. A channel set is not a channel\'s id', $outcome->detail);
         $this->assertStringContainsString('Events cannot be heard yet', $outcome->detail);
     }
 

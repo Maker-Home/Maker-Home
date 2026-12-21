@@ -19,6 +19,7 @@ final readonly class PluginSection
      * @param  PluginSettings|null  $settings  For `settings`: the plugin's state and settings; null for another type.
      * @param  PluginDetails|null  $details  For `details`: its lines; null for another type. Derived.
      * @param  ImportRunsSection|null  $importRuns  For `importRuns`: what the page needs to read the runs; null for another type.
+     * @param  DestinationsSection|null  $destinations  For `destinations`: what the page needs to read the destinations a post may go to; null for another type.
      */
     public function __construct(
         public PluginSectionType|string $type,
@@ -26,6 +27,7 @@ final readonly class PluginSection
         public ?PluginSettings $settings,
         public ?PluginDetails $details,
         public ?ImportRunsSection $importRuns,
+        public ?DestinationsSection $destinations,
     ) {}
 
     /**
@@ -43,6 +45,7 @@ final readonly class PluginSection
             settings: (Decode::field($data, 'settings')) === null ? null : PluginSettings::fromArray(Decode::asObject(Decode::field($data, 'settings'))),
             details: (Decode::field($data, 'details')) === null ? null : PluginDetails::fromArray(Decode::asObject(Decode::field($data, 'details'))),
             importRuns: (Decode::field($data, 'importRuns')) === null ? null : ImportRunsSection::fromArray(Decode::asObject(Decode::field($data, 'importRuns'))),
+            destinations: (Decode::field($data, 'destinations')) === null ? null : DestinationsSection::fromArray(Decode::asObject(Decode::field($data, 'destinations'))),
         );
     }
 
@@ -59,6 +62,7 @@ final readonly class PluginSection
         $fields['settings'] = $this->settings === null ? null : $this->settings->toArray();
         $fields['details'] = $this->details === null ? null : $this->details->toArray();
         $fields['importRuns'] = $this->importRuns === null ? null : $this->importRuns->toArray();
+        $fields['destinations'] = $this->destinations === null ? null : $this->destinations->toArray();
 
         return $fields;
     }

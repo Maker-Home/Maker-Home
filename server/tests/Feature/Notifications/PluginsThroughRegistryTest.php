@@ -305,7 +305,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
     {
         $this->bindSlackApi($port);
 
-        return $this->enablePlugin('Slack', ['botToken' => RecordedSlack::TOKEN, 'signingSecret' => '8f742231b10e8888abcd99edabcd85a5', 'channels' => RecordedSlack::CHANNEL]);
+        return $this->enablePlugin('Slack', ['botToken' => RecordedSlack::TOKEN, 'signingSecret' => '8f742231b10e8888abcd99edabcd85a5']);
     }
 
     /**

@@ -11,6 +11,7 @@ use App\ApiClient\MessageTransport;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Announcements\AnnouncementDestination;
 use App\Http\Controllers\Admin\Announcements\AnnouncementTransport;
+use App\Services\Admin\TransportDestinations;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 
@@ -18,7 +19,7 @@ use App\Support\Api\ShownRefusal;
  * The message transports as a form of an announcement's fields draws them (docs/design.md MSG-12): each
  * transport that is on, by its name, as `listMessageTransports` answers, with a tick for email and for
  * text under the first transport that carries each, and for one that posts to destinations a tick for
- * each destination `listDestinations` lists now and, under Pinned destinations, a tick for each of those it lists
+ * each destination `listDestinations` lists now, every page of them ({@see TransportDestinations}), and, under Pinned destinations, a tick for each of those it lists
  * with a `pinMaxLength` ({@see AnnouncementTransport}). Where one transport's destinations cannot be read, it
  * says so in the server's words in their destination. The New announcement form and the closure's forms read
  * them here.
@@ -31,10 +32,12 @@ final readonly class AnnouncementTransports
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  A refusal as the form shows it.
+     * @param  TransportDestinations  $destinations  Every destination a transport lists, page after page.
      */
     public function __construct(
         private ApiPool $pool,
         private RefusalsForPeople $refusals,
+        private TransportDestinations $destinations,
     ) {}
 
     /**
@@ -73,12 +76,12 @@ final readonly class AnnouncementTransports
             $refused = null;
             $persistent = [];
             if (in_array(BroadcastChannel::ChatChannel, $transport->channels, true)) {
-                $listedDestinations = $this->pool->listDestinations($transport->pluginId)->answer();
+                $listedDestinations = $this->destinations->all($transport->pluginId);
                 if ($listedDestinations instanceof Refusal) {
                     $refused = $this->refusals->forPerson($listedDestinations, 'listDestinations');
                 } else {
                     $destinations = [];
-                    foreach ($listedDestinations->items as $listedDestination) {
+                    foreach ($listedDestinations['items'] as $listedDestination) {
                         $destination = new AnnouncementDestination($transport->pluginId, $listedDestination->destination, $listedDestination->name, $transport->name);
                         $destinations[] = $destination;
                         if ($listedDestination->pinMaxLength !== null) {

@@ -168,6 +168,21 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertSame(1, preg_match_all('/name="idempotencyKey" value="[0-9a-f]{32}"/', $html), 'The form carries one key.');
     }
 
+    public function test_the_form_offers_every_page_of_a_transport_s_destinations(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->respond('GET', '/api/v1/messageTransports', 200, A::list([self::transport('chat', 'Sample chat', ['chatChannel'])]));
+        $path = '/api/v1/messageTransports/'.A::id('chat').'/destinations';
+        $this->api->respond('GET', $path, 200, A::list([self::destination('C0001', '#general')], 'second-page'));
+        $this->api->respond('GET', $path, 200, A::list([self::destination('C0251', '#after-the-first-page')]));
+
+        $html = (string) $this->get('/admin/announcements/new')->assertOk()->getContent();
+
+        $this->assertStringContainsString('#general', $html);
+        $this->assertStringContainsString('#after-the-first-page', $html);
+        $this->assertSame([null, 'second-page'], array_map(static fn (array $call): mixed => $call['query']['cursor'] ?? null, $this->api->callsTo('GET', $path)));
+    }
+
     public function test_where_the_transports_cannot_be_read_the_form_says_so_and_still_asks_the_rest(): void
     {
         $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.send', 'messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend']);
@@ -770,7 +785,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
      */
     private static function destination(string $destination, string $name, ?int $pinMaxLength = null): array
     {
-        return ['etag' => '"r3b2a1908f7e6d5c4b3a29180f7e6d5c4"', 'destination' => $destination, 'name' => $name, 'pinMaxLength' => $pinMaxLength];
+        return ['etag' => '"r3b2a1908f7e6d5c4b3a29180f7e6d5c4"', 'destination' => $destination, 'name' => $name, 'private' => false, 'pinMaxLength' => $pinMaxLength];
     }
 
     /**

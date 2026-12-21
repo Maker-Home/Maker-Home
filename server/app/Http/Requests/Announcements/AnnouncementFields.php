@@ -25,8 +25,8 @@ use Illuminate\Validation\Validator;
  * What the requests that write an announcement share (docs/design.md MSG-12, EVT-27): how its start and end
  * are written, and its website choice, each read from the request as a typed value; and, under a prefix
  * (`''` for posting one, `'announcement.'` for a closure's), the fields an announcement is posted with, their
- * checks beyond the rules, and the announcement they write. Every session that uses it uses the broadcasts'
- * fields too ({@see BroadcastFields}), whose most destinations it takes.
+ * checks beyond the rules, and the announcement they write. Every request that uses it uses the broadcasts'
+ * fields too ({@see BroadcastFields}).
  */
 trait AnnouncementFields
 {
@@ -129,11 +129,11 @@ trait AnnouncementFields
             $prefix.'websiteVisibility' => self::visibilityRules('required'),
             $prefix.'channels' => ['sometimes', 'list', 'max:2'],
             $prefix.'channels.*' => ['distinct', Rule::enum(AnnouncementChannel::class)],
-            $prefix.'destinations' => ['sometimes', 'list', 'max:'.self::MOST_DESTINATIONS],
+            $prefix.'destinations' => ['sometimes', 'list'],
             $prefix.'destinations.*' => ['array'],
             $prefix.'destinations.*.pluginId' => ['required', 'string', MailingListFields::ID_PATTERN],
             $prefix.'destinations.*.destination' => ['required', 'string', 'min:1', 'max:200'],
-            $prefix.'pinnedDestinations' => ['sometimes', 'list', 'max:'.self::MOST_DESTINATIONS],
+            $prefix.'pinnedDestinations' => ['sometimes', 'list'],
             $prefix.'pinnedDestinations.*' => ['array'],
             $prefix.'pinnedDestinations.*.pluginId' => ['required', 'string', MailingListFields::ID_PATTERN],
             $prefix.'pinnedDestinations.*.destination' => ['required', 'string', 'min:1', 'max:200'],

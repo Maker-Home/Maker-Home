@@ -15,10 +15,11 @@ use App\Support\Refusal;
 /**
  * List the destinations a post may go to at one message transport (docs/design.md MSG-12, SLK-1): for a
  * holder of the permission to write a broadcast. The transport is asked now, through the guard that calls
- * every plugin ({@see PostDestinations}), and names each destination as its outside system does, in the order of its settings. A
- * transport that is off, does not fit or is not a message transport is not found; one that posts to no
- * destination lists none. A destination with a `pinMaxLength` can be ticked as a pinned destination, where an
- * announcement stays shown until its end. Held whole and paged by the shared pager.
+ * every plugin ({@see PostDestinations}), and names each destination as its outside system does, in the
+ * transport's order. A transport that is off, does not fit or is not a message transport is not found; one
+ * that posts to no destination lists none. A destination with a `pinMaxLength` can be ticked as a pinned
+ * destination, where an announcement stays shown until its end. Held whole and paged by the shared pager;
+ * where the outside system holds more than the transport lists, the total asked for says it is more.
  */
 final readonly class ListDestinations
 {
@@ -43,11 +44,11 @@ final readonly class ListDestinations
     public function __invoke(PagedListRequest $request, InstalledPlugin $pluginId): Page|Refusal
     {
         $page = $request->page();
-        $destinations = $this->destinations->list($pluginId->id);
-        if ($destinations instanceof Refusal) {
-            return $destinations;
+        $listed = $this->destinations->listed($pluginId->id);
+        if ($listed instanceof Refusal) {
+            return $listed;
         }
 
-        return $this->pager->slice(array_map(MessageDestination::of(...), $destinations), $page, static fn (MessageDestination $destination): string => $destination->destination, boundTo: 'destinations');
+        return $this->pager->slice(array_map(MessageDestination::of(...), $listed->destinations), $page, static fn (MessageDestination $destination): string => $destination->destination, $listed->more, 'destinations');
     }
 }

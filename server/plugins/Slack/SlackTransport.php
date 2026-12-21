@@ -11,6 +11,7 @@ use App\Contracts\Capabilities\ChatChannelMembership;
 use App\Contracts\Capabilities\IncomingReply;
 use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationList;
 use App\Contracts\Capabilities\MessageDestinationPage;
 use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageReplies;
@@ -38,8 +39,10 @@ use Psr\Log\LoggerInterface;
  * message transport, and the receiver of the events Slack posts to the app.
  *
  * It carries chat to one person, as a direct message from the app to their account (the account's id is
- * the address, as the core links it), and to a destination, as a post to a channel that its settings
- * name and to no other. Both go by `chat.postMessage` through {@see SlackApi}. The core hands it plain
+ * the address, as the core links it), and to a destination, as a post to a channel the app sees: any
+ * public channel, which the bot scope `chat:write.public` lets it post to without joining, and a private
+ * channel it has been invited to. Slack's own refusal of a channel is answered as any refusal of a
+ * recipient is. Both go by `chat.postMessage` through {@see SlackApi}. The core hands it plain
  * text (R82), so every character is to show as written. Slack reads a message's `text` as its markup
  * even when told not to (`mrkdwn` off still draws a `*` as bold), so what is shown is one block of rich
  * text holding the text as written, which Slack draws with no formatting and no mention. A word that is
@@ -55,7 +58,7 @@ use Psr\Log\LoggerInterface;
  *
  * It finds the account of a person by their email address ({@see findAccountByEmail()}), for the core to tie as
  * a match (D149), as it declares. It keeps the members of the workspace's channels ({@see SlackChannels}),
- * as it declares too (SLK-4, D288). The channels a post may go to are those its settings name, as Slack
+ * as it declares too (SLK-4, D288). The channels a post may go to are those the app sees, as Slack
  * names them ({@see listDestinations()}, MSG-12), and it keeps an announcement in each one's description,
  * which Slack holds to 250 characters ({@see getDescription()}, {@see setDescription()}); Slack
  * posts a line in the channel each time a description changes, which is accepted, since the core writes
@@ -85,8 +88,8 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
     /** How long what Slack answered of the channels a post may go to is kept, in seconds. */
     public const int POST_DESTINATIONS_SECONDS = 60;
 
-    /** The start of the key in the plugin's memory of the channels a post may go to; a digest of the channels set follows it. */
-    private const string DESTINATIONS_KEY = 'postDestinations:';
+    /** The key in the plugin's memory of the channels a post may go to. */
+    private const string DESTINATIONS_KEY = 'postDestinations';
 
     /** The event of a message in a conversation the app is in, its direct messages among them. */
     private const string MESSAGE = 'message';
@@ -138,23 +141,19 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
             return new SelfTestResult(false, 'Slack refused the token ('.SlackApi::errorOf($result).'). Check the bot token and that the app is installed in the workspace.');
         }
         $team = is_string($result['team'] ?? null) ? mb_substr(preg_replace('/[^\pL\pN .,&\'-]/u', '', $result['team']) ?? '', 0, 100) : '';
-        $detail = 'Slack took the token, for the workspace '.($team === '' ? 'it names' : $team).'. '
-            .sprintf('%d channel(s) are set for posts.', count($settings->channels));
-        if (! $settings->channelsReadable) {
-            $detail .= ' A channel set is not a channel\'s id, such as C0123456789, and is not posted to.';
-        }
+        $detail = 'Slack took the token, for the workspace '.($team === '' ? 'it names' : $team).'.';
         $events = $settings->eventRefusal();
 
         return new SelfTestResult(true, $detail.($events === null ? '' : ' Events cannot be heard yet: '.$events));
     }
 
     /**
-     * Post one message, to a person's account or to a channel the settings name.
+     * Post one message, to a person's account or to a channel.
      *
      * @param  OutgoingMessage  $message  The message.
      * @return SentMessage|Refusal A refusal with code `channelUnsupported` for another channel, an address
-     *                             that is not an account's id, a channel the settings do not name, or an
-     *                             account or a channel Slack refuses; `unavailable` for settings that are
+     *                             that is not an account's id, a destination that is not a channel's id, or
+     *                             an account or a channel Slack refuses; `unavailable` for settings that are
      *                             not complete, or Slack over its limit, refusing the token or failing.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
@@ -167,8 +166,8 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
         }
         $settings = SlackSettings::read($this->context->settings);
         $to = $message->to->destination ?? (string) $message->to->address;
-        if ($message->to->isDestination() ? ! $settings->allows($to) : preg_match(SlackEvent::ACCOUNT_ID, $to) !== 1) {
-            return self::channelUnsupported($message->to->isDestination() ? 'The channel is not one the plugin\'s settings name.' : 'The recipient\'s address is not the id of a Slack account.');
+        if (preg_match($message->to->isDestination() ? SlackSettings::CHANNEL_ID : SlackEvent::ACCOUNT_ID, $to) !== 1) {
+            return self::channelUnsupported($message->to->isDestination() ? 'The destination is not the id of a Slack channel.' : 'The recipient\'s address is not the id of a Slack account.');
         }
         $refused = $settings->callRefusal();
         if ($refused !== null) {
@@ -242,37 +241,34 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
     }
 
     /**
-     * The channels a post may go to ({@see SlackChannels::listDestinations()}): those its settings name that
-     * Slack knows, each by Slack's name for it, asked of Slack within the seconds one call may take. What
-     * Slack answered is kept in the plugin's own memory for {@see POST_DESTINATIONS_SECONDS}, under the channels
-     * set, so a form drawn again soon does not ask Slack again and a changed setting is asked at once; a
-     * refusal or a failure is not kept. The ids Slack does not know are left out and logged, in one line
-     * each time Slack is asked. Each channel carries the most characters of its description.
+     * The channels a post may go to ({@see SlackChannels::listDestinations()}): those the app sees, each by
+     * Slack's name for it, asked of Slack within the seconds one call may take, and whether Slack holds more
+     * than were read. What Slack answered is kept in the plugin's own memory for
+     * {@see POST_DESTINATIONS_SECONDS}, so a form drawn again soon does not ask Slack again; a refusal or a
+     * failure is not kept. Each channel carries the most characters of its description.
      *
-     * @return list<MessageDestination>|Refusal A refusal with code `unavailable` for settings that are not
-     *                                          complete, or Slack refusing the token or failing.
+     * @return MessageDestinationList|Refusal A refusal with code `unavailable` for settings that are not
+     *                                        complete, or Slack refusing the token or failing.
      *
-     * @throws PluginTimedOut When Slack cannot be reached, or does not name the channels, in time.
+     * @throws PluginTimedOut When Slack cannot be reached, or does not list the channels, in time.
      */
     #[\Override]
-    public function listDestinations(): array|Refusal
+    public function listDestinations(): MessageDestinationList|Refusal
     {
-        $settings = SlackSettings::read($this->context->settings);
-        $key = self::DESTINATIONS_KEY.hash('sha256', implode(',', $settings->channels));
-        $kept = self::readKeptDestinations($this->context->cache->get($key));
+        $kept = self::readKeptDestinations($this->context->cache->get(self::DESTINATIONS_KEY));
         if ($kept !== null) {
             return $kept;
         }
-        $found = $this->channels->listDestinations($settings, $this->clock, $this->context->callSeconds);
+        $found = $this->channels->listDestinations(SlackSettings::read($this->context->settings), $this->clock, $this->context->callSeconds);
         if ($found instanceof Refusal) {
             return $found;
         }
-        if ($found['unknown'] !== []) {
-            $this->log->warning('A channel the Slack settings name is not one Slack knows, so a post cannot go there', ['plugin' => $this->context->name, 'channels' => $found['unknown']]);
-        }
-        $this->context->cache->put($key, (string) json_encode(array_map(static fn (MessageDestination $place): array => [$place->id, $place->name, $place->private, $place->descriptionMaxLength], $found['places'])), self::POST_DESTINATIONS_SECONDS);
+        $this->context->cache->put(self::DESTINATIONS_KEY, (string) json_encode([
+            'destinations' => array_map(static fn (MessageDestination $place): array => [$place->id, $place->name, $place->private, $place->descriptionMaxLength], $found->destinations),
+            'more' => $found->more,
+        ]), self::POST_DESTINATIONS_SECONDS);
 
-        return $found['places'];
+        return $found;
     }
 
     /**
@@ -537,16 +533,16 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
 
     /**
      * The destinations kept in the plugin's memory, or null where none are, or what is kept is not a list of them,
-     * each its id, name, private flag and most characters of its description: an entry of any other shape,
-     * such as one kept before the most was, is not kept, so Slack is asked again.
+     * each its id, name, private flag and most characters of its description, with whether Slack held more: an
+     * entry of any other shape is not kept, so Slack is asked again.
      *
      * @param  ?string  $kept  The value kept.
-     * @return ?list<MessageDestination>
      */
-    private static function readKeptDestinations(?string $kept): ?array
+    private static function readKeptDestinations(?string $kept): ?MessageDestinationList
     {
-        $values = $kept === null ? null : json_decode($kept, true);
-        if (! is_array($values) || ! array_is_list($values)) {
+        $whole = $kept === null ? null : json_decode($kept, true);
+        $values = is_array($whole) ? ($whole['destinations'] ?? null) : null;
+        if (! is_array($values) || ! array_is_list($values) || ! is_bool($whole['more'] ?? null)) {
             return null;
         }
         $places = [];
@@ -561,7 +557,7 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
             }
         }
 
-        return $places;
+        return new MessageDestinationList($places, $whole['more']);
     }
 
     /**

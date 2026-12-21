@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Announcements;
 
 use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationList;
 use App\Enums\Catalogue\RefusalCode;
 use App\Services\Integrations\GuardedMessageTransportPlugin;
 use App\Services\Integrations\PluginFolders;
@@ -84,8 +85,8 @@ final class PinGuardTest extends DirectorySyncsTestCase
 
         $result = $this->transported($poster)->listDestinations();
 
-        $this->assertIsArray($listed);
-        $this->assertSame([FakeMessageTransportPlugin::DESCRIPTION_MOST], array_map(static fn (MessageDestination $each): ?int => $each->descriptionMaxLength, $listed));
+        $this->assertInstanceOf(MessageDestinationList::class, $listed);
+        $this->assertSame([FakeMessageTransportPlugin::DESCRIPTION_MOST], array_map(static fn (MessageDestination $each): ?int => $each->descriptionMaxLength, $listed->destinations));
         $this->assertInstanceOf(Refusal::class, $result);
         $this->assertSame(RefusalCode::Unavailable, $result->code);
         $this->assertSame(1, DB::table('plugin_faults')->where('action', 'messageTransportInterface.listDestinations')->where('plugin_id', $poster->recordId)->count());

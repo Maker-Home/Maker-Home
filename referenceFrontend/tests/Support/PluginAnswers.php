@@ -52,7 +52,7 @@ final class PluginAnswers
      */
     public static function section(string $type, array $fields): array
     {
-        return ['type' => $type, 'problems' => null, 'settings' => null, 'details' => null, 'importRuns' => null, $type => $type === 'settings' ? self::settings($fields) : $fields];
+        return ['type' => $type, 'problems' => null, 'settings' => null, 'details' => null, 'importRuns' => null, 'destinations' => null, $type => $type === 'settings' ? self::settings($fields) : $fields];
     }
 
     /**

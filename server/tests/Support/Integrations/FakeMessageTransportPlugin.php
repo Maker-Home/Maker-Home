@@ -10,6 +10,7 @@ use App\Contracts\Capabilities\ChatChannelMembersAdded;
 use App\Contracts\Capabilities\ChatChannelMembership;
 use App\Contracts\Capabilities\IncomingReply;
 use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationList;
 use App\Contracts\Capabilities\MessageDestinationPage;
 use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageReplies;
@@ -38,7 +39,7 @@ use Psr\Clock\ClockInterface;
  * members of the chat channels a test gives it, or that it is asked to create, all on one page; it refuses
  * the accounts a test names as not allowed, and the names of chat channels a test names as not allowed,
  * and answers every call about chat channels as unavailable while a test says it is down. A post may go to
- * each chat channel it keeps, the first {@see MessageDestinations::MOST} of them. It keeps an announcement
+ * each chat channel it keeps, the first {@see MessageDestinations::MOST_LISTED} of them. It keeps an announcement
  * in the description of each chat channel a test gives it a text for, which holds {@see DESCRIPTION_MOST}
  * characters: a listed chat channel with one carries that most, a set stores the text as given and a get
  * answers it; a chat channel with none, or a text past the most, is refused, and both are unavailable while
@@ -201,21 +202,19 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
 
     /**
      * The destinations a post may go to: the chat channels it keeps, in the order they were given, at most the most.
-     *
-     * @return list<MessageDestination>|Refusal
      */
     #[\Override]
-    public function listDestinations(): array|Refusal
+    public function listDestinations(): MessageDestinationList|Refusal
     {
         if ($this->down) {
             return self::unavailable();
         }
         $destinations = [];
-        foreach (array_slice($this->chatChannels, 0, self::MOST, true) as $id => $destination) {
+        foreach (array_slice($this->chatChannels, 0, self::MOST_LISTED, true) as $id => $destination) {
             $destinations[] = new MessageDestination((string) $id, $destination['name'], $destination['private'], array_key_exists((string) $id, $this->descriptions) ? self::DESCRIPTION_MOST : null);
         }
 
-        return $destinations;
+        return new MessageDestinationList($destinations, count($this->chatChannels) > self::MOST_LISTED);
     }
 
     /**

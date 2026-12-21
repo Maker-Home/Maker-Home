@@ -23,6 +23,12 @@ enum PluginSectionType: string
     case Details = 'details';
 
     /**
+     * A message transport's destinations a post may go to, which a frontend reads by `listDestinations`;
+     * answered for a message transport that is on and posts to destinations.
+     */
+    case Destinations = 'destinations';
+
+    /**
      * An import source's runs, each run's comparison, the records it could not place and the acts on
      * them, which a frontend reads by the import's own operations.
      */

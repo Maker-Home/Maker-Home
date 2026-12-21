@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\DestinationsSection;
 use App\ApiClient\ImportRunsSection;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginDetailLine;
@@ -79,6 +80,22 @@ final class PluginPage
         foreach ($plugin->sections as $section) {
             if ($section->type === PluginSectionType::ImportRuns && $section->importRuns !== null) {
                 return $section->importRuns;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A message transport's section of the destinations a post may go to; null where it has none.
+     *
+     * @param  Plugin  $plugin  The plugin as the API answered it.
+     */
+    public static function destinations(Plugin $plugin): ?DestinationsSection
+    {
+        foreach ($plugin->sections as $section) {
+            if ($section->type === PluginSectionType::Destinations && $section->destinations !== null) {
+                return $section->destinations;
             }
         }
 

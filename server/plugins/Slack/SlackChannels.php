@@ -7,6 +7,7 @@ namespace Plugins\Slack;
 use App\Contracts\Capabilities\ChatChannelMemberPage;
 use App\Contracts\Capabilities\ChatChannelMembersAdded;
 use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationList;
 use App\Contracts\Capabilities\MessageDestinationPage;
 use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\PluginNonsense;
@@ -31,8 +32,9 @@ use Psr\Clock\ClockInterface;
  * account, it is not allowed there; about the app, its token or Slack itself, it is `unavailable`, so the
  * core changes nothing and asks again. Nothing here is pinned to one workspace: the token names it.
  *
- * The channels a post may go to are those the settings name, each named by `conversations.info` with
- * the scopes the app already holds (MSG-12). Each keeps an announcement in its description, which Slack
+ * The channels a post may go to are those the app sees (MSG-12): every public channel of the workspace and
+ * each private channel the app has been invited to, listed by `conversations.list` with the scopes the app
+ * already holds. Each keeps an announcement in its description, which Slack
  * holds to {@see PURPOSE_MOST} characters: read by `conversations.info` and written by
  * `conversations.setPurpose`, with the scopes the app already holds. The text is plain both ways: `&`,
  * `<` and `>` are escaped as Slack escapes a message's text, and unescaped when read. Slack posts a line
@@ -43,6 +45,9 @@ final readonly class SlackChannels
 {
     /** The most channels or members asked for in one page, the most Slack's reference recommends. */
     public const int PAGE = 200;
+
+    /** The most pages of channels the channels a post may go to are read from: {@see MessageDestinations::MOST_LISTED} in all. */
+    public const int LISTED_PAGES = MessageDestinations::MOST_LISTED / self::PAGE;
 
     /** The most characters of a channel's description: Slack's `too_long` is a description longer than 250 characters. */
     public const int PURPOSE_MOST = 250;
@@ -313,84 +318,80 @@ final readonly class SlackChannels
     }
 
     /**
-     * The channels a post may go to: the first {@see MessageDestinations::MOST} the settings name, in their
-     * order, each named by its own `conversations.info`, each keeping an announcement in its description
-     * of at most {@see PURPOSE_MOST} characters. A channel Slack does not know is left out and
-     * named among those unknown; no channel set asks Slack nothing. The whole listing takes at most the
-     * seconds one call to the plugin may take: each request is given no more than is left of them, and
-     * none is made once they have run out.
+     * The channels a post may go to: those the app sees, by `conversations.list` of public and private
+     * channels with archived ones left out, page after page of {@see PAGE}, at most {@see LISTED_PAGES} pages,
+     * so at most {@see MessageDestinations::MOST_LISTED} channels. Each keeps an announcement in its
+     * description of at most {@see PURPOSE_MOST} characters. The whole listing takes at most the seconds one
+     * call to the plugin may take: each request is given no more than is left of them, and none is made once
+     * they have run out.
      *
-     * @param  SlackSettings  $settings  The plugin's settings, with the bot token and the channels.
+     * @param  SlackSettings  $settings  The plugin's settings, with the bot token.
      * @param  ClockInterface  $clock  The time the listing is held to.
      * @param  int  $seconds  The seconds the whole listing may take.
-     * @return array{places: list<MessageDestination>, unknown: list<string>}|Refusal The channels Slack named, and
-     *                                                                                the ids it does not know; a
-     *                                                                                refusal with code `unavailable`
-     *                                                                                for settings that are not
-     *                                                                                complete, or Slack refusing the
-     *                                                                                token or failing.
+     * @return MessageDestinationList|Refusal The channels, and whether Slack holds more after the last page read;
+     *                                        a refusal with code `unavailable` for settings that are not complete,
+     *                                        or Slack refusing the token or failing.
      *
      * @throws PluginTimedOut When Slack cannot be reached, or the listing is not done, in time.
      */
-    public function listDestinations(SlackSettings $settings, ClockInterface $clock, int $seconds): array|Refusal
+    public function listDestinations(SlackSettings $settings, ClockInterface $clock, int $seconds): MessageDestinationList|Refusal
     {
-        $ids = array_slice($settings->channels, 0, MessageDestinations::MOST);
-        if ($ids === []) {
-            return ['places' => [], 'unknown' => []];
-        }
         $refused = $settings->callRefusal();
         if ($refused !== null) {
             return $refused;
         }
         $deadline = self::seconds($clock) + $seconds;
         $places = [];
-        $unknown = [];
-        foreach ($ids as $id) {
+        $cursor = null;
+        for ($page = 0; $page < self::LISTED_PAGES; $page++) {
             $left = $deadline - self::seconds($clock);
             if ($left <= 0) {
-                throw new PluginTimedOut('Slack did not name the channels in the time one call may take.');
+                throw new PluginTimedOut('Slack did not list the channels in the time one call may take.');
             }
-            $response = $this->api->read('conversations.info', ['channel' => $id], (string) $settings->botToken, $left);
+            $response = $this->api->read('conversations.list', ['types' => 'public_channel,private_channel', 'exclude_archived' => 'true', 'limit' => (string) self::PAGE, ...($cursor === null ? [] : ['cursor' => $cursor])], (string) $settings->botToken, $left);
             if ($response instanceof Refusal) {
                 return $response;
             }
             if ($response['ok'] !== true) {
-                $error = SlackApi::errorOf($response);
-                if ($error !== 'channel_not_found') {
-                    return self::unavailable("Slack did not show the channel ({$error}).");
+                return self::unavailable('Slack did not list the channels ('.SlackApi::errorOf($response).').');
+            }
+            $channels = $response['channels'] ?? null;
+            if (! is_array($channels) || ! array_is_list($channels)) {
+                return self::notAsDocumented('conversations.list');
+            }
+            foreach ($channels as $channel) {
+                $place = is_array($channel) ? self::place($channel, self::PURPOSE_MOST) : null;
+                if ($place === null) {
+                    return self::notAsDocumented('conversations.list');
                 }
-                $unknown[] = $id;
-
-                continue;
+                $places[$place->id] ??= $place;
             }
-            $channel = $response['channel'] ?? null;
-            $place = is_array($channel) ? self::place($channel, self::PURPOSE_MOST) : null;
-            if ($place === null || $place->id !== $id) {
-                return self::notAsDocumented('conversations.info');
+            $cursor = self::nextCursor($response);
+            if ($cursor === null) {
+                break;
             }
-            $places[] = $place;
         }
 
-        return ['places' => $places, 'unknown' => $unknown];
+        return new MessageDestinationList(array_slice(array_values($places), 0, MessageDestinations::MOST_LISTED), $cursor !== null || count($places) > MessageDestinations::MOST_LISTED);
     }
 
     /**
      * The text a channel's description holds, by `conversations.info`, unescaped, so it is what a person
-     * reads. A channel the settings do not name is refused with no call.
+     * reads. A place that is not a channel's id is refused with no call.
      *
-     * @param  SlackSettings  $settings  The plugin's settings, with the bot token and the channels.
+     * @param  SlackSettings  $settings  The plugin's settings, with the bot token.
      * @param  string  $place  The channel's id.
      * @return string|Refusal The text; the empty string where the description is unset. A refusal with code
-     *                        `channelUnsupported` for a channel the settings do not name or Slack refuses to
-     *                        the app; `unavailable` for settings that are not complete, or Slack over its
+     *                        `channelUnsupported` for a place that is not a channel's id or a channel Slack
+     *                        refuses to the app; `unavailable` for settings that are not complete, or Slack over its
      *                        limit, refusing the token or failing.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
     public function readPurpose(SlackSettings $settings, string $place): string|Refusal
     {
-        if (! $settings->allows($place)) {
-            return self::noChannel('The channel is not one the settings name.');
+        if (preg_match(SlackSettings::CHANNEL_ID, $place) !== 1) {
+            return self::noChannel('The place is not a Slack channel\'s id.');
         }
 
         return $this->purposeOf($settings, $place);
@@ -399,24 +400,24 @@ final readonly class SlackChannels
     /**
      * Write a text as a channel's description by `conversations.setPurpose`, escaped as Slack escapes a
      * message's text, then read it back by `conversations.info`, so the answer and every later read come
-     * from the same call. What setPurpose answers of the description is not read. A channel the settings
-     * do not name is refused with no call. Slack posts a line in the channel at each change, which is
+     * from the same call. What setPurpose answers of the description is not read. A place that is not a
+     * channel's id is refused with no call. Slack posts a line in the channel at each change, which is
      * accepted: the core writes only when the text changes.
      *
-     * @param  SlackSettings  $settings  The plugin's settings, with the bot token and the channels.
+     * @param  SlackSettings  $settings  The plugin's settings, with the bot token.
      * @param  string  $place  The channel's id.
      * @param  string  $text  The whole text, as a person reads it.
      * @return string|Refusal The text as `conversations.info` then answers it, unescaped. A refusal with code
-     *                        `channelUnsupported` for a channel the settings do not name or Slack refuses to
-     *                        the app, or a text Slack does not take; `unavailable` for settings that are not
+     *                        `channelUnsupported` for a place that is not a channel's id or a channel Slack
+     *                        refuses to the app, or a text Slack does not take; `unavailable` for settings that are not
      *                        complete, or Slack over its limit, refusing the token or failing.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
     public function writePurpose(SlackSettings $settings, string $place, string $text): string|Refusal
     {
-        if (! $settings->allows($place)) {
-            return self::noChannel('The channel is not one the settings name.');
+        if (preg_match(SlackSettings::CHANNEL_ID, $place) !== 1) {
+            return self::noChannel('The place is not a Slack channel\'s id.');
         }
         $response = $this->call($settings, 'write', 'conversations.setPurpose', ['channel' => $place, 'purpose' => str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], $text)]);
         if ($response instanceof Refusal) {

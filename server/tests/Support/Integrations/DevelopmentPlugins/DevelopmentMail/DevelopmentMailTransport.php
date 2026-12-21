@@ -6,6 +6,7 @@ namespace Tests\Support\Integrations\DevelopmentPlugins\DevelopmentMail;
 
 use App\Contracts\Capabilities\ChatChannelDescription;
 use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationList;
 use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
@@ -114,13 +115,11 @@ final readonly class DevelopmentMailTransport implements ChatChannelDescription,
 
     /**
      * Its one destination, the notice board, which keeps an announcement in its pin.
-     *
-     * @return list<MessageDestination>
      */
     #[\Override]
-    public function listDestinations(): array
+    public function listDestinations(): MessageDestinationList
     {
-        return [new MessageDestination(self::BOARD, self::BOARD_NAME, false, self::BOARD_MOST)];
+        return new MessageDestinationList([new MessageDestination(self::BOARD, self::BOARD_NAME, false, self::BOARD_MOST)]);
     }
 
     /**

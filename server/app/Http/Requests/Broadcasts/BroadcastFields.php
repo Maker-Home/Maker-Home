@@ -29,9 +29,6 @@ trait BroadcastFields
     /** The longest body of the long version. */
     private const int BODY_MAX = 20000;
 
-    /** The most destinations a broadcast is posted to. */
-    private const int MOST_DESTINATIONS = 10;
-
     /**
      * The rules of every field but the name, each of which may be left out.
      *
@@ -49,7 +46,7 @@ trait BroadcastFields
             'shortVersion.body' => ['required_with:shortVersion', 'string', 'min:1', 'max:'.BroadcastWriting::SHORT_MAX, MailingListFields::TEXT_PATTERN],
             'lists' => ['sometimes', 'list', 'max:'.MailingListFields::MOST_LISTS],
             'lists.*' => ['string', 'distinct', MailingListFields::ID_PATTERN],
-            'destinations' => ['sometimes', 'list', 'max:'.self::MOST_DESTINATIONS],
+            'destinations' => ['sometimes', 'list'],
             'destinations.*' => ['array'],
             'destinations.*.pluginId' => ['required', 'string', MailingListFields::ID_PATTERN],
             'destinations.*.destination' => ['required', 'string', 'min:1', 'max:200'],

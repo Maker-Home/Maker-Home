@@ -33,12 +33,14 @@ use Tests\TestCase;
 /**
  * The Slack plugin against a real workspace, in the sandbox group, which the default run leaves out:
  * run on purpose with `mh test sandbox`, with `MH_SANDBOX_SLACK` set to a JSON object of the plugin's
- * settings (`settings`), for an app installed in a workspace kept for testing, and, where one is given,
- * the email address of an account there (`accountEmail`). It posts to the first channel the settings
- * name, which the app is a member of, and to that account; each message says it is a test. It is
- * skipped when nothing is set, and the cases about an account are skipped when no address is given.
- * A channel the app is not a member of is the workspace's `general`, by its name, or another named in
- * `outsideChannel`; Slack is not asked for a channel's id, since the plugin never asks for one.
+ * settings (`settings`: the bot token and the signing secret), for an app installed in a workspace kept
+ * for testing, the id of a channel there the app is a member of (`channel`), and, where one is given,
+ * the email address of an account there (`accountEmail`). It posts to that channel and to that account;
+ * each message says it is a test. It is skipped when no settings are set, the cases that post to the
+ * channel are skipped when no channel is given, and the cases about an account when no address is given.
+ * `outsideChannel` is the id of a public channel the app is not a member of. A post there is taken, since
+ * the app holds `chat:write.public`, and says it is a test; the case is skipped when none is given. A person
+ * checks in that channel that the post is there, from the app, and that the app has not joined it.
  *
  * What it does not show, and a person reads in the channel: that no preview was unfurled, since Slack
  * unfurls after it answers, and whether Slack draws an address in a plain run of text as a link, which
@@ -123,23 +125,31 @@ final class SlackSandboxTest extends TestCase
      */
     public function test_a_channel_that_does_not_exist_is_refused(): void
     {
-        $settings = [...$this->sandbox()['settings'], 'channels' => $this->channel().', '.self::NO_SUCH_CHANNEL];
-
-        $sent = $this->transport(settings: $settings)->send(new OutgoingMessage('sandbox-'.bin2hex(random_bytes(8)), MessageChannel::Chat, MessageRecipient::destination(self::NO_SUCH_CHANNEL), null, 'This post is a test of the member system and is refused.'));
+        $sent = $this->transport()->send(new OutgoingMessage('sandbox-'.bin2hex(random_bytes(8)), MessageChannel::Chat, MessageRecipient::destination(self::NO_SUCH_CHANNEL), null, 'This post is a test of the member system and is refused.'));
 
         $this->assertInstanceOf(Refusal::class, $sent);
         $this->assertSame([RefusalCode::ChannelUnsupported, 'Slack refused the message (channel_not_found).'], [$sent->code, $sent->devMessage]);
     }
 
     /**
-     * A channel the app is not a member of is refused as the recorded answer has it, which the plugin
-     * refuses as a channel that does not work.
+     * A post to a public channel the app is not a member of is taken, by `chat:write.public`, and the
+     * message says it is a test.
      */
-    public function test_a_channel_the_app_is_not_a_member_of_is_refused_as_recorded(): void
+    public function test_a_post_to_a_public_channel_the_app_is_not_in_is_taken(): void
     {
-        $answer = $this->app->make(SlackApi::class)->write('chat.postMessage', ['channel' => $this->sandbox()['outsideChannel'], 'text' => 'This post is a test of the member system and is refused.', 'unfurl_links' => false, 'unfurl_media' => false], (string) ($this->sandbox()['settings']['botToken'] ?? ''));
+        $outside = $this->sandbox()['outsideChannel'];
+        if ($outside === null) {
+            $this->markTestSkipped('MH_SANDBOX_SLACK gives no public channel the app is not in.');
+        }
+        $http = (new Factory)->record();
 
-        $this->assertSame(['ok' => false, 'error' => 'not_in_channel'], $answer);
+        $sent = $this->transport($http)->send(new OutgoingMessage('sandbox-'.bin2hex(random_bytes(8)), MessageChannel::Chat, MessageRecipient::destination($outside), null, 'This post is a test of the member system, to a public channel the app is not in.'));
+
+        $this->assertInstanceOf(SentMessage::class, $sent);
+        $this->assertStringStartsWith($outside.':', $sent->externalId);
+        $response = $http->recorded()->first()[1] ?? null;
+        $this->assertInstanceOf(Response::class, $response);
+        $this->assertStringContainsString('is a test', (string) ($response->json()['message']['text'] ?? ''));
     }
 
     /**
@@ -357,11 +367,16 @@ final class SlackSandboxTest extends TestCase
     }
 
     /**
-     * The first channel the settings name.
+     * The id of the channel the app is a member of; the case is skipped when none is given.
      */
     private function channel(): string
     {
-        return trim(explode(',', $this->sandbox()['settings']['channels'] ?? '')[0]);
+        $channel = $this->sandbox()['channel'];
+        if ($channel === null) {
+            $this->markTestSkipped('MH_SANDBOX_SLACK gives no channel to post to.');
+        }
+
+        return $channel;
     }
 
     /**
@@ -378,10 +393,10 @@ final class SlackSandboxTest extends TestCase
     }
 
     /**
-     * The sandbox's settings, an account's address where one is given, and a channel the app is not a
-     * member of; the test is skipped when no settings are given.
+     * The sandbox's settings, and the channel to post to, an account's address and a public channel the app
+     * is not a member of, where each is given; the test is skipped when no settings are given.
      *
-     * @return array{settings: array<string, string>, accountEmail: ?string, outsideChannel: string}
+     * @return array{settings: array<string, string>, channel: ?string, accountEmail: ?string, outsideChannel: ?string}
      */
     private function sandbox(): array
     {
@@ -396,9 +411,10 @@ final class SlackSandboxTest extends TestCase
                 $settings[$key] = $value;
             }
         }
+        $channel = $sandbox['channel'] ?? null;
         $email = $sandbox['accountEmail'] ?? null;
         $outside = $sandbox['outsideChannel'] ?? null;
 
-        return ['settings' => $settings, 'accountEmail' => is_string($email) && $email !== '' ? $email : null, 'outsideChannel' => is_string($outside) && $outside !== '' ? $outside : 'general'];
+        return ['settings' => $settings, 'channel' => is_string($channel) && $channel !== '' ? $channel : null, 'accountEmail' => is_string($email) && $email !== '' ? $email : null, 'outsideChannel' => is_string($outside) && $outside !== '' ? $outside : null];
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Notifications;
 
 use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationList;
 use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
@@ -133,12 +134,10 @@ readonly class RecordingTransport implements MessageDestinations, MessageTranspo
      * transport to answer in their destination, counting each time it is asked and noting how many transactions
      * were open on the database then.
      *
-     * @return list<MessageDestination>|Refusal
-     *
      * @throws \RuntimeException When the test makes it throw.
      */
     #[\Override]
-    public function listDestinations(): array|Refusal
+    public function listDestinations(): MessageDestinationList|Refusal
     {
         $this->outbox->destinationsAsked++;
         $this->outbox->destinationsLevels[] = DB::transactionLevel();
@@ -147,10 +146,13 @@ readonly class RecordingTransport implements MessageDestinations, MessageTranspo
         }
 
         if ($this->outbox->destinationsAnswer !== null) {
-            return $this->outbox->destinationsAnswer;
+            /** @var list<MessageDestination> $answer What the test gives, whatever the contract allows, for the guard to judge. */
+            $answer = $this->outbox->destinationsAnswer;
+
+            return new MessageDestinationList($answer);
         }
 
-        return $this->outbox->destinations[$this->context->name] ?? [];
+        return new MessageDestinationList($this->outbox->destinations[$this->context->name] ?? []);
     }
 
     /**

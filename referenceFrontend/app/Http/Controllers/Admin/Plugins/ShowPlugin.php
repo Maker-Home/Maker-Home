@@ -10,6 +10,7 @@ use App\ApiClient\Capability;
 use App\ApiClient\ImportRunList;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\ImportRunType;
+use App\ApiClient\MessageDestination;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginFaultList;
 use App\ApiClient\PluginSetting;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Admin\Imports\StartImportRun;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\IntegrationScreenResponses;
+use App\Services\Admin\TransportDestinations;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
@@ -33,6 +35,7 @@ use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\PluginPage;
 use App\Support\Admin\RecordTags;
+use App\Support\Api\ShownRefusal;
 use App\Support\Kit\NoPermission;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -64,7 +67,10 @@ use Illuminate\Http\Response;
  * `listAccountingBalances`, drawn where the person may read it. The
  * other sections follow in the order the read gives them ({@see PluginPage::types()}), the
  * head's links in that same order: at the settings' place, its recent faults by `listPluginFaults`,
- * a page at a time; its facts, a short list of lines; and an import source's runs, by `listImportRuns` for
+ * a page at a time; its facts, a short list of lines; a message transport's channels a post may go to, by
+ * `listDestinations`, every page of them ({@see TransportDestinations}), or the refusal's words where the
+ * transport cannot be asked, the page drawn whatever the call answers, and the card drawn disabled with the
+ * kit's words for a person who may not list them; and an import source's runs, by `listImportRuns` for
  * this source, filtered by status and a page at a time, with the form that starts a dry run where the section
  * says the person may. A type of section this frontend does not know is passed over. A plugin with no
  * setting an admin may change, and a person the API shows no settings, have no form and no Save. A person
@@ -116,6 +122,7 @@ final readonly class ShowPlugin
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  ListRegistry  $lists  The list of the plugin's runs, whose address each run's link carries.
      * @param  ListBars  $bars  That list's address.
+     * @param  TransportDestinations  $destinations  A message transport's channels, every page of them.
      */
     public function __construct(
         private ApiPool $pool,
@@ -129,6 +136,7 @@ final readonly class ShowPlugin
         private Stepping $stepping,
         private ListRegistry $lists,
         private ListBars $bars,
+        private TransportDestinations $destinations,
     ) {}
 
     /**
@@ -181,6 +189,7 @@ final readonly class ShowPlugin
             'problems' => PluginPage::problems($plugin),
             'facts' => PluginPage::getDetails($plugin),
             'importRuns' => $importRuns,
+            'destinations' => $this->destinations($plugin),
             'runs' => $runs instanceof ImportRunList ? $runs->items : [],
             'runsRefusal' => $runs instanceof Refusal ? $this->refusals->forPerson($runs, 'listImportRuns') : null,
             'runState' => $runState,
@@ -234,6 +243,30 @@ final readonly class ShowPlugin
         $url = $from[ListUrl::FIELD].(str_contains($from[ListUrl::FIELD], '?') ? '&' : '?').http_build_query($kept);
 
         return strlen($url) <= ListUrl::LENGTH ? [ListUrl::FIELD => $url] : $from;
+    }
+
+    /**
+     * A message transport's channels a post may go to, as the page draws them: null where the plugin has no
+     * such section; not shown where the person may not list them, and nothing is read; else the destinations
+     * read page after page, whether the transport holds more, or the refusal of a read in the server's words.
+     *
+     * @param  Plugin  $plugin  The plugin as the API answered it.
+     * @return ?array{shown: bool, rows: list<MessageDestination>, more: bool, refused: ?ShownRefusal}
+     */
+    private function destinations(Plugin $plugin): ?array
+    {
+        $section = PluginPage::destinations($plugin);
+        if ($section === null) {
+            return null;
+        }
+        if (! $this->permissions->mayCall('listDestinations')) {
+            return ['shown' => false, 'rows' => [], 'more' => false, 'refused' => null];
+        }
+        $listed = $this->destinations->all($section->pluginId);
+
+        return $listed instanceof Refusal
+            ? ['shown' => true, 'rows' => [], 'more' => false, 'refused' => $this->refusals->forPerson($listed, 'listDestinations')]
+            : ['shown' => true, 'rows' => $listed['items'], 'more' => $listed['more'], 'refused' => null];
     }
 
     /**

@@ -18,7 +18,8 @@ use Tests\Support\MemoryLogger;
  * The operation readPlugin (docs/design.md INT-2, INT-4, INT-6, INT-12, R575, SEC-6, SEC-10, SEC-25):
  * one plugin's page, whose settings section says whether it fits and why not and gives its settings and
  * whether each is set, never a secret; the lines it says of itself and the problems with its settings it
- * reports, the problems first, to a caller who may view plugins, and never one that names a secret; a plugin the caller cannot reach is refused as one that does not exist
+ * reports, the problems first, to a caller who may view plugins, and never one that names a secret; a
+ * message transport that is on and posts to destinations has the section of them; a plugin the caller cannot reach is refused as one that does not exist
  * is, and one of which the caller may be shown no section is refused naming the permission to see its
  * settings.
  */
@@ -64,6 +65,22 @@ final class ReadPluginTest extends IntegrationsTestCase
         $this->assertContains('reportsStatus', (array) $response->json('sections.0.settings.abilities'), 'The ability is declared like any other.');
         $this->assertStringNotContainsString('kept-secret-value', (string) $response->getContent());
         $quiet->assertStatus(200)->assertJsonCount(1, 'sections');
+    }
+
+    public function test_a_message_transport_that_is_on_and_posts_to_destinations_has_their_section_and_another_plugin_has_none(): void
+    {
+        $poster = $this->enable($this->placePlugin(['abilities' => ['carriesChat', 'postsToDestinations']]), PluginState::InUse, ['signingSecret' => 'poster-secret-value']);
+        $mailer = $this->enable($this->placePlugin(), PluginState::InUse, ['signingSecret' => 'mailer-secret-value']);
+        [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginSettingView]);
+        $this->permissions->authorize($adminId, $poster->id);
+        $this->permissions->authorize($adminId, $mailer->id);
+
+        $posting = $this->callOperation('GET', '/api/v1/plugins/'.$poster->id->value, headers: $as);
+        $mailing = $this->callOperation('GET', '/api/v1/plugins/'.$mailer->id->value, headers: $as);
+
+        $posting->assertStatus(200)->assertJsonCount(2, 'sections')->assertJsonPath('sections.1.type', 'destinations')
+            ->assertJsonPath('sections.1.destinations.pluginId', $poster->id->value)->assertJsonPath('sections.1.settings', null);
+        $mailing->assertStatus(200)->assertJsonCount(1, 'sections')->assertJsonPath('sections.0.type', 'settings');
     }
 
     public function test_a_line_that_names_a_secret_is_never_shown_and_is_recorded_as_a_fault_without_it(): void

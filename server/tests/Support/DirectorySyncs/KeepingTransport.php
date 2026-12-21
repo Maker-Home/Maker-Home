@@ -9,6 +9,7 @@ use App\Contracts\Capabilities\ChatChannelMemberPage;
 use App\Contracts\Capabilities\ChatChannelMembersAdded;
 use App\Contracts\Capabilities\ChatChannelMembership;
 use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationList;
 use App\Contracts\Capabilities\MessageDestinationPage;
 use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageTransportInterface;
@@ -71,11 +72,9 @@ final readonly class KeepingTransport implements ChatChannelDescription, ChatCha
 
     /**
      * The places a post may go to: those it keeps.
-     *
-     * @return list<MessageDestination>|Refusal
      */
     #[\Override]
-    public function listDestinations(): array|Refusal
+    public function listDestinations(): MessageDestinationList|Refusal
     {
         return $this->fake()->listDestinations();
     }

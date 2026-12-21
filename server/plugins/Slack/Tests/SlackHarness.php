@@ -73,7 +73,6 @@ final class SlackHarness
         return [
             'botToken' => RecordedSlack::TOKEN,
             'signingSecret' => self::SIGNING_SECRET,
-            'channels' => RecordedSlack::CHANNEL.', '.RecordedSlack::OTHER_CHANNEL,
         ];
     }
 

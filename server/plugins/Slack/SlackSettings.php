@@ -10,8 +10,8 @@ use App\Support\Refusal;
 
 /**
  * The plugin's settings as saved, read and checked once for each call (docs/design.md INT-6): the
- * app's bot token, its signing secret and the channels a post may go to. Nothing here comes from
- * Laravel's configuration or the environment.
+ * app's bot token and its signing secret. Nothing here comes from Laravel's configuration or the
+ * environment. No setting names a channel: the channels a post may go to are those the app sees (SLK-1).
  *
  * A setting that is not set, or is not of the form Slack gives it, is a refusal that names the setting
  * and never its value. Neither secret is ever shown in a dump.
@@ -30,14 +30,10 @@ final readonly class SlackSettings
     /**
      * @param  ?string  $botToken  The app's bot token.
      * @param  ?string  $signingSecret  The app's signing secret.
-     * @param  list<string>  $channels  The channels a post may go to, by their ids; each of a channel id's form.
-     * @param  bool  $channelsReadable  Whether every channel set is of a channel id's form.
      */
     private function __construct(
         #[\SensitiveParameter] public ?string $botToken,
         #[\SensitiveParameter] public ?string $signingSecret,
-        public array $channels,
-        public bool $channelsReadable,
     ) {}
 
     /**
@@ -47,22 +43,7 @@ final readonly class SlackSettings
      */
     public static function read(PluginSettings $settings): self
     {
-        $channels = [];
-        $readable = true;
-        foreach (explode(',', (string) $settings->text('channels')) as $channel) {
-            $channel = trim($channel);
-            if ($channel === '') {
-                continue;
-            }
-            if (preg_match(self::CHANNEL_ID, $channel) !== 1) {
-                $readable = false;
-
-                continue;
-            }
-            $channels[] = $channel;
-        }
-
-        return new self(self::filled($settings->text('botToken')), self::filled($settings->text('signingSecret')), array_values(array_unique($channels)), $readable);
+        return new self(self::filled($settings->text('botToken')), self::filled($settings->text('signingSecret')));
     }
 
     /**
@@ -89,23 +70,13 @@ final readonly class SlackSettings
     }
 
     /**
-     * Whether a post may go to a channel: it is one of the channels set.
+     * The settings without the secrets, for a dump: nothing.
      *
-     * @param  string  $channel  The channel's id.
-     */
-    public function allows(string $channel): bool
-    {
-        return in_array($channel, $this->channels, true);
-    }
-
-    /**
-     * The settings without the secrets, for a dump.
-     *
-     * @return array{channels: list<string>}
+     * @return array{}
      */
     public function __debugInfo(): array
     {
-        return ['channels' => $this->channels];
+        return [];
     }
 
     /**

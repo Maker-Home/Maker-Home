@@ -307,6 +307,43 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->assertStringNotContainsString('data-testid="discard"', $on, 'Discard applies only once a field can change.');
     }
 
+    public function test_a_message_transport_s_channels_are_drawn_in_their_card_with_the_line_on_a_private_one_and_where_more_are_held(): void
+    {
+        $this->holding(...[...self::MANAGES, PermissionKey::MessagesMessageTransportView]);
+        $answer = self::plugin();
+        $answer['sections'] = [...$answer['sections'], PluginAnswers::section('destinations', ['pluginId' => self::PLUGIN_ID])];
+        $this->api->respond('GET', self::PLUGIN_PATH, 200, $answer);
+        $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', '/api/v1/messageTransports/'.self::PLUGIN_ID.'/destinations', 200, ['items' => [
+            ['etag' => '"r3b2a1908f7e6d5c4b3a29180f7e6d5c4"', 'destination' => 'C0001', 'name' => 'general', 'private' => false, 'pinMaxLength' => 250],
+            ['etag' => '"r3b2a1908f7e6d5c4b3a29180f7e6d5c5"', 'destination' => 'G0002', 'name' => 'admins', 'private' => true, 'pinMaxLength' => 250],
+        ], 'previousCursor' => null, 'nextCursor' => null, 'totalSize' => 2, 'totalSizeIsMore' => true]);
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertStringContainsString('#pluginDestinations', InPlace::part($html, 'pluginHead'));
+        $this->assertStringContainsString('To post to a private channel, invite the app to it in Test plugin.', $html);
+        $this->assertStringContainsString('data-testid="destinationsMore">Showing the first 2,000 channels.', $html);
+        $this->assertSame(2, substr_count($html, 'data-testid="destination"'));
+        $this->assertMatchesRegularExpression('#<td[^>]*>admins</td>\s*<td[^>]*>Yes</td>\s*<td[^>]*>250 characters</td>#', $html);
+    }
+
+    public function test_without_the_permission_to_list_them_the_channels_card_is_drawn_with_the_kits_words_and_nothing_is_read(): void
+    {
+        $this->holding(...self::MANAGES);
+        $answer = self::plugin();
+        $answer['sections'] = [...$answer['sections'], PluginAnswers::section('destinations', ['pluginId' => self::PLUGIN_ID])];
+        $this->api->respond('GET', self::PLUGIN_PATH, 200, $answer);
+        $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="sectionDestinations"', $html);
+        $this->assertStringContainsString('data-testid="destinationsNoPermission"', $html);
+        $this->assertStringContainsString(NoPermission::WORDS, $html);
+        $this->assertStringNotContainsString('data-testid="destination"', $html);
+    }
+
     /**
      * The test plugin's place in the list of plugins as the API answers it: second of three.
      *

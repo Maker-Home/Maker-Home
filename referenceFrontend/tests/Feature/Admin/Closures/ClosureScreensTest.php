@@ -177,7 +177,7 @@ final class ClosureScreensTest extends SessionsScreenTestCase
             ['etag' => '"r7c1e0d9b8a7f6e5d4c3b2a1908f7e6d5"', 'pluginId' => A::id('chat'), 'name' => 'Sample chat', 'channels' => ['chatChannel']],
         ]));
         $this->api->fallback('GET', self::TRANSPORTS.'/'.A::id('chat').'/destinations', 200, A::list([
-            ['etag' => '"r3b2a1908f7e6d5c4b3a29180f7e6d5c4"', 'destination' => 'C0001', 'name' => '#general', 'pinMaxLength' => 250],
+            ['etag' => '"r3b2a1908f7e6d5c4b3a29180f7e6d5c4"', 'destination' => 'C0001', 'name' => '#general', 'private' => false, 'pinMaxLength' => 250],
         ]));
     }
 

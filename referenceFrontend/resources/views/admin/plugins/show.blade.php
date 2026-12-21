@@ -29,7 +29,8 @@
     may not change them; a plugin with no setting an admin may change has no form, and says so. A form that
     holds a key's field is sent as a page (public/assets/parts.js), any other in place. After the form, at
     the settings' place, its recent problems (#faultsList, admin.plugins.sections.faults) a page at a time; at their own places, its
-    facts (admin.plugins.sections.facts) and an import source's runs (admin.plugins.sections.importRuns). What a
+    facts (admin.plugins.sections.facts), a message transport's channels a post may go to
+    (admin.plugins.sections.destinations), and an import source's runs (admin.plugins.sections.importRuns). What a
     press did, and a refusal of an act of the head (Test the connection, Enable, Disable), is the page's
     notice (<x-notices>); a refused dry run is drawn in its form.
 --}}
@@ -52,6 +53,7 @@
         $sections += match (true) {
             $type === PluginSectionType::Settings && $settings !== null => ['faultsList' => 'Recent problems'],
             $type === PluginSectionType::Details && $facts !== [] => ['pluginDetails' => 'At a glance'],
+            $type === PluginSectionType::Destinations && $destinations !== null => ['pluginDestinations' => 'Channels'],
             $type === PluginSectionType::ImportRuns && $importRuns !== null => ['pluginImportRuns' => 'Import runs'],
             default => [],
         };
@@ -187,6 +189,8 @@
                 @include('admin.plugins.sections.faults')
             @elseif ($type === PluginSectionType::Details && $facts !== [])
                 @include('admin.plugins.sections.facts')
+            @elseif ($type === PluginSectionType::Destinations && $destinations !== null)
+                @include('admin.plugins.sections.destinations')
             @elseif ($type === PluginSectionType::ImportRuns && $importRuns !== null)
                 @include('admin.plugins.sections.importRuns')
             @endif

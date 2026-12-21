@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Broadcasts;
 
 use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinations;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
 use App\Services\Integrations\PluginAdministration;
@@ -74,8 +75,8 @@ final class MessageTransportListsTest extends BroadcastsTestCase
         $first = $this->callOperation('GET', $path.'?limit=1', headers: $as)->assertStatus(200);
         $second = $this->callOperation('GET', $path.'?limit=1&cursor='.urlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200);
 
-        $this->assertSame([['destination' => 'placeholder-one', 'name' => 'First placeholder', 'pinMaxLength' => null]], self::withoutTags($first->json('items')));
-        $this->assertSame([['destination' => 'placeholder-two', 'name' => 'Second placeholder', 'pinMaxLength' => null]], self::withoutTags($second->json('items')));
+        $this->assertSame([['destination' => 'placeholder-one', 'name' => 'First placeholder', 'private' => false, 'pinMaxLength' => null]], self::withoutTags($first->json('items')));
+        $this->assertSame([['destination' => 'placeholder-two', 'name' => 'Second placeholder', 'private' => true, 'pinMaxLength' => null]], self::withoutTags($second->json('items')));
         $this->assertNull($second->json('nextCursor'));
         $this->assertSame(2, $this->outbox->destinationsAsked, 'The transport is asked at each call.');
     }
@@ -97,7 +98,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
 
         $items = $this->callOperation('GET', '/api/v1/messageTransports/'.$keeper->id->value.'/destinations', headers: $as)->assertStatus(200)->json('items');
 
-        $this->assertSame([['destination' => 'C0PERSISTENT', 'name' => 'notices', 'pinMaxLength' => FakeMessageTransportPlugin::DESCRIPTION_MOST], ['destination' => 'C0POSTED', 'name' => 'shop-news', 'pinMaxLength' => null]], self::withoutTags($items));
+        $this->assertSame([['destination' => 'C0PERSISTENT', 'name' => 'notices', 'private' => false, 'pinMaxLength' => FakeMessageTransportPlugin::DESCRIPTION_MOST], ['destination' => 'C0POSTED', 'name' => 'shop-news', 'private' => false, 'pinMaxLength' => null]], self::withoutTags($items));
     }
 
     public function test_a_transport_that_fails_is_answered_unavailable_one_off_is_not_found_and_one_with_no_places_lists_none(): void
@@ -137,7 +138,7 @@ final class MessageTransportListsTest extends BroadcastsTestCase
     public static function answersThatDoNotFit(): array
     {
         return [
-            'more than the most' => [array_map(static fn (int $at): MessageDestination => new MessageDestination("placeholder-{$at}", "Placeholder {$at}", false), range(1, 26))],
+            'more than the most' => [array_map(static fn (int $at): MessageDestination => new MessageDestination("placeholder-{$at}", "Placeholder {$at}", false), range(1, MessageDestinations::MOST_LISTED + 1))],
             'one destination twice' => [[new MessageDestination('placeholder-one', 'One', false), new MessageDestination('placeholder-one', 'One again', false)]],
             'not a destination' => [['placeholder-one']],
         ];

@@ -78,6 +78,9 @@ final class RecordedSlack
     /** The error every post is refused with; null for none. */
     public ?string $postError = null;
 
+    /** Whether the second page of channels says another follows it, without end, as a workspace with more channels than are read. */
+    public bool $endlessChannels = false;
+
     /** Whether every request fails to connect. */
     public bool $unreachable = false;
 
@@ -356,7 +359,7 @@ final class RecordedSlack
         }
         $page = $cursor === null ? [self::GENERAL, self::CHANNEL, self::OTHER_CHANNEL] : [self::SHARED, self::PRIVATE];
 
-        return self::json(['ok' => true, 'channels' => array_map(fn (string $id): array => $this->channelObject($id, in_array(self::APP_ACCOUNT, $this->members[$id] ?? [], true)), $page), 'response_metadata' => ['next_cursor' => $cursor === null ? self::SECOND_PAGE : '']]);
+        return self::json(['ok' => true, 'channels' => array_map(fn (string $id): array => $this->channelObject($id, in_array(self::APP_ACCOUNT, $this->members[$id] ?? [], true)), $page), 'response_metadata' => ['next_cursor' => $cursor === null || $this->endlessChannels ? self::SECOND_PAGE : '']]);
     }
 
     /**

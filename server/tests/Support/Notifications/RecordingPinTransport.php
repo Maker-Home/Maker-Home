@@ -6,6 +6,7 @@ namespace Tests\Support\Notifications;
 
 use App\Contracts\Capabilities\ChatChannelDescription;
 use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationList;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
@@ -23,26 +24,24 @@ final readonly class RecordingPinTransport extends RecordingTransport implements
     /**
      * The destinations the test names, with each pinned destination listed with its most, after them.
      *
-     * @return list<MessageDestination>|Refusal
-     *
      * @throws \RuntimeException When the test makes it throw.
      */
     #[\Override]
-    public function listDestinations(): array|Refusal
+    public function listDestinations(): MessageDestinationList|Refusal
     {
         $destinations = parent::listDestinations();
         if ($destinations instanceof Refusal || $this->outbox->destinationsAnswer !== null) {
             return $destinations;
         }
         $listed = [];
-        foreach ($destinations as $destination) {
+        foreach ($destinations->destinations as $destination) {
             $listed[$destination->id] = array_key_exists($destination->id, $this->outbox->descriptions) ? new MessageDestination($destination->id, $destination->name, $destination->private, $this->outbox->descriptionMaxLength) : $destination;
         }
         foreach (array_keys($this->outbox->descriptions) as $destination) {
             $listed[$destination] ??= new MessageDestination($destination, 'Name of '.$destination, false, $this->outbox->descriptionMaxLength);
         }
 
-        return array_values($listed);
+        return new MessageDestinationList(array_values($listed));
     }
 
     /**

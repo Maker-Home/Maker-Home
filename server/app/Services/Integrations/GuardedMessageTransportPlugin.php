@@ -9,6 +9,7 @@ use App\Contracts\Capabilities\ChatChannelMemberPage;
 use App\Contracts\Capabilities\ChatChannelMembersAdded;
 use App\Contracts\Capabilities\ChatChannelMembership;
 use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationList;
 use App\Contracts\Capabilities\MessageDestinationPage;
 use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageTransportInterface;
@@ -210,18 +211,18 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     /**
      * List the destinations a post may go to, guarded.
      *
-     * @return list<MessageDestination>|Refusal A refusal with code `unavailable` where the plugin refused, failed or ran out of time.
+     * @return MessageDestinationList|Refusal A refusal with code `unavailable` where the plugin refused, failed or ran out of time.
      *
      * @throws \LogicException When the plugin does not declare that it posts to destinations.
      */
-    public function listDestinations(): array|Refusal
+    public function listDestinations(): MessageDestinationList|Refusal
     {
         if (! $this->plugin->can(MessageTransportAbility::PostsToDestinations) || ! $this->inner instanceof MessageDestinations) {
             throw new \LogicException("The plugin {$this->plugin->name()} does not declare postsToDestinations; ask before relying on it.");
         }
         $destinations = $this->inner;
 
-        return $this->guard->call($this->plugin, 'messageTransportInterface.listDestinations', static fn (): array|Refusal => $destinations->listDestinations(), fn (mixed $answer): bool => $this->isDestinationList($answer));
+        return $this->guard->call($this->plugin, 'messageTransportInterface.listDestinations', static fn (): MessageDestinationList|Refusal => $destinations->listDestinations(), fn (mixed $answer): bool => $this->isDestinationList($answer));
     }
 
     /**
@@ -278,13 +279,13 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
      */
     private function isDestinationList(mixed $answer): bool
     {
-        if (! is_array($answer) || ! array_is_list($answer) || count($answer) > MessageDestinations::MOST) {
+        if (! $answer instanceof MessageDestinationList || count($answer->destinations) > MessageDestinations::MOST_LISTED) {
             return false;
         }
         $describes = $this->managesChatChannelDescriptions();
         $seen = [];
-        foreach ($answer as $destination) {
-            if (! $destination instanceof MessageDestination || isset($seen[$destination->id]) || (! $describes && $destination->descriptionMaxLength !== null)) {
+        foreach ($answer->destinations as $destination) {
+            if (isset($seen[$destination->id]) || (! $describes && $destination->descriptionMaxLength !== null)) {
                 return false;
             }
             $seen[$destination->id] = true;

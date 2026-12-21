@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Plugins\Slack\Tests;
 
 use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationList;
 use App\Contracts\Capabilities\MessageDestinationPage;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
@@ -17,7 +18,7 @@ use Plugins\Slack\SlackChannels;
 /**
  * The Slack plugin keeps an announcement in a channel's description (docs/design.md MSG-12): it reads the
  * description by `conversations.info` and writes it by `conversations.setPurpose` then reads it back, as
- * plain text both ways, only in a channel its settings name; each of Slack's errors is answered as
+ * plain text both ways, only for a place of a channel's id; each of Slack's errors is answered as
  * listed; and each channel a post may go to holds 250 characters, which the kept listing keeps too.
  */
 final class SlackPinsTest extends TestCase
@@ -64,14 +65,14 @@ final class SlackPinsTest extends TestCase
     }
 
     /**
-     * A channel the settings do not name is refused by both calls, and Slack is asked nothing.
+     * A place that is not a channel's id is refused by both calls, and Slack is asked nothing.
      */
-    public function test_a_channel_the_settings_do_not_name_is_refused_with_no_call(): void
+    public function test_a_place_that_is_not_a_channel_s_id_is_refused_with_no_call(): void
     {
         $transport = $this->harness->transport();
 
-        $read = $transport->getDescription(RecordedSlack::PRIVATE);
-        $written = $transport->setDescription(RecordedSlack::PRIVATE, 'Not to be written.');
+        $read = $transport->getDescription('#workshop');
+        $written = $transport->setDescription('#workshop', 'Not to be written.');
 
         $this->assertInstanceOf(Refusal::class, $read);
         $this->assertInstanceOf(Refusal::class, $written);
@@ -122,26 +123,25 @@ final class SlackPinsTest extends TestCase
         $posts = $transport->listDestinations();
         $kept = $transport->listChatChannels(null);
 
-        $this->assertIsArray($posts);
-        $this->assertSame([SlackChannels::PURPOSE_MOST, SlackChannels::PURPOSE_MOST], array_map(static fn (MessageDestination $place): ?int => $place->descriptionMaxLength, $posts));
+        $this->assertInstanceOf(MessageDestinationList::class, $posts);
+        $this->assertSame(array_fill(0, 5, SlackChannels::PURPOSE_MOST), array_map(static fn (MessageDestination $place): ?int => $place->descriptionMaxLength, $posts->destinations));
         $this->assertSame(250, SlackChannels::PURPOSE_MOST);
         $this->assertInstanceOf(MessageDestinationPage::class, $kept);
         $this->assertSame([null, null], array_map(static fn (MessageDestination $place): ?int => $place->descriptionMaxLength, $kept->destinations));
     }
 
     /**
-     * A listing kept in the shape before the most was kept is not believed, so Slack is asked again.
+     * A listing kept in another shape is not believed, so Slack is asked again.
      */
-    public function test_a_kept_listing_of_the_old_shape_is_asked_again(): void
+    public function test_a_kept_listing_of_another_shape_is_asked_again(): void
     {
-        $key = 'postDestinations:'.hash('sha256', RecordedSlack::CHANNEL.','.RecordedSlack::OTHER_CHANNEL);
-        $this->harness->cache->put($key, (string) json_encode([[RecordedSlack::CHANNEL, 'workshop', false], [RecordedSlack::OTHER_CHANNEL, 'outside', false]]), 60);
+        $this->harness->cache->put('postDestinations', (string) json_encode([[RecordedSlack::CHANNEL, 'workshop', false], [RecordedSlack::OTHER_CHANNEL, 'outside', false]]), 60);
 
         $places = $this->harness->transport()->listDestinations();
 
-        $this->assertIsArray($places);
-        $this->assertSame([SlackChannels::PURPOSE_MOST, SlackChannels::PURPOSE_MOST], array_map(static fn (MessageDestination $place): ?int => $place->descriptionMaxLength, $places));
-        $this->assertCount(2, $this->harness->slack->requestsTo('conversations.info'));
-        $this->assertSame([RecordedSlack::CHANNEL, 'workshop', false, SlackChannels::PURPOSE_MOST], json_decode((string) $this->harness->cache->get($key), true)[0], 'The listing is kept again in its new shape.');
+        $this->assertInstanceOf(MessageDestinationList::class, $places);
+        $this->assertCount(5, $places->destinations);
+        $this->assertCount(2, $this->harness->slack->requestsTo('conversations.list'));
+        $this->assertSame([RecordedSlack::GENERAL, 'general', false, SlackChannels::PURPOSE_MOST], json_decode((string) $this->harness->cache->get('postDestinations'), true)['destinations'][0], 'The listing is kept again in its own shape.');
     }
 }

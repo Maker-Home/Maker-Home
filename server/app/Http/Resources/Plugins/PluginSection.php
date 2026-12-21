@@ -6,6 +6,7 @@ namespace App\Http\Resources\Plugins;
 
 use App\Enums\Integrations\PluginSectionType;
 use App\Http\Resources\Imports\ImportRunsSection;
+use App\Http\Resources\Messages\DestinationsSection;
 use App\Support\Contract\Derived;
 
 /**
@@ -21,6 +22,7 @@ final readonly class PluginSection
      * @param  ?PluginSettings  $settings  For `settings`: the plugin's state and settings; null for another type.
      * @param  ?PluginDetails  $details  For `details`: its lines; null for another type. Derived.
      * @param  ?ImportRunsSection  $importRuns  For `importRuns`: what the page needs to read the runs; null for another type.
+     * @param  ?DestinationsSection  $destinations  For `destinations`: what the page needs to read the destinations a post may go to; null for another type.
      */
     public function __construct(
         public PluginSectionType $type,
@@ -28,6 +30,7 @@ final readonly class PluginSection
         public ?PluginSettings $settings = null,
         #[Derived] public ?PluginDetails $details = null,
         public ?ImportRunsSection $importRuns = null,
+        public ?DestinationsSection $destinations = null,
     ) {}
 
     /**
@@ -68,5 +71,15 @@ final readonly class PluginSection
     public static function ofImportRuns(ImportRunsSection $importRuns): self
     {
         return new self(PluginSectionType::ImportRuns, importRuns: $importRuns);
+    }
+
+    /**
+     * A message transport's section of the destinations a post may go to.
+     *
+     * @param  DestinationsSection  $destinations  What it holds.
+     */
+    public static function ofDestinations(DestinationsSection $destinations): self
+    {
+        return new self(PluginSectionType::Destinations, destinations: $destinations);
     }
 }

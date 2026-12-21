@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\IncomingWebhook;
-use App\Contracts\Capabilities\MessageDestination;
+use App\Contracts\Capabilities\MessageDestinationList;
 use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
@@ -236,12 +236,10 @@ final readonly class ScriptedPlugin implements MessageDestinations, MessageTrans
 
     /**
      * It lists no place a post may go to.
-     *
-     * @return list<MessageDestination>
      */
     #[\Override]
-    public function listDestinations(): array
+    public function listDestinations(): MessageDestinationList
     {
-        return [];
+        return new MessageDestinationList([]);
     }
 }

@@ -6,6 +6,10 @@ namespace App\Http\Resources\Plugins;
 
 use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\MessageTransportAbility;
+use App\Enums\Integrations\PluginState;
+use App\Http\Resources\Messages\DestinationsSection;
 use App\Services\Integrations\ChoiceMapEntryLists;
 use App\Services\Integrations\PluginConnections;
 use App\Services\Integrations\PluginFaults;
@@ -21,7 +25,8 @@ use App\Support\Refusal;
 /**
  * Makes the answer for installed plugins (docs/design.md INT-2, INT-6, INT-9, R575, SEC-6): each plugin's
  * page as one caller may be shown it. The problems with its settings the plugin reports, first, the
- * settings section, and the lines the plugin says of itself, are shown to a caller who may view plugins; what the part that owns its capability adds ({@see PluginPageSources})
+ * settings section, the lines the plugin says of itself, and a message transport's section of the destinations a post may go to, which the page reads
+ * by their own operation, are shown to a caller who may view plugins; what the part that owns its capability adds ({@see PluginPageSources})
  * is shown to a caller who holds that part's permission. A plugin of which the caller may be shown no
  * section has no page for that caller, and is left out of a list.
  *
@@ -82,6 +87,9 @@ final readonly class PluginResources
         }
         if ($facts !== []) {
             $sections[] = PluginSection::ofFacts(new PluginDetails(array_map(PluginDetailLine::of(...), $facts)));
+        }
+        if ($seesSettings && self::listsDestinations($plugin)) {
+            $sections[] = PluginSection::ofDestinations(new DestinationsSection($plugin->id));
         }
         $section = $seesSource ? $source->getSection($plugin, $caller) : null;
         if ($section !== null) {
@@ -149,6 +157,19 @@ final readonly class PluginResources
     public function changed(InstalledPlugin $plugin): Plugin
     {
         return new Plugin($plugin->id, $plugin->name(), $plugin->manifest->capability?->listed(), [$this->settingsSection($plugin, $this->faults->recentCounts())], false);
+    }
+
+    /**
+     * Whether a plugin's page lists the destinations a post may go to: it is a message transport that is on
+     * and declares it posts to destinations (MSG-12).
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     */
+    private static function listsDestinations(InstalledPlugin $plugin): bool
+    {
+        return $plugin->state === PluginState::InUse
+            && $plugin->manifest->capability === Capability::MessageTransportInterface
+            && $plugin->can(MessageTransportAbility::PostsToDestinations);
     }
 
     /**

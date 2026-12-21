@@ -294,7 +294,7 @@ final class PinsTest extends AnnouncementsTestCase
         $this->assertSame(str_repeat('x', 248), $this->outbox->descriptions[$destination], 'No room: nothing is written.');
     }
 
-    public function test_a_post_is_refused_a_place_kept_nowhere_a_place_twice_and_more_than_the_bound(): void
+    public function test_a_post_is_refused_a_place_kept_nowhere_and_a_place_twice(): void
     {
         [, $as] = $this->signedIn(self::ADMIN);
         $plugin = $this->keeper();
@@ -306,8 +306,6 @@ final class PinsTest extends AnnouncementsTestCase
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['pinnedDestinations.0.destination' => 'The plugin does not list this destination as one it keeps an announcement in.']);
         $this->announce($as, ['pinnedDestinations' => [$this->persistentAt($plugin, $destination), $this->persistentAt($plugin, $destination)]])->assertStatus(400)
             ->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields', ['pinnedDestinations.1.destination' => 'This destination is chosen twice. Choose each destination once.']);
-        $this->announce($as, ['pinnedDestinations' => array_map(fn (int $index): array => $this->persistentAt($plugin, $this->board()), range(0, 10))])->assertStatus(400)
-            ->assertJsonPath('error.code', 'invalidArgument');
 
         $this->assertSame($before, (new Announcement)->newQuery()->count());
     }
