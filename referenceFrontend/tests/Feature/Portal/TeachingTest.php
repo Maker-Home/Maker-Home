@@ -496,6 +496,26 @@ final class TeachingTest extends PortalTestCase
         $page->assertSee('src="/photos/people/Ph0to001/photo?v=0123456789abcdef"', false);
     }
 
+    public function test_a_tap_on_a_roster_photo_opens_it_large_titled_with_the_name_and_a_person_without_a_photo_has_no_such_page(): void
+    {
+        $this->signInTeaching();
+        $this->scriptRoster($this->tonight(), [
+            self::registrant('amy', 'Amy Arrived', ['photoUrl' => ContractAnswers::PHOTO_URL]),
+            self::registrant('bob', 'Bob Brown'),
+        ]);
+
+        $card = $this->get(self::card())->assertOk();
+        $card->assertSee('href="'.self::person('amy').'/photo" data-mh-modal data-mh-page aria-label="Photo of Amy Arrived"', false)->assertDontSee(self::person('bob').'/photo', false);
+
+        $photo = $this->get(self::person('amy').'/photo')->assertOk();
+        self::assertPortalPage($photo);
+        $photo->assertSee('data-mh-modal-body', false)->assertSeeTextInOrder(['Amy Arrived', 'Close']);
+        $photo->assertSee('<img class="mh-roster-photo" src="/photos/people/Ph0to001/photo?v=0123456789abcdef" alt="Photo of Amy Arrived"', false)->assertSee('href="'.self::card().'" data-mh-modal-close', false);
+
+        $this->get(self::person('bob').'/photo')->assertNotFound();
+        $this->get(self::person('noSuchPerson').'/photo')->assertNotFound();
+    }
+
     public function test_a_check_in_on_the_name_says_so_and_a_person_with_something_to_sign_moves_to_wait_with_words_to_tell_them(): void
     {
         $this->signInTeaching();

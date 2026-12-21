@@ -150,6 +150,16 @@ final class KitRosterTest extends TestCase
         $this->assertStringNotContainsString('<img', $without);
     }
 
+    public function test_the_photo_is_a_link_the_modal_opens_only_where_the_page_gives_the_address_of_the_photo_drawn_large(): void
+    {
+        $linked = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" photo="/photo" photo-href="/large" check-in="/a" />');
+        $plain = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" photo="/photo" check-in="/a" />');
+
+        $this->assertSeeInOrderIn($linked, ['<a class="mh-roster__photo-link" href="/large" data-mh-modal data-mh-page aria-label="Photo of Sample Person" data-testid="rosterRowPhotoLink">', '<img class="mh-roster__photo" src="/photo"', '</a>', 'Sample Person']);
+        $this->assertStringContainsString('<img class="mh-roster__photo" src="/photo"', $plain);
+        $this->assertStringNotContainsString('mh-roster__photo-link', $plain);
+    }
+
     public function test_a_name_is_escaped_wherever_the_row_writes_it(): void
     {
         $html = (string) $this->blade('<x-feature::sessions.roster.row name="<b>Sample</b>" check-in="/a" more="/m" />');

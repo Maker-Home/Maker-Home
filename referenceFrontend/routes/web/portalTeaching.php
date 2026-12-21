@@ -3,8 +3,8 @@
 /*
  * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11): `GET /portal/teaching`, the
  * Teaching page. Under it stand which roster to open, which Roster in the home's Utilities card asks
- * (POR-22), a class's roster (its photos are App\Http\Controllers\Photos\ShowPhoto), a person's sheet that More
- * on their row opens, each mark of the roster with its Undo, the form that names the certifications a person
+ * (POR-22), a class's roster (its photos are App\Http\Controllers\Photos\ShowPhoto), a person's photo drawn large, which a tap
+ * on it opens, a person's sheet that More on their row opens, each mark of the roster with its Undo, the form that names the certifications a person
  * earned, a code scanned, Add a walk-in and Close of its code (EVT-40), a signature request for a person
  * waiting to sign and Close of its code (AGR-6), Start class, End class, and Submit attendance. Each mark and each press comes back to the roster.
  * Schedule a class is its form and the press that sends it, which lands on the new class's roster.
@@ -70,6 +70,7 @@ use App\Http\Controllers\Portal\Teaching\ShowMarkCompleted;
 use App\Http\Controllers\Portal\Teaching\ShowMarkNotCompleted;
 use App\Http\Controllers\Portal\Teaching\ShowRosterChooser;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPerson;
+use App\Http\Controllers\Portal\Teaching\ShowRosterPhoto;
 use App\Http\Controllers\Portal\Teaching\ShowScheduleSession;
 use App\Http\Controllers\Portal\Teaching\ShowSessionLinks;
 use App\Http\Controllers\Portal\Teaching\ShowSessionMessage;
@@ -111,6 +112,7 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
     Route::post('/{sessionId}/reset', [PracticeResets::class, 'startOver'])->where($practice)->name('.practice.startOver');
     Route::get('/{sessionId}/tour', [PracticeResets::class, 'tour'])->where($practice)->name('.practice.tour');
     Route::get($person, ShowRosterPerson::class)->where($registration)->name('.person');
+    Route::get($person.'/photo', ShowRosterPhoto::class)->where($registration)->name('.photo');
     Route::post($person.'/check-in', CheckIn::class)->where($registration)->name('.checkIn');
     Route::patch($person.'/check-ins/{checkInId}', ChangeCheckIn::class)->where($checkIn)->name('.checkIns');
     Route::delete($person.'/check-ins/{checkInId}', RemoveCheckIn::class)->where($checkIn)->name('.checkIns.remove');

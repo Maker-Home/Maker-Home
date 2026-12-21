@@ -15,7 +15,7 @@
     each redrawing its own section (#scanParts, #codeParts), and the row's as ordinary forms, since they
     name the teaching card's parts, which this page does not draw.
     $arrived is the sample moment of a check-in, $photo a sample photo's address and $photoSize its width
-    and height, $components the overview of Frontend components.
+    and height, $photoHref a stand-in for the address of the photo drawn large, so the rows show the link, $components the overview of Frontend components.
 
     Under the samples, the teaching card's live scan panel (portal.teaching.scanPanel) with its script,
     public/assets/portal/scan.js: $scan's form sends a code to the kit's own address, which answers as the
@@ -137,7 +137,7 @@
             <x-feature::sessions.roster.row name="Another Person" :guests="2" :check-in="$send" :more="$more" key="sampleKeyTwo" testid="sampleRowGuests"
                           :messages="2" :unread="1" :messages-href="route('kit.roster', [], false).'#sampleWaitingSheet'" />
             <x-feature::sessions.roster.row name="A Fourth Person" :signed="false" :check-in="$send" :more="$more" key="sampleKeyThree" testid="sampleRowUnsigned" />
-            <x-feature::sessions.roster.row name="A Fifth Person" :photo="$photo" :photo-width="$photoSize" :photo-height="$photoSize" :check-in="$send" :more="$more" key="sampleKeySix" testid="sampleRowPhoto" />
+            <x-feature::sessions.roster.row name="A Fifth Person" :photo="$photo" :photo-href="$photoHref" :photo-width="$photoSize" :photo-height="$photoSize" :check-in="$send" :more="$more" key="sampleKeySix" testid="sampleRowPhoto" />
             <x-feature::sessions.roster.row name="A Sixth Person" :no-show="true" :check-in="$send" :more="$more" key="sampleKeyTen" testid="sampleRowNoShow" />
         </x-feature::sessions.roster>
         <x-feature::sessions.roster heading="Here" :count="5" testid="sampleHereGroup">
@@ -145,7 +145,7 @@
             <x-feature::sessions.roster.row name="An Eighth Person" :guests="2" :guests-present="1" :checked-in-at="$arrived" :late="true" :more="$more" testid="sampleRowGuestsSome" />
             <x-feature::sessions.roster.row name="A Ninth Person" :checked-in-at="$arrived" :completion="$send" :more="$more" testid="sampleRowMarkCompleted" />
             <x-feature::sessions.roster.row name="A Tenth Person" :checked-in-at="$arrived" :left-early="true" :completed="true" :completion="$send" :more="$more" testid="sampleRowCompleted" />
-            <x-feature::sessions.roster.row name="An Eleventh Person" :photo="$photo" :photo-width="$photoSize" :photo-height="$photoSize" :checked-in-at="$arrived" :completed="true" :editable="false" testid="sampleRowLockedDone" />
+            <x-feature::sessions.roster.row name="An Eleventh Person" :photo="$photo" :photo-href="$photoHref" :photo-width="$photoSize" :photo-height="$photoSize" :checked-in-at="$arrived" :completed="true" :editable="false" testid="sampleRowLockedDone" />
         </x-feature::sessions.roster>
         <x-feature::sessions.roster heading="Did not come" :count="1" testid="sampleLockedGroup">
             <x-feature::sessions.roster.row name="A Twelfth Person" :no-show="true" :editable="false" testid="sampleRowLockedNoShow" />

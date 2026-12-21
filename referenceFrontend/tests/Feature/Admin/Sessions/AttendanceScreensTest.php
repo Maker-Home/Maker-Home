@@ -154,6 +154,26 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $page->assertDontSee('data-testid="submitPaying"', false);
     }
 
+    public function test_a_tap_on_a_roster_photo_opens_it_large_titled_with_the_name_and_a_person_without_a_photo_has_no_such_page(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsRosterMineView, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
+        $this->scriptRoster(self::readable(true, null, self::started()), [
+            self::registrant('amy', 'Amy Arrived', ['photoUrl' => ContractAnswers::PHOTO_URL]),
+            self::registrant('bob', 'Bob Absent'),
+        ]);
+
+        $roster = $this->get(self::roster())->assertOk();
+        $roster->assertSee('href="'.self::person('amy').'/photo" data-mh-modal data-mh-page aria-label="Photo of Amy Arrived"', false)->assertDontSee(self::person('bob').'/photo', false);
+
+        $photo = $this->get(self::person('amy').'/photo')->assertOk();
+        self::assertAdminPage($photo);
+        $photo->assertSee('data-mh-modal-body', false)->assertSeeTextInOrder(['Amy Arrived', 'Close']);
+        $photo->assertSee('<img class="mh-roster-photo" src="/photos/people/Ph0to001/photo?v=0123456789abcdef" alt="Photo of Amy Arrived"', false)->assertSee('href="'.self::roster().'" data-mh-modal-close', false);
+
+        $this->get(self::person('bob').'/photo')->assertNotFound();
+        $this->get(self::person('noSuchPerson').'/photo')->assertNotFound();
+    }
+
     public function test_the_box_that_confirms_submit_attendance_says_where_a_walk_in_is_still_paying(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsRosterMineView, PermissionKey::EventsSessionSubmitAttendance, PermissionKey::EventsAttendanceEdit, PermissionKey::EventsCheckInDelete, PermissionKey::EventsCheckInEdit, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);

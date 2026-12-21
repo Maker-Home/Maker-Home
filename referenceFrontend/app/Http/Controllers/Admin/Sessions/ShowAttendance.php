@@ -266,6 +266,7 @@ final readonly class ShowAttendance
         return [
             'line' => $line,
             'photo' => $line->photo,
+            'photoHref' => $line->photo === null ? null : $this->urls->route('admin.sessions.attendance.photo', $at),
             'checkIn' => $line->checkedInAt === null && ! $line->waiting() ? $this->urls->route('admin.sessions.attendance.checkIn', $at) : null,
             'completion' => $this->urls->route('admin.sessions.attendance.completion', $at),
             'completionForm' => count($granted) > 1 && ! $line->completed ? $this->urls->route('admin.sessions.attendance.completion.show', $at) : null,

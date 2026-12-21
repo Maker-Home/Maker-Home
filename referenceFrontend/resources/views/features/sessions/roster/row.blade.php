@@ -1,6 +1,8 @@
 {{--
     One person on the roster (<x-feature::sessions.roster>), laid out for an instructor at the door: the photo (`photo`,
-    its address, with `photoWidth` and `photoHeight`), 3rem square, where there is one; the name; one
+    its address, with `photoWidth` and `photoHeight`), 3rem square, where there is one, and where the page gives
+    the address of the person's photo drawn large (`photoHref`), a link the modal opens, "Photo of {name}" to a
+    screen reader, as the gallery's thumbnail is (<x-gallery.picture>), with script off a page of its own; the name; one
     short line under it; and on the right one button at most, then More. Every address and value is the
     page's: the row calls nothing and works nothing out.
 
@@ -78,12 +80,12 @@
     `completionVariant` for Mark completed, secondary unless the page says primary (after the end, when
     completion is the work). A page that gives no `checkIn` and no `completion` draws More alone.
 
-    Classes: .mh-roster__row, .mh-roster__row--photo, .mh-roster__row--waiting, .mh-roster__photo,
+    Classes: .mh-roster__row, .mh-roster__row--photo, .mh-roster__row--waiting, .mh-roster__photo, .mh-roster__photo-link,
     .mh-roster__who, .mh-roster__name, .mh-roster__line, .mh-roster__unsigned, .mh-roster__mark,
     .mh-roster__mark--in, .mh-roster__mark--done, .mh-roster__mark--absent, .mh-roster__mark--waiting,
     .mh-roster__hint, .mh-roster__aside, .mh-roster__form, .mh-roster__signs, .mh-roster__messages, .mh-roster__more.
 --}}
-@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'signed' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow', 'onboard' => null, 'onboarded' => false, 'waitingLine' => null, 'completionTag' => null, 'level' => null, 'notCompleted' => false, 'notCompletedBefore' => false, 'messages' => 0, 'messagesHref' => null, 'unread' => 0, 'checkInVariant' => 'primary', 'completionVariant' => 'secondary'])
+@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'signed' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoHref' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow', 'onboard' => null, 'onboarded' => false, 'waitingLine' => null, 'completionTag' => null, 'level' => null, 'notCompleted' => false, 'notCompletedBefore' => false, 'messages' => 0, 'messagesHref' => null, 'unread' => 0, 'checkInVariant' => 'primary', 'completionVariant' => 'secondary'])
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
     $checkedIn = $checkedInAt instanceof \DateTimeInterface;
@@ -108,7 +110,11 @@
     $signChoices = $signs ? array_values(array_filter((array) ($signing['documents'] ?? []), static fn (mixed $choice): bool => is_array($choice) && is_string($choice['documentId'] ?? null) && is_string($choice['title'] ?? null))) : [];
 @endphp
 <li {{ $attributes->class(['mh-roster__row', 'mh-roster__row--photo' => $hasPhoto, 'mh-roster__row--waiting' => $waiting]) }} data-testid="{{ $testid }}">
-    @if ($hasPhoto)
+    @if ($hasPhoto && $given($photoHref))
+        <a class="mh-roster__photo-link" href="{{ $photoHref }}" data-mh-modal data-mh-page aria-label="Photo of {{ $name }}" data-testid="{{ $testid }}PhotoLink">
+            <img class="mh-roster__photo" src="{{ $photo }}" @if ($photoWidth !== null) width="{{ (int) $photoWidth }}" @endif @if ($photoHeight !== null) height="{{ (int) $photoHeight }}" @endif alt="" loading="lazy" data-testid="{{ $testid }}Photo">
+        </a>
+    @elseif ($hasPhoto)
         <img class="mh-roster__photo" src="{{ $photo }}" @if ($photoWidth !== null) width="{{ (int) $photoWidth }}" @endif @if ($photoHeight !== null) height="{{ (int) $photoHeight }}" @endif alt="" loading="lazy" data-testid="{{ $testid }}Photo">
     @endif
     <div class="mh-roster__who">

@@ -82,7 +82,7 @@
             @foreach ($rows as $row)
                 <x-feature::sessions.roster.row :id="'rosterRow-'.$row['line']->registrationId" :name="$row['line']->name" :guests="$row['line']->guests" :signed="$row['line']->signed"
                               :checked-in-at="$row['line']->checkedInAt" :completed="$row['line']->completed" :not-completed="$row['line']->notCompletedAt !== null" :not-completed-before="$row['line']->notCompletedBefore !== null" :messages="$row['line']->messageCount ?? 0" :no-show="$row['line']->noShow"
-                              :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :permitted="$permitted"
+                              :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :photo-href="$row['photoHref']" :permitted="$permitted"
                               :check-in="$row['checkIn']" :key="$row['key']" :arrived="$row['line']->arrived"
                               :completion="$row['completion']" :completion-form="$row['completionForm']" :earned="$row['earned']"
                               :completion-tag="\App\Support\Admin\RecordTags::forForm(request(), \App\Services\Sessions\RosterActions::form('completion', $row['line']->registrationId), $row['line']->registrationTag)"

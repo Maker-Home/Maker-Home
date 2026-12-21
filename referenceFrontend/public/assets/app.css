@@ -4701,6 +4701,28 @@ dialog.mh-badge-dialog::backdrop {
     background: var(--mh-raised);
 }
 
+/* The photo as a link, where a tap on it shows it large; the link takes the photo's own place in the row. */
+.mh-roster__photo-link {
+    display: block;
+    width: 3rem;
+    height: 3rem;
+    border-radius: var(--mh-radius-control);
+}
+
+.mh-roster__photo-link .mh-roster__photo {
+    display: block;
+}
+
+/* A person's photo drawn large, which a tap on the row's photo opens: its own width, never wider than the dialog, centered. */
+.mh-roster-photo {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+    border-radius: var(--mh-radius-control);
+    background: var(--mh-raised);
+}
+
 /*
  * A person's sheet, which More opens in the modal: its sections (.mh-sheet-section), "Guests here" with its
  * two buttons on one line, and each act as a full-width button.
