@@ -104,20 +104,20 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->api->respond('POST', $this->checkIns(), 409, A::refusal('tooEarly', self::CHECK_IN_WORDS));
         $this->api->respond('POST', $this->checkIns(), 201, self::checkInResponse('amy', 'Amy Arrived'));
 
-        // As public/assets/portal/scan.js sends it: the hidden form by fetch, asking for a page, the redirect followed.
+        // As the modal sends the scan page's hidden form: by fetch, asking for a page, the redirect followed.
         $page = $this->followingRedirects()->post(self::card().'/scan', ['credential' => 'scanned-code-text'], ['Accept' => 'text/html'])->assertOk();
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#<p class="mh-scan__answer mh-scan__answer--warning" role="status" data-testid="scanPanelAnswer">.*?'.preg_quote(e(self::CHECK_IN_WORDS), '#').'<span class="d-block mt-2"><button type="submit" class="btn btn-primary" form="scanEarly" data-testid="scanEarly">Check in</button></span></p>#s', $html, 'The line the script takes holds the words and Check in.');
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/scan" id="scanEarly" hidden data-mh-target="'.ShowTeachingCard::SCAN.'">.*?name="allowEarly" value="1"#s', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/scan" id="scanEarly" hidden>.*?name="allowEarly" value="1"#s', $html);
         $this->assertStringNotContainsString('data-testid="earlyCheckIn"', $html);
-        $this->assertStringNotContainsString('data-testid="scanRefused"', $html, 'The script takes it as this card.');
+        $this->assertStringNotContainsString('data-mh-modal-refusal', $html, 'The answer line says it, not a refusal.');
         $this->assertStringNotContainsString('scanned-code-text', $html);
 
-        $this->post(self::card().'/scan', ['allowEarly' => '1'])->assertRedirect(self::card());
+        $this->post(self::card().'/scan', ['allowEarly' => '1'])->assertRedirect(self::card().'/scan');
         $this->assertCount(1, $this->api->callsTo('POST', $this->checkIns()), 'Check in confirms the class and sends nothing.');
-        $this->get(self::card())->assertOk()->assertSeeText('Scan the code again to check them in.');
+        $this->get(self::card().'/scan')->assertOk()->assertSeeText('Scan the code again to check them in.');
 
-        $this->post(self::card().'/scan', ['credential' => 'next-code-text'])->assertRedirect(self::card());
+        $this->post(self::card().'/scan', ['credential' => 'next-code-text'])->assertRedirect(self::card().'/scan');
         $this->assertSame(['credential' => 'next-code-text', 'allowEarly' => true], $this->api->callsTo('POST', $this->checkIns())[1]['body']);
     }
 

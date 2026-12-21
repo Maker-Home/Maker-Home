@@ -8,6 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Portal\TeachingSignatureRequests;
 use App\Services\Sessions\RosterActions;
 use App\Services\Sessions\RosterSheet;
 use App\Support\Admin\IdempotencyKeys;
@@ -81,6 +82,7 @@ final readonly class ShowAttendancePerson
             'email' => ! $submitted && $session->cancellation === null && $line->checkInId !== null ? [
                 'action' => $this->urls->route('admin.sessions.attendance.signatureRequests', [...$at, 'checkInId' => $line->checkInId]),
                 'keyFor' => fn (string $form): string => $this->keys->forForm($request, $form),
+                'codeAt' => fn (?string $documentId): string => $this->urls->route('admin.sessions.attendance.signingCode', [...$at, ...($documentId === null ? [] : [TeachingSignatureRequests::DOCUMENT => $documentId])]),
                 'permitted' => $managed->mayTakeAttendance === true,
             ] : null,
             'completion' => $this->urls->route('admin.sessions.attendance.completion.clear', $at),

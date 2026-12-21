@@ -55,10 +55,10 @@ use Psr\Clock\ClockInterface;
  *
  * While the session is not canceled and its attendance not submitted, a person waiting to sign has
  * Show code to sign on their row, under the line of where their newest link went, and Email the link on
- * their sheet, each drawn disabled where the admin may not take the attendance; the code panel of the code
- * this browser made last stands above the roster and public/assets/portal/walkIn.js draws it
- * ({@see TeachingSignatureRequests}). Reading the session's signature
- * requests costs the page one call, made only where someone waits or a code is kept.
+ * their sheet, each drawn disabled where the admin may not take the attendance; Show code opens the page of the
+ * person's code to sign ({@see ShowAttendanceSigningCode}) in the kit's modal, where public/assets/portal/walkIn.js,
+ * which this page loads, draws it ({@see TeachingSignatureRequests}). Reading the session's signature
+ * requests costs the page one call, made only where someone waits.
  *
  * Whether the admin may take the attendance is the server's answer (`mayTakeAttendance`). Once it is
  * submitted the page says "Attendance submitted" with the moment and offers no Submit; the rows' marks are
@@ -77,7 +77,7 @@ final readonly class ShowAttendance
     public const string TITLE = 'Take attendance';
 
     /** The parts Submit attendance redraws: the whole page but the Class time card, the facts first, since a submitted roster offers nothing more to press. */
-    public const string WHOLE = 'cardFacts cardEarly cardCodes cardRoster cardBar';
+    public const string WHOLE = 'cardFacts cardEarly cardRoster cardBar';
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
@@ -143,9 +143,8 @@ final readonly class ShowAttendance
         $classTime = $this->classTime->of($session->id, $relationships, $timesAsked);
         $this->signing->dropRunOut();
         $signing = is_array($lines) && $submitted === null && $session->cancellation === null ? $this->signing->of(
-            $request, $session, $lines,
-            fn (string $registrationId, string $checkInId): string => $this->urls->route('admin.sessions.attendance.signatureRequests', ['sessionId' => $session->id, 'registrationId' => $registrationId, 'checkInId' => $checkInId]),
-            $this->urls->route('admin.sessions.attendance.signingCode.close', ['sessionId' => $session->id]),
+            $session, $lines,
+            fn (string $registrationId, ?string $documentId): string => $this->urls->route('admin.sessions.attendance.signingCode', ['sessionId' => $session->id, 'registrationId' => $registrationId, ...($documentId === null ? [] : [TeachingSignatureRequests::DOCUMENT => $documentId])]),
             $managed->mayTakeAttendance === true,
         ) : null;
 
@@ -255,7 +254,7 @@ final readonly class ShowAttendance
      * @param  Request  $request  The request, for the key the row's Check in carries.
      * @param  Session  $session  The session.
      * @param  RosterLine  $line  The person.
-     * @param  ?array{action: string, key: string, permitted: bool, sent: ?string}  $signing  Show code to sign and the line of the newest link, for a person waiting to sign; null for none.
+     * @param  ?array{href: string, permitted: bool, sent: ?string, documents: list<array{documentId: string, title: string, href: string}>}  $signing  Show code to sign and the line of the newest link, for a person waiting to sign; null for none.
      * @return array<string, mixed>
      */
     private function row(Request $request, Session $session, RosterLine $line, ?array $signing): array

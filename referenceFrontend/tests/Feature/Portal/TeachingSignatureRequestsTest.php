@@ -19,9 +19,10 @@ use Tests\Support\PricingLevelAnswers;
 
 /**
  * Show code to sign and Email the link on the teaching card (docs/design.md AGR-6, POR-12), with the
- * client faked: the waiting row's button and its line before a link is sent, once one is, and once one
- * went to an address typed; making a code and the kit's code panel open, signed and ended, New code and
- * Close; Email the link on the person's sheet with the address on record and the guardian's line, Send's
+ * client faked: the waiting row's link, which opens the page of the code in the modal, and its line before a
+ * link is sent, once one is, and once one went to an address typed; the page making a code as it opens, and
+ * drawing the code kept when opened again, the kit's code panel open, signed and ended, New code and Close;
+ * a registration not on the roster not found; Email the link on the person's sheet with the address on record and the guardian's line, Send's
  * body, the sentence after it, and a refusal back at the field or at the top of the sheet; both drawn
  * disabled without the permission and left out once attendance is submitted. And the code's secret: drawn only as what the
  * script draws the QR code from, in no log line, and gone from the session after Close.
@@ -68,7 +69,8 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->scriptRequests([]);
 
         $row = $this->waitingRow();
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="documentId" value="'.A::id('liability').'">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary" data-mh-tour-target="signingCode">Show code<span class="visually-hidden"> for Zed Waiting</span></button>#', $row);
+        $this->assertStringContainsString('<a class="btn btn-primary" href="'.e($this->codePage('liability')).'" data-mh-modal data-mh-tour-target="signingCode" data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowSigningCode">Show code<span class="visually-hidden"> for Zed Waiting</span></a>', $row, 'A link that opens the page of the code in the modal.');
+        $this->assertStringNotContainsString('<form', $row);
         $this->assertStringContainsString('data-testid="rosterRowHint">Ask them to sign it on their phone.</span>', $row);
 
         $this->scriptRequests([
@@ -98,21 +100,21 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#mh-roster__mark--waiting">.*?</svg>\s*Waiting to sign: Liability agreement</span>#s', $lines[3], 'An adult\'s line names no one.');
     }
 
-    public function test_show_code_to_sign_makes_a_code_with_the_forms_key_and_the_panel_draws_it_open_under_the_walk_in(): void
+    public function test_the_code_page_opened_in_the_modal_makes_a_code_for_the_document_with_a_key_of_its_own_and_draws_it_open(): void
     {
         $this->signInTeaching();
         $this->scriptClass();
-        $key = str_repeat('c', 32);
+        $this->scriptRequests([]);
         $this->api->respond('POST', $this->createPath(), 201, $this->request('first', 'open', ['secret' => self::SECRET]));
 
-        $this->post($this->requestsAt(), ['delivery' => 'code', 'idempotencyKey' => $key])->assertStatus(303)->assertRedirect(self::card());
+        $html = (string) $this->get($this->codePage('liability'), [RespondToModal::HEADER => '1'])->assertOk()->getContent();
 
-        $call = $this->api->callsTo('POST', $this->createPath())[0];
-        $this->assertSame(['delivery' => 'code'], $call['body']);
-        $this->assertSame($key, $call['headers']['Idempotency-Key'] ?? null);
-        $this->scriptRequests([$this->request('first', 'open')]);
-        $page = $this->get(self::card())->assertOk();
-        $html = (string) $page->getContent();
+        $calls = $this->api->callsTo('POST', $this->createPath());
+        $this->assertCount(1, $calls);
+        $this->assertSame(['delivery' => 'code', 'documentId' => A::id('liability')], $calls[0]['body']);
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', (string) ($calls[0]['headers']['Idempotency-Key'] ?? ''));
+        $this->assertMatchesRegularExpression('#<section class="[^"]*" data-mh-modal-body data-mh-modal-title="Code to sign for Zed Waiting"[^>]*\sdata-mh-modal-stays data-mh-modal-changes#', $html, 'Titled for the person; New code is drawn in the dialog, and its close redraws the roster.');
+        $this->assertMatchesRegularExpression('#\sid="signingCodePanel"[^>]*\sdata-mh-reveal#', $html);
         $this->assertStringContainsString('<span data-mh-walk-in-code="'.e('http://localhost/sign?request='.A::id('first').'&secret='.self::SECRET).'"></span>', $html);
         $this->assertSeeInOrderIn($html, [
             '<li>They scan this code with their phone.</li>', '<li>They read Liability agreement and sign it there.</li>', '<li>Once signed, they&#039;re checked in.</li>',
@@ -120,31 +122,48 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
             '<button type="submit" class="btn btn-outline-primary" form="signingNewCode" data-testid="signingCodePanelNewCode">New code</button>',
             '<button type="submit" class="btn btn-outline-primary" form="signingClose" data-testid="signingCodePanelClose">Close</button>',
         ]);
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" id="signingNewCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">#', $html);
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/signing-code" id="signingClose" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">#', $html);
-        $this->assertMatchesRegularExpression('#id="cardCodes" data-mh-part\s*>#', $html, 'The codes do not read themselves again.');
-        $this->assertStringContainsString('<div id="cardRoster" data-mh-part>', $html, 'The roster has no read of its own.');
-        $this->assertLessThan(strpos($html, 'id="signingPanel"'), strpos($html, 'id="walkInPaying"'), 'Under the walk-in.');
-        $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'id="signingPanel"'));
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" id="signingNewCode">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<input type="hidden" name="documentId" value="'.A::id('liability').'">#', $html);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/signing-code" id="signingClose">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="_method" value="DELETE">#', $html);
         $this->assertSame(1, substr_count($html, self::SECRET), 'Drawn once, for the code alone.');
         $this->assertStringNotContainsString(self::SECRET, $this->logged());
+
+        $this->scriptRequests([$this->request('first', 'open')]);
+        $this->assertStringContainsString('secret='.self::SECRET, (string) $this->get($this->codePage('liability'))->assertOk()->getContent());
+        $this->assertCount(1, $this->api->callsTo('POST', $this->createPath()), 'Opened again, it draws the code kept and makes none.');
+        $card = (string) $this->get(self::card())->assertOk()->getContent();
+        $this->assertStringNotContainsString('id="signingPanel"', $card, 'The card draws no code.');
+        $this->assertStringNotContainsString(self::SECRET, $card);
+        $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $card, 'The card loads the script its modal\'s page needs.');
     }
 
-    public function test_show_code_to_sign_in_place_draws_its_code_revealed_with_the_row(): void
+    public function test_new_code_from_the_modal_comes_back_to_the_code_page_in_the_dialog_and_close_closes_it(): void
     {
         $this->signInTeaching();
         $this->scriptClass();
+        $key = str_repeat('c', 32);
         $this->api->respond('POST', $this->createPath(), 201, $this->request('first', 'open', ['secret' => self::SECRET]));
 
-        $this->call('POST', $this->requestsAt(), ['delivery' => 'code', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
-        $this->scriptRequests([$this->request('first', 'open')]);
-        $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
+        $this->post($this->requestsAt(), ['delivery' => 'code', 'documentId' => A::id('liability'), 'idempotencyKey' => $key], [RespondToModal::HEADER => '1'])
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $this->codePage('liability'));
 
-        $parts = InPlace::parts($html, ShowTeachingCard::ROSTER);
-        $this->assertMatchesRegularExpression('#\sid="signingCodePanel"[^>]*\sdata-mh-reveal#', $parts['cardCodes'], 'The code to sign is scrolled to and focused.');
-        $this->assertStringContainsString('<span data-mh-walk-in-code="'.e('http://localhost/sign?request='.A::id('first').'&secret='.self::SECRET).'"></span>', $parts['cardCodes']);
-        $this->assertStringContainsString('Zed Waiting', $parts['cardRoster']);
+        $this->assertSame($key, $this->api->callsTo('POST', $this->createPath())[0]['headers']['Idempotency-Key'] ?? null);
+        $this->delete(self::card().'/signing-code', [], [RespondToModal::HEADER => '1'])->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
+        $this->assertNull(session(TeachingSignatureRequests::SESSION));
+    }
+
+    public function test_the_code_page_of_a_registration_not_on_the_roster_is_not_found_and_one_with_nothing_left_says_so(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass();
+        $this->scriptRequests([]);
+
+        $this->get(self::person('someoneElse').'/signing-code')->assertNotFound();
+        $this->assertSame([], $this->api->callsTo('POST', $this->createPath()));
+
+        $this->scriptClass(['toSign' => []]);
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkIns', 200, A::list([]));
+        $this->get(self::person('zed').'/signing-code')->assertOk()->assertSee('data-testid="signingNothingLeft"', false)->assertSeeText('Zed Waiting has nothing left to sign.');
+        $this->assertSame([], $this->api->callsTo('POST', $this->createPath()));
     }
 
     public function test_email_the_link_from_the_sheet_closes_it_into_the_row_saying_where_the_link_went(): void
@@ -170,14 +189,17 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->scriptClass(['toSign' => []]);
         $this->scriptRequests([$this->request('first', 'signed')]);
 
-        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $html = (string) $this->get($this->codePage())->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Used:</span>\s*Zed Waiting signed and is checked in\.</p>#', $html);
         $this->assertStringNotContainsString(self::SECRET, $html);
-        $this->assertStringNotContainsString('data-testid="signingCodePanel"', (string) $this->get(self::card())->assertOk()->getContent(), 'Said once.');
+        $this->assertStringNotContainsString('data-testid="signingCodePanel"', (string) $this->get($this->codePage())->assertOk()->getContent(), 'Said once.');
 
+        $this->scriptClass();
         $this->makeCode('second', self::OTHER_SECRET);
         $this->scriptRequests([$this->request('second', 'ended')]);
-        $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Ended:</span>\s*The code ran out\. Zed Waiting hasn&\#039;t signed\.</p>#', (string) $this->get(self::card())->assertOk()->getContent());
+        $ended = (string) $this->get($this->codePage())->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Ended:</span>\s*The code ran out\. Zed Waiting hasn&\#039;t signed\.</p>#', $ended);
+        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="signingNewCode" data-testid="signingCodePanelNewCode">New code</button>', $ended, 'While they still wait, New code is offered.');
         $this->assertNull(session(TeachingSignatureRequests::SESSION));
     }
 
@@ -189,7 +211,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->makeCode('second', self::OTHER_SECRET);
         $this->scriptRequests([$this->request('second', 'open'), $this->request('first', 'ended')]);
 
-        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $html = (string) $this->get($this->codePage())->assertOk()->getContent();
         $this->assertStringContainsString('secret='.self::OTHER_SECRET, $html);
         $this->assertStringNotContainsString(self::SECRET, serialize(session(TeachingSignatureRequests::SESSION)));
 
@@ -267,6 +289,8 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $row = $this->waitingRow();
         $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled title="You do not have permission for this." data-testid="rosterRowSigningCode">Show code<span class="visually-hidden">, You do not have permission for this.</span></button>', $row);
         $this->assertStringNotContainsString('<form', $row);
+        $this->get($this->codePage('liability'))->assertOk()->assertSee('data-testid="signingNotPermitted"', false);
+        $this->assertSame([], $this->api->callsTo('POST', $this->createPath()), 'Its page asks no code.');
         $sheet = (string) $this->get(self::person('zed'))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#name="email"\s*value="" autocomplete="off" inputmode="email"\s*disabled#', $sheet);
         $this->assertStringContainsString('disabled title="You do not have permission for this." data-testid="rosterSheetEmailSend">Send<span class="visually-hidden">, You do not have permission for this.</span></button>', $sheet);
@@ -346,7 +370,17 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     private function makeCode(string $word, string $secret): void
     {
         $this->api->fallback('POST', $this->createPath(), 201, $this->request($word, 'open', ['secret' => $secret]));
-        $this->post($this->requestsAt(), ['delivery' => 'code', 'idempotencyKey' => bin2hex(random_bytes(16))])->assertStatus(303)->assertRedirect(self::card());
+        $this->post($this->requestsAt(), ['delivery' => 'code', 'idempotencyKey' => bin2hex(random_bytes(16))])->assertStatus(303)->assertRedirect($this->codePage());
+    }
+
+    /**
+     * The page of Zed's code to sign, asking a document where one is named.
+     *
+     * @param  ?string  $documentWord  The document's id word; null for none.
+     */
+    private function codePage(?string $documentWord = null): string
+    {
+        return self::person('zed').'/signing-code'.($documentWord === null ? '' : '?documentId='.A::id($documentWord));
     }
 
     /**

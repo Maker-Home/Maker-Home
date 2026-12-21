@@ -2,7 +2,8 @@
 // who teaches: an admin named instructor of a class that takes registrations here, since a session nobody
 // registers for has no roster and makes nobody its teacher. The first time they open the class's card, a
 // notice offers the tour; Not now ends the offer for good and keeps the small "?" link in the card's head,
-// beside Class options.
+// beside Class options. The bar's Scan, which the tour's step of the scan lights, opens the scan page in the
+// kit's modal over the card, and its Close brings the card back.
 // The watch fails any breach of the content security policy.
 
 import { runFixture } from '../../helpers/fixtures.js';
@@ -46,4 +47,18 @@ test('Not now ends the offer for good and shows the link in its place', async ({
     await expect(page.getByTestId('tourOffer')).toBeHidden();
     await expect(page.getByTestId('tourAgain')).toBeVisible();
     await expect(page.getByTestId('classOptions')).toBeVisible();
+});
+
+test('Scan opens the scan page in the modal over the card, and Close brings the card back', async ({ page, request }) => {
+    const card = await signInTeaching(page, request);
+
+    await openPage(page, card);
+    await expect(page.getByTestId('scanButton')).toHaveAttribute('data-mh-tour-target', 'scanPanel');
+    await page.getByTestId('scanButton').click();
+    const dialog = page.locator('dialog[data-mh-modal]');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Scan' })).toBeVisible();
+    await dialog.getByTestId('modalClose').click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByTestId('cardBar')).toBeVisible();
 });

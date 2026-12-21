@@ -1,7 +1,8 @@
-// The codes a person scans with their own phone on a roster (docs/design.md EVT-40, AGR-6, POR-12): the
-// event walk-in's on the teaching card (#walkInPanel), and the code to sign (#signingPanel) on
-// the teaching card and on the admin's attendance page. The page works without this file: it makes the
-// code and says what to do, and in place of the code it asks for scripts.
+// The codes a person scans with their own phone (docs/design.md EVT-40, AGR-6, POR-12): the session
+// walk-in's (#walkInPanel) and the code to sign (#signingPanel), which the teaching card and the admin's
+// attendance page open in the kit's modal, and those a page draws of its own (onboarding's code to sign,
+// an option's code to pay). The page works without this file: it makes the code and says what to do, and
+// in place of the code it asks for scripts.
 //
 // It draws each open code as a QR code: a panel holds the address the code opens, and this draws it as
 // one SVG path, black on a white square, with the committed encoder, which it loads once, from the
@@ -9,8 +10,10 @@
 //
 // Where the encoder cannot be loaded, the sentence the panel holds for that stands in place of the code.
 //
-// The page redraws its parts in place (public/assets/parts.js) after a press. Each time they are redrawn
-// (the event mh:parts), each panel is found again by its id and the code it holds now is drawn. This file reads no page and keeps nothing: the address is in no browser store, no page address
+// The page redraws its parts in place (public/assets/parts.js) after a press, and the modal shows a page in
+// its dialog (public/assets/modal.js), which runs none of the page's scripts: the page that opens it loads
+// this file. Each time parts are redrawn (the event mh:parts) or the dialog shows a page (mh:modal-shown),
+// each panel is found again by its id and the code it holds now is drawn. This file reads no page and keeps nothing: the address is in no browser store, no page address
 // and no console line.
 'use strict';
 
@@ -18,7 +21,7 @@
     /** The ids of the panels a code is drawn in. */
     const PANEL_IDS = ['walkInPanel', 'signingPanel'];
 
-    if (PANEL_IDS.every((id) => document.getElementById(id) === null)) {
+    if (PANEL_IDS.every((id) => document.getElementById(id) === null) && document.querySelector('dialog[data-mh-modal]') === null) {
         return;
     }
 
@@ -158,5 +161,6 @@
     const drawAll = () => panels().forEach((panel) => draw(panel));
 
     document.addEventListener('mh:parts', drawAll);
+    document.addEventListener('mh:modal-shown', drawAll);
     drawAll();
 })();

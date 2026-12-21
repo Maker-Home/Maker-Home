@@ -17,24 +17,24 @@
     does only for a timed class ($classTime not null); for one Submit reads as $submit['label'] says.
     While the session is not canceled and its attendance not submitted ($signing), a person waiting to sign
     has Show code to sign on their row, one for each document where more than one is left, and Email the
-    link on their sheet, each row saying what is left (RosterLine::waitingLine()), and the code panel of the
-    code to sign (portal.teaching.signingPanel) stands above the roster, with
-    public/assets/portal/walkIn.js, which draws the code.
+    link on their sheet, each row saying what is left (RosterLine::waitingLine()); Show code opens the page of
+    the person's code to sign (portal.teaching.signingCode) in the kit's modal, and the page loads
+    public/assets/portal/walkIn.js, which draws the code there.
 
     Every press acts in place (public/assets/parts.js), by the parts the teaching card draws and names
     (App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER), which this page draws too, each
     always, empty where it shows nothing: the place of a check-in too early (#cardEarly), the line that
-    attendance is submitted and the facts (#cardFacts), the code to sign (#cardCodes), the roster
-    (#cardRoster) and Submit attendance (#cardBar, the name the card gives its bar); Submit's confirm redraws them all
-    (ShowAttendance::WHOLE). The code and the roster are drawn as they were when the page was loaded, and
-    the browser's reload shows who has signed since. A refusal of a press is drawn beside it, in the server's words ($refused,
+    attendance is submitted and the facts (#cardFacts), the roster (#cardRoster) and Submit attendance
+    (#cardBar, the name the card gives its bar); Submit's confirm redraws them all (ShowAttendance::WHOLE),
+    and the code's modal redraws them when it closes. The roster is drawn as it was when the page was loaded, and
+    the browser's reload, or the close of the code's modal, shows who has signed since. A refusal of a press is drawn beside it, in the server's words ($refused,
     ShowTeachingCard::refusals()): a row's in that row, Submit's over its button; one that names no place
     of the page as a notice.
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin :title="$session->title">
     <x-slot:scripts>
-        @if ($signing !== null)
+        @if (($signing['rows'] ?? []) !== [])
             <script src="/assets/portal/walkIn.js?v={{ (int) filemtime(public_path('assets/portal/walkIn.js')) }}" defer></script>
         @endif
     </x-slot:scripts>
@@ -62,12 +62,6 @@
                     <x-facts.fact :label="$fact['label']" :value="$fact['value']" />
                 @endforeach
             </x-facts>
-        @endif
-    </div>
-
-    <div id="cardCodes" data-mh-part>
-        @if ($signing !== null)
-            @include('portal.teaching.signingPanel', ['signing' => $signing, 'class' => 'mb-3', 'words' => $signing['words'] ?? null])
         @endif
     </div>
 

@@ -5,8 +5,10 @@
  * Teaching page. Under it stand which roster to open, which Roster in the home's Utilities card asks
  * (POR-22), a class's roster (its photos are App\Http\Controllers\Photos\ShowPhoto), a person's photo drawn large, which a tap
  * on it opens, a person's sheet that More on their row opens, each mark of the roster with its Undo, the form that names the certifications a person
- * earned, a code scanned, Add a walk-in and Close of its code (EVT-40), a signature request for a person
- * waiting to sign and Close of its code (AGR-6), Start class, End class, and Submit attendance. Each mark and each press comes back to the roster.
+ * earned, Scan, the page that the card's Scan opens in the modal, and a code scanned, which comes back to it; the walk-in's page
+ * that Walk-in opens, its New code and Add another walk-in, which come back to it, and Close of its code (EVT-40); the page of
+ * a person's code to sign that Show code opens, its New code, which comes back to it, and Close of its code (AGR-6); Start
+ * class, End class, and Submit attendance. Each other mark and press comes back to the roster.
  * Schedule a class is its form and the press that sends it, which lands on the new class's roster.
  * Ask to move and Ask to cancel are each a form, which one press sends, and Withdraw takes back a request
  * still waiting; each lands on the class's roster. Ask for a reimbursement is a form sent with its receipt's
@@ -71,13 +73,16 @@ use App\Http\Controllers\Portal\Teaching\ShowMarkNotCompleted;
 use App\Http\Controllers\Portal\Teaching\ShowRosterChooser;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPerson;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPhoto;
+use App\Http\Controllers\Portal\Teaching\ShowScan;
 use App\Http\Controllers\Portal\Teaching\ShowScheduleSession;
 use App\Http\Controllers\Portal\Teaching\ShowSessionLinks;
 use App\Http\Controllers\Portal\Teaching\ShowSessionMessage;
 use App\Http\Controllers\Portal\Teaching\ShowSessionNote;
+use App\Http\Controllers\Portal\Teaching\ShowSigningCode;
 use App\Http\Controllers\Portal\Teaching\ShowTeaching;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingMessages;
+use App\Http\Controllers\Portal\Teaching\ShowWalkIn;
 use App\Http\Controllers\Portal\Teaching\StartSession;
 use App\Http\Controllers\Portal\Teaching\SubmitAttendance;
 use App\Http\Controllers\Portal\Teaching\WithdrawChangeRequest;
@@ -124,7 +129,10 @@ Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal
     Route::delete($person.'/completion', ClearCompleted::class)->where($registration)->name('.completion.clear');
     Route::get($person.'/did-not-complete', ShowMarkNotCompleted::class)->where($registration)->name('.notCompleted.show');
     Route::put($person.'/did-not-complete', MarkNotCompleted::class)->where($registration)->name('.notCompleted');
+    Route::get($person.'/signing-code', ShowSigningCode::class)->where($registration)->name('.signingCode');
+    Route::get('/{sessionId}/scan', ShowScan::class)->where($session)->name('.scan.show');
     Route::post('/{sessionId}/scan', ScanCode::class)->where($session)->name('.scan');
+    Route::get('/{sessionId}/walk-in', ShowWalkIn::class)->where($session)->name('.walkIn');
     Route::post('/{sessionId}/walk-in-codes', AddWalkIn::class)->where($session)->name('.walkInCodes');
     Route::delete('/{sessionId}/walk-in-code', CloseWalkInCode::class)->where($session)->name('.walkInCode.close');
     Route::delete('/{sessionId}/signing-code', CloseSigningCode::class)->where($session)->name('.signingCode.close');

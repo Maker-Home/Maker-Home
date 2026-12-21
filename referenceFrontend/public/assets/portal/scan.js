@@ -1,6 +1,15 @@
-// Reading a code with the phone's camera on the teaching card (docs/design.md POR-12, EVT-9), and on the
-// kit's live scan panel. The page works without this file: a person checks in by name. The panel is drawn
-// hidden, and this shows it where the browser can open a camera.
+// Reading a code with the phone's camera (docs/design.md POR-12, EVT-9): on the teaching card's scan page, which
+// the card's Scan opens in the kit's modal, on a page that draws a scan panel of its own (onboarding, a check-in
+// tablet, a device's set-up) and on the kit's live scan panel. The page works without this file: a person
+// checks in by name, and the scan page takes a code typed. The panel is drawn hidden, and this shows it where
+// the browser can open a camera.
+//
+// In the modal. The modal runs no script of the page it shows (public/assets/modal.js), so the page that opens
+// the scan page loads this file. Each time the dialog shows a page (the event mh:modal-shown) that holds the
+// panel, the panel is shown and the camera opened at once, with no press; where the browser can open no camera,
+// the answer line says so. The scan page draws its answers in the same dialog, so after a scan the dialog shows
+// the page again, and the camera is kept as across a redraw of the panel (below). Once the dialog closes
+// (mh:modal-closed), or shows a page without the panel, the camera is stopped.
 //
 // Scan a code opens the camera, the one facing away from the person where there is a choice, in the
 // panel's view, and a second press closes the view and stops the camera; so does the page being hidden or
@@ -11,17 +20,14 @@
 // FRAME_MS.
 //
 // A text read is put into the page's scan form and sent by the page's own sending, form.requestSubmit(),
-// and the field is emptied at once. The form names the parts of the page its answer redraws
-// (data-mh-target), so public/assets/parts.js sends it and draws the answer in place: the panel with its
-// answer line and its offers, and on the card the roster, its summary and Submit's count. With that
-// script missing, the form is sent as an ordinary form and the page is drawn whole. One scan is on its
+// and the field is emptied at once. On a page of its own the form names the parts of the page its answer
+// redraws (data-mh-target), so public/assets/parts.js sends it and draws the answer in place: the panel with
+// its answer line and its offers; in the modal, the modal sends it and shows the page that answers it. With
+// neither script, the form is sent as an ordinary form and the page is drawn whole. One scan is on its
 // way at a time, the same text is never sent twice in a row, and once its answer is drawn (the event
-// mh:parts, for the part that holds the panel), or after WAIT_MS and the quiet time, nothing is read for
-// QUIET_MS. Where the device can, it buzzes once for a code accepted and twice for any other answer.
-//
-// A page may draw the panel's button elsewhere as well, a button marked data-mh-scan-opens (the teaching card's
-// bar, which the card draws in place of the panel's own): drawn hidden as the panel is, it is shown with it,
-// opens and closes the view as the panel's own button does, and says whether the view is open.
+// mh:parts, for the part that holds the panel, or mh:modal-shown), or after WAIT_MS and the quiet time,
+// nothing is read for QUIET_MS. Where the device can, it buzzes once for a code accepted and twice for any
+// other answer.
 //
 // A panel drawn on a device people share may ask for its camera to be released sooner: where it is
 // marked data-mh-scan-close-on-send, the camera stops as soon as the page's scan form is sent, by the
@@ -31,8 +37,8 @@
 //
 // The camera stays open across every redraw of the panel: the panel, its form, its field, its button and
 // its view are found again by their ids each time they are used, and once the panel is redrawn the
-// camera's video element, which this file keeps, is put back into the new panel's view, which is shown
-// again while the camera is open.
+// camera's video element, which this file keeps from the first panel it finds, is put back into the new
+// panel's view, which is shown again while the camera is open.
 //
 // This file reads no answer and builds nothing from text. Nothing is kept: no text read goes into a
 // browser store, the page's address or the console, and this file talks to no address but the
@@ -41,11 +47,11 @@
 
 (() => {
     const drawn = document.getElementById('scanPanel');
-    const video = drawn instanceof HTMLElement ? drawn.querySelector('video[data-mh-scan-video]') : null;
-    if (!(drawn instanceof HTMLElement) || !(video instanceof HTMLVideoElement) || !(document.getElementById('scanForm') instanceof HTMLFormElement)) {
-        return;
-    }
-    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+    const dialog = document.querySelector('dialog[data-mh-modal]');
+    const atLoad = drawn instanceof HTMLElement && drawn.querySelector('video[data-mh-scan-video]') instanceof HTMLVideoElement
+        && document.getElementById('scanForm') instanceof HTMLFormElement;
+    const cameras = Boolean(navigator.mediaDevices) && typeof navigator.mediaDevices.getUserMedia === 'function';
+    if (!(atLoad && cameras) && !(dialog instanceof HTMLDialogElement)) {
         return;
     }
 
@@ -63,6 +69,12 @@
 
     /** The class of the answer line in each tone, as the kit's panel draws it. */
     const LINE_CLASS = 'mh-scan__answer';
+
+    /** The camera's video element, kept across every redraw of the panel; null until a panel is first found. */
+    let video = atLoad ? drawn.querySelector('video[data-mh-scan-video]') : null;
+
+    /** Whether the camera serves the panel the modal shows, and so stops when the modal closes. */
+    let inModal = false;
 
     /** The camera's stream while the view is open; null while it is closed. */
     let stream = null;
@@ -121,16 +133,6 @@
      */
     const button = () => {
         const found = panel()?.querySelector('button[aria-controls]');
-        return found instanceof HTMLButtonElement ? found : null;
-    };
-
-    /**
-     * The page's other button that opens and closes the view, as the page holds it now, where it draws one.
-     *
-     * @returns {HTMLButtonElement|null}
-     */
-    const opener = () => {
-        const found = document.querySelector('button[data-mh-scan-opens]');
         return found instanceof HTMLButtonElement ? found : null;
     };
 
@@ -202,7 +204,6 @@
             shown.hidden = !viewOpen;
         }
         button()?.setAttribute('aria-expanded', viewOpen ? 'true' : 'false');
-        opener()?.setAttribute('aria-expanded', viewOpen ? 'true' : 'false');
     };
 
     /** Stop the camera and close the view. */
@@ -216,7 +217,9 @@
             stream.getTracks().forEach((track) => track.stop());
             stream = null;
         }
-        video.srcObject = null;
+        if (video !== null) {
+            video.srcObject = null;
+        }
         read = null;
         last = null;
         viewOpen = false;
@@ -359,6 +362,9 @@
 
     /** Open the camera in the view and start reading. */
     const open = async () => {
+        if (video === null) {
+            return;
+        }
         opening += 1;
         const mine = opening;
         viewOpen = true;
@@ -402,6 +408,28 @@
     };
 
     /**
+     * Show the panel the page holds now, with the camera's video in its view, and the view as it stands;
+     * the first panel found gives the video that is kept.
+     *
+     * @param {HTMLElement} here The panel.
+     */
+    const placeVideo = (here) => {
+        here.hidden = false;
+        const placed = here.querySelector('video[data-mh-scan-video]');
+        if (video === null && placed instanceof HTMLVideoElement) {
+            video = placed;
+        } else if (placed instanceof HTMLVideoElement && video !== null && placed !== video) {
+            placed.replaceWith(video);
+        }
+        showView();
+        if (stream !== null && video !== null && video.paused) {
+            video.play().catch(() => {
+                // The picture shows once the browser plays it again.
+            });
+        }
+    };
+
+    /**
      * Once the parts of the page are redrawn: where the panel was among them, put the camera's video
      * back into its view, show the panel and its view as they stood, and count a scan on its way as
      * answered.
@@ -410,32 +438,52 @@
      */
     const redrawn = (event) => {
         const ids = event instanceof CustomEvent && event.detail && Array.isArray(event.detail.ids) ? event.detail.ids : [];
-        const other = opener();
-        if (other !== null && other.hidden) {
-            other.hidden = false;
-            other.setAttribute('aria-expanded', viewOpen ? 'true' : 'false');
-        }
         const here = panel();
-        if (here === null || !ids.some((id) => document.getElementById(id)?.contains(here))) {
+        if (!cameras || here === null || !ids.some((id) => document.getElementById(id)?.contains(here))) {
             return;
         }
-        here.hidden = false;
-        const placed = here.querySelector('video[data-mh-scan-video]');
-        if (placed instanceof HTMLVideoElement && placed !== video) {
-            placed.replaceWith(video);
-        }
-        showView();
-        if (stream !== null && video.paused) {
-            video.play().catch(() => {
-                // The picture shows once the browser plays it again.
-            });
-        }
+        placeVideo(here);
         answered();
     };
 
+    /**
+     * Once the modal shows a page: where it holds the panel, show it and open the camera at once, or, where
+     * the camera serves it already (the page drawn again after a scan), keep it and count the scan as
+     * answered; where it holds none, stop a camera that served the modal.
+     */
+    const shownInModal = () => {
+        const here = panel();
+        if (here === null || !(dialog instanceof HTMLDialogElement) || !dialog.contains(here)) {
+            if (inModal) {
+                inModal = false;
+                close();
+            }
+            return;
+        }
+        placeVideo(here);
+        if (!cameras || video === null) {
+            sayNoCamera();
+            return;
+        }
+        if (inModal && viewOpen) {
+            answered();
+            return;
+        }
+        inModal = true;
+        open();
+    };
+
+    /** Once the modal closes, stop a camera that served it. */
+    const closedModal = () => {
+        if (inModal) {
+            inModal = false;
+            close();
+        }
+    };
+
     document.addEventListener('click', (event) => {
-        const pressed = event.target instanceof Element ? event.target.closest('button[aria-controls], button[data-mh-scan-opens]') : null;
-        if (pressed === null || (pressed !== button() && pressed !== opener())) {
+        const pressed = event.target instanceof Element ? event.target.closest('button[aria-controls]') : null;
+        if (pressed === null || pressed !== button()) {
             return;
         }
         if (viewOpen) {
@@ -474,9 +522,9 @@
         document.addEventListener(type, () => window.setTimeout(waitIdle, 0), { capture: true, passive: true });
     });
     document.addEventListener('mh:parts', redrawn);
-    drawn.hidden = false;
-    const other = opener();
-    if (other !== null) {
-        other.hidden = false;
+    document.addEventListener('mh:modal-shown', shownInModal);
+    document.addEventListener('mh:modal-closed', closedModal);
+    if (atLoad && cameras) {
+        drawn.hidden = false;
     }
 })();

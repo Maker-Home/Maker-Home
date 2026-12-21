@@ -327,15 +327,23 @@ final class KitRosterTest extends TestCase
         }
     }
 
-    public function test_only_a_person_paying_offers_to_let_someone_else_in_and_a_used_or_ended_code_offers_nothing(): void
+    public function test_a_person_paying_and_a_code_used_offer_to_let_someone_else_in_a_code_ended_a_new_code_and_with_no_form_named_neither_offers_anything(): void
     {
         $paying = (string) $this->blade('<x-code-panel :state="\App\Enums\CodePanelState::Paying" new-code-form="a" close-form="b" let-in-form="pageLetIn" />');
 
         $this->assertStringContainsString('<div class="mh-code__actions">', $paying);
         $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="pageLetIn" data-testid="codePanelLetIn">Add another walk-in</button>', $paying);
         $this->assertSame(1, substr_count($paying, '<button '));
+        $used = (string) $this->blade('<x-code-panel :state="\App\Enums\CodePanelState::Used" new-code-form="a" close-form="b" let-in-form="c" />');
+        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="c" data-testid="codePanelLetIn">Add another walk-in</button>', $used);
+        $this->assertSame(1, substr_count($used, '<button '));
+        $signed = (string) $this->blade('<x-code-panel :state="\App\Enums\CodePanelState::Used" new-code-form="a" close-form="b" />');
+        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="a" data-testid="codePanelNewCode">New code</button>', $signed, 'With no form to let someone in, a code signed offers a new one.');
+        $ended = (string) $this->blade('<x-code-panel :state="\App\Enums\CodePanelState::Ended" new-code-form="a" close-form="b" let-in-form="c" />');
+        $this->assertStringContainsString('<button type="submit" class="btn btn-outline-primary" form="a" data-testid="codePanelNewCode">New code</button>', $ended);
+        $this->assertSame(1, substr_count($ended, '<button '));
         foreach (['Used', 'Ended'] as $case) {
-            $html = (string) $this->blade('<x-code-panel :state="\App\Enums\CodePanelState::'.$case.'" new-code-form="a" close-form="b" let-in-form="c" />');
+            $html = (string) $this->blade('<x-code-panel :state="\App\Enums\CodePanelState::'.$case.'" close-form="b" />');
 
             $this->assertStringNotContainsString('<button', $html, $case);
             $this->assertStringNotContainsString('mh-code__actions', $html, $case);
@@ -408,7 +416,8 @@ final class KitRosterTest extends TestCase
             'Or another email address', 'Send</button>', 'Undo arrival</button>',
         ]);
         $this->assertSame(11, substr_count($html, 'href="'.route('kit.roster', [], false).'#sampleSheet" data-mh-modal'), 'Each row that can be changed opens the sample sheet.');
-        $this->assertSame(20, substr_count($html, 'action="'.$send.'"'), 'Every form of the rows that can be changed, of the two sheets, the code panel\'s three and the scan panel\'s one, sends to the kit\'s own address.');
+        $this->assertSame(18, substr_count($html, 'action="'.$send.'"'), 'Every form of the rows that can be changed, of the two sheets, the code panel\'s three and the scan panel\'s one, sends to the kit\'s own address.');
+        $this->assertSame(2, substr_count($html, 'href="'.route('kit.roster', [], false).'#codeParts" data-mh-modal'), 'Show code on the two rows that may press it is a link, to the code panels\' samples.');
     }
 
     public function test_a_sample_rows_form_keeps_nothing_and_comes_back_to_the_page(): void

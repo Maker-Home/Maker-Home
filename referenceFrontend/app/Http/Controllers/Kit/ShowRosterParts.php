@@ -63,6 +63,7 @@ final readonly class ShowRosterParts
             'arrived' => $this->samples->today()->modify('-25 minutes'),
             'send' => $this->urls->route('kit.roster.send', [], false),
             'more' => $this->urls->route('kit.roster', [], false).'#sampleSheet',
+            'code' => $this->urls->route('kit.roster', [], false).'#codeParts',
             'photo' => self::PHOTO,
             'photoSize' => self::PHOTO_SIZE,
             'photoHref' => $this->urls->route('kit.roster', [], false).'#samplePhoto',

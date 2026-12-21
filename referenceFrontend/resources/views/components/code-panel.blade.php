@@ -1,6 +1,7 @@
 {{--
-    The code panel on the instructor's card, under the scan panel: the code a person scans with their own
-    phone, and what is so with it, in one of four states (`state`, App\Enums\CodePanelState). Its words
+    The code panel of a code a person scans with their own phone, on the page of the code that the
+    instructor's card opens in the modal: the code, and what is so with it, in one of four states (`state`,
+    App\Enums\CodePanelState). Its words
     are the session walk-in's unless the page gives its own: `steps`, the lines of the open code, and
     `used` and `ended`, the line of each of those states; the code to sign gives all three.
 
@@ -10,8 +11,10 @@
     for and how long it lasts (`minutes`, 10 unless the page says otherwise); then "New code" and "Close".
     Paying: "A person is paying." and "Add another walk-in".
     Used: the walk-in's "{name} is on the roster. Check them in.", the name being `name`, unless the page
-    gives `used`, as the card does for a person and the people they registered.
-    Ended: the walk-in's "The code ran out. Nobody used it."
+    gives `used`, as the card does for a person and the people they registered; then "Add another walk-in"
+    where the page names `let-in-form`, or else "New code" where it names `new-code-form`.
+    Ended: the walk-in's "The code ran out. Nobody used it.", then "New code" where the page names
+    `new-code-form`.
 
     The line that says what is so is a live region, there in every state, so a change is read out. Each
     state has its icon and its word read aloud first, so the colour is never the only sign; while the
@@ -20,7 +23,8 @@
 
     Each button submits the page's own form, named by its id (`new-code-form`, `close-form`,
     `let-in-form`), so the page decides the address, the method and the key, and it works with script
-    off. A button with no form named is a plain button for the page's script. `testid` names the panel,
+    off. A button of the open or the paying code with no form named is a plain button for the page's
+    script; one of a code used or ended is drawn only where its form is named. `testid` names the panel,
     its line, its place, its list and its buttons for the tests.
 
     The panel holds no script and makes no code: the page that uses it brings what draws the code.
@@ -66,7 +70,12 @@
         \App\Enums\CodePanelState::Paying => [
             ['words' => 'Add another walk-in', 'form' => $letInForm, 'testid' => $testid.'LetIn'],
         ],
-        default => [],
+        \App\Enums\CodePanelState::Used => match (true) {
+            is_string($letInForm) && $letInForm !== '' => [['words' => 'Add another walk-in', 'form' => $letInForm, 'testid' => $testid.'LetIn']],
+            is_string($newCodeForm) && $newCodeForm !== '' => [['words' => 'New code', 'form' => $newCodeForm, 'testid' => $testid.'NewCode']],
+            default => [],
+        },
+        \App\Enums\CodePanelState::Ended => is_string($newCodeForm) && $newCodeForm !== '' ? [['words' => 'New code', 'form' => $newCodeForm, 'testid' => $testid.'NewCode']] : [],
     };
 @endphp
 <div {{ $attributes->class(['mh-code', 'mh-code--'.$state->value]) }} data-testid="{{ $testid }}">

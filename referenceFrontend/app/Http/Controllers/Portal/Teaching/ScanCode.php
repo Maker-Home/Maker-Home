@@ -12,14 +12,14 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/teaching/{sessionId}/scan`: a code scanned on a class's roster
  * (docs/design.md POR-12, EVT-9): checks in the person the code is the ticket of, and
- * goes back to the roster, which draws the scan panel with the answer
+ * goes back to the scan page ({@see ShowScan}), which draws the scan panel with the answer
  * ({@see RosterActions::scan()}). The code is passed on and kept nowhere.
  */
 final readonly class ScanCode
 {
     /**
      * @param  RosterActions  $actions  The roster's marks.
-     * @param  UrlGenerator  $urls  The roster's address.
+     * @param  UrlGenerator  $urls  The scan page's address.
      */
     public function __construct(
         private RosterActions $actions,
@@ -34,6 +34,6 @@ final readonly class ScanCode
      */
     public function __invoke(Request $request, string $sessionId): RedirectResponse
     {
-        return $this->actions->scan($request, $sessionId, $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]));
+        return $this->actions->scan($request, $sessionId, $this->urls->route('portal.teaching.scan.show', ['sessionId' => $sessionId]));
     }
 }

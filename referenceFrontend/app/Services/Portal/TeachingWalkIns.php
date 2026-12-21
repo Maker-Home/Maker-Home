@@ -16,6 +16,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session as SessionStore;
 use Illuminate\Http\RedirectResponse;
@@ -23,14 +24,16 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * The session walk-in on a class's card (docs/design.md EVT-40, POR-12, SEC-18, SEC-19): Add a walk-in,
- * which makes a session walk-in code (`createWalkInCode`) and comes back to the card, the kit's code
- * panel for the newest code this person made for the session, read from the session's codes
- * (`listWalkInCodes`), and the count of codes of the session whose person is paying.
+ * The session walk-in of a class (docs/design.md EVT-40, POR-12, SEC-18, SEC-19): the card's Walk-in, which
+ * opens the walk-in's page in the kit's modal ({@see self::page()}), and the count of codes of the session
+ * whose person is paying, which the card says; on the page, the kit's code panel for the newest code this
+ * person made for the session, read from the session's codes (`listWalkInCodes`), or a code made as the
+ * page opens where none is kept, and New code and Add another walk-in, which make a session walk-in code
+ * (`createWalkInCode`) and come back to the page.
  *
  * The code's secret, which the server gives once, is kept in the session store on the frontend's own
  * server, encrypted, under {@see self::SESSION} by the session, and nowhere else: never in an address of the
- * card, a link, a field or the log. The card puts it into the page only inside the address the script
+ * page, a link, a field or the log. The page puts it into the page only inside the address the script
  * draws the QR code from. It is kept while that code is open, with the moment the code runs out beside it,
  * and any read of the keeper past that moment drops it, the list of classes and the card of a class whose
  * attendance is submitted among them ({@see self::dropRunOut()}). It is forgotten sooner once the code is
@@ -46,6 +49,15 @@ final readonly class TeachingWalkIns
 
     /** The name Add a walk-in is refused under. */
     public const string FORM = 'walkInCode';
+
+    /** The id of the walk-in page's hidden form that New code and Add another walk-in send. */
+    public const string NEW_CODE_FORM = 'walkInNewCode';
+
+    /** The id of the walk-in page's hidden form that Close sends. */
+    public const string CLOSE_FORM = 'walkInClose';
+
+    /** What the walk-in's page says where the person may not make a code. */
+    public const string NOT_OFFERED = 'You can\'t add a walk-in to this class.';
 
     /** The most codes one session keeps at once; the oldest goes first. */
     private const int MOST = 3;
@@ -70,23 +82,21 @@ final readonly class TeachingWalkIns
     ) {}
 
     /**
-     * Make a code for the session, keep it, and go back to the card.
+     * Make a code for the session, keep it, and go back to the walk-in's page, refused or not.
      *
      * @param  Request  $request  The form, with its idempotency key.
      * @param  string  $sessionId  The class.
      */
     public function make(Request $request, string $sessionId): RedirectResponse
     {
-        $card = $this->card($sessionId);
+        $page = $this->urls->route('portal.teaching.walkIn', ['sessionId' => $sessionId]);
         $code = $this->api->createWalkInCode($sessionId, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($code instanceof Refusal) {
-            return $this->outcome->refused($request, $code, 'createWalkInCode', self::FORM, $card);
+            return $this->outcome->refused($request, $code, 'createWalkInCode', self::FORM, $page);
         }
-        if ($code->secret !== null && $code->secret !== '') {
-            $this->keep($sessionId, $code->id, $code->secret, $code->expiresAt);
-        }
+        $this->keepMade($sessionId, $code);
 
-        return new RedirectResponse($card, 303);
+        return new RedirectResponse($page, 303);
     }
 
     /**
@@ -110,30 +120,59 @@ final readonly class TeachingWalkIns
     }
 
     /**
-     * What the card draws of the session walk-in: Add a walk-in where the person may make a code, the panel
-     * of the code kept where they may, and how many people are paying. The person may make a code as one of the session's
-     * instructors who may take its attendance now, while it is not canceled and its attendance is not
-     * submitted, which is who the server lets make one.
+     * What the card draws of the session walk-in: Walk-in, the walk-in's page, where the person may make a
+     * code, and how many people are paying. The person may make a code as one of the session's instructors
+     * who may take its attendance now, while it is not canceled and its attendance is not submitted, which is
+     * who the server lets make one.
      *
-     * @param  Request  $request  The request, for the key Add a walk-in carries.
      * @param  Session  $session  The class.
-     * @return array{make: ?array{action: string, key: string}, close: string, panel: ?array{state: CodePanelState, names: list<string>, address: ?string}, paying: int}
+     * @return array{page: ?string, paying: int}
      */
-    public function of(Request $request, Session $session): array
+    public function of(Session $session): array
     {
-        $codes = $this->codes($session->id);
+        return [
+            'page' => $this->mayMake($session) ? $this->urls->route('portal.teaching.walkIn', ['sessionId' => $session->id]) : null,
+            'paying' => self::payingAmong($this->codes($session->id) ?? []),
+        ];
+    }
+
+    /**
+     * What the walk-in's page draws (EVT-40, POR-12): the panel of the code kept, open, paying, used or ended,
+     * the last two said once; where none is kept, a code made as the page opens, as Walk-in made one
+     * (`createWalkInCode`, a key of its own), and drawn open; the refusal of that code, or of New code or Add
+     * another walk-in that came back here, in the server's words; and the forms New code, Add another walk-in
+     * and Close send. Nothing is made, and nothing is drawn but the refusal, where the person may not make a
+     * code ({@see self::mayMake()}), which `offered` says.
+     *
+     * @param  Request  $request  The request, for the key New code carries.
+     * @param  Session  $session  The class.
+     * @param  ?ShownRefusal  $refused  The refusal the last press of New code or Add another walk-in left; null for none.
+     * @return array{offered: bool, make: ?array{action: string, key: string}, close: string, panel: ?array{state: CodePanelState, names: list<string>, address: ?string}, refusal: ?ShownRefusal}
+     */
+    public function page(Request $request, Session $session, ?ShownRefusal $refused): array
+    {
         $mayMake = $this->mayMake($session);
-        $panel = $mayMake ? $this->panel($session->id, $codes) : null;
-        $paying = self::payingAmong($codes ?? []);
+        $panel = $mayMake ? $this->panel($session->id, $this->codes($session->id)) : null;
+        $refusal = $refused;
+        if ($mayMake && $panel === null && $refusal === null) {
+            $code = $this->api->createWalkInCode($session->id, $this->keys->fresh());
+            if ($code instanceof Refusal) {
+                $refusal = ShownRefusal::of($code);
+            } else {
+                $this->keepMade($session->id, $code);
+                $panel = $code->secret === null || $code->secret === '' ? null : $this->open($session->id, $code->id, $code->secret);
+            }
+        }
 
         return [
+            'offered' => $mayMake,
             'make' => $mayMake ? [
                 'action' => $this->urls->route('portal.teaching.walkInCodes', ['sessionId' => $session->id]),
                 'key' => $this->keys->forForm($request, self::FORM),
             ] : null,
             'close' => $this->urls->route('portal.teaching.walkInCode.close', ['sessionId' => $session->id]),
             'panel' => $panel,
-            'paying' => $paying,
+            'refusal' => $refusal,
         ];
     }
 
@@ -302,6 +341,19 @@ final readonly class TeachingWalkIns
         $this->forget($sessionId);
 
         return ['state' => $state, 'names' => $names, 'address' => null];
+    }
+
+    /**
+     * Keep a code just made for its session, where the server gave its secret.
+     *
+     * @param  string  $sessionId  The class.
+     * @param  WalkInCode  $code  The code made.
+     */
+    private function keepMade(string $sessionId, WalkInCode $code): void
+    {
+        if ($code->secret !== null && $code->secret !== '') {
+            $this->keep($sessionId, $code->id, $code->secret, $code->expiresAt);
+        }
     }
 
     /**

@@ -226,9 +226,9 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::roster());
         $html = (string) $this->get(self::roster(), InPlace::read(ShowTeachingCard::ROSTER))->assertOk()->getContent();
 
-        $parts = InPlace::parts($html, ShowTeachingCard::ROSTER);
-        $this->assertMatchesRegularExpression('#id="rosterRow-'.A::id('amy').'"#', $parts['cardRoster']);
-        $this->assertStringContainsString('data-mh-target="'.ShowTeachingCard::ROSTER.'"', $parts['cardRoster'], 'The rows and More name the same parts here as on the card.');
+        $roster = InPlace::part($html, 'cardRoster');
+        $this->assertMatchesRegularExpression('#id="rosterRow-'.A::id('amy').'"#', $roster);
+        $this->assertStringContainsString('data-mh-target="'.ShowTeachingCard::ROSTER.'"', $roster, 'The rows and More name the same parts here as on the card.');
         $this->assertStringNotContainsString('data-testid="done"', $html);
     }
 
@@ -541,11 +541,11 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
         $this->assertStringContainsString('<span data-testid="classDocuments">Documents: <a href="http://localhost/portal/documents/'.$rules.'" data-testid="classDocumentsLink">Laser safety rules</a></span>', $html);
         $this->assertStringContainsString('Waiting to sign: Liability agreement and Laser safety rules</span>', $html);
         $this->assertSame(2, substr_count($html, 'data-testid="rosterRowSigningCode"'));
-        $this->assertStringContainsString('<input type="hidden" name="documentId" value="'.$rules.'">', $html);
-        $this->assertStringContainsString('>Code: Laser safety rules<span class="visually-hidden"> for Zed Waiting</span></button>', $html);
+        $this->assertStringContainsString('href="'.self::person('zed').'/signing-code?documentId='.$rules.'" data-mh-modal', $html);
+        $this->assertStringContainsString('>Code: Laser safety rules<span class="visually-hidden"> for Zed Waiting</span></a>', $html);
     }
 
-    public function test_an_admins_roster_offers_show_code_to_sign_with_its_panel_above_the_roster_and_email_the_link_on_the_sheet(): void
+    public function test_an_admins_roster_offers_show_code_to_sign_which_opens_its_page_in_the_modal_and_email_the_link_on_the_sheet(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsRosterMineView, PermissionKey::EventsSessionSubmitAttendance, PermissionKey::EventsAttendanceEdit, PermissionKey::EventsCheckInDelete, PermissionKey::EventsCheckInEdit, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $waiting = static fn (): array => [[self::registrant('zed', 'Zed Waiting', ['etag' => '"r8afd5d698b331956c412de9e59c85cb5"', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]], 'emailHint' => 'z•••@e•••.org'])], [self::checkIn('zed', 'Zed Waiting', ['etag' => '"reca3c58f9743459a25c43e2c9323e53e"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])]];
@@ -557,19 +557,26 @@ final class AttendanceScreensTest extends SessionsScreenTestCase
             'createdBy' => null, 'createdAt' => self::at('now'), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null];
         $this->api->respond('POST', $made, 201, ['etag' => '"rc1d266b18a9fd59fa8a01fda225c06c6"', ...$request, 'secret' => 'AdminSecretAdminSecretAdminSecretAdminSec1']);
 
+        $page = self::person('zed').'/signing-code?documentId='.A::id('liability');
         $roster = (string) $this->get(self::roster())->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($at, '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">#', $roster);
-        $this->post($at, ['delivery' => 'code', 'idempotencyKey' => str_repeat('a', 32)])->assertStatus(303)->assertRedirect(self::roster());
-        $this->assertSame(['delivery' => 'code'], $this->api->callsTo('POST', $made)[0]['body']);
+        $this->assertStringContainsString('<a class="btn btn-primary" href="'.e($page).'" data-mh-modal data-mh-tour-target="signingCode" data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowSigningCode">Show code', $roster);
+        $this->assertStringNotContainsString('id="signingPanel"', $roster, 'The roster draws no code.');
+        $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $roster, 'The roster loads the script its modal\'s page needs.');
 
         $this->scriptRoster(self::readable(), ...$waiting());
-        $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT.'/signatureRequests', 200, A::list([$request]));
-        $html = (string) $this->get(self::roster())->assertOk()->getContent();
+        $this->api->fallback('GET', '/api/v1/sessions/'.self::EVENT.'/signatureRequests', 200, A::list([]));
+        $code = $this->get($page, [RespondToModal::HEADER => '1'])->assertOk();
+        self::assertAdminPage($code);
+        $html = (string) $code->getContent();
+        $this->assertSame(['delivery' => 'code', 'documentId' => A::id('liability')], $this->api->callsTo('POST', $made)[0]['body']);
+        $this->assertStringContainsString('data-mh-modal-title="Code to sign for Zed Waiting"', $html);
         $this->assertStringContainsString('<span data-mh-walk-in-code="'.e('http://localhost/sign?request='.A::id('code').'&secret=AdminSecretAdminSecretAdminSecretAdminSec1').'"></span>', $html);
         $this->assertStringContainsString('<li>For Zed Waiting only. The code lasts 10 minutes.</li>', $html);
-        $this->assertStringContainsString('<form method="post" action="'.self::roster().'/signing-code" id="signingClose" data-mh-target="'.ShowTeachingCard::ROSTER.'">', $html);
-        $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'id="signingPanel"'), 'Above the roster.');
-        $this->assertMatchesRegularExpression('#<script src="/assets/portal/walkIn\.js\?v=\d+" defer></script>#', $html);
+        $this->assertStringContainsString('<form method="post" action="'.self::roster().'/signing-code" id="signingClose">', $html);
+
+        $this->api->respond('POST', $made, 201, ['etag' => '"rc1d266b18a9fd59fa8a01fda225c06c6"', ...$request, 'secret' => 'AdminSecretAdminSecretAdminSecretAdminSec2']);
+        $this->post($at, ['delivery' => 'code', 'documentId' => A::id('liability'), 'idempotencyKey' => str_repeat('a', 32)])->assertStatus(303)->assertRedirect($page);
+        $this->get(self::person('someoneElse').'/signing-code')->assertNotFound();
 
         $this->scriptRoster(self::readable(), ...$waiting());
         $sheet = $this->get(self::person('zed'))->assertOk();

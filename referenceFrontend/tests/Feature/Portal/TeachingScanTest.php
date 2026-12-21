@@ -6,6 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Kit\SendScanSample;
 use App\Http\Controllers\Kit\ShowRosterParts;
+use App\Http\Controllers\Portal\Teaching\ShowScan;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
@@ -23,12 +24,12 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\PricingLevelAnswers;
 
 /**
- * A code scanned on the teaching card (docs/design.md POR-12, EVT-9, SEC-19), with the client faked: the
- * panel drawn hidden where the person may take attendance and not where they may not; the scan's call
- * with the code and a key made for it; each answer's tone and words in the panel; the second
- * factor's lead; the script and the decoder's address on the card and on no other page; the decoder's
- * folder; and the code kept in no page, header, log line, session or old input after a scan of each
- * outcome.
+ * A code scanned on the teaching card (docs/design.md POR-12, EVT-9, SEC-19), with the client faked: Scan on
+ * the card opening the scan page in the modal, which draws the panel hidden where the person may take
+ * attendance, and says so where they may not; the page with script off, which takes a code typed; the scan's
+ * call with the code and a key made for it, coming back to the scan page; each answer's tone and words in
+ * the panel; the second factor's lead; the script on the card and on no other page; the decoder's folder;
+ * and the code kept in no page, header, log line, session or old input after a scan of each outcome.
  */
 final class TeachingScanTest extends PortalTestCase
 {
@@ -66,20 +67,39 @@ final class TeachingScanTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/sessionWaitlistEntries', 200, A::list([]));
     }
 
-    public function test_the_panel_is_drawn_hidden_above_the_roster_where_the_person_may_take_attendance_with_its_form_and_its_script(): void
+    public function test_scan_on_the_card_opens_the_scan_page_in_the_modal_which_holds_the_panel_hidden_with_its_form_and_the_card_loads_the_script(): void
     {
         $this->signInTeaching();
         $this->scriptRoster(true);
 
-        $page = $this->get(self::card())->assertOk();
-        $html = (string) $page->getContent();
+        $card = (string) $this->get(self::card())->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<div id="scanPanel" class="mb-3" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR\.js\?v=\d+" data-mh-tour-target="scanPanel" hidden>#', $html);
+        $this->assertStringContainsString('href="'.self::card().'/scan" data-mh-modal="" data-mh-tour-target="scanPanel" data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="scanButton">', InPlace::part($card, 'cardBar'));
+        $this->assertMatchesRegularExpression('#<script src="/assets/portal/scan\.js\?v=\d+" defer></script>#', $card, 'The modal runs no script of its page: the card loads it.');
+        $this->assertStringNotContainsString('id="scanPanel"', $card, 'No panel stands on the card.');
+
+        $html = (string) $this->get(self::card().'/scan', [RespondToModal::HEADER => '1'])->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<section class="[^"]*" data-mh-modal-body data-mh-modal-title="Scan"[^>]*\sdata-mh-modal-stays data-mh-modal-changes#', $html, 'Each scan is answered in the dialog, and its close redraws the card.');
+        $this->assertMatchesRegularExpression('#<div id="scanPanel" class="mb-3" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR\.js\?v=\d+" hidden>#', $html);
         $this->assertMatchesRegularExpression('#<video playsinline muted data-mh-scan-video></video>#', $html);
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/scan" id="scanForm" hidden data-mh-target="'.ShowTeachingCard::SCAN.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="credential" value="">\s*</form>#', $html);
-        $this->assertMatchesRegularExpression('#<script src="/assets/portal/scan\.js\?v=\d+" defer></script>#', $html);
-        $this->assertLessThan(strpos($html, 'id="cardRoster"'), strpos($html, 'id="scanPanel"'), 'The panel stands above the roster.');
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(self::card(), '#').'/scan" id="scanForm" hidden>\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="credential" value="">\s*</form>#', $html);
+        $this->assertStringContainsString(e(ShowScan::NO_CAMERA), $html);
         $this->assertStringNotContainsString('idempotencyKey" value', substr($html, (int) strpos($html, 'id="scanForm"'), 400), 'The scan\'s form carries no key.');
+    }
+
+    public function test_with_script_off_the_scan_page_takes_a_code_typed_under_the_last_answer(): void
+    {
+        $this->signInTeaching();
+        $this->scriptRoster(true);
+        $this->api->respond('POST', $this->checkIns(), 201, self::checkInResponse());
+
+        $html = (string) $this->get(self::card().'/scan')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<noscript>\s*<form method="post" action="'.preg_quote(self::card(), '#').'/scan" id="scanTyped" data-testid="scanTyped">.*?name="credential".*?form="scanTyped" data-testid="scanTypedPanelButton">.*?Check in</button>.*?</form>\s*</noscript>#s', $html);
+
+        $this->post(self::card().'/scan', ['credential' => self::CODE])->assertRedirect(self::card().'/scan');
+        $typed = (string) $this->get(self::card().'/scan')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#data-testid="scanTypedPanelAnswer"><svg.*?</svg>\s*<span class="mh-scan__word visually-hidden">Accepted:</span>\s*Amy Arrived is checked in\.</p>#s', $typed);
+        $this->assertStringNotContainsString(self::CODE, $typed, 'What was typed is not drawn back.');
     }
 
     public function test_the_panel_and_its_script_are_not_drawn_where_the_person_may_not_take_attendance(): void
@@ -93,6 +113,9 @@ final class TeachingScanTest extends PortalTestCase
         $this->assertStringNotContainsString('id="scanPanel"', $html);
         $this->assertStringNotContainsString('scan.js', $html);
         $this->assertStringNotContainsString('jsQR.js', $html);
+        $page = (string) $this->get(self::card().'/scan')->assertOk()->getContent();
+        $this->assertStringContainsString('data-testid="scanNotPermitted"', $page, 'Its page says so and draws no panel.');
+        $this->assertStringNotContainsString('id="scanPanel"', $page);
     }
 
     public function test_no_other_page_carries_the_script_or_the_decoders_address(): void
@@ -108,12 +131,12 @@ final class TeachingScanTest extends PortalTestCase
         }
     }
 
-    public function test_a_scan_calls_check_in_with_the_code_and_a_key_made_for_it_and_comes_back_to_the_roster(): void
+    public function test_a_scan_calls_check_in_with_the_code_and_a_key_made_for_it_and_comes_back_to_the_scan_page(): void
     {
         $this->signInTeaching();
         $this->api->respond('POST', $this->checkIns(), 201, self::checkInResponse());
 
-        $this->post(self::card().'/scan', ['credential' => self::CODE, 'idempotencyKey' => str_repeat('a', 32)])->assertStatus(303)->assertRedirect(self::card());
+        $this->post(self::card().'/scan', ['credential' => self::CODE, 'idempotencyKey' => str_repeat('a', 32)])->assertStatus(303)->assertRedirect(self::card().'/scan');
 
         $call = $this->api->callsTo('POST', $this->checkIns())[0];
         $this->assertSame(['credential' => self::CODE], $call['body']);
@@ -139,34 +162,32 @@ final class TeachingScanTest extends PortalTestCase
         foreach ($answers as [$status, $answer]) {
             $this->api->respond('POST', $this->checkIns(), $status, $answer);
         }
-        $offer = '<span class="d-block mt-2"><button type="submit" class="btn mh-btn--soft" form="walkInNewCode" data-mh-tour-target="addWalkIn" data-testid="scanWalkIn">Add a walk-in</button></span>';
+        $offer = '<span class="d-block mt-2"><a class="btn mh-btn--soft" href="'.self::card().'/walk-in" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="scanWalkIn">Add a walk-in</a></span>';
         foreach ($answers as $answer) {
             [, , $tone, $word, $words] = $answer;
             $offered = $answer[5] ?? false;
-            $this->post(self::card().'/scan', ['credential' => self::CODE])->assertRedirect(self::card());
+            $this->post(self::card().'/scan', ['credential' => self::CODE])->assertRedirect(self::card().'/scan');
 
-            $page = $this->get(self::card())->assertOk();
+            $page = $this->get(self::card().'/scan')->assertOk();
             $this->assertMatchesRegularExpression('#<p class="mh-scan__answer mh-scan__answer--'.$tone.'" role="status" data-testid="scanPanelAnswer"><svg.*?</svg>\s*<span class="mh-scan__word visually-hidden">'.$word.':</span>\s*'.preg_quote(e($words), '#').($offered === true ? preg_quote($offer, '#') : '').'</p>#s', (string) $page->getContent(), $words);
-            $page->assertDontSee('data-testid="scanRefused"', false);
+            $page->assertDontSee('data-mh-modal-refusal', false);
         }
-        $this->get(self::card())->assertOk()->assertSee('<p class="mh-scan__answer" role="status" data-testid="scanPanelAnswer"></p>', false);
+        $this->get(self::card().'/scan')->assertOk()->assertSee('<p class="mh-scan__answer" role="status" data-testid="scanPanelAnswer"></p>', false);
     }
 
-    public function test_a_scan_in_place_draws_its_answer_and_its_offer_in_the_panel_with_the_roster(): void
+    public function test_a_scan_from_the_modal_comes_back_to_the_scan_page_in_the_dialog_with_its_answer_and_its_offer(): void
     {
         $this->signInTeaching();
         $this->scriptRoster(true);
         $this->api->respond('POST', $this->checkIns(), 422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class. A seat is free.')['error'] + ['seatFree' => true]]);
 
-        $this->call('POST', self::card().'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowTeachingCard::SCAN, self::card()))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
-        $html = (string) $this->get(self::card(), InPlace::read(ShowTeachingCard::SCAN))->assertOk()->getContent();
+        $this->post(self::card().'/scan', ['credential' => self::CODE], [RespondToModal::HEADER => '1'])
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card().'/scan');
+        $html = (string) $this->get(self::card().'/scan', [RespondToModal::HEADER => '1'])->assertOk()->getContent();
 
-        $parts = InPlace::parts($html, ShowTeachingCard::SCAN);
-        $this->assertMatchesRegularExpression('#data-testid="scanPanelAnswer">.*?This person is not registered for this class\. A seat is free\..*?form="walkInNewCode"[^>]*>Add a walk-in</button>#s', $parts['cardScan'], 'The answer and its offer are drawn in the panel.');
-        $this->assertStringContainsString('<video playsinline="" muted="" data-mh-scan-video=""></video>', $parts['cardScan'], 'The panel holds the camera\'s view, which the script keeps.');
-        $this->assertStringContainsString('id="walkInNewCode" data-mh-target="'.ShowTeachingCard::SCAN.'"', $parts['cardCodes'], 'The offer sends the walk-in\'s form, which names the same parts.');
-        $this->assertStringContainsString('Amy Arrived', $parts['cardRoster']);
+        $this->assertMatchesRegularExpression('#data-testid="scanPanelAnswer">.*?This person is not registered for this class\. A seat is free\..*?href="'.preg_quote(self::card(), '#').'/walk-in" data-mh-modal data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="scanWalkIn">Add a walk-in</a>#s', $html, 'The answer and its offer are drawn in the panel, the offer a page the dialog opens.');
+        $this->assertStringContainsString('<video playsinline muted data-mh-scan-video></video>', $html, 'The panel holds the camera\'s view, which the script keeps.');
+        $this->assertStringNotContainsString('This person is not registered', (string) $this->get(self::card().'/scan')->assertOk()->getContent(), 'The answer is said once.');
     }
 
     public function test_a_scan_refused_for_the_second_factor_leads_to_it_as_a_mark_does_and_keeps_no_code(): void
@@ -176,11 +197,11 @@ final class TeachingScanTest extends PortalTestCase
         $this->api->respond('POST', $this->checkIns(), 403, A::refusal('secondFactorNeeded', 'Give your second factor again.'));
         $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
 
-        $sent = $this->post(self::card().'/scan', ['credential' => self::CODE])->assertRedirect(self::card());
+        $sent = $this->post(self::card().'/scan', ['credential' => self::CODE])->assertRedirect(self::card().'/scan');
 
         $this->assertEmpty(session(Reauthentications::SESSION_KEY, []), 'No form waits for the dialog: the code is never kept.');
-        $page = $this->get(self::card())->assertOk();
-        $page->assertSee('data-testid="scanRefused"', false)->assertSeeText('Give your second factor again.')
+        $page = $this->get(self::card().'/scan')->assertOk();
+        $page->assertSee('data-mh-modal-refusal', false)->assertSeeText('Give your second factor again.')
             ->assertSee('data-testid="confirmDialog"', false)->assertSee('href="#confirmDialog"', false);
         $this->assertKeptNowhere($sent, $page);
     }
@@ -206,7 +227,7 @@ final class TeachingScanTest extends PortalTestCase
             $sent = $this->post(self::card().'/scan', ['credential' => self::CODE]);
             $this->assertSame(self::CODE, $this->api->callsTo('POST', $this->checkIns())[$outcome]['body']['credential'] ?? null, 'The code was passed on.');
             $this->assertKeptNowhere($sent);
-            $this->assertKeptNowhere($sent, $this->get(self::card()));
+            $this->assertKeptNowhere($sent, $this->get(self::card().'/scan'));
         }
         $this->assertCount(count($outcomes), $this->api->callsTo('POST', $this->checkIns()), 'Each outcome was answered.');
         $this->assertNotSame([], $this->log->entries(), 'The refusals were logged, so the log is searched.');

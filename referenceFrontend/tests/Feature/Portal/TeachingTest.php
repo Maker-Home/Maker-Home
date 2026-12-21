@@ -461,7 +461,8 @@ final class TeachingTest extends PortalTestCase
         self::assertPortalPage($page);
         $page->assertSeeTextInOrder(['Woodshop basics', $this->now->format('D j F').' · 6:00 pm to 8:00 pm · Area one', 'Check-in open · starts in 6 hours', '0', 'of 2 here', '3 guests', 'Scan', 'Walk-in', 'Not here yet (2)', 'Amy Arrived', 'Bob Brown', 'with 3 guests']);
         $page->assertDontSeeText('Registered')->assertDontSee('data-testid="classFacts"', false);
-        $page->assertSeeInOrder(['data-testid="classOptions"', 'data-testid="classSummary"', 'data-testid="cardBar"', 'data-testid="scanButton"', 'data-testid="addWalkIn"', 'data-testid="scanPanel"', 'id="cardRoster"'], false);
+        $page->assertSeeInOrder(['data-testid="classOptions"', 'data-testid="classSummary"', 'data-testid="cardBar"', 'data-testid="scanButton"', 'data-testid="addWalkIn"', 'id="cardRoster"'], false);
+        $page->assertDontSee('data-testid="scanPanel"', false)->assertDontSee('id="cardScan"', false);
         $page->assertDontSee('data-testid="submitAttendance"', false);
     }
 
@@ -488,8 +489,8 @@ final class TeachingTest extends PortalTestCase
         $this->assertSame(1, substr_count(self::groupOf($html, 'didNotCome'), '>Check in<span'), 'A no-show has Check in too, since they may arrive after all.');
         $this->assertStringNotContainsString('<form', self::groupOf($html, 'here'), 'A person here has no button but More where the class grants nothing.');
         $this->assertStringContainsString('data-testid="rosterRowTime"', self::groupOf($html, 'here'));
-        $this->assertSame(1, substr_count(self::groupOf($html, 'waiting'), '<form'), 'A person waiting has Show code alone.');
-        $this->assertStringContainsString('>Show code<span', self::groupOf($html, 'waiting'));
+        $this->assertStringNotContainsString('<form', self::groupOf($html, 'waiting'), 'A person waiting has Show code alone, a link.');
+        $this->assertSame(1, substr_count(self::groupOf($html, 'waiting'), '>Show code<span'));
         foreach (['zed', 'amy', 'bob', 'dan'] as $word) {
             $page->assertSee('href="'.self::person($word).'" data-mh-modal data-mh-tour-target="rowMore" data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowMore"', false);
         }
@@ -928,7 +929,7 @@ final class TeachingTest extends PortalTestCase
         $parts = InPlace::parts($html, ShowTeachingCard::WHOLE);
         $this->assertStringContainsString('Attendance submitted', $parts['cardFacts']);
         $this->assertStringContainsString('Did not come (1)', $parts['cardRoster']);
-        foreach (['cardScan', 'cardBar'] as $emptied) {
+        foreach (['cardCodes', 'cardBar'] as $emptied) {
             $this->assertStringNotContainsString('<button', $parts[$emptied], $emptied.' offers nothing more.');
         }
         $this->assertStringContainsString('data-mh-notice data-testid="done">Attendance submitted</div>', $html);

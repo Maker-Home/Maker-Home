@@ -86,7 +86,7 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
         $this->assertStringContainsString('Waiting to sign (1)', $roster);
         $this->assertStringContainsString('Waiting to sign: Liability agreement</span>', $roster);
         $this->assertSame(1, substr_count($roster, 'data-testid="rosterRowSigningCode"'), 'One button.');
-        $this->assertStringContainsString('<input type="hidden" name="documentId" value="'.A::id('liability').'">', $roster);
+        $this->assertStringContainsString('href="'.e($this->codePage('liability')).'" data-mh-modal', $roster);
     }
 
     public function test_a_person_who_arrived_and_has_nothing_left_is_under_not_here_yet_with_check_in_which_checks_them_in(): void
@@ -133,7 +133,7 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
         }
     }
 
-    public function test_where_two_are_left_the_row_offers_a_code_for_each_and_each_sends_its_own_document(): void
+    public function test_where_two_are_left_the_row_offers_a_code_for_each_and_each_opens_its_own_documents_page(): void
     {
         $this->signInTeaching();
         $this->scriptClass();
@@ -142,14 +142,13 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
         $row = $this->waitingRow();
 
         $this->assertSame(2, substr_count($row, 'data-testid="rosterRowSigningCode"'));
-        foreach ([[A::id('liability'), 'Liability agreement'], [A::id('laserRules'), 'Laser safety rules']] as [$documentId, $title]) {
-            $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="documentId" value="'.$documentId.'">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary"[^>]*>Code: '.$title.'<span class="visually-hidden"> for Zed Waiting</span></button>#', $row);
+        foreach (['liability' => 'Liability agreement', 'laserRules' => 'Laser safety rules'] as $word => $title) {
+            $this->assertMatchesRegularExpression('#<a class="btn btn-primary" href="'.preg_quote(e($this->codePage($word)), '#').'" data-mh-modal[^>]*data-mh-target="'.ShowTeachingCard::ROSTER.'" data-testid="rosterRowSigningCode">Code: '.$title.'<span class="visually-hidden"> for Zed Waiting</span></a>#', $row);
         }
-        preg_match_all('#name="idempotencyKey" value="([0-9a-f]{32})"#', $row, $keys);
-        $this->assertCount(2, array_unique($keys[1]), 'Each form carries a key of its own.');
+        $this->assertStringNotContainsString('<form', $row);
         $this->api->respond('POST', $this->createPath(), 201, $this->request('rules', 'open', ['secret' => self::SECRET]));
 
-        $this->post($this->requestsAt(), ['delivery' => 'code', 'documentId' => A::id('laserRules'), 'idempotencyKey' => $keys[1][1]])->assertStatus(303)->assertRedirect(self::card());
+        $this->get($this->codePage('laserRules'))->assertOk()->assertSee('secret='.self::SECRET, false);
 
         $this->assertSame(['delivery' => 'code', 'documentId' => A::id('laserRules')], $this->api->callsTo('POST', $this->createPath())[0]['body']);
     }
@@ -161,9 +160,9 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
         $this->makeCode('rules', self::SECRET);
         $this->scriptRequests([$this->request('rules', 'open')]);
 
-        $codes = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardCodes');
+        $codes = (string) $this->get($this->codePage('laserRules'))->assertOk()->getContent();
 
-        $this->assertSeeInOrderIn($codes, ['<li>They read Laser safety rules and sign it there.</li>', '<li>Once everything is signed, they\'re checked in.</li>']);
+        $this->assertSeeInOrderIn($codes, ['<li>They read Laser safety rules and sign it there.</li>', '<li>Once everything is signed, they&#039;re checked in.</li>']);
         $this->assertMatchesRegularExpression('#id="signingNewCode"[^>]*>\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<input type="hidden" name="documentId" value="'.A::id('laserRules').'">#', $codes);
     }
 
@@ -175,10 +174,11 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
         $this->scriptClass(['toSign' => [self::agreement(['person'], ['person'])]]);
         $this->scriptRequests([$this->request('rules', 'signed')]);
 
-        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $html = (string) $this->get($this->codePage())->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Used:</span>\s*Zed Waiting signed Laser safety rules\. Still to sign: Liability agreement\.</p>#', $html);
-        $this->assertStringContainsString('Waiting to sign: Liability agreement', InPlace::part($html, 'cardRoster'), 'The row is the server\'s: still waiting.');
+        $this->assertMatchesRegularExpression('#id="signingNewCode"[^>]*>.*?<input type="hidden" name="documentId" value="'.A::id('liability').'">#s', $html, 'New code asks what is left.');
+        $this->assertStringContainsString('Waiting to sign: Liability agreement', InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardRoster'), 'The row is the server\'s: still waiting.');
     }
 
     public function test_the_sheet_offers_a_form_and_a_key_for_each_left_and_each_send_names_its_document(): void
@@ -224,14 +224,14 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
 
         $this->assertStringContainsString('Waiting to sign: Laser safety rules</span>', $roster);
         $this->assertStringContainsString('1 waiting to sign', InPlace::part($html, 'cardFacts'));
-        $this->assertStringContainsString('<input type="hidden" name="documentId" value="'.A::id('laserRules').'">', $this->waitingRow());
+        $this->assertStringContainsString('href="'.e($this->codePage('laserRules')).'" data-mh-modal', $this->waitingRow());
         $this->assertStringContainsString('Waiting to sign: Laser safety rules.', $sheet);
         $this->assertStringContainsString('<input type="hidden" name="documentId" value="'.A::id('laserRules').'">', $sheet);
         $this->assertStringNotContainsString('Liability agreement', $sheet);
         $this->makeCode('rules', self::SECRET);
         $this->scriptRequests([$this->request('rules', 'open')]);
 
-        $codes = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardCodes');
+        $codes = (string) $this->get($this->codePage('laserRules'))->assertOk()->getContent();
 
         $this->assertStringContainsString('<li>They read Laser safety rules and sign it there.</li>', $codes);
     }
@@ -251,7 +251,7 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
         $this->assertStringContainsString('1 waiting to sign', InPlace::part($html, 'cardFacts'));
     }
 
-    public function test_a_document_the_server_refuses_is_drawn_beside_its_row_in_the_servers_words(): void
+    public function test_a_document_the_server_refuses_is_drawn_on_its_code_page_in_the_servers_words(): void
     {
         $this->signInTeaching();
         $this->scriptClass();
@@ -259,10 +259,11 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
         $words = 'That document is not one Zed Waiting has left to sign.';
         $this->api->respond('POST', $this->createPath(), 422, A::refusal('unknownReference', $words, ['documentId' => $words]));
 
-        $this->post($this->requestsAt(), ['delivery' => 'code', 'documentId' => A::id('laserRules'), 'idempotencyKey' => bin2hex(random_bytes(16))])->assertStatus(303)->assertRedirect(self::card());
+        $this->post($this->requestsAt(), ['delivery' => 'code', 'documentId' => A::id('laserRules'), 'idempotencyKey' => bin2hex(random_bytes(16))])->assertStatus(303)->assertRedirect($this->codePage('laserRules'));
 
-        $row = $this->waitingRow();
-        $this->assertMatchesRegularExpression('#data-testid="rosterRowRefused">.*'.preg_quote($words, '#').'#s', $row);
+        $page = (string) $this->get($this->codePage('laserRules'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#data-mh-modal-refusal.*'.preg_quote($words, '#').'#s', $page);
+        $this->assertCount(1, $this->api->callsTo('POST', $this->createPath()), 'Drawn with the refusal, the page asks no other code.');
     }
 
     public function test_a_minor_with_the_guardians_part_alone_left_gets_a_code_for_each_and_no_guardian_is_named(): void
@@ -370,7 +371,17 @@ final class TeachingProgramAgreementsTest extends PortalTestCase
     private function makeCode(string $word, string $secret): void
     {
         $this->api->fallback('POST', $this->createPath(), 201, $this->request($word, 'open', ['secret' => $secret]));
-        $this->post($this->requestsAt(), ['delivery' => 'code', 'documentId' => A::id('laserRules'), 'idempotencyKey' => bin2hex(random_bytes(16))])->assertStatus(303)->assertRedirect(self::card());
+        $this->post($this->requestsAt(), ['delivery' => 'code', 'documentId' => A::id('laserRules'), 'idempotencyKey' => bin2hex(random_bytes(16))])->assertStatus(303)->assertRedirect($this->codePage('laserRules'));
+    }
+
+    /**
+     * The page of Zed's code to sign, asking a document where one is named.
+     *
+     * @param  ?string  $documentWord  The document's id word; null for none.
+     */
+    private function codePage(?string $documentWord = null): string
+    {
+        return self::person('zed').'/signing-code'.($documentWord === null ? '' : '?documentId='.A::id($documentWord));
     }
 
     /**

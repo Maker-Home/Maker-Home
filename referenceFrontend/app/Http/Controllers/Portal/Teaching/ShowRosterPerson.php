@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Registrations\OptionChangePlace;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Portal\PortalResponses;
+use App\Services\Portal\TeachingSignatureRequests;
 use App\Services\Sessions\RosterActions;
 use App\Services\Sessions\RosterSheet;
 use App\Support\Admin\IdempotencyKeys;
@@ -87,6 +88,7 @@ final readonly class ShowRosterPerson
             'email' => $signs && $line->checkInId !== null ? [
                 'action' => $this->urls->route('portal.teaching.signatureRequests', [...$at, 'checkInId' => $line->checkInId]),
                 'keyFor' => fn (string $form): string => $this->keys->forForm($request, $form),
+                'codeAt' => fn (?string $documentId): string => $this->urls->route('portal.teaching.signingCode', [...$at, ...($documentId === null ? [] : [TeachingSignatureRequests::DOCUMENT => $documentId])]),
                 'permitted' => $permitted,
             ] : null,
             'completion' => $completes ? $this->urls->route('portal.teaching.completion.clear', $at) : null,

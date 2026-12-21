@@ -2,7 +2,8 @@
 
 /*
  * Taking a session's attendance on the admin's side (docs/design.md EVT-9, EVT-10): the roster, a person's
- * sheet that More on their row opens, each mark with its Undo, the form that names the certifications a person earned, a signature request for a person waiting to sign and Close of its code (AGR-6), and Submit attendance, each mark coming
+ * sheet that More on their row opens, each mark with its Undo, the form that names the certifications a person earned, the page of a person's
+ * code to sign that Show code opens, with New code, which comes back to it, and Close of its code (AGR-6), and Submit attendance, each other mark coming
  * back to the roster; the messages about a person's registration, with whom each went to, and
  * Send (EVT-46); and the form that corrects when an instructor started and stopped the class (INS-2). The session's page leads here. Every route passes the
  * sign-in door, and the API says who may. A person's photo, drawn large, is the page a tap on their row's photo opens.
@@ -19,6 +20,7 @@ use App\Http\Controllers\Admin\Sessions\ShowAttendanceMessages;
 use App\Http\Controllers\Admin\Sessions\ShowAttendanceNotCompleted;
 use App\Http\Controllers\Admin\Sessions\ShowAttendancePerson;
 use App\Http\Controllers\Admin\Sessions\ShowAttendancePhoto;
+use App\Http\Controllers\Admin\Sessions\ShowAttendanceSigningCode;
 use App\Http\Controllers\Admin\Sessions\ShowCorrectTimeEntry;
 use App\Http\Middleware\RequireSignIn;
 use App\Support\Ids;
@@ -39,6 +41,7 @@ Route::prefix('admin/sessions/{sessionId}/attendance')->middleware(RequireSignIn
     Route::patch($person.'/check-ins/{checkInId}', [AttendanceMarks::class, 'changeCheckIn'])->where($checkIn)->name('.checkIns');
     Route::delete($person.'/check-ins/{checkInId}', [AttendanceMarks::class, 'removeCheckIn'])->where($checkIn)->name('.checkIns.remove');
     Route::post($person.'/check-ins/{checkInId}/signature-requests', [AttendanceMarks::class, 'requestSignature'])->where($checkIn)->name('.signatureRequests');
+    Route::get($person.'/signing-code', ShowAttendanceSigningCode::class)->where($registration)->name('.signingCode');
     Route::delete('/signing-code', [AttendanceMarks::class, 'closeSigningCode'])->where($session)->name('.signingCode.close');
     Route::put($person.'/no-show', [AttendanceMarks::class, 'markNoShow'])->where($registration)->name('.noShow');
     Route::delete($person.'/no-show', [AttendanceMarks::class, 'clearNoShow'])->where($registration)->name('.noShow.clear');

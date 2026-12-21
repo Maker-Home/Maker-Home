@@ -70,12 +70,12 @@ final class TeachingCardTourTest extends PortalTestCase
             [null, 'This is a practice class. Nothing you press here is saved, charged or sent.'],
             ['classSummary', 'How many people are here, the guests with them, and anyone still waiting to sign.'],
             ['startTimeEntry', 'Only on a class paid by the hours taught. Press it when you start.'],
-            ['scanPanel', "Scan each person's badge or pass as they arrive. The answer shows here."],
+            ['scanPanel', "Scan opens the camera. Scan each person's badge or pass as they arrive, and the answer shows there."],
             ['addWalkIn', 'A walk-in is a person at the door who is not on the roster. You can let them in even if the class is full or has started.'],
-            ['walkInCode', 'They scan this code with their own phone, then register and pay there. You take no money. One code is for one person and the people they register with them, and lasts ten minutes.'],
+            ['walkInCode', 'Walk-in opens their code. They scan it with their own phone, then register and pay there. You take no money. One code is for one person and the people they register with them, and lasts ten minutes.'],
             ['checkIn', 'Or press Check in beside a name.'],
             ['waitingGroup', 'A person who has something left to sign waits here after you check them in. Show them a code to sign on their phone, or email them the link.'],
-            ['signingCode', 'They scan this code with their own phone and sign there. Or send the link to their email from the three dots.'],
+            ['signingCode', 'Show code opens their code to sign. They scan it with their own phone and sign there. Or send the link to their email from the three dots.'],
             ['rowMore', 'Late, Left early, No-show, the guests who came, and Undo for each.'],
             ['hereGroup', 'Everyone who is checked in.'],
             ['markCompleted', 'Once the class has started, mark each person who passed. They get the certification when you submit attendance.'],
@@ -84,25 +84,23 @@ final class TeachingCardTourTest extends PortalTestCase
         ], array_map(static fn (TourStep $step): array => [$step->target, $step->text], $tour->steps));
     }
 
-    public function test_take_the_tour_sets_the_practice_class_for_the_tour_scans_once_and_the_card_starts_the_tour_once(): void
+    public function test_take_the_tour_sets_the_practice_class_for_the_tour_and_the_card_starts_the_tour_once_lighting_the_bars_buttons(): void
     {
         $this->signInTeaching();
         $this->scriptPractice();
         $this->api->respond('POST', self::PRACTICE_API.'/reset', 200, $this->practiceEvent());
-        $this->api->respond('POST', self::PRACTICE_API.'/checkIns', 422, A::refusal('notRegistered', 'This person is not registered for this class. A seat is free: they can register on their own phone.'));
-        $made = $this->now->format(C::MOMENT);
-        $this->api->respond('POST', self::PRACTICE_API.'/walkInCodes', 201, ['id' => 'p0Wlk001', 'etag' => '"r8156662291f5b484d0e1ce55f285ffee"', 'sessionId' => C::PRACTICE, 'createdAt' => $made, 'expiresAt' => $this->now->modify('+10 minutes')->format(C::MOMENT), 'status' => 'open', 'secret' => 'practice-walkIn-1']);
 
         $this->get(self::TOUR)->assertStatus(303)->assertRedirect(self::PRACTICE);
         $page = $this->get(self::PRACTICE)->assertOk();
         $html = (string) $page->getContent();
 
         $this->assertSame([['forTour' => true]], array_column($this->api->callsTo('POST', self::PRACTICE_API.'/reset'), 'body'));
-        $this->assertCount(1, $this->api->callsTo('POST', self::PRACTICE_API.'/walkInCodes'), 'The tour adds a walk-in, whose code the card draws.');
-        $this->assertSame([['credential' => 'practice']], array_map(static fn (array $call): mixed => is_array($call['body']) ? array_intersect_key($call['body'], ['credential' => true]) : null, $this->api->callsTo('POST', self::PRACTICE_API.'/checkIns')));
+        $this->assertSame([], $this->api->callsTo('POST', self::PRACTICE_API.'/walkInCodes'), 'Walk-in opens its code in the modal: the tour makes none.');
+        $this->assertSame([], $this->api->callsTo('POST', self::PRACTICE_API.'/checkIns'), 'Scan opens in the modal: the tour scans nothing.');
+        $this->assertStringContainsString('data-mh-tour-target="scanPanel" data-mh-target="', $html, 'The scan\'s step lights the bar\'s Scan.');
+        $this->assertStringContainsString('data-mh-tour-target="addWalkIn walkInCode"', $html, 'The walk-in\'s two steps light the bar\'s Walk-in.');
         $this->assertStringContainsString('<ol class="mh-tour" hidden data-mh-tour="teachingCard" data-mh-tour-version="1" data-mh-tour-auto data-mh-tour-prepare="'.self::TOUR.'" data-mh-tour-now data-mh-tour-taken="unknown" data-testid="tour">', $html);
         $this->assertSame(14, substr_count($html, '<li data-mh-tour-step'));
-        $page->assertSeeTextInOrder(['This person is not registered for this class.', 'Add a walk-in']);
         $this->assertSame(1, substr_count($html, 'src="/assets/vendor/driver.js/driver.js.iife.js?v='));
         $this->assertSame(1, substr_count($html, 'src="/assets/tour.js?v='));
 

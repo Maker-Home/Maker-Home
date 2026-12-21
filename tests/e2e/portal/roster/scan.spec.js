@@ -1,5 +1,5 @@
-// The live scan panel of the roster's parts (/components/roster), the teaching card's own with its script,
-// on a phone with touch. The camera is stood in for by a canvas's stream: the spec draws a QR code on a
+// The live scan panel of the roster's parts (/components/roster), the one the teaching card's scan page draws
+// in the kit's modal, with its script, on a phone with touch. The camera is stood in for by a canvas's stream: the spec draws a QR code on a
 // canvas with the committed encoder (public/assets/vendor/qrcode-generator/) and hands its stream to the
 // page in place of the camera's. The suite's browser has no reader of its own, so the page loads the
 // decoder. Scan a code opens the panel, the code read is sent and its answer drawn in place, with no load

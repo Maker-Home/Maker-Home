@@ -21,24 +21,16 @@
     in their place. The refusals of Start class, End class and Submit attendance stand over it.
 
     The bar (<x-action-bar>, #cardBar), fixed to the foot of the window below 62rem and a row of the left
-    column from 62rem: Scan, which opens the scan panel's camera as the panel's own button does
-    (data-mh-scan-opens, public/assets/portal/scan.js), drawn hidden for the script to show where the browser
-    can open a camera; the stage's primary act ($primary, ShowTeachingCard::primary()): Start class, a PUT, End
-    class behind the kit's "are you sure", or Submit attendance behind a box that counts what is about to be
-    submitted (#submitCounts); and Walk-in, which sends the hidden form #walkInNewCode. Once attendance is
-    submitted the bar holds nothing and is not drawn.
+    column from 62rem: Scan, a link to the scan page ($scan, portal.teaching.scan) that opens it in the kit's
+    modal, with the camera's view and the answer to each scan; the stage's primary act ($primary,
+    ShowTeachingCard::primary()): Start class, a PUT, End class behind the kit's "are you sure", or Submit
+    attendance behind a box that counts what is about to be submitted (#submitCounts); and Walk-in, a link to
+    the walk-in's page ($walkIn['page'], portal.teaching.walkIn) that opens it in the modal with its code. Once
+    attendance is submitted the bar holds nothing and is not drawn. Each of those modals, and the code to sign
+    that a row's Show code opens (portal.teaching.signingCode), redraws the card's parts when it closes
+    (ShowTeachingCard::ROSTER).
 
-    Under the bar: the scan panel (#cardScan, portal.teaching.scanPanel), whose own button the bar's Scan stands
-    for, with the answer to the last scan and its offers, in place of the notice; then the walk-in's code panel
-    (<x-code-panel>, #walkInCodePanel, in #cardCodes) of the newest code, open with the address the code opens
-    held for public/assets/portal/walkIn.js to draw as a QR code, or "Turn on scripts to show the code." with
-    script off, and, hidden, "The code could not be drawn. Reload the page.", which the script shows where the
-    encoder cannot load; paying; used, naming everyone on the roster by it (TeachingWalkIns::usedWords()); or
-    ended; and the line that counts people paying. Its New code and Add another walk-in send #walkInNewCode and
-    Close sends #walkInClose. Under it, while the class is not canceled and its attendance not submitted
-    ($signing), the code panel of the code to sign (#signingPanel), with its own lines, open, signed or ended,
-    drawn as the walk-in's is, saying the title of the document it asks, and, once one is signed, what is still
-    left ($signing['words']); its New code sends the hidden form #signingNewCode and Close sends #signingClose.
+    Under the bar (#cardCodes): the line that counts people paying with a walk-in's code.
 
     The roster (#cardRoster): a refusal of it ($rosterRefused) in its place, and otherwise its groups
     ($groups), in the stage's order, each <x-feature::sessions.roster> with a heading and its count, each person
@@ -50,22 +42,20 @@
 
     Every press acts in place (public/assets/parts.js). The card's parts, each drawn always, empty where it
     shows nothing, so a press can name it: the head (#cardHead), the place of a press too early (#cardEarly),
-    the summary (#cardFacts), the bar (#cardBar), the scan panel (#cardScan), the walk-in's and the code to
-    sign's forms and panels (#cardCodes), the roster (#cardRoster) and the reimbursement requests
-    (#cardReimbursements). The parts of the top column are drawn as their contents, so its gaps stay as they
-    were. Each press names the parts it redraws by a set of the controller: a row's press, More and its sheet,
-    the badge, the summary's line of messages, Show code and the code to sign's buttons the roster's
-    (ShowTeachingCard::ROSTER); a scan, the scan's Check in and the walk-in's buttons the roster's with the scan
-    panel (SCAN); Start class and End class the head, the summary, the bar and the roster, whose order follows
-    the stage (TIME); Class options and each act of its sheet the card (FOOT); Withdraw of a reimbursement
-    request the requests (REIMBURSEMENTS); Submit attendance the card (WHOLE). A code panel that a press opens is
-    scrolled into view and focused (data-mh-reveal). The codes, the summary and the roster are drawn as they
-    were when the page was loaded, and the browser's reload shows them as they now are.
+    the summary (#cardFacts), the bar (#cardBar), the line of people paying (#cardCodes), the roster
+    (#cardRoster) and the reimbursement requests (#cardReimbursements). The parts of the top column are drawn as
+    their contents, so its gaps stay as they were. Each press names the parts it redraws by a set of the
+    controller: a row's press, More and its sheet, the badge, the summary's line of messages, Show code, Scan and
+    Walk-in the roster's (ShowTeachingCard::ROSTER); Start class and End class the head, the summary, the bar and
+    the roster, whose order follows the stage (TIME); Class options and each act of its sheet the card (FOOT);
+    Withdraw of a reimbursement request the requests (REIMBURSEMENTS); Submit attendance the card (WHOLE). The
+    summary and the roster are drawn as they were when the page was loaded, and the browser's reload, or the
+    close of a modal the card opened, shows them as they now are.
 
     A refusal of a press is drawn beside it, inside the part it redraws, in the server's words ($refused,
     ShowTeachingCard::refusals()): a row's in that row, Start class's, End class's and Submit's over the
-    summary, a scan's in the scan's place, the walk-in's by its panel; Withdraw of a request, made from the
-    class's sheet, and one that names no place of the card as a notice. What the last press did is the page's
+    summary; Withdraw of a request, made from the class's sheet, and one that names no place of the card as a
+    notice. A scan, a walk-in's code and a code to sign are refused in their own modals. What the last press did is the page's
     notice (<x-notices>), said from $faults. A check-in or Start class answered as too early ($early) draws the
     kit's confirm box with the server's words and one button (admin.events.earlyCheckIn) in #cardEarly.
 
@@ -76,10 +66,11 @@
     always the one for taking; More still opens the sheet, whose acts are drawn disabled the same way. Once the
     attendance is submitted the rows are words for them ($editable false).
 
-    public/assets/portal/scan.js keeps the camera open across a scan and any press that redraws the scan panel;
-    walkIn.js draws each open code again once its part is redrawn. The scripts and the editor's assets the
-    sheet's forms use, Links' and Edit the class's, are loaded by the card where the person may use them
-    ($loads), since the modal runs no script of the page it shows.
+    The card loads the scripts its modals' pages need, since the modal runs no script of the page it shows:
+    public/assets/portal/scan.js, which opens the camera as the scan's modal opens, keeps it across each scan and
+    stops it as the modal closes, where Scan can be pressed; walkIn.js, which draws an open code as a QR code each
+    time the modal shows it, where Walk-in or Show code is offered; and the scripts and the editor's assets the
+    sheet's forms use, Links' and Edit the class's, where the person may use them ($loads).
 
     The practice class (docs/design.md EVT-48, POR-21) is drawn as any class, which the server answers it as,
     with $practice given: at the top a one-line banner that says so ($practice['banner']), with the tour's "?"
@@ -103,14 +94,11 @@
     (ShowTeachingCard, App\Support\Portal\RosterScreen): on an Onboarding class, "Onboarded" in the line
     ($row['onboarded']) and, for a person here, Onboard or Open ($row['onboard']); and it words Submit's box.
 --}}
-@use('App\Enums\CodePanelState')
 @use('App\Http\Controllers\Portal\Teaching\ShowTeachingCard')
-@use('App\Services\Portal\TeachingSignatureRequests')
 @use('App\Services\Portal\TeachingWalkIns')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\InstructorPay\ReimbursementWords')
 <x-notices.from :faults="$faults" />
-@use('App\Support\Portal\PortalShell')
 @use('App\Support\Portal\TeachingCardTour')
 @php
     $practice ??= null;
@@ -132,7 +120,7 @@
         @if ($loads['links'])
             <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
         @endif
-        @if ($walkIn !== null || ($signing ?? null) !== null)
+        @if (($walkIn['page'] ?? null) !== null || ($signing['rows'] ?? []) !== [])
             <script src="/assets/portal/walkIn.js?v={{ (int) filemtime(public_path('assets/portal/walkIn.js')) }}" defer></script>
         @endif
         @if (($practice['done'] ?? false) === true)
@@ -236,7 +224,7 @@
             <x-action-bar :label="'Acts of '.$session->title" part="cardBar" testid="cardBar">
                 @if ($scan !== null)
                     @if ($permitted)
-                        <x-button type="button" icon="qrcode" testid="scanButton" data-mh-scan-opens aria-controls="scanView" aria-expanded="false" hidden>Scan</x-button>
+                        <x-button :href="$scan" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER" icon="qrcode" testid="scanButton" data-mh-tour-target="scanPanel">Scan</x-button>
                     @else
                         <x-permitted-action :when="false" label="Scan" testid="scanPanelButton" />
                     @endif
@@ -263,62 +251,16 @@
                         </x-permitted-action>
                     </div>
                 @endif
-                @if ($walkIn !== null && $walkIn['make'] !== null)
-                    <x-button testid="addWalkIn" form="{{ ShowTeachingCard::WALK_IN_FORM }}">Walk-in</x-button>
+                @if ($walkIn !== null && $walkIn['page'] !== null)
+                    <x-button :href="$walkIn['page']" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER" testid="addWalkIn" data-mh-tour-target="addWalkIn walkInCode">Walk-in</x-button>
                 @elseif ($walkInWithheld)
                     <x-permitted-action :when="$permitted" label="Walk-in" testid="addWalkIn" />
                 @endif
             </x-action-bar>
 
-            <div id="cardScan" data-mh-part>
-                @if ($refused['scan'] !== null)
-                    <div data-testid="scanRefused"><x-refusal :refusal="$refused['scan']" /></div>
-                @endif
-                @if ($scan !== null && $permitted)
-                    @include('portal.teaching.scanPanel', ['scan' => $scan])
-                @endif
-            </div>
-
             <div id="cardCodes" data-mh-part>
-                @if ($refused['walkIn'] !== null)
-                    <div data-testid="walkInRefused"><x-refusal :refusal="$refused['walkIn']" /></div>
-                @endif
-                @if ($walkIn !== null)
-                    <div id="walkInForms" hidden>
-                        @if ($walkIn['make'] !== null)
-                            <form method="post" action="{{ $walkIn['make']['action'] }}" id="{{ ShowTeachingCard::WALK_IN_FORM }}" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::SCAN }}">
-                                @csrf
-                                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $walkIn['make']['key'] }}">
-                            </form>
-                        @endif
-                        <form method="post" action="{{ $walkIn['close'] }}" id="walkInClose" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::SCAN }}">
-                            @csrf
-                            @method('DELETE')
-                        </form>
-                    </div>
-                    <div id="walkInPanel" data-mh-walk-in
-                         data-mh-walk-in-encoder="/{{ PortalShell::ENCODER }}?v={{ (int) filemtime(public_path(PortalShell::ENCODER)) }}">
-                        @if ($walkIn['panel'] !== null)
-                            <x-code-panel :state="$walkIn['panel']['state']" :used="TeachingWalkIns::usedWords($walkIn['panel']['names'])" :new-code-form="ShowTeachingCard::WALK_IN_FORM"
-                                          close-form="walkInClose" :let-in-form="ShowTeachingCard::WALK_IN_FORM" data-mh-tour-target="walkInCode"
-                                          id="walkInCodePanel" :data-mh-reveal="$walkIn['panel']['state'] === CodePanelState::Open">
-                                @if ($walkIn['panel']['address'] !== null)
-                                    <span data-mh-walk-in-code="{{ $walkIn['panel']['address'] }}"></span>
-                                    <span data-mh-walk-in-failed data-testid="walkInCodeFailed" hidden>The code could not be drawn. Reload the page.</span>
-                                    <noscript>Turn on scripts to show the code.</noscript>
-                                @endif
-                            </x-code-panel>
-                        @endif
-                    </div>
-                    <div id="walkInPaying">
-                        @if (TeachingWalkIns::payingLine($walkIn['paying']) !== null)
-                            <x-alert tone="warning" class="mb-0" data-testid="walkInPaying"><x-icon name="hourglass" /> {{ TeachingWalkIns::payingLine($walkIn['paying']) }}</x-alert>
-                        @endif
-                    </div>
-                @endif
-
-                @if ($signing !== null)
-                    @include('portal.teaching.signingPanel', ['signing' => $signing, 'words' => $signing['words'] ?? null])
+                @if ($walkIn !== null && TeachingWalkIns::payingLine($walkIn['paying']) !== null)
+                    <x-alert tone="warning" class="mb-0" data-testid="walkInPaying"><x-icon name="hourglass" /> {{ TeachingWalkIns::payingLine($walkIn['paying']) }}</x-alert>
                 @endif
             </div>
         </div>

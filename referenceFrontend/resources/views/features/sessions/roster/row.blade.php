@@ -34,10 +34,10 @@
     (`completionForm`), which the modal opens, and once set "Completed" with the check icon, drawn pressed,
     which a press undoes as a DELETE; either carries the version tag of the person's row of the roster
     that the page gives (`completionTag`), empty where it gives none. For a person waiting to sign, where the page gives `signing`
-    (its `action` and `key`), Show code, a POST there with `delivery` `code`, the key and, where
-    the page names what is left (`signing['documents']`, each its `documentId`, `title` and `key`), the
-    first's `documentId`; where more than one is left, one such form for each, "Code: {title}",
-    each with its own document and key, stacked; where
+    (its `href`), Show code, a link to the page of the person's code to sign there, which the modal opens,
+    naming the parts the page's ROSTER set redraws when it closes; where more than one is left (the page's
+    `signing['documents']`, each its `documentId`, `title` and `href`), one such link for each,
+    "Code: {title}", each to its own document's page, stacked; where
     `signing['permitted']` is false it is drawn disabled with the kit's sentence (<x-permitted-action>),
     whether or not the marks can be changed. Where the person may not take the attendance (`permitted`
     false) the one button, whichever it is, is drawn disabled with the kit's sentence in place of being
@@ -104,10 +104,10 @@
     $onboardedShown = $onboarded === true;
     $present = $checkedIn && $guestCount > 0 ? max(0, min($guestCount, (int) ($guestsPresent ?? $guestCount))) : null;
     $timeAside = $checkedIn && ! $offersCompletion && ! $offersOnboard && ! ($completed && ! $editable);
-    $signs = $waiting && is_array($signing) && $given($signing['action'] ?? null);
+    $signs = $waiting && is_array($signing) && $given($signing['href'] ?? null);
     $signsPermitted = $signs && $permitted === true && ($signing['permitted'] ?? true) === true;
     $offersSigning = $signs && (! $signsPermitted || $editable);
-    $signChoices = $signs ? array_values(array_filter((array) ($signing['documents'] ?? []), static fn (mixed $choice): bool => is_array($choice) && is_string($choice['documentId'] ?? null) && is_string($choice['title'] ?? null))) : [];
+    $signChoices = $signs ? array_values(array_filter((array) ($signing['documents'] ?? []), static fn (mixed $choice): bool => is_array($choice) && is_string($choice['documentId'] ?? null) && is_string($choice['title'] ?? null) && is_string($choice['href'] ?? null))) : [];
 @endphp
 <li {{ $attributes->class(['mh-roster__row', 'mh-roster__row--photo' => $hasPhoto, 'mh-roster__row--waiting' => $waiting]) }} data-testid="{{ $testid }}">
     @if ($hasPhoto && $given($photoHref))
@@ -189,33 +189,11 @@
         @if ($offersSigning && count($signChoices) > 1)
             <div class="mh-roster__signs" data-testid="{{ $testid }}SigningCodes">
                 @foreach ($signChoices as $choice)
-                    <x-permitted-action :when="$signsPermitted" :label="'Code: '.$choice['title']" :testid="$testid.'SigningCode'">
-                        <form method="post" action="{{ $signing['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}SigningCode" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER }}">
-                            @csrf
-                            <input type="hidden" name="{{ \App\Services\Portal\TeachingSignatureRequests::DELIVERY }}" value="code">
-                            <input type="hidden" name="{{ \App\Services\Portal\TeachingSignatureRequests::DOCUMENT }}" value="{{ $choice['documentId'] }}">
-                            @if (is_string($choice['key'] ?? null) && $choice['key'] !== '')
-                                <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $choice['key'] }}">
-                            @endif
-                            <x-button variant="primary" :of="'for '.$name" :data-mh-tour-target="$loop->first ? 'signingCode' : null">Code: {{ $choice['title'] }}</x-button>
-                        </form>
-                    </x-permitted-action>
+                    <x-button variant="primary" :href="$choice['href']" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER" :of="'for '.$name" :when="$signsPermitted" :testid="$testid.'SigningCode'" :data-mh-tour-target="$loop->first ? 'signingCode' : null">Code: {{ $choice['title'] }}</x-button>
                 @endforeach
             </div>
         @elseif ($offersSigning)
-            <x-permitted-action :when="$signsPermitted" label="Show code" :testid="$testid.'SigningCode'">
-                <form method="post" action="{{ $signing['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}SigningCode" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER }}">
-                    @csrf
-                    <input type="hidden" name="{{ \App\Services\Portal\TeachingSignatureRequests::DELIVERY }}" value="code">
-                    @if ($signChoices !== [])
-                        <input type="hidden" name="{{ \App\Services\Portal\TeachingSignatureRequests::DOCUMENT }}" value="{{ $signChoices[0]['documentId'] }}">
-                    @endif
-                    @if (is_string($signing['key'] ?? null) && $signing['key'] !== '')
-                        <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $signing['key'] }}">
-                    @endif
-                    <x-button variant="primary" :of="'for '.($name)" data-mh-tour-target="signingCode">Show code</x-button>
-                </form>
-            </x-permitted-action>
+            <x-button variant="primary" :href="$signing['href']" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER" :of="'for '.$name" :when="$signsPermitted" :testid="$testid.'SigningCode'" data-mh-tour-target="signingCode">Show code</x-button>
         @elseif ($offersCheckIn)
             <x-permitted-action :when="$permitted === true" label="Check in" :testid="$testid.'CheckIn'">
                 <form method="post" action="{{ $checkIn }}" class="mh-roster__form" data-testid="{{ $testid }}CheckIn" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER }}">

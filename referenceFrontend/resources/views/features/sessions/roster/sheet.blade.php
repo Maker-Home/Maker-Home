@@ -19,9 +19,10 @@
     Attendance: for a person not here yet, Check in (`arrive`: its `action` and `key`), a POST as the row's;
     then the acts (`acts`) of the section `attendance`, those marked `pair` (Late and Left early) two up as
     toggles, and the rest under them, Undo check-in and Undo arrival last, since they go back.
-    Sign: for a person waiting to sign, Show code (`codes`, its `action` and one form for each of its
-    `forms`, "Show code", or "Code: {title}" each where more than one document is left, each with its
-    `documentId` and `key`), drawn disabled with the kit's sentence where `codes['permitted']` is false; then,
+    Sign: for a person waiting to sign, Show code (`codes`, one link for each of its `forms`, "Show code", or
+    "Code: {title}" each where more than one document is left, each to its `href`, the page of the person's
+    code to sign for that document, which opens in the modal), drawn disabled with the kit's sentence where
+    `codes['permitted']` is false; then,
     where the page gives `email`, Email the link: "Send to" the address on record in part (`email['hint']`)
     where there is one, the line that their parent or guardian on record gets it (`email['guardian']`), a
     field for another address, and Send, a POST to `email['action']` with `delivery` `email`, the address
@@ -206,20 +207,7 @@
                 <{{ $heading }} class="mh-sheet-section__title">Sign</{{ $heading }}>
                 @if (is_array($codes))
                     @foreach ($codes['forms'] as $code)
-                        <x-permitted-action :when="($codes['permitted'] ?? true) === true" :label="$code['words']" :testid="$testid.'SigningCode'" class="w-100">
-                            <form method="post" action="{{ $codes['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}SigningCode">
-                                @csrf
-                                <input type="hidden" name="{{ TeachingSignatureRequests::DELIVERY }}" value="code">
-                                @if ($code['documentId'] !== null)
-                                    <input type="hidden" name="{{ TeachingSignatureRequests::DOCUMENT }}" value="{{ $code['documentId'] }}">
-                                @endif
-                                @if ($code['key'] !== '')
-                                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $code['key'] }}">
-                                @endif
-                                <input type="hidden" name="{{ RosterActions::FROM_SHEET }}" value="1">
-                                <x-button variant="primary" class="w-100">{{ $code['words'] }}</x-button>
-                            </form>
-                        </x-permitted-action>
+                        <x-button variant="primary" class="w-100" :href="$code['href']" modal :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER" :when="($codes['permitted'] ?? true) === true" :testid="$testid.'SigningCode'">{{ $code['words'] }}</x-button>
                     @endforeach
                 @endif
                 @if (is_array($email))

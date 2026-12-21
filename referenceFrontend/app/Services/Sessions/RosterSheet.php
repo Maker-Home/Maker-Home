@@ -58,7 +58,7 @@ final readonly class RosterSheet
      *
      * @param  string  $sessionId  The session.
      * @param  string  $registrationId  The registration.
-     * @param  \Closure(RosterLine): array{checkIn: ?string, noShow: string, guestsChange: bool, email?: ?array{action: string, keyFor: \Closure(string): string, permitted: bool}, completion?: ?string, completionForm?: ?string, notCompleted?: ?string, messages?: ?string, arrive?: ?array{action: string, key: string}}  $addresses  Where the person's acts send, by their line, with Email the link where the page offers it and the key each of its forms carries, by the form's name, which Show code takes too; where the page marks completion, the address Mark completed and Undo of Did not complete send to, the form that names the certifications where the class grants several, and the form of Did not complete; where the page offers it, the thread of messages with the person's side (EVT-46); and where the page offers it, Check in, with its key.
+     * @param  \Closure(RosterLine): array{checkIn: ?string, noShow: string, guestsChange: bool, email?: ?array{action: string, keyFor: \Closure(string): string, codeAt: \Closure(?string): string, permitted: bool}, completion?: ?string, completionForm?: ?string, notCompleted?: ?string, messages?: ?string, arrive?: ?array{action: string, key: string}}  $addresses  Where the person's acts send, by their line, with Email the link where the page offers it, the key each of its forms carries, by the form's name, and the page of the person's code to sign Show code opens; where the page marks completion, the address Mark completed and Undo of Did not complete send to, the form that names the certifications where the class grants several, and the form of Did not complete; where the page offers it, the thread of messages with the person's side (EVT-46); and where the page offers it, Check in, with its key.
      * @param  bool  $editable  Whether the marks can still be changed.
      * @param  string  $back  The roster.
      * @param  string  $layout  The layout of the roster it was opened from.
@@ -95,7 +95,7 @@ final readonly class RosterSheet
             'sheet' => $line === null || $at === null ? null : [
                 ...$this->of($line, $at['checkIn'], $at['noShow'], $editable, $at['guestsChange'], $back, $refusal, $permitted, $at['completion'] ?? null, $at['notCompleted'] ?? null),
                 'email' => $email === null ? null : $this->email($line, $email['action'], $email['keyFor'], $email['permitted'], $faults),
-                'codes' => $email === null || ! $editable ? null : self::codes($line, $email['action'], $email['keyFor'], $email['permitted']),
+                'codes' => $email === null || ! $editable ? null : self::codes($line, $email['codeAt'], $email['permitted']),
                 'arrive' => $editable && $line->checkedInAt === null && ! $line->waiting() && isset($at['arrive']) ? [...$at['arrive'], 'permitted' => $permitted] : null,
                 'complete' => $editable && $line->checkedInAt !== null && ! $line->completed && ($at['completion'] ?? null) !== null
                     ? ['action' => $at['completion'], 'form' => $at['completionForm'] ?? null, 'etag' => $line->registrationTag, 'tagForm' => RosterActions::form('completion', $line->registrationId), 'permitted' => $permitted]
@@ -216,28 +216,26 @@ final readonly class RosterSheet
     }
 
     /**
-     * Show code on the sheet of a person waiting to sign, as their row draws it: one form, or one for each
-     * document where more than one is left, each with its document, its title and the key of its own form
-     * ({@see TeachingSignatureRequests::codeForm()}), and whether the person may send it. Null for a person not
-     * waiting.
+     * Show code on the sheet of a person waiting to sign, as their row draws it: one link to the page of their
+     * code to sign, or one for each document where more than one is left, each with its document and its title,
+     * and whether the person may ask it. Null for a person not waiting.
      *
      * @param  RosterLine  $line  The person.
-     * @param  string  $action  Where a code is asked.
-     * @param  \Closure(string): string  $keyFor  The key a form carries, by the form's name.
+     * @param  \Closure(?string): string  $codeAt  The page of the person's code to sign, asking a document where one is named.
      * @param  bool  $permitted  Whether the person may take the class's attendance.
-     * @return ?array{action: string, permitted: bool, forms: list<array{documentId: ?string, words: string, key: string}>}
+     * @return ?array{permitted: bool, forms: list<array{documentId: ?string, words: string, href: string}>}
      */
-    public static function codes(RosterLine $line, string $action, \Closure $keyFor, bool $permitted): ?array
+    public static function codes(RosterLine $line, \Closure $codeAt, bool $permitted): ?array
     {
         if (! $line->waiting() || $line->checkInId === null) {
             return null;
         }
         $signs = $line->signs();
         $forms = count($signs) > 1
-            ? array_map(static fn (array $sign): array => ['documentId' => $sign['documentId'], 'words' => 'Code: '.$sign['title'], 'key' => $keyFor(TeachingSignatureRequests::codeForm($line->registrationId, $sign['documentId']))], $signs)
-            : [['documentId' => $signs[0]['documentId'] ?? null, 'words' => 'Show code', 'key' => $keyFor(TeachingSignatureRequests::codeForm($line->registrationId, $signs[0]['documentId'] ?? null))]];
+            ? array_map(static fn (array $sign): array => ['documentId' => $sign['documentId'], 'words' => 'Code: '.$sign['title'], 'href' => $codeAt($sign['documentId'])], $signs)
+            : [['documentId' => $signs[0]['documentId'] ?? null, 'words' => 'Show code', 'href' => $codeAt($signs[0]['documentId'] ?? null)]];
 
-        return ['action' => $action, 'permitted' => $permitted, 'forms' => $forms];
+        return ['permitted' => $permitted, 'forms' => $forms];
     }
 
     /**

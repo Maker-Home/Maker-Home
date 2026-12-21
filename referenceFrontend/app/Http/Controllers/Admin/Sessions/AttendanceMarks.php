@@ -13,9 +13,9 @@ use Illuminate\Http\Request;
 /**
  * The marks of a session's roster on the admin's side (docs/design.md EVT-9, EVT-10), under
  * `/admin/sessions/{sessionId}/attendance`: Check in, Late and Left early, how many
- * guests came, No-show, Mark completed and Did not complete, each with its Undo, Show code to sign and Email the link
- * with Close of the code (AGR-6, {@see TeachingSignatureRequests}), and Submit attendance. Each calls its one operation
- * ({@see RosterActions}) and comes back to the roster it was pressed at
+ * guests came, No-show, Mark completed and Did not complete, each with its Undo, New code and Close on the page of a
+ * person's code to sign and Email the link (AGR-6, {@see TeachingSignatureRequests}), and Submit attendance. Each calls
+ * its one operation ({@see RosterActions}) and comes back to the roster it was pressed at, New code to the code's page
  * ({@see ShowAttendance}), with a refusal in the server's words where there is one; a refusal of a press
  * on the person's sheet goes back to the sheet ({@see ShowAttendancePerson}).
  */
@@ -152,8 +152,9 @@ final readonly class AttendanceMarks
     }
 
     /**
-     * Show code to sign, New code, or Send of Email the link: a signature request for the person waiting
-     * to sign, back to the roster; a refusal of the email goes back to the person's sheet.
+     * New code on the page of a person's code to sign, or Send of Email the link: a signature request for
+     * the person waiting to sign, a code back to the code's page ({@see ShowAttendanceSigningCode}), an email
+     * back to the roster, or to the person's sheet with a refusal.
      *
      * @param  Request  $request  The form, with its idempotency key.
      * @param  string  $sessionId  The session.
@@ -162,7 +163,10 @@ final readonly class AttendanceMarks
      */
     public function requestSignature(Request $request, string $sessionId, string $registrationId, string $checkInId): RedirectResponse
     {
-        return $this->signing->make($request, $sessionId, $registrationId, $checkInId, $this->roster($sessionId), $this->sheet($sessionId, $registrationId));
+        $person = ['sessionId' => $sessionId, 'registrationId' => $registrationId];
+
+        return $this->signing->make($request, $sessionId, $registrationId, $checkInId, $this->roster($sessionId), $this->sheet($sessionId, $registrationId),
+            fn (?string $documentId): string => $this->urls->route('admin.sessions.attendance.signingCode', $documentId === null ? $person : [...$person, TeachingSignatureRequests::DOCUMENT => $documentId]));
     }
 
     /**

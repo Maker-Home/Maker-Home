@@ -15,7 +15,7 @@
     each redrawing its own section (#scanParts, #codeParts), and the row's as ordinary forms, since they
     name the teaching card's parts, which this page does not draw.
     $arrived is the sample moment of a check-in, $photo a sample photo's address and $photoSize its width
-    and height, $photoHref a stand-in for the address of the photo drawn large, so the rows show the link, $components the overview of Frontend components.
+    and height, $photoHref a stand-in for the address of the photo drawn large, so the rows show the link, $code a stand-in for the page of a person's code to sign, the code panels' section, so Show code shows its link, $components the overview of Frontend components.
 
     Under the samples, the teaching card's live scan panel (portal.teaching.scanPanel) with its script,
     public/assets/portal/scan.js: $scan's form sends a code to the kit's own address, which answers as the
@@ -126,11 +126,11 @@
         <p class="mh-kit-part__line">Each button is a form of its own and works with script off. Nothing here is kept.</p>
         <x-feature::sessions.roster heading="Waiting to sign" :count="3" testid="sampleWaitingGroup">
             <x-feature::sessions.roster.row name="A Third Person" :signed="false" :arrived="true" :more="$more" testid="sampleRowArrived"
-                          :signing="['action' => $send, 'key' => 'sampleKeyCode', 'permitted' => true]" />
+                          :signing="['href' => $code, 'permitted' => true]" />
             <x-feature::sessions.roster.row name="A Thirteenth Person" :signed="false" :arrived="true" :more="$more" testid="sampleRowLinkSent"
-                          :signing="['action' => $send, 'key' => 'sampleKeyLink', 'permitted' => true]" sent="Link sent to s•••@e•••.com at 9:58" />
+                          :signing="['href' => $code, 'permitted' => true]" sent="Link sent to s•••@e•••.com at 9:58" />
             <x-feature::sessions.roster.row name="A Fourteenth Person" :signed="false" :arrived="true" :editable="false" testid="sampleRowSigningNoPermission"
-                          :signing="['action' => $send, 'key' => '', 'permitted' => false]" />
+                          :signing="['href' => $code, 'permitted' => false]" />
         </x-feature::sessions.roster>
         <x-feature::sessions.roster heading="Not here yet" :count="5" testid="sampleRoster">
             <x-feature::sessions.roster.row name="Sample Person" :check-in="$send" :more="$more" key="sampleKeyOne" testid="sampleRowWaiting" />

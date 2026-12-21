@@ -10,7 +10,6 @@ use App\ApiClient\ReimbursementRequest;
 use App\ApiClient\ReimbursementRequestList;
 use App\ApiClient\ReimbursementRequestState;
 use App\ApiClient\Session;
-use App\Enums\ScanTone;
 use App\Http\Controllers\Portal\Reimbursements\WithdrawReimbursement;
 use App\Http\Controllers\Portal\Teaching\Practice\PracticeResets;
 use App\Services\Admin\AdminFeedback;
@@ -60,22 +59,21 @@ use Psr\Clock\ClockInterface;
  * are and how many are unread to the person, which opens the class's threads ({@see ShowClassMessages}); once
  * attendance is submitted, "Attendance submitted" with the counts in its place.
  *
- * The bar (<x-action-bar>), under the thumb on a phone: Scan, which opens the camera of the scan panel (drawn
- * hidden for public/assets/portal/scan.js to show where the browser can open a camera, with the answer kept for
- * this page, {@see RosterActions::scanned()}); the stage's primary act ({@see self::primary()}): Start class for a
- * timed class until it is pressed, End class once started while attendance cannot be submitted, otherwise Submit
- * attendance once the class has started, behind a box that counts what is about to be submitted, which for a
- * timed class reads Submit attendance and end class, since submitting ends it; and Walk-in, which makes a
- * session walk-in code ({@see TeachingWalkIns}), whose code panel and the line of people paying stand under the
- * summary. None of them once attendance is submitted. Under the walk-in, the code panel of the code to sign this
- * browser made last ({@see TeachingSignatureRequests}), while the class is not canceled and its attendance not
- * submitted.
+ * The bar (<x-action-bar>), under the thumb on a phone: Scan, which opens the scan page ({@see ShowScan}) in the
+ * kit's modal, with the camera's view and the answer to each scan; the stage's primary act
+ * ({@see self::primary()}): Start class for a timed class until it is pressed, End class once started while
+ * attendance cannot be submitted, otherwise Submit attendance once the class has started, behind a box that
+ * counts what is about to be submitted, which for a timed class reads Submit attendance and end class, since
+ * submitting ends it; and Walk-in, which opens the walk-in's page ({@see ShowWalkIn}) in the modal, making a
+ * session walk-in code ({@see TeachingWalkIns}); the line of people paying stands under the summary. None of them
+ * once attendance is submitted. Each modal redraws the card's parts when it closes.
  *
  * Then the roster ({@see RosterReader}) in groups, each a heading with its count, in the stage's order, the group
  * the instructor works next first ({@see self::groups()}). Each person is a row of the kit: the badge of their
  * messages, filled while any is unread to the person, which opens their thread ({@see ShowTeachingMessages}); one
  * button by the stage: none before check-in opens; Show code for a person waiting to sign, under the line of
- * where their newest link went, drawn disabled where the person may not take the attendance; Check in for a
+ * where their newest link went, which opens the page of their code to sign ({@see ShowSigningCode}) in the modal,
+ * drawn disabled where the person may not take the attendance; Check in for a
  * person not here yet, and for one who arrived and has nothing left to sign, whom the second check-in checks in,
  * drawn secondary once the class has ended; for a person here, once the class has started and the class grants a
  * certification, Mark completed, primary once it has ended, or the form that names which were earned where it
@@ -100,13 +98,12 @@ use Psr\Clock\ClockInterface;
  * (EVT-11).
  *
  * The walk-in costs the card one call, and the time one more, for a timed class's entries, and the signature
- * requests one more where someone waits to sign or a code to sign is kept; each read of the card drops the secret
- * of a code kept past the moment it runs out ({@see TeachingWalkIns::dropRunOut()},
- * {@see TeachingSignatureRequests::dropRunOut()}). Every press acts in place (public/assets/parts.js): each names
- * the parts of the card its answer redraws, by the sets of this class ({@see self::ROSTER}, {@see self::SCAN},
- * {@see self::TIME}, {@see self::FOOT}, {@see self::WHOLE}), and its refusal is drawn beside it
- * ({@see self::refusals()}). The card shows the codes, the roster and the people paying as they were when it was
- * loaded, and the browser's reload shows them as they now are. While the person's second factor is not live the
+ * requests one more where someone waits to sign; each read of the card drops the secret of a code kept past the
+ * moment it runs out ({@see TeachingWalkIns::dropRunOut()}, {@see TeachingSignatureRequests::dropRunOut()}). Every
+ * press acts in place (public/assets/parts.js): each names the parts of the card its answer redraws, by the sets of
+ * this class ({@see self::ROSTER}, {@see self::TIME}, {@see self::FOOT}, {@see self::WHOLE}), and its refusal is
+ * drawn beside it ({@see self::refusals()}). The card shows the roster and the people paying as they were when it
+ * was loaded, and the browser's reload, or the close of a modal it opened, shows them as they now are. While the person's second factor is not live the
  * server refuses the roster, and the refusal leads them to give it again, or to set one up, and back here.
  *
  * The practice class (docs/design.md EVT-48, POR-21) is drawn as any class, since the server answers it as one,
@@ -124,14 +121,12 @@ final readonly class ShowTeachingCard
 
     /**
      * The parts of the card a mark of the roster redraws (public/assets/parts.js): the place of a check-in
-     * too early, the summary, the codes, the roster and Submit attendance with its count, which show the
-     * same people. Each row's press and its sheet, Show code to sign and the code to sign's New code and
-     * Close name it; the admin's attendance page draws the same parts, so the row and the sheet are one.
+     * too early, the summary, the line of people paying, the roster and Submit attendance with its count, which
+     * show the same people. Each row's press and its sheet name it, and so do Scan, Walk-in and Show code to
+     * sign, whose modals redraw them as they close; the admin's attendance page draws the same parts, so the row
+     * and the sheet are one.
      */
     public const string ROSTER = 'cardEarly cardFacts cardCodes cardRoster cardBar';
-
-    /** The parts a scan redraws: the roster's, with the scan panel and its answer; Add a walk-in, which a scan's answer offers, and its code's New code and Close name it too. */
-    public const string SCAN = 'cardEarly cardFacts cardScan cardCodes cardRoster cardBar';
 
     /** The parts Start class and End class redraw: the place of a press too early, the head with the stage, the summary with the person's own times, the bar and the roster, whose order follows the stage. */
     public const string TIME = 'cardEarly cardHead cardFacts cardBar cardRoster';
@@ -142,7 +137,7 @@ final readonly class ShowTeachingCard
      * at once changes all of them, and the reimbursement requests. Class options names them, and so does each of
      * its acts.
      */
-    public const string FOOT = 'cardHead cardFacts cardEarly cardBar cardScan cardCodes cardRoster cardReimbursements';
+    public const string FOOT = 'cardHead cardFacts cardEarly cardBar cardCodes cardRoster cardReimbursements';
 
     /** The part the person's reimbursement requests on the class redraw: the asks and Withdraw. */
     public const string REIMBURSEMENTS = 'cardReimbursements';
@@ -151,7 +146,7 @@ final readonly class ShowTeachingCard
     public const string LINKS = self::FOOT;
 
     /** The parts Submit attendance redraws: the whole card, the summary first, since a submitted card offers nothing more to press. */
-    public const string WHOLE = 'cardFacts cardEarly cardHead cardBar cardScan cardCodes cardRoster';
+    public const string WHOLE = 'cardFacts cardEarly cardHead cardBar cardCodes cardRoster';
 
     /** The parts a press of the bar's Start class or End class redraws: the stage changes the head, the bar and the roster's order. */
     public const string BAR = 'cardEarly cardHead cardFacts cardBar cardRoster';
@@ -161,9 +156,6 @@ final readonly class ShowTeachingCard
 
     /** What the page is told, once, where Take the tour has just set the practice class for the tour, so it starts at once. */
     public const string TOUR_NOW = 'practiceTour';
-
-    /** The id of the form Add a walk-in sends. */
-    public const string WALK_IN_FORM = 'walkInNewCode';
 
     /** The most of the person's reimbursement requests on one class the card shows. */
     public const int REIMBURSEMENTS_SHOWN = 25;
@@ -194,7 +186,6 @@ final readonly class ShowTeachingCard
      * @param  UrlGenerator  $urls  The page's routes.
      * @param  Store  $sessionStore  What the last form left, kept again for the next page on the script's read.
      * @param  Factory  $views  Blade.
-     * @param  RosterActions  $actions  The answer to the last scan.
      * @param  TeachingTime  $time  The person's own time at the class.
      * @param  TeachingWalkIns  $walkIns  The session walk-in.
      * @param  TeachingSignatureRequests  $signing  The signature requests of the people waiting to sign.
@@ -214,7 +205,6 @@ final readonly class ShowTeachingCard
         private UrlGenerator $urls,
         private Store $sessionStore,
         private Factory $views,
-        private RosterActions $actions,
         private TeachingTime $time,
         private TeachingWalkIns $walkIns,
         private TeachingSignatureRequests $signing,
@@ -260,19 +250,18 @@ final readonly class ShowTeachingCard
         $line = $time['line'];
         $arrived = is_array($lines) && array_filter($lines, static fn (RosterLine $one): bool => $one->checkedInAt !== null || $one->arrived) !== [];
         $stage = TeachingStage::of($session, $line !== null, $line['startedAt'] ?? null, $line['endedAt'] ?? null, $now, $arrived);
-        $walkIn = $permitted && is_array($lines) && $session->attendanceSubmittedAt === null ? $this->walkIns->of($request, $session) : null;
+        $walkIn = $permitted && is_array($lines) && $session->attendanceSubmittedAt === null ? $this->walkIns->of($session) : null;
         $faults = FormFaults::fromSession($this->sessionStore);
         $early = $this->early($request, $faults, $sessionId);
         $roster = is_array($lines);
         $completes = $roster && $submittable && ($session->grantedCertifications ?? []) !== [] && $screen->offersCompletion();
         $signing = $roster && $session->attendanceSubmittedAt === null && $session->cancellation === null ? $this->signing->of(
-            $request, $session, $lines,
-            fn (string $registrationId, string $checkInId): string => $this->urls->route('portal.teaching.signatureRequests', ['sessionId' => $sessionId, 'registrationId' => $registrationId, 'checkInId' => $checkInId]),
-            $this->urls->route('portal.teaching.signingCode.close', ['sessionId' => $sessionId]),
+            $session, $lines,
+            fn (string $registrationId, ?string $documentId): string => $this->urls->route('portal.teaching.signingCode', ['sessionId' => $sessionId, 'registrationId' => $registrationId, ...($documentId === null ? [] : [TeachingSignatureRequests::DOCUMENT => $documentId])]),
             $permitted,
         ) : null;
         $submit = $submittable && $roster ? $this->submit($request, $screen, $session, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null;
-        $scan = $roster && $session->attendanceSubmittedAt === null ? $this->scan($session, $walkIn['make'] ?? null) : null;
+        $scan = $roster && $session->attendanceSubmittedAt === null ? $this->urls->route('portal.teaching.scan.show', ['sessionId' => $sessionId]) : null;
 
         return new Response($this->views->make('portal.teaching.card', [
             'session' => $session,
@@ -379,32 +368,31 @@ final readonly class ShowTeachingCard
     /**
      * Where the refusal of the last press is drawn: beside the control that was pressed, inside the part
      * its press redraws (docs/codingStandards.md, Pages), by the name of the form it refused. A row's own
-     * press, Check in, Mark completed or Completed, and Show code or the code to sign's New code,
-     * in that person's row (`rows`, by the registration); Start class and End class over the summary, above the
-     * bar that holds them (`time`); a scan in the scan's place (`scan`); Walk-in and its code's New code and Close
-     * by the walk-in's panel (`walkIn`); Submit attendance over the summary (`submit`); Withdraw of a request,
+     * press, Check in, Mark completed or Completed, in that person's row (`rows`, by the registration); Start
+     * class and End class over the summary, above the bar that holds them (`time`); Submit attendance over the
+     * summary (`submit`); Withdraw of a request,
      * pressed in the class's options, as a notice at the top of the card (`foot`); Withdraw of a reimbursement
      * request in its part (`reimbursements`). Any other form's refusal names no place of the card, and is drawn as a notice (`page`). A
      * check-in or Start class too early draws its confirm box in place of any. The admin's attendance page draws
-     * its own by it too.
+     * its own by it too. A scan, a walk-in's code and a code to sign are refused on their own pages, which the
+     * modal shows ({@see ShowScan}, {@see ShowWalkIn}, {@see ShowSigningCode}).
      *
      * @param  FormFaults  $faults  What the last form left.
      * @param  bool  $early  Whether the last press was answered as too early, which its confirm box shows.
-     * @return array{rows: array<string, ShownRefusal>, time: ?ShownRefusal, scan: ?ShownRefusal, walkIn: ?ShownRefusal, submit: ?ShownRefusal, foot: ?ShownRefusal, reimbursements: ?ShownRefusal, page: ?ShownRefusal}
+     * @return array{rows: array<string, ShownRefusal>, time: ?ShownRefusal, submit: ?ShownRefusal, foot: ?ShownRefusal, reimbursements: ?ShownRefusal, page: ?ShownRefusal}
      */
     public static function refusals(FormFaults $faults, bool $early): array
     {
-        $placed = ['rows' => [], 'time' => null, 'scan' => null, 'walkIn' => null, 'submit' => null, 'foot' => null, 'reimbursements' => null, 'page' => null];
+        $placed = ['rows' => [], 'time' => null, 'submit' => null, 'foot' => null, 'reimbursements' => null, 'page' => null];
         $form = $faults->form;
         $refusal = $faults->refusal;
         if ($early || $form === null || $refusal === null) {
             return $placed;
         }
-        foreach (['checkIn', 'completion', 'signingCode'] as $control) {
+        foreach (['checkIn', 'completion'] as $control) {
             $prefix = RosterActions::form($control, '');
             if (str_starts_with($form, $prefix) && strlen($form) > strlen($prefix)) {
-                // A code's press names its document after a space ({@see TeachingSignatureRequests::codeForm()}): its refusal is the row's.
-                $placed['rows'][explode(' ', substr($form, strlen($prefix)))[0]] = $refusal;
+                $placed['rows'][substr($form, strlen($prefix))] = $refusal;
 
                 return $placed;
             }
@@ -416,8 +404,6 @@ final readonly class ShowTeachingCard
         }
         $place = match ($form) {
             TeachingTime::START_FORM, TeachingTime::END_FORM => 'time',
-            RosterActions::SCANNED => 'scan',
-            TeachingWalkIns::FORM => 'walkIn',
             RosterActions::SUBMIT_FORM => 'submit',
             WithdrawChangeRequest::FORM => 'foot',
             default => 'page',
@@ -538,7 +524,7 @@ final readonly class ShowTeachingCard
      * @param  Session  $session  The class.
      * @param  RosterLine  $line  The person.
      * @param  bool  $completes  Whether Mark completed is the button of a row here: the class has started and the class grants a certification.
-     * @param  ?array{action: string, key: string, permitted: bool, sent: ?string}  $signing  Show code and the line of the newest link, for a person waiting to sign; null for none.
+     * @param  ?array{href: string, permitted: bool, sent: ?string, documents: list<array{documentId: string, title: string, href: string}>}  $signing  Show code and the line of the newest link, for a person waiting to sign; null for none.
      * @param  TeachingStage  $stage  Where the class stands.
      * @return array<string, mixed>
      */
@@ -591,29 +577,6 @@ final readonly class ShowTeachingCard
             'words' => $screen->counts($lines),
             'paying' => RosterActions::stillPaying($paying),
             'permitted' => $session->yours?->maySubmitAttendance === true,
-        ];
-    }
-
-    /**
-     * The scan panel: where its form sends a code, the answer to the last scan, where there was one, and
-     * under an answer that the person is not registered, the form Add a walk-in sends, where the person
-     * may make a code; under an answer that the scan came too early, `early`, whether Check in is drawn,
-     * which sends the panel's form that confirms the class early (EVT-9).
-     *
-     * @param  Session  $session  The class.
-     * @param  ?array{action: string, key: string}  $make  Add a walk-in; null where the person may make no code.
-     * @return array{action: string, answer: ?string, tone: ?ScanTone, offer: ?string, early: bool}
-     */
-    private function scan(Session $session, ?array $make): array
-    {
-        $scanned = $this->actions->scanned();
-
-        return [
-            'action' => $this->urls->route('portal.teaching.scan', ['sessionId' => $session->id]),
-            'answer' => $scanned['answer'] ?? null,
-            'tone' => $scanned['tone'] ?? null,
-            'offer' => $make !== null && ($scanned['notRegistered'] ?? false) ? self::WALK_IN_FORM : null,
-            'early' => $scanned['tooEarly'] ?? false,
         ];
     }
 

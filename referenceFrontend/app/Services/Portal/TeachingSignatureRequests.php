@@ -16,8 +16,10 @@ use App\Enums\CodePanelState;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Sessions\RosterActions;
+use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
 use App\Support\Sessions\RosterLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -25,11 +27,12 @@ use Illuminate\Http\Request;
 
 /**
  * The signature requests of a roster (docs/design.md AGR-6, POR-12, EVT-9): Show code to sign on the row of
- * a person waiting to sign, and Email the link on their sheet, each making a signature request
- * (`createSignatureRequest`) and coming back to the roster; the kit's code panel of the newest code this
- * browser made for the class, read from the class's requests (`listSessionSignatureRequests`); and, for each
- * person waiting, the line that says where their newest link went. The teaching card and the admin's
- * attendance page both draw it, each with its own routes.
+ * a person waiting to sign, which opens the page of their code to sign in the kit's modal ({@see self::page()}),
+ * and Email the link on their sheet, which makes a signature request (`createSignatureRequest`) and comes back
+ * to the roster; the page's code panel of the newest code this browser made for the class, read from the
+ * class's requests (`listSessionSignatureRequests`), with its New code, which makes another and comes back to
+ * the page; and, for each person waiting, the line that says where their newest link went. The teaching card
+ * and the admin's attendance page both draw it, each with its own routes.
  *
  * The code's secret, which the server gives once, is kept in the session store on the frontend's own
  * server, encrypted, under {@see self::SESSION} by the session ({@see SigningCodeKeeper}), and nowhere else: never in an address of the
@@ -206,10 +209,9 @@ final readonly class TeachingSignatureRequests
     /**
      * Make a signature request for a person waiting to sign, asking the document the form names (its
      * `documentId`, one of the check-in's `toSign`; none named, the server's own choice), by the way the
-     * form says: a code, kept
-     * for the panel, back to the roster; or an email, back to the roster with the sentence that it was
-     * sent. A refusal of the code goes back to the roster; a refusal of the email goes back to the sheet it
-     * was sent from, with what was typed.
+     * form says: a code, the code page's New code, kept for its panel and back to that page, refused or not;
+     * or an email, back to the roster with the sentence that it was sent. A refusal of the email goes back to
+     * the sheet it was sent from, with what was typed, or to the roster.
      *
      * @param  Request  $request  The form, with its idempotency key, the document it asks and, for an email, the address typed.
      * @param  string  $sessionId  The class.
@@ -217,8 +219,9 @@ final readonly class TeachingSignatureRequests
      * @param  string  $checkInId  The check-in that waits to sign.
      * @param  string  $backTo  The roster's address.
      * @param  string  $sheetAt  The person's sheet, where a refusal of the email goes back to.
+     * @param  \Closure(?string): string  $codeAt  The page of the person's code to sign, asking a document where one is named, where a code goes back to.
      */
-    public function make(Request $request, string $sessionId, string $registrationId, string $checkInId, string $backTo, string $sheetAt): RedirectResponse
+    public function make(Request $request, string $sessionId, string $registrationId, string $checkInId, string $backTo, string $sheetAt, \Closure $codeAt): RedirectResponse
     {
         $email = FormInput::sent($request, self::DELIVERY) === SignatureRequestDelivery::Email->value;
         $documentId = FormInput::filled($request, self::DOCUMENT);
@@ -231,16 +234,95 @@ final readonly class TeachingSignatureRequests
 
             return $email
                 ? $this->outcome->refused($request, $made, 'createSignatureRequest', self::emailForm($registrationId, $documentId), $fromSheet ? $sheetAt : $backTo)
-                : $this->outcome->refused($request, $made, 'createSignatureRequest', self::codeForm($registrationId, $documentId), $backTo);
+                : $this->outcome->refused($request, $made, 'createSignatureRequest', self::codeForm($registrationId, $documentId), $codeAt($documentId));
         }
         if ($email) {
             return $this->outcome->done($request, $backTo, self::SENT);
         }
-        if ($made->secret !== null && $made->secret !== '') {
-            $this->keep($sessionId, ['id' => $made->id, 'checkInId' => $checkInId, 'name' => $made->forName, 'secret' => $made->secret, 'expiresAt' => $made->expiresAt->getTimestamp()]);
-        }
+        $this->keepMade($sessionId, $checkInId, $made);
 
-        return new RedirectResponse($backTo, 303);
+        return new RedirectResponse($codeAt($documentId), 303);
+    }
+
+    /**
+     * The page of one person's code to sign, which Show code on their row or their sheet opens in the kit's
+     * modal (POR-12, AGR-6): the code kept for them, where this browser keeps one for them asking the document
+     * named, in its state, open, signed or ended, said once as the panel says it; otherwise, for a person
+     * waiting to sign, a code made now as the press made it (`createSignatureRequest`, delivery `code`, a key of
+     * its own), asking the document named, or the server's own choice where none is, and kept for the panel.
+     * A person with nothing left to sign and no code kept is said so. New code is offered while the person
+     * waits and may be asked a code (`permitted`), asking the code's own document, or the first left where
+     * the code was signed; a refusal of the code made now, or of New code (the roster's form of the person's
+     * code, {@see self::codeForm()}), is given to be drawn in the page.
+     *
+     * @param  Request  $request  The request, for the key New code carries and a refusal of it.
+     * @param  Session  $session  The class.
+     * @param  list<RosterLine>  $lines  The roster.
+     * @param  RosterLine  $line  The person, as the roster reads them now.
+     * @param  ?string  $documentId  The document the code asks; null where the press names none.
+     * @param  string  $requestAt  Where New code sends: the person's check-in's requests; an empty string where they have no check-in.
+     * @param  string  $close  The address Close sends to.
+     * @param  bool  $permitted  Whether the person may take the class's attendance.
+     * @param  ?ShownRefusal  $refused  The refusal the last press of the person's code left; null for none.
+     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int, documentId: ?string, title: ?string}, newCode: ?array{action: string, key: string, fields: array<string, string>}, close: string, words: ?array{steps?: list<string>, used?: string}, refusal: ?ShownRefusal, nothingLeft: bool, notPermitted: bool} With `nothingLeft` where the person has nothing left to sign and no code is kept for them, and `notPermitted` where they wait and the person may not ask them a code.
+     */
+    public function page(Request $request, Session $session, array $lines, RosterLine $line, ?string $documentId, string $requestAt, string $close, bool $permitted, ?ShownRefusal $refused): array
+    {
+        $waiting = $line->waiting() && $line->checkInId !== null && $requestAt !== '';
+        $kept = $this->kept()[$session->id] ?? null;
+        $panel = null;
+        if ($kept !== null && $kept['checkInId'] === $line->checkInId) {
+            $panel = $this->panel($session->id, $kept, $this->requests($session->id));
+            if ($panel !== null && $documentId !== null && $panel['documentId'] !== null && $panel['documentId'] !== $documentId) {
+                $panel = null;
+            }
+        }
+        $refusal = $refused;
+        if ($panel === null && $refusal === null && $waiting && $permitted) {
+            $made = $this->api->createSignatureRequest((string) $line->checkInId, new CreateSignatureRequestRequest(delivery: SignatureRequestDelivery::Code, documentId: $documentId ?? Omitted::Field), $this->keys->fresh());
+            if ($made instanceof Refusal) {
+                $refusal = ShownRefusal::of($made);
+            } else {
+                $this->keepMade($session->id, (string) $line->checkInId, $made);
+                $kept = $this->kept()[$session->id] ?? null;
+                $panel = $kept === null ? null : $this->panel($session->id, $kept, [$made]);
+            }
+        }
+        $asks = match (true) {
+            $panel === null => $documentId,
+            $panel['state'] === CodePanelState::Used => $line->signs()[0]['documentId'] ?? null,
+            default => $panel['documentId'],
+        };
+        $newCode = $permitted && $waiting && $panel !== null ? [
+            'action' => $requestAt,
+            'key' => $this->keys->forForm($request, self::codeForm($line->registrationId, $asks)),
+            'fields' => $asks === null ? [] : [self::DOCUMENT => $asks],
+        ] : null;
+
+        return [
+            'panel' => $panel,
+            'newCode' => $newCode,
+            'close' => $close,
+            'words' => $panel === null ? null : self::words($panel, self::lineOf($lines, (string) $line->checkInId)),
+            'refusal' => $refusal,
+            'nothingLeft' => $panel === null && $refusal === null && ! $waiting,
+            'notPermitted' => $panel === null && $refusal === null && $waiting && ! $permitted,
+        ];
+    }
+
+    /**
+     * The refusal the last press of one person's code left, where it was theirs: a code made, or New code,
+     * whichever document it asked ({@see self::codeForm()}); null for none.
+     *
+     * @param  FormFaults  $faults  What the last form left.
+     * @param  string  $registrationId  The registration.
+     */
+    public static function refusalOf(FormFaults $faults, string $registrationId): ?ShownRefusal
+    {
+        $base = self::codeForm($registrationId);
+        $form = $faults->form;
+
+        return $form !== null && ($form === $base || str_starts_with($form, $base.' ')) ? $faults->refusal : null;
     }
 
     /**
@@ -266,50 +348,37 @@ final readonly class TeachingSignatureRequests
     }
 
     /**
-     * What a roster draws of the signature requests: the panel of the code kept, with the form New code
-     * sends, which asks the code's own document again, and the panel's words where they say more than
-     * the plain ones ({@see self::words()}); for each person waiting, the form of Show code to sign and the line
-     * of their newest link, and where more than one document is left to sign (their line's `toSign`), a
-     * form for each, each with the document's id and a key of its own. Show code to sign, New
-     * code and Send are pressed only where `permitted`. The page decides nothing of who is checked in: it
-     * offers what the server names as left, and the check-in is the server's.
+     * What a roster draws of the signature requests: for each person waiting, Show code to sign, a link to the
+     * page of their code ({@see self::page()}), and the line of their newest link, and where more than one
+     * document is left to sign (their line's `toSign`), a link for each, each naming the document. Show code
+     * to sign is pressed only where `permitted`. The page decides nothing of who is checked in: it offers what
+     * the server names as left, and the check-in is the server's. The class's requests are read only where
+     * someone waits.
      *
-     * @param  Request  $request  The request, for the key each press carries.
      * @param  Session  $session  The class.
      * @param  list<RosterLine>  $lines  The roster.
-     * @param  \Closure(string, string): string  $requestAt  The address a request for a registration and its check-in is made at.
-     * @param  string  $close  The address Close sends to.
+     * @param  \Closure(string, ?string): string  $codeAt  The page of a registration's code, asking a document where one is named.
      * @param  bool  $permitted  Whether the person may take the class's attendance.
-     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int, documentId: ?string, title: ?string}, newCode: ?array{action: string, key: string, fields: array<string, string>}, close: string, rows: array<string, array{action: string, key: string, permitted: bool, sent: ?string, documents: list<array{documentId: string, title: string, key: string}>}>, words: ?array{steps?: list<string>, used?: string}}
+     * @return array{rows: array<string, array{href: string, permitted: bool, sent: ?string, documents: list<array{documentId: string, title: string, href: string}>}>}
      */
-    public function of(Request $request, Session $session, array $lines, \Closure $requestAt, string $close, bool $permitted): array
+    public function of(Session $session, array $lines, \Closure $codeAt, bool $permitted): array
     {
         $waiting = array_values(array_filter($lines, static fn (RosterLine $line): bool => $line->waiting() && $line->checkInId !== null));
-        $kept = $this->kept()[$session->id] ?? null;
-        $requests = $waiting === [] && $kept === null ? [] : $this->requests($session->id);
-        $panel = $this->panel($session->id, $kept, $requests);
+        $requests = $waiting === [] ? [] : $this->requests($session->id);
         $sent = self::sentLines($requests ?? [], $this->organization->zone());
         $rows = [];
-        $newCode = null;
         foreach ($waiting as $line) {
             $checkInId = (string) $line->checkInId;
             $signs = $line->signs();
-            $first = $signs[0]['documentId'] ?? null;
             $rows[$checkInId] = [
-                'action' => $requestAt($line->registrationId, $checkInId),
-                'key' => $this->keys->forForm($request, self::codeForm($line->registrationId, $first)),
+                'href' => $codeAt($line->registrationId, $signs[0]['documentId'] ?? null),
                 'permitted' => $permitted,
                 'sent' => $sent[$checkInId] ?? null,
-                'documents' => array_map(fn (array $sign): array => [...$sign, 'key' => $this->keys->forForm($request, self::codeForm($line->registrationId, $sign['documentId']))], $signs),
+                'documents' => array_map(static fn (array $sign): array => [...$sign, 'href' => $codeAt($line->registrationId, $sign['documentId'])], $signs),
             ];
-            if ($permitted && ($panel['state'] ?? null) === CodePanelState::Open && $kept !== null && $kept['checkInId'] === $checkInId) {
-                $asks = $panel['documentId'] ?? null;
-                $newCode = ['action' => $rows[$checkInId]['action'], 'key' => $this->keys->forForm($request, self::codeForm($line->registrationId, $asks)), 'fields' => $asks === null ? [] : [self::DOCUMENT => $asks]];
-            }
         }
-        $words = $panel === null || $kept === null ? null : self::words($panel, self::lineOf($lines, $kept['checkInId']));
 
-        return ['panel' => $panel, 'newCode' => $newCode, 'close' => $close, 'rows' => $rows, 'words' => $words];
+        return ['rows' => $rows];
     }
 
     /**
@@ -477,6 +546,20 @@ final readonly class TeachingSignatureRequests
         }
 
         return $lines;
+    }
+
+    /**
+     * Keep a code just made for a check-in, where the server gave its secret.
+     *
+     * @param  string  $sessionId  The class.
+     * @param  string  $checkInId  The check-in it waits on.
+     * @param  SignatureRequest  $made  The request made.
+     */
+    private function keepMade(string $sessionId, string $checkInId, SignatureRequest $made): void
+    {
+        if ($made->secret !== null && $made->secret !== '') {
+            $this->keep($sessionId, ['id' => $made->id, 'checkInId' => $checkInId, 'name' => $made->forName, 'secret' => $made->secret, 'expiresAt' => $made->expiresAt->getTimestamp()]);
+        }
     }
 
     /**
