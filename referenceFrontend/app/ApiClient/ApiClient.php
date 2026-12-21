@@ -8250,6 +8250,7 @@ final readonly class ApiClient
      * @param  bool|null  $scheduled  `true` for only the programs with a session coming, `false` for only those with none. Left out for both.
      * @param  bool|null  $needsTeacher  `true` for only the programs that need a teacher, `false` for only those that do not. Left out for both. Taken only from a caller who reads the demand for every program.
      * @param  bool|null  $unmetDemand  `true` for only the programs with unmet demand, `false` for only those without. Left out for both. Taken only from a caller who reads the demand for every program.
+     * @param  bool|null  $hasDemand  `true` for only the programs with any demand: an open request, a place on a waiting list or an open offer to teach, or a need of a teacher or unmet demand. `false` for only those with none. Left out for both. Taken only from a caller who reads the demand for every program.
      * @param  bool|null  $needsMoreInstructors  `true` for only the programs that need more instructors, `false` for only those that do not. Left out for both.
      * @param  string|null  $instructorId  Only the programs this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every program.
      * @param  string|null  $categoryId  Only the programs that name this category. A category that names nothing lists nothing.
@@ -8262,7 +8263,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPrograms(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?ProgramSort $sort = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ProgramList|Refusal
+    public function listPrograms(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $hasDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?ProgramSort $sort = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ProgramList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -8276,6 +8277,9 @@ final readonly class ApiClient
         }
         if ($unmetDemand !== null) {
             $query['unmetDemand'] = $unmetDemand ? 'true' : 'false';
+        }
+        if ($hasDemand !== null) {
+            $query['hasDemand'] = $hasDemand ? 'true' : 'false';
         }
         if ($needsMoreInstructors !== null) {
             $query['needsMoreInstructors'] = $needsMoreInstructors ? 'true' : 'false';
@@ -8537,6 +8541,7 @@ final readonly class ApiClient
      * @param  bool|null  $scheduled  `true` for only the programs with a session coming, `false` for only those with none. Left out for both.
      * @param  bool|null  $needsTeacher  `true` for only the programs that need a teacher, `false` for only those that do not. Left out for both. Taken only from a caller who reads the demand for every program.
      * @param  bool|null  $unmetDemand  `true` for only the programs with unmet demand, `false` for only those without. Left out for both. Taken only from a caller who reads the demand for every program.
+     * @param  bool|null  $hasDemand  `true` for only the programs with any demand: an open request, a place on a waiting list or an open offer to teach, or a need of a teacher or unmet demand. `false` for only those with none. Left out for both. Taken only from a caller who reads the demand for every program.
      * @param  bool|null  $needsMoreInstructors  `true` for only the programs that need more instructors, `false` for only those that do not. Left out for both.
      * @param  string|null  $instructorId  Only the programs this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every program.
      * @param  string|null  $categoryId  Only the programs that name this category. A category that names nothing lists nothing.
@@ -8546,7 +8551,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readProgramNeighbors(string $programId, ?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?ProgramSort $sort = null, ?bool $retired = null): ListNeighbors|Refusal
+    public function readProgramNeighbors(string $programId, ?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $hasDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?ProgramSort $sort = null, ?bool $retired = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -8560,6 +8565,9 @@ final readonly class ApiClient
         }
         if ($unmetDemand !== null) {
             $query['unmetDemand'] = $unmetDemand ? 'true' : 'false';
+        }
+        if ($hasDemand !== null) {
+            $query['hasDemand'] = $hasDemand ? 'true' : 'false';
         }
         if ($needsMoreInstructors !== null) {
             $query['needsMoreInstructors'] = $needsMoreInstructors ? 'true' : 'false';

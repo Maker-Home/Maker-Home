@@ -48,7 +48,7 @@
             @else
                 <x-table label="Certifications" :headings="['Name', 'Valid for', 'Status']">
                     @foreach ($groups as $group)
-                        <tr class="table-light" data-testid="certificationGroup">
+                        <tr data-testid="certificationGroup">
                             <th colspan="3" scope="colgroup">{{ $group['heading'] }}</th>
                         </tr>
                         @foreach ($group['certifications'] as $certification)

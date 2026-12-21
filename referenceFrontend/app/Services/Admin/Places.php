@@ -15,7 +15,6 @@ use App\ApiClient\ChangeToolRequest;
 use App\ApiClient\CreateAreaRequest;
 use App\ApiClient\CreateToolRequest;
 use App\ApiClient\HardwareLocationType;
-use App\ApiClient\HardwareState;
 use App\ApiClient\HoldingLimitType;
 use App\ApiClient\Omitted;
 use App\ApiClient\PendingCall;
@@ -144,34 +143,6 @@ final readonly class Places
         } while ($cursor !== null && $pages < self::MOST_PAGES);
 
         return $all;
-    }
-
-    /**
-     * The ids of the areas that hardware which is not retired is located at, among the hardware the person
-     * may see, up to {@see MOST_PAGES} pages.
-     *
-     * @return list<string>|Refusal
-     */
-    public function areasWithHardware(): array|Refusal
-    {
-        $ids = [];
-        $cursor = null;
-        $pages = 0;
-        do {
-            $page = $this->pool->listHardware(cursor: $cursor, limit: self::PAGE_SIZE)->answer();
-            if ($page instanceof Refusal) {
-                return $page;
-            }
-            foreach ($page->items as $piece) {
-                if ($piece->location !== null && $piece->location->type === HardwareLocationType::Area && $piece->state !== HardwareState::Retired) {
-                    $ids[$piece->location->id] = true;
-                }
-            }
-            $cursor = $page->nextCursor;
-            $pages++;
-        } while ($cursor !== null && $pages < self::MOST_PAGES);
-
-        return array_keys($ids);
     }
 
     /**

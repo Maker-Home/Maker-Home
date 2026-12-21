@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 /**
  * The fields that say which programs a list of them keeps and in what order (docs/design.md ADM-1, API-5,
  * EVT-17, EVT-18, REP-10, EVT-41, CERT-11, EVT-29): words to search for in the name, whether a session is coming,
- * whether it needs a teacher, whether it has unmet demand, whether it needs more instructors, a person on
+ * whether it needs a teacher, whether it has unmet demand, whether it has any demand, whether it needs more instructors, a person on
  * its list of instructors, a category it names, its type and the order, each optional, as a list of programs and a program's place in it
  * both read them.
  */
@@ -32,6 +32,7 @@ trait ProgramListFields
             'scheduled' => ['sometimes', new QueryBoolean],
             'needsTeacher' => ['sometimes', new QueryBoolean],
             'unmetDemand' => ['sometimes', new QueryBoolean],
+            'hasDemand' => ['sometimes', new QueryBoolean],
             'needsMoreInstructors' => ['sometimes', new QueryBoolean],
             'instructorId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
             'categoryId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
@@ -76,6 +77,14 @@ trait ProgramListFields
     public function unmetDemand(): ?bool
     {
         return $this->flag('unmetDemand');
+    }
+
+    /**
+     * Only the programs with any demand, or only those with none; null for both.
+     */
+    public function hasDemand(): ?bool
+    {
+        return $this->flag('hasDemand');
     }
 
     /**
@@ -137,7 +146,7 @@ trait ProgramListFields
     /**
      * Whether a filter of the query asks for only true, only false, or was left out.
      *
-     * @param  'scheduled'|'needsTeacher'|'unmetDemand'|'needsMoreInstructors'  $field  The filter.
+     * @param  'scheduled'|'needsTeacher'|'unmetDemand'|'hasDemand'|'needsMoreInstructors'  $field  The filter.
      */
     private function flag(string $field): ?bool
     {

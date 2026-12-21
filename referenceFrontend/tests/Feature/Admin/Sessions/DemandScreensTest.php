@@ -191,11 +191,12 @@ final class DemandScreensTest extends SessionsScreenTestCase
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Demand');
         $page->assertSee('href="http://localhost/admin/demand"', false);
-        $page->assertSeeInOrder(['Program', 'Interested', 'Days and times', 'Certifications expiring', 'Waitlist', 'Offers', 'Last taught', 'Next class', 'Status', 'Actions']);
+        $page->assertSeeInOrder(['Class', 'Interested', 'Days and times', 'Certifications expiring', 'Waitlist', 'Offers', 'Last taught', 'Next class', 'Status', 'Actions']);
         $page->assertDontSeeText('Recent classes');
         $page->assertSee('href="http://localhost/admin/programs/'.self::PROGRAM.'">Sample program</a>', false);
         $page->assertSeeTextInOrder(['Sample program', '5', 'Saturday 4, Sunday 3', 'Evening 5', '3', '4', '1', self::shown(self::at('-40 days')), 'Safety class one', 'Needs a teacher', 'Unmet demand', '2 of 3 recent classes had a waitlist', 'Schedule a class',
-            'Quiet program', '0', 'Never', 'None', 'Needs more instructors', 'Schedule a class', 'Open program', 'Any day', 'Any time']);
+            'Quiet program', '0', 'Never', 'None', 'Schedule a class', 'Open program', 'Any day', 'Any time']);
+        $page->assertDontSeeText('Needs more instructors');
         $page->assertSee('href="http://localhost/admin/demand/requests?programId='.self::PROGRAM.'&amp;status=open&amp;view=built-in-open" data-mh-target="tabStrip tabPanel" data-mh-tab="" data-testid="interested">5</a>', false);
         $page->assertSee('href="http://localhost/admin/demand/offers?programId='.self::PROGRAM.'&amp;status=open&amp;view=built-in-open" data-mh-target="tabStrip tabPanel" data-mh-tab="" data-testid="offers">1</a>', false);
         $page->assertSee('href="http://localhost/admin/sessions/new?program='.self::PROGRAM.'" data-testid="scheduleClass">Schedule a class</a>', false);
@@ -255,29 +256,52 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->respond('GET', '/api/v1/programs', 200, A::list([]));
 
-        $this->get('/admin/demand')->assertOk()->assertSee('data-testid="noDemand"', false)->assertSeeText('No programs yet.');
+        $this->get('/admin/demand')->assertOk()->assertSee('data-testid="noDemand"', false)->assertSeeText('No class has demand.')
+            ->assertSee('href="http://localhost/admin/demand?show=all" data-mh-target="listBar listResults" data-testid="demandShowAll"', false);
+        $this->get('/admin/demand?show=all')->assertOk()->assertSee('data-testid="noDemand"', false)->assertSeeText('No classes yet.')->assertDontSee('data-testid="demandShowAll"', false);
     }
 
-    public function test_the_demand_tab_registers_its_lists_declaration_with_two_filters_from_the_start(): void
+    public function test_the_demand_tab_lists_classes_alone_opens_on_those_with_demand_and_show_all_asks_every_class(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->fallback('GET', '/api/v1/programs', 200, A::list([['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::program(self::PROGRAM, 'Sample program'), 'demand' => self::demand()]]));
+
+        $opened = $this->get('/admin/demand')->assertOk()->assertSeeText('Classes with demand.');
+        $opened->assertSee('href="http://localhost/admin/demand?show=all" data-mh-target="listBar listResults" data-testid="demandShowAll"', false);
+        $this->get('/admin/demand?show=all')->assertOk()->assertDontSee('data-testid="demandShowAll"', false)->assertDontSeeText('Classes with demand.');
+
+        $this->assertSame([['hasDemand' => 'true', 'type' => 'class', 'returnTotalSize' => 'true'], ['type' => 'class', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/programs'), 'query'));
+    }
+
+    public function test_needs_more_instructors_is_drawn_on_the_needs_a_teacher_view_alone(): void
+    {
+        $this->holding(...self::EVERY);
+        $this->api->fallback('GET', '/api/v1/programs', 200, A::list([['etag' => '"r832e36e3437ba910fa9ab2a0b25c6f7f"', ...self::program('ProgCo02', 'Quiet program'), 'needsMoreInstructors' => true, 'demand' => self::demand()]]));
+
+        $this->get('/admin/demand')->assertOk()->assertSeeText('Quiet program')->assertDontSeeText('Needs more instructors');
+        $this->get('/admin/demand?needsTeacher=yes')->assertOk()->assertSeeText('Needs more instructors');
+    }
+
+    public function test_the_demand_tab_registers_its_lists_declaration_with_three_filters_from_the_start(): void
     {
         $list = app(ListRegistry::class)->named(DemandList::ROUTE, DemandList::OPERATION);
 
         $this->assertEquals(DemandList::declaration(), $list);
         $this->assertSame(['listPrograms', null, null, null, [], []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders, $list->views]);
         $this->assertSame(
-            [['needsTeacher', 'Needs a teacher', true, ['events.demand.view']], ['unmetDemand', 'Unmet demand', true, ['events.demand.view']]],
+            [['needsTeacher', 'Needs a teacher', true, ['events.demand.view']], ['unmetDemand', 'Unmet demand', true, ['events.demand.view']], ['show', 'Show', true, ['events.demand.view']]],
             array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown, array_map(static fn (PermissionKey|string $key): string => $key instanceof PermissionKey ? $key->value : OperationPermission::of($key), $filter->shownWith)], $list->filters),
         );
     }
 
-    public function test_the_demand_tab_draws_its_two_filters_on_the_bar_from_the_start_and_asks_only_the_programs(): void
+    public function test_the_demand_tab_draws_its_filters_on_the_bar_from_the_start_and_asks_only_the_classes_with_demand(): void
     {
         $this->holding(...self::EVERY);
         $this->api->respond('GET', '/api/v1/programs', 200, A::list([]));
 
         $html = (string) $this->get('/admin/demand')->assertOk()->getContent();
 
-        $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/programs'), 'query'), 'Nothing narrows the list that its address does not say.');
+        $this->assertSame([['hasDemand' => 'true', 'type' => 'class', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/programs'), 'query'), 'Nothing but the classes with demand narrows the list that its address does not say.');
         foreach (['needsTeacher' => 'Needs a teacher', 'unmetDemand' => 'Unmet demand'] as $field => $label) {
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="btn mh-btn--soft mh-pill">'.$label.'<#s', $html, $label.' is shown, not set.');
         }
@@ -296,7 +320,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
         $demand = (string) $this->get('/admin/demand?unmetDemand=yes')->assertOk()->getContent();
         $this->get('/admin/demand?unmetDemand=no')->assertOk();
 
-        $this->assertSame([['needsTeacher' => 'true', 'returnTotalSize' => 'true', 'limit' => '50'], ['unmetDemand' => 'true', 'returnTotalSize' => 'true', 'limit' => '50'], ['unmetDemand' => 'false', 'returnTotalSize' => 'true', 'limit' => '50']], array_map(static fn (array $call): array => [...$call['query'], 'limit' => $call['query']['limit'] ?? '50'], $this->api->callsTo('GET', '/api/v1/programs')));
+        $this->assertSame([['needsTeacher' => 'true', 'hasDemand' => 'true', 'type' => 'class', 'returnTotalSize' => 'true', 'limit' => '50'], ['unmetDemand' => 'true', 'hasDemand' => 'true', 'type' => 'class', 'returnTotalSize' => 'true', 'limit' => '50'], ['unmetDemand' => 'false', 'hasDemand' => 'true', 'type' => 'class', 'returnTotalSize' => 'true', 'limit' => '50']], array_map(static fn (array $call): array => [...$call['query'], 'limit' => $call['query']['limit'] ?? '50'], $this->api->callsTo('GET', '/api/v1/programs')));
         $this->assertStringContainsString('>Needs a teacher: Yes<', $teacher);
         $this->assertStringContainsString('>Unmet demand: Yes<', $demand);
         $this->assertStringContainsString('href="http://localhost/admin/demand?needsTeacher=yes&amp;cursor=nextPrograms"', $teacher, 'The next page keeps the filter.');

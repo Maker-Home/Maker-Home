@@ -24,6 +24,9 @@
     @elseif ($rows === [])
         <x-empty testid="noPlaces">No {{ strtolower($plural) }} yet. Add the first one, then locate a reader there.</x-empty>
     @else
+        @if (! $tools && $stewards !== null && ! $stewardsShown)
+            <p class="card-body mb-0 text-secondary" data-testid="noStewards">No stewards yet. A system admin looks after every area.</p>
+        @endif
         <x-table :label="$plural" :headings="$headings" actions>
             @foreach ($rows as ['area' => $place, 'depth' => $depth])
                 <tr data-testid="placeRow" data-depth="{{ $depth }}">
@@ -35,8 +38,12 @@
                     @if ($tools)
                         <td>{{ $place->area?->name ?? 'None' }}</td>
                     @else
-                        <td data-testid="placeAddress">@include('admin.places.address', ['place' => $place])</td>
-                        @if ($stewards !== null)
+                        @if ($tree->addressShown($place))
+                            <td data-testid="placeAddress">@include('admin.places.address', ['place' => $place])</td>
+                        @else
+                            <td data-minor data-testid="placeAddress"></td>
+                        @endif
+                        @if ($stewardsShown)
                             <td data-testid="placeStewards">@include('admin.places.stewards', ['stewards' => $stewards->of($place, $tree)])</td>
                         @endif
                     @endif
@@ -69,11 +76,6 @@
                                                           :action="route('admin.tools.retire', ['placeId' => $place->id])" target="placesList" :etag="$place->etag ?? ''">
                                             <p class="mb-0">It is kept in the history and can no longer be used. Move or delete its hardware first.</p>
                                         </x-confirm-action>
-                                    </x-permitted-action>
-                                @else
-                                    @php($lacking = $retireWords[$place->id] ?? null)
-                                    <x-permitted-action operation="retireArea" :when="$lacking === null" label="Delete" testid="retirePlace" small :words="$lacking ?? \App\Support\Kit\NoPermission::WORDS">
-                                        <x-button variant="danger" small :href="route('admin.areas.retire.confirm', ['placeId' => $place->id])" modal target="placesList" testid="retirePlace">Delete</x-button>
                                     </x-permitted-action>
                                 @endif
                             </div>

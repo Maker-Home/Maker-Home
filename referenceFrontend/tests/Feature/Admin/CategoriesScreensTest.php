@@ -64,7 +64,7 @@ final class CategoriesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['events.category.create', 'events.category.delete', 'events.category.edit']);
     }
 
-    public function test_the_categories_are_a_table_with_new_rename_and_retire_for_a_person_who_manages_them(): void
+    public function test_the_categories_are_a_table_with_new_rename_and_delete_under_more_for_a_person_who_manages_them(): void
     {
         $this->signInKeepingCategories();
         $this->api->respond('GET', self::CATEGORIES, 200, A::list([self::heading('first', 'Sample category one'), self::heading('second', 'Sample category two')], 'categoriesNext'));
@@ -78,7 +78,8 @@ final class CategoriesScreensTest extends AdminScreenTestCase
         $page->assertSee('<td data-label="Name">Sample category one</td>', false);
         $page->assertSee('href="http://localhost/admin/categories/new" data-mh-modal data-mh-target="categoriesList" data-testid="newCategory">New category</a>', false);
         $page->assertSee('href="http://localhost/admin/categories/'.A::id('first').'/rename" data-mh-modal="" data-mh-target="categoriesList" data-testid="renameCategory">Rename</a>', false);
-        $page->assertSee('<summary class="btn btn-outline-danger btn-sm">Delete</summary>', false);
+        $page->assertSee('data-testid="more-'.A::id('first').'">', false)->assertSee('<summary class="dropdown-item text-danger">Delete</summary>', false);
+        $this->assertStringNotContainsString('<summary class="btn btn-outline-danger btn-sm">Delete</summary>', (string) $page->getContent(), 'Delete is under the row\'s More, not a red button of its own.');
         $page->assertSee('Delete Sample category two?')->assertSee('It is kept in the history and can no longer be used. Sessions in it keep it, and the calendar no longer offers it as a choice.');
         $page->assertSee('action="http://localhost/admin/categories/'.A::id('second').'"', false)->assertSee('name="_method" value="DELETE"', false);
         $page->assertSee('href="http://localhost/admin/categories?cursor=categoriesNext"', false);

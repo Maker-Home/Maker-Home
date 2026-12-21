@@ -37,9 +37,10 @@ use Illuminate\Http\Response;
  * stewards where the person may see who holds roles, and its status. An area's steward is shown their own
  * area and what is inside it alone, as the API answers. Each row's name leads to its page, carrying the
  * list's address, so the page steps through the list ({@see ToolList}, {@see AreaList}). New tool and New
- * area lead to the new one's page. Delete, Stop access here and Allow access again are each drawn where the
- * person may make the call it makes. An area's Delete is drawn disabled, saying what is lacking, where the person may not move the tools in it or the
- * hardware at it, as far as they may see them (ACC-29, PRM-7).
+ * area lead to the new one's page. A tool's Delete, Stop access here and Allow access again are each drawn
+ * where the person may make the call it makes; an area's Delete is under More on its own page. An area's
+ * address is drawn where it differs from the area it is inside's, and the stewards' column where any area
+ * has a steward of its own.
  */
 final readonly class ListPlaces
 {
@@ -120,11 +121,6 @@ final readonly class ListPlaces
             }
         }
 
-        $retireWords = $tools || $retired || ! $this->access->mayCall('retireArea') ? [] : $this->retireWords($areas);
-        if ($retireWords instanceof Refusal) {
-            return $this->pages->refusedPage($retireWords, 'listHardware', PlaceWords::plural($type));
-        }
-
         return new Response($this->views->make('admin.places.index', [
             'type' => $type,
             'places' => $page['items'],
@@ -137,50 +133,6 @@ final readonly class ListPlaces
             'bar' => $bar,
             'kept' => $kept,
             'from' => $from,
-            'retireWords' => $retireWords,
         ])->render());
-    }
-
-    /**
-     * For each area whose Delete is drawn disabled for what would move with it, the words it says, by
-     * the area's id: the tools in it and the hardware at it are read only where the person may see them
-     * and lacks the permission to move them.
-     *
-     * @param  list<PlaceShown>  $areas  The areas drawn.
-     * @return array<string, string>|Refusal
-     */
-    private function retireWords(array $areas): array|Refusal
-    {
-        $mayMoveTools = $this->access->mayCall('changeTool');
-        $mayMoveHardware = $this->access->mayCall('setHardwareLocation');
-        $withTools = [];
-        if (! $mayMoveTools && $this->access->mayCall('listTools')) {
-            $all = $this->places->all(HardwareLocationType::Tool);
-            if ($all instanceof Refusal) {
-                return $all;
-            }
-            foreach ($all as $tool) {
-                if (! $tool->retired && $tool->area !== null) {
-                    $withTools[$tool->area->id] = true;
-                }
-            }
-        }
-        $withHardware = [];
-        if (! $mayMoveHardware && $this->access->mayCall('listHardware')) {
-            $ids = $this->places->areasWithHardware();
-            if ($ids instanceof Refusal) {
-                return $ids;
-            }
-            $withHardware = array_flip($ids);
-        }
-        $words = [];
-        foreach ($areas as $area) {
-            $lacking = PlaceWords::retireLacking(isset($withTools[$area->id]), isset($withHardware[$area->id]), $mayMoveTools, $mayMoveHardware);
-            if ($lacking !== null) {
-                $words[$area->id] = $lacking;
-            }
-        }
-
-        return $words;
     }
 }

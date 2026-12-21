@@ -6,11 +6,11 @@
     saved views of the list's report, and Clear all. The one filter is the payer, which the Billing tab of a person's
     page sets: it has no pill and is said in a line, with Show every payment, which clears it. The header
     leads to the charges and the refunds stuck at the payment company. A refusal of a saved view's Save
-    view, Share, Unshare or Delete is shown above the bar. Each row names the payment
-    by its reference, which leads to its page with the list's address ($from), so that page steps through
-    the list, its payer, the day it was received, how it was made, its
-    amount, what its refunds gave back and what of it is credit, and says where it waits for the
-    treasurer's decision. On a phone the table is a stack of blocks.
+    view, Share, Unshare or Delete is shown above the bar. Each row names the payer
+    first, with where the payment waits for the treasurer's decision; then the day it was received, how it
+    was made, its amount, what its refunds gave back and what of it is credit; and last, muted, the
+    payment's reference, which leads to its page with the list's address ($from), so that page steps
+    through the list. On a phone the table is a stack of blocks.
     The line that says a filter was set from another page is a part (ListBar::ELSEWHERE), and its link
     that drops the filter redraws it in place with the list's bar and results.
 --}}
@@ -49,21 +49,21 @@
                 @if ($payments->items === [])
                     <x-empty testid="noPayments">{{ $bar->setElsewhere !== [] ? 'This person has made no payment.' : 'No payment yet.' }}</x-empty>
                 @else
-                    <x-table label="Payments" :headings="['Payment', 'Payer', 'Received', 'Method', 'Amount', 'Refunded', 'Credit']">
+                    <x-table label="Payments" :headings="['Payer', 'Received', 'Method', 'Amount', 'Refunded', 'Credit', 'Payment']">
                         @foreach ($payments->items as $payment)
                             <tr data-testid="paymentRow">
                                 <td>
-                                    <a href="{{ route('admin.payments.show', ['paymentId' => $payment->id, ...$from]) }}" data-testid="paymentLink">{{ $payment->reference }}</a>
+                                    <x-person-link :person="$payment->payer" />
                                     @if ($payment->awaitingDecision)
                                         <x-status tone="warning" class="ms-1" data-testid="awaitingDecision">Waiting for a decision</x-status>
                                     @endif
                                 </td>
-                                <td><x-person-link :person="$payment->payer" /></td>
                                 <td>{{ MembershipWords::day($payment->receivedOn) }}</td>
                                 <td>{{ MoneyWords::method($payment->method) }}</td>
                                 <td data-testid="paymentAmount">{{ MoneyWords::money($payment->amount) }}</td>
                                 <td>{{ MoneyWords::isNothing($payment->refunded) ? '—' : MoneyWords::money($payment->refunded) }}</td>
                                 <td>{{ MoneyWords::isNothing($payment->leftAsCredit) ? '—' : MoneyWords::money($payment->leftAsCredit) }}</td>
+                                <td><a class="text-secondary" href="{{ route('admin.payments.show', ['paymentId' => $payment->id, ...$from]) }}" data-testid="paymentLink">{{ $payment->reference }}</a></td>
                             </tr>
                         @endforeach
                     </x-table>

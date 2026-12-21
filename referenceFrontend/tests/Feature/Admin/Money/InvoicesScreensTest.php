@@ -51,8 +51,9 @@ final class InvoicesScreensTest extends AdminScreenTestCase
             'personId' => A::id('payer'), 'type' => 'byHand', 'state' => 'partPaid', 'raisedFrom' => '2030-01-01T05:00:00Z',
             'raisedBefore' => '2030-02-01T05:00:00Z', 'overdue' => 'true', 'returnTotalSize' => 'true',
         ], $this->api->callsTo('GET', '/api/v1/invoices')[0]['query'], 'A day is the moment it begins in the organization\'s time zone.');
-        $page->assertSeeInOrder(['Invoice', 'Payer', 'Type', 'Due', 'Total', 'Owed', 'Status']);
-        $page->assertSeeInOrder(['I-INVOIC', 'Sample Payer', 'Manual', '15 Jan 2030', '$15.00', '$5.00', 'Partially paid', 'Overdue']);
+        $page->assertSeeInOrder(['Payer', 'Type', 'Due', 'Total', 'Owed', 'Status', 'Invoice']);
+        $page->assertSeeInOrder(['Sample Payer', 'Manual', '15 Jan 2030', '$15.00', '$5.00', 'Partially paid', 'Overdue', 'I-INVOIC']);
+        $page->assertSee('<td data-label="Invoice"><a class="text-secondary" href=', false);
         $from = urlencode('/admin/invoices?state=partPaid&type=byHand&overdue=yes&raisedFrom=2030-01-01&raisedBefore=2030-02-01&personId='.A::id('payer'));
         $page->assertSee('href="http://localhost/admin/invoices/'.A::id('invoice').'?from='.$from.'"', false);
         $page->assertSee('href="http://localhost/admin/invoices?state=partPaid&amp;type=byHand&amp;overdue=yes&amp;raisedFrom=2030-01-01&amp;raisedBefore=2030-02-01&amp;personId='.A::id('payer').'&amp;cursor=nextInvoices"', false);

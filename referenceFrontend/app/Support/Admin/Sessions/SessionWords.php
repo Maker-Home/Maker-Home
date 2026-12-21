@@ -35,6 +35,9 @@ use App\Support\Admin\Words;
  */
 final class SessionWords
 {
+    /** What a session's status reads on the list once it has ended, as its page says "It has ended.". */
+    public const string ENDED = 'Ended';
+
     /**
      * Where a session stands, as a badge says it.
      *

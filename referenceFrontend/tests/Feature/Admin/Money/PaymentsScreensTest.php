@@ -44,9 +44,10 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Payments');
-        $page->assertSeeInOrder(['Payment', 'Payer', 'Received', 'Method', 'Amount', 'Refunded', 'Credit']);
-        $page->assertSeeInOrder(['P-FIRST', 'Sample Payer', '15 Jan 2030', 'Card or online', '$50.00', '$12.50']);
-        $page->assertSeeInOrder(['P-SECON', 'Waiting for a decision', 'Cash', '$50.00']);
+        $page->assertSeeInOrder(['Payer', 'Received', 'Method', 'Amount', 'Refunded', 'Credit', 'Payment']);
+        $page->assertSeeInOrder(['Sample Payer', '15 Jan 2030', 'Card or online', '$50.00', '$12.50', 'P-FIRST']);
+        $page->assertSeeInOrder(['Waiting for a decision', 'Cash', '$50.00', 'P-SECON']);
+        $page->assertSee('<a class="text-secondary" href="http://localhost/admin/payments/'.A::id('first').'?from=%2Fadmin%2Fpayments" data-testid="paymentLink">', false);
         $this->assertSame(['$50.00', '$50.00'], PageCells::of($page, 'paymentAmount'));
         PageCells::assertNoneHolds($page, '5000');
         PageCells::assertNoneHolds($page, 'USD');

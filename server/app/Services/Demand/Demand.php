@@ -88,16 +88,20 @@ final readonly class Demand
     }
 
     /**
-     * Narrow a query of programs to those that need a teacher, or not, and that have unmet demand, or
-     * not, by the same rule a program's demand gives, in the query itself so that its pages stay whole.
+     * Narrow a query of programs to those that need a teacher, or not, that have unmet demand, or not,
+     * and that have any demand, or none, by the same rule a program's demand gives, in the query itself so that its pages stay whole.
      *
      * @param  Builder<Program>  $programs  The query.
      * @param  ?bool  $needsTeacher  Only those that need one, or only those that do not; null for both.
      * @param  ?bool  $unmetDemand  Only those with unmet demand, or only those without; null for both.
+     * @param  ?bool  $hasDemand  Only those with any demand, or only those with none; null for both. A
+     *                            program has demand where it has an open request, a place on a waiting
+     *                            list or an open offer to teach, or where it needs a teacher or has unmet
+     *                            demand.
      */
-    public function narrow(Builder $programs, ?bool $needsTeacher, ?bool $unmetDemand): void
+    public function narrow(Builder $programs, ?bool $needsTeacher, ?bool $unmetDemand, ?bool $hasDemand = null): void
     {
-        if ($needsTeacher === null && $unmetDemand === null) {
+        if ($needsTeacher === null && $unmetDemand === null && $hasDemand === null) {
             return;
         }
         $matching = $this->demand(null)->select('demand.id');
@@ -106,6 +110,10 @@ final readonly class Demand
         }
         if ($unmetDemand !== null) {
             $matching->whereRaw($unmetDemand ? 'demand.unmet_demand' : 'NOT demand.unmet_demand');
+        }
+        if ($hasDemand !== null) {
+            $any = '((demand.request_count + demand.waitlist_count + demand.open_offer_count) > 0 OR demand.needs_teacher OR demand.unmet_demand)';
+            $matching->whereRaw($hasDemand ? $any : "NOT {$any}");
         }
         $programs->whereIn('programs.id', $matching);
     }

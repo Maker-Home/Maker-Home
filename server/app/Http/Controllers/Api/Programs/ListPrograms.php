@@ -69,8 +69,9 @@ final readonly class ListPrograms
         $caller = Caller::of($request);
         $needsTeacher = $request->needsTeacher();
         $unmetDemand = $request->unmetDemand();
+        $hasDemand = $request->hasDemand();
         $instructorId = $request->instructorId();
-        $refused = $this->visibility->refusedFilter($caller, $needsTeacher !== null || $unmetDemand !== null, $instructorId);
+        $refused = $this->visibility->refusedFilter($caller, $needsTeacher !== null || $unmetDemand !== null || $hasDemand !== null, $instructorId);
         if ($refused !== null) {
             return $refused;
         }
@@ -82,7 +83,7 @@ final readonly class ListPrograms
 
             return new ProgramList([], null, null, $none->totalSize, $none->totalSizeIsMore);
         }
-        $page = $this->programs->page($request->page(), $this->visibility->listedAudiences($caller), $request->scheduled(), $needsTeacher, $unmetDemand, $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort(), $request->retired(), $category?->key, $request->type());
+        $page = $this->programs->page($request->page(), $this->visibility->listedAudiences($caller), $request->scheduled(), $needsTeacher, $unmetDemand, $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort(), $request->retired(), $category?->key, $request->type(), $hasDemand);
         if ($page instanceof Refusal) {
             return $page;
         }

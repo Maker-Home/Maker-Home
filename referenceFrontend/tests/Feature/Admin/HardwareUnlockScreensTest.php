@@ -20,7 +20,8 @@ use Tests\Support\Admin\ContractAnswers as A;
  * with the server's few words; the form sends the hours and minutes as seconds with the piece's tag, through
  * the confirm-it-is-you dialog; a piece's page offers Unlock in More and Lock while an admin's unlock holds,
  * and says until when and by whom or for which session, and its hooks; both keep where the piece's page was
- * opened from; each control is drawn disabled for a person without the permission.
+ * opened from; each control is drawn disabled for a person without the permission, and Unlock where there
+ * is no door or tool to unlock.
  */
 final class HardwareUnlockScreensTest extends AdminScreenTestCase
 {
@@ -54,6 +55,17 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
         $spare = HTMLDocument::createFromString((string) $form->getContent(), LIBXML_NOERROR)->querySelector('[data-testid="unlockChoice-'.A::id('spare').'"]');
         $this->assertNotNull($spare);
         $this->assertTrue($spare->hasAttribute('disabled'));
+    }
+
+    public function test_with_no_door_or_tool_to_unlock_the_form_says_so_and_unlock_is_drawn_disabled(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->respond('GET', '/api/v1/hardware', 200, A::list([]));
+
+        $form = $this->get('/admin/hardware/unlock')->assertOk();
+
+        $form->assertSee('data-testid="unlockNothing"', false);
+        $this->assertDisabledWith($form, 'modalSave', 'There is no door or tool to unlock.');
     }
 
     public function test_unlock_sends_the_time_in_seconds_with_the_pieces_tag_through_the_dialog_and_leads_to_its_page(): void

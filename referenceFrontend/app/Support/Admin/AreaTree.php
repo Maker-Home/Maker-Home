@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\PostalAddress;
+
 /**
  * The areas drawn as their tree (docs/design.md D285): each area under the area it is inside, by name at
  * each level, the way the Areas page and every list of areas to choose from draw them. An area whose
@@ -104,6 +106,35 @@ final readonly class AreaTree
         }
 
         return $places;
+    }
+
+    /**
+     * Whether the Areas page draws an area's address: where it differs from the address of the area it is
+     * inside, or where that area is not among those drawn, so a room that takes its building's address
+     * does not repeat it on every row.
+     *
+     * @param  PlaceShown  $area  The area.
+     */
+    public function addressShown(PlaceShown $area): bool
+    {
+        $parent = $area->area === null ? null : $this->find($area->area->id);
+
+        return $parent === null || ! self::sameAddress($parent->address, $area->address);
+    }
+
+    /**
+     * Whether two addresses in force are the same, line by line; two areas with none are the same.
+     *
+     * @param  ?PostalAddress  $one  The one.
+     * @param  ?PostalAddress  $other  The other.
+     */
+    private static function sameAddress(?PostalAddress $one, ?PostalAddress $other): bool
+    {
+        if ($one === null || $other === null) {
+            return $one === $other;
+        }
+
+        return [$one->lines, $one->city, $one->region, $one->postalCode, $one->country] === [$other->lines, $other->city, $other->region, $other->postalCode, $other->country];
     }
 
     /**

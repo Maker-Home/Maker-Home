@@ -1894,6 +1894,54 @@ a.mh-icon-tile--badge:hover {
     font-weight: 500;
 }
 
+/* ---------- A strip that scrolls sideways: a fade at the edge where more stands ---------- */
+
+/*
+ * A strip of the kit that scrolls sideways where it is wider than the screen (the tab strip, and the
+ * segments of a question's choices on a phone) fades out at the edge where more of it stands, so a cut
+ * tab or segment reads as one to scroll to. The fade follows the strip's own scroll: at the start only
+ * the far edge fades, at the end only the near one. A strip that fits has no scroll and no fade, and a
+ * browser without scroll-driven animations draws the strip as it is, still scrolling.
+ */
+@property --mh-fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --mh-fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@keyframes mh-scroll-fade {
+    0% {
+        --mh-fade-start: 0px;
+        --mh-fade-end: 2rem;
+    }
+
+    10%,
+    90% {
+        --mh-fade-start: 2rem;
+        --mh-fade-end: 2rem;
+    }
+
+    100% {
+        --mh-fade-start: 2rem;
+        --mh-fade-end: 0px;
+    }
+}
+
+@supports (animation-timeline: scroll()) {
+    .mh-tabs,
+    .mh-choices:not(.mh-choices--stacked) .mh-choices__set {
+        animation: mh-scroll-fade linear both;
+        animation-timeline: scroll(self inline);
+        mask-image: linear-gradient(to right, transparent, #000 var(--mh-fade-start), #000 calc(100% - var(--mh-fade-end)), transparent);
+    }
+}
+
 /* ---------- Tabs: links to sibling pages ---------- */
 
 .mh-tabs {
@@ -1935,6 +1983,20 @@ a.mh-icon-tile--badge:hover {
 .mh-table td[data-actions] {
     text-align: right;
     white-space: nowrap;
+}
+
+/*
+ * A group's heading row, a heading cell over every column (`<th scope="colgroup">`), as a list of
+ * certifications groups its rows by area: the theme's own tinted surface with its strong words, so it
+ * reads as a heading in both themes. The kit's .table-light is light in the dark theme too.
+ */
+.mh-table > tbody > tr > th[scope="colgroup"] {
+    background: var(--tblr-bg-surface-tertiary);
+    color: var(--tblr-emphasis-color);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 
 @media (width < 62rem) {
@@ -1998,6 +2060,12 @@ a.mh-icon-tile--badge:hover {
 
     .mh-table:not(.mh-table--scroll) td[data-minor] {
         display: none;
+    }
+
+    /* A group's heading row keeps its tinted bar and the padding of a heading inside the row's block. */
+    .mh-table:not(.mh-table--scroll) > tbody > tr > th[scope="colgroup"][colspan] {
+        padding: 0.35rem 0.6rem;
+        font-size: 0.75rem;
     }
 
     .mh-table:not(.mh-table--scroll) td[data-actions] {
@@ -2225,6 +2293,24 @@ a.mh-icon-tile--badge:hover {
 .mh-choices__choice input:focus-visible + span {
     outline: 2px solid var(--tblr-primary);
     outline-offset: 1px;
+}
+
+/* On a phone the segments stay on one line and scroll sideways inside the pill where they are wider than the screen, with the fade above. */
+@media (width < 36rem) {
+    .mh-choices:not(.mh-choices--stacked) .mh-choices__set {
+        flex-wrap: nowrap;
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .mh-choices:not(.mh-choices--stacked) .mh-choices__choice {
+        flex: none;
+    }
+
+    .mh-choices:not(.mh-choices--stacked) .mh-choices__choice span {
+        white-space: nowrap;
+    }
 }
 
 /* Stacked: the choices as rows one above the other, each with its radio button in sight, the chosen one tinted. */

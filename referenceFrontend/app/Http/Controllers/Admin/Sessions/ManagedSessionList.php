@@ -10,6 +10,7 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\ProgramAudience;
 use App\ApiClient\Refusal;
 use App\ApiClient\SessionList;
+use App\ApiClient\SessionRegistration;
 use App\ApiClient\SessionState;
 use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\DatePreset;
@@ -24,8 +25,8 @@ use App\Support\Admin\Sessions\SessionWords;
  * The list of sessions as it declares itself (docs/design.md ADM-1, W-39, W-54, listSessions,
  * readSessionNeighbors), every state asked where its Status is not set, since the list without a state is
  * the calendar's: the search by the session's name, first on its bar; where a session stands, its category and
- * the days it meets, shown from the start; who it is for, its program, its area and whether it needs a
- * teacher, under Add filter. Its days are each a day, as the operation takes them, and the last is included
+ * the days it meets, shown from the start; who it is for, how a person comes (Registration), its program,
+ * its area and whether it needs a teacher, under Add filter. Its days are each a day, as the operation takes them, and the last is included
  * ("To"), or a preset. It has no orders, since the operation takes none. Its report, `managedEventList`,
  * takes its search and its filters by the same names, so its Views menu holds its built-in views, Drafts,
  * Private, Canceled and Needs a teacher, beside the person's own saved views and those others share. It asks
@@ -73,6 +74,10 @@ final readonly class ManagedSessionList implements NeighborsRead
         foreach (ProgramAudience::cases() as $audience) {
             $audiences[$audience->value] = SessionWords::audience($audience);
         }
+        $registrations = [];
+        foreach (SessionRegistration::cases() as $registration) {
+            $registrations[$registration->value] = SessionWords::registration($registration);
+        }
 
         return new ListDeclaration(
             routeName: self::ROUTE,
@@ -85,6 +90,7 @@ final readonly class ManagedSessionList implements NeighborsRead
                 ListFilter::record('categoryId', 'Category', CategoryChoices::class)->shownFromStart(),
                 ListFilter::days('from', 'until', 'Meets')->throughLastDay()->withPreset('datePreset')->shownFromStart(),
                 ListFilter::choice('audience', 'Who it is for', $audiences),
+                ListFilter::choice('registration', 'Registration', $registrations),
                 ListFilter::record('programId', 'Program', ProgramChoices::class),
                 ListFilter::record('areaId', 'Area', AreaChoices::class),
                 ListFilter::yesOrNo('needsTeacher', 'Needs a teacher'),
@@ -124,6 +130,7 @@ final readonly class ManagedSessionList implements NeighborsRead
         return $this->pool->listSessions(
             state: SessionState::tryFrom($query->get('state') ?? '')->value ?? SessionStates::every(),
             audience: ProgramAudience::tryFrom($query->get('audience') ?? ''),
+            registration: SessionRegistration::tryFrom($query->get('registration') ?? ''),
             from: $query->get('from'),
             until: $query->get('until'),
             datePreset: $this->preset($query)?->value,
@@ -152,6 +159,7 @@ final readonly class ManagedSessionList implements NeighborsRead
             $recordId,
             state: SessionState::tryFrom($query->get('state') ?? '')->value ?? SessionStates::every(),
             audience: ProgramAudience::tryFrom($query->get('audience') ?? ''),
+            registration: SessionRegistration::tryFrom($query->get('registration') ?? ''),
             from: $query->get('from'),
             until: $query->get('until'),
             datePreset: $this->preset($query)?->value,

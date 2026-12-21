@@ -36,14 +36,39 @@ final class SessionListBarTest extends SessionsScreenTestCase
         $this->assertEquals(ManagedSessionList::declaration(), $list);
         $this->assertSame(['listSessions', ManagedSessionList::class, 'managedEventList', ['search', 'Name'], []], [$list->operation, $list->neighbors, $list->report, [$list->search?->field, $list->search?->label], $list->orders]);
         $this->assertSame(
-            [['state', 'Status', true], ['categoryId', 'Category', true], ['from', 'Meets', true], ['audience', 'Who it is for', false], ['programId', 'Program', false], ['areaId', 'Area', false], ['needsTeacher', 'Needs a teacher', false], ['firstOfRunId', 'One run', false]],
+            [['state', 'Status', true], ['categoryId', 'Category', true], ['from', 'Meets', true], ['audience', 'Who it is for', false], ['registration', 'Registration', false], ['programId', 'Program', false], ['areaId', 'Area', false], ['needsTeacher', 'Needs a teacher', false], ['firstOfRunId', 'One run', false]],
             array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown], $list->filters),
         );
-        $this->assertSame(['from', 'until', 'datePreset', 'audience', 'programId', 'areaId', 'needsTeacher', 'firstOfRunId'], array_slice($list->filterFields(), 2));
+        $this->assertSame(['from', 'until', 'datePreset', 'audience', 'registration', 'programId', 'areaId', 'needsTeacher', 'firstOfRunId'], array_slice($list->filterFields(), 2));
         $this->assertSame('search', $list->fields()[0] ?? null, 'The search is the first field of the address.');
         foreach ($list->filters as $filter) {
             $this->assertSame($filter->field === ManagedSessionList::RUN ? ['readSessionNeighbors'] : [], $filter->shownWith, 'The contract names a permission on the run alone.');
         }
+    }
+
+    public function test_a_published_session_that_has_ended_reads_ended_and_rows_that_read_the_same_draw_no_registration_column(): void
+    {
+        $this->scriptBar();
+        $ended = self::managed(['state' => 'published'], ['id' => 'Evennt02', 'etag' => '"r56e28a99d819156ac7dcf9a2e054da14"', 'title' => 'A past class', 'over' => true]);
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([self::managed(), $ended]));
+
+        $same = (string) $this->get('/admin/sessions')->assertOk()->getContent();
+
+        preg_match_all('#data-testid="eventStatus"[^>]*>\s*<span[^>]*>([^<]*)<#', $same, $statuses);
+        $this->assertSame(['Draft', 'Ended'], array_map('trim', $statuses[1]), 'A published session that has ended reads Ended.');
+        $this->assertStringNotContainsString('<td data-minor="" data-label="Registration">', $same, 'Every row reads the same, so the column is not drawn.');
+    }
+
+    public function test_the_registration_column_is_drawn_where_rows_differ_and_its_filter_is_asked_of_the_api(): void
+    {
+        $this->scriptBar();
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([self::managed(), self::managed(session: ['id' => 'Evennt03', 'etag' => '"r56e28a99d819156ac7dcf9a2e054da15"', 'title' => 'A drop-in', 'registration' => 'none'])]));
+        $differ = $this->get('/admin/sessions')->assertOk();
+
+        $differ->assertSee('<td data-minor="" data-label="Registration">Required: people register here</td>', false)->assertSee('<td data-minor="" data-label="Registration">Not needed: just show up</td>', false);
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
+        $this->get('/admin/sessions?registration=none')->assertOk();
+        $this->assertSame('none', array_last($this->api->callsTo('GET', '/api/v1/sessions'))['query']['registration'] ?? null, 'The Registration filter is asked of the API.');
     }
 
     public function test_status_category_and_meets_are_on_the_bar_from_the_start_not_set_and_the_page_calls_what_it_needs_and_no_catalogue(): void

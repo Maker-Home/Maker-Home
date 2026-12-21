@@ -16,9 +16,9 @@ use App\Support\Contract\ShownWith;
 /**
  * The input of listing the programs (docs/design.md EVT-17, EVT-18, REP-10, EVT-41, CERT-11, ADM-1, EVT-29): words
  * to search for in the name; only those with a session coming, or only those with none; only those that need a teacher, or not; only those with
- * unmet demand, or not; only those that need more instructors, or not; only those a person is on the
+ * unmet demand, or not; only those with any demand, or none; only those that need more instructors, or not; only those a person is on the
  * list of instructors of; only those that name a category; in the order asked, by name or by the last session, by name where none is sent;
- * a page at a time. The two filters on demand are taken only from a caller who
+ * a page at a time. The three filters on demand are taken only from a caller who
  * reads the demand for every program, and a person other than the caller's own only from one who sees the
  * instructors of every program.
  */
@@ -26,6 +26,7 @@ use App\Support\Contract\ShownWith;
 #[Describes('`true` for only the programs with a session coming, `false` for only those with none. Left out for both.', field: 'scheduled')]
 #[Describes('`true` for only the programs that need a teacher, `false` for only those that do not. Left out for both. Taken only from a caller who reads the demand for every program.', field: 'needsTeacher')]
 #[Describes('`true` for only the programs with unmet demand, `false` for only those without. Left out for both. Taken only from a caller who reads the demand for every program.', field: 'unmetDemand')]
+#[Describes('`true` for only the programs with any demand: an open request, a place on a waiting list or an open offer to teach, or a need of a teacher or unmet demand. `false` for only those with none. Left out for both. Taken only from a caller who reads the demand for every program.', field: 'hasDemand')]
 #[Describes('`true` for only the programs that need more instructors, `false` for only those that do not. Left out for both.', field: 'needsMoreInstructors')]
 #[Describes('Only the programs this person is on the list of instructors of. The caller\'s own person is taken from anyone; another person only from a caller who sees the instructors of every program.', field: 'instructorId')]
 #[Describes('Only the programs that name this category. A category that names nothing lists nothing.', field: 'categoryId')]
@@ -35,6 +36,7 @@ use App\Support\Contract\ShownWith;
 #[Filter('scheduled', reads: 'nextSession')]
 #[Filter('needsTeacher', reads: 'demand')]
 #[Filter('unmetDemand', reads: 'demand')]
+#[Filter('hasDemand', reads: 'demand')]
 #[Filter('needsMoreInstructors')]
 #[Filter('instructorId', shownWith: new ShownWith(Permission::EventsProgramInstructorView))]
 #[Filter('categoryId', reads: 'categories')]

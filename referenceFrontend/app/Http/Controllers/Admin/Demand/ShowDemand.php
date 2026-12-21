@@ -23,7 +23,9 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/demand`: the Demand tab of the Demand page (docs/design.md EVT-20, REP-10, ADM-1,
- * listPrograms), each program with its demand in numbers and its status, paged by the API's cursor; the
+ * listPrograms), each class with its demand in numbers and its status, paged by the API's cursor; it opens
+ * on the classes with demand, with Show all for every class, and draws Needs more instructors only while
+ * Needs a teacher is set; the
  * expiring holders are drawn as {@see ExpiringDemand} says. A row's number of people interested leads to
  * them, and its number of offers to the offers, each drawn disabled where the person may not make its
  * list's call; its Schedule a class opens the session form with the program chosen, drawn disabled for a
@@ -31,8 +33,8 @@ use Illuminate\Http\Response;
  * open another tab is led to the first of those; one who may open none is refused as the API refuses a
  * missing permission. Both are settled before the address is read. The tab is drawn from what its list
  * declares ({@see DemandList}): its address is read by the list's reader, and the API is asked with
- * that. Over the programs stands the list's bar ({@see ListBars}): one form with Needs a teacher and Unmet
- * demand, sent by its one Apply, then Clear all. An address the reader had to mend is answered with
+ * that. Over the programs stands the list's bar ({@see ListBars}): one form with Needs a teacher, Unmet
+ * demand and Show, sent by its one Apply, then Clear all. An address the reader had to mend is answered with
  * a redirect to the address as mended before anything is read. A refusal is shown above the rows in the
  * API's words, on a page answered with the status that refusal has on every screen
  * ({@see AdminResponses::statusOf()}).
@@ -103,7 +105,9 @@ final readonly class ShowDemand
             'programs' => $programs instanceof Refusal ? null : $programs,
             'refusal' => $refusal,
             'bar' => $bar,
-            'filtered' => $filters !== [],
+            'filtered' => array_diff_key($filters, [DemandList::SHOW => true]) !== [],
+            'showAll' => $query->get(DemandList::SHOW) === null ? $this->urls->route(DemandList::ROUTE, $query->with([DemandList::SHOW => DemandList::ALL])) : null,
+            'needsTeacherView' => $query->bool('needsTeacher') === true,
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,
             'disabledTabs' => $this->tabs->disabled(),

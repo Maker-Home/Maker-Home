@@ -8,18 +8,19 @@
     one form with Area, In service and Deleted, sent by its one Apply; then Clear all. $kept is the address's
     filters, for the pager. A refusal of a saved view's form is shown above the bar. The list's results hold the part #placesList. For areas, $tree is every
     area drawn as its tree, each under the area it is inside, by name at each level, and each row names its
-    address, its stewards where $stewards is given (the person may see who holds roles), and its status.
-    A value taken from above has "From" and the area's name under it. Each row's name leads to its page,
-    carrying the list's address ($from), so the page steps through the list. New tool and New area lead to
-    the new one's page. New, Delete, Stop access here and Allow access again, which is offered for a mark
-    of the row's own, are each drawn disabled,
-    with the kit's sentence, where the person may not make the call it makes. Deleted ones are listed as deleted and offer
+    address where it differs from the area it is inside's (App\Support\Admin\AreaTree::addressShown()),
+    its stewards where $stewards is given (the person may see who holds roles) and any area has one of its
+    own, and its status; where $stewards is given and no area has one, one line over the table says a
+    system admin looks after every area. A value taken from above has "From" and the area's name under
+    it. Each row's name leads to its page, carrying the list's address ($from), so the page steps through
+    the list. New tool and New area lead to the new one's page. New, Stop access here and Allow access
+    again, which is offered for a mark of the row's own, and a tool's Delete, are each drawn disabled,
+    with the kit's sentence, where the person may not make the call it makes; an area's Delete is under
+    More on its own page. Deleted ones are listed as deleted and offer
     nothing. On a phone the table is a stack of blocks. The list is the part #placesList: Take out of
     the stop's save, Allow access again and Delete redraw it in place, a refusal of
     Allow access again or Delete drawn at its top (App\Http\Middleware\BackToPlaces brings each back
-    here). An area's Delete is drawn disabled with $retireWords, by the area's id, where the person may not
-    move what is inside it. An area's Delete opens its dialog (admin.places.retire), which asks where what
-    is inside moves and draws a refusal in itself.
+    here).
 --}}
 @use('App\ApiClient\HardwareLocationType')
 @use('App\Support\Admin\PlaceWords')
@@ -28,7 +29,8 @@
     $tools = $type === HardwareLocationType::Tool;
     $plural = PlaceWords::plural($type);
     $rows = $tools ? array_map(static fn ($place): array => ['area' => $place, 'depth' => 0], $places) : $tree->rows;
-    $headings = $tools ? ['Name', 'Area', 'Status'] : ($stewards !== null ? ['Name', 'Address', 'Stewards', 'Status'] : ['Name', 'Address', 'Status']);
+    $stewardsShown = ! $tools && $stewards !== null && $stewards->any();
+    $headings = $tools ? ['Name', 'Area', 'Status'] : ($stewardsShown ? ['Name', 'Address', 'Stewards', 'Status'] : ['Name', 'Address', 'Status']);
 @endphp
 <x-layouts.admin :title="$plural">
     <x-slot:scripts>

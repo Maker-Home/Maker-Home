@@ -445,13 +445,14 @@ final readonly class Programs implements ProgramRepository
      * @param  bool  $retired  Only the programs retired, which only a caller who reads every program is given; false for those not retired.
      * @param  ?int  $categoryKey  Only the programs that name the category of this row key; null for any (EVT-29).
      * @param  ?ProgramType  $type  Only the programs of this type; null for both (EVT-1).
+     * @param  ?bool  $hasDemand  Only the programs with any demand, or only those with none; null for both (EVT-20).
      * @return Page<Program>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give,
      *                               one of another order's among them.
      */
-    public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], ProgramSort $sort = ProgramSort::Name, bool $retired = false, ?int $categoryKey = null, ?ProgramType $type = null): Page|Refusal
+    public function page(PageRequest $page, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], ProgramSort $sort = ProgramSort::Name, bool $retired = false, ?int $categoryKey = null, ?ProgramType $type = null, ?bool $hasDemand = null): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $unmetDemand, $needsMoreInstructors, $instructorKey, $words, $sort, $retired, $categoryKey, $type);
+        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $unmetDemand, $needsMoreInstructors, $instructorKey, $words, $sort, $retired, $categoryKey, $type, $hasDemand);
 
         /** @var Page<Program>|Refusal */
         return $this->pager->page($query, $page);
@@ -475,9 +476,10 @@ final readonly class Programs implements ProgramRepository
      *                         a caller who reads every program, so for one kept to audiences it keeps none.
      * @param  ?int  $categoryKey  Only the programs that name the category of this row key; null for any (EVT-29).
      * @param  ?ProgramType  $type  Only the programs of this type; null for both (EVT-1).
+     * @param  ?bool  $hasDemand  Only the programs with any demand, or only those with none; null for both (EVT-20).
      * @return Builder<Program>
      */
-    public function listQuery(?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], ProgramSort $sort = ProgramSort::Name, bool $retired = false, ?int $categoryKey = null, ?ProgramType $type = null): Builder
+    public function listQuery(?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], ProgramSort $sort = ProgramSort::Name, bool $retired = false, ?int $categoryKey = null, ?ProgramType $type = null, ?bool $hasDemand = null): Builder
     {
         $query = $retired ? Program::query()->whereNotNull('programs.retired_at') : Program::query()->whereNull('programs.retired_at');
         if ($retired && $audiences !== null) {
@@ -493,7 +495,7 @@ final readonly class Programs implements ProgramRepository
             $coming = $this->sessionRequests->comingSessions()->whereColumn('sessions.program_id', 'programs.id');
             $scheduled ? $query->whereExists($coming->toBase()) : $query->whereNotExists($coming->toBase());
         }
-        $this->demand->narrow($query, $needsTeacher, $unmetDemand);
+        $this->demand->narrow($query, $needsTeacher, $unmetDemand, $hasDemand);
         $this->needs->narrow($query, $needsMoreInstructors);
         if ($instructorKey !== null) {
             $this->instructors->narrowToListedOn($query, $instructorKey);
@@ -526,12 +528,13 @@ final readonly class Programs implements ProgramRepository
      * @param  bool  $retired  Only the programs retired; false for those not retired.
      * @param  ?int  $categoryKey  Only the programs that name the category of this row key; null for any.
      * @param  ?ProgramType  $type  Only the programs of this type; null for both.
+     * @param  ?bool  $hasDemand  Only the programs with any demand, or only those with none; null for both.
      * @return Neighbors<Program>
      */
-    public function neighbors(Program $program, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], ProgramSort $sort = ProgramSort::Name, bool $retired = false, ?int $categoryKey = null, ?ProgramType $type = null): Neighbors
+    public function neighbors(Program $program, ?array $audiences = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?int $instructorKey = null, array $words = [], ProgramSort $sort = ProgramSort::Name, bool $retired = false, ?int $categoryKey = null, ?ProgramType $type = null, ?bool $hasDemand = null): Neighbors
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $unmetDemand, $needsMoreInstructors, $instructorKey, $words, $sort, $retired, $categoryKey, $type);
+        $query = $this->listQuery($audiences, $scheduled, $needsTeacher, $unmetDemand, $needsMoreInstructors, $instructorKey, $words, $sort, $retired, $categoryKey, $type, $hasDemand);
         $row = $this->ordered(Program::query()->where('programs.id', $program->id), $sort)->firstOrFail();
 
         /** @var Neighbors<Program> */

@@ -6,9 +6,9 @@
     Created, sent by its one Apply; then Clear all. A refusal of a saved view's Save view, Share,
     Unshare or Delete is shown above the bar. The payer,
     which the Billing tab of a person's page sets, has no pill: it is said in a line, with Show everyone's, which
-    clears it. Each row names the invoice by its reference, which leads to its page carrying the list's
-    address ($bar->from), so that page steps through this list; then the payer, the type, the day it is
-    due, what it comes to, what is owed and where it stands. On a phone the table is a stack of blocks.
+    clears it. Each row names the payer first; then the type, the day it is due, what it comes to, what is
+    owed and where it stands; and last, muted, the invoice's reference, which leads to its page carrying
+    the list's address ($bar->from), so that page steps through this list. On a phone the table is a stack of blocks.
     The line that says a filter was set from another page is a part (ListBar::ELSEWHERE), and its link
     that drops the filter redraws it in place with the list's bar and results.
 --}}
@@ -41,10 +41,9 @@
             @if ($invoices->items === [])
                 <x-empty testid="noInvoices">{{ $filtered ? 'No invoice is in this list.' : 'No invoice yet.' }}</x-empty>
             @else
-                <x-table label="Invoices" :headings="['Invoice', 'Payer', 'Type', 'Due', 'Total', 'Owed', 'Status']">
+                <x-table label="Invoices" :headings="['Payer', 'Type', 'Due', 'Total', 'Owed', 'Status', 'Invoice']">
                     @foreach ($invoices->items as $invoice)
                         <tr data-testid="invoiceRow">
-                            <td><a href="{{ route('admin.invoices.show', ['invoiceId' => $invoice->id, ...$bar->from]) }}" data-testid="invoiceLink">{{ $invoice->reference }}</a></td>
                             <td><x-person-link :person="$invoice->payer" /></td>
                             <td>{{ MoneyWords::invoiceType($invoice->type) }}</td>
                             <td>{{ MembershipWords::day($invoice->dueOn) }}</td>
@@ -56,6 +55,7 @@
                                     <x-status tone="danger" data-testid="overdue">Overdue</x-status>
                                 @endif
                             </td>
+                            <td><a class="text-secondary" href="{{ route('admin.invoices.show', ['invoiceId' => $invoice->id, ...$bar->from]) }}" data-testid="invoiceLink">{{ $invoice->reference }}</a></td>
                         </tr>
                     @endforeach
                 </x-table>

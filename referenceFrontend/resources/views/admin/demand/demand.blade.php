@@ -1,16 +1,20 @@
 {{--
     The Demand tab of the Demand page (App\Http\Controllers\Admin\Demand\ShowDemand, EVT-20, REP-10,
-    ADM-1): over the programs stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
-    (App\Http\Controllers\Admin\Demand\DemandList): one form with Needs a teacher and Unmet
-    demand, sent by its one Apply, then Clear all; $filtered says whether one is set. Then a table of the
-    programs ($programs, paged by the API's cursor, $cursor and $kept for the pager; null where the API
+    ADM-1): over the classes stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
+    (App\Http\Controllers\Admin\Demand\DemandList): one form with Needs a teacher, Unmet
+    demand and Show, sent by its one Apply, then Clear all; $filtered says whether one is set. The list
+    lists programs of type class alone, and opens on those with demand: while it does, $showAll is the
+    address of every class, drawn as Show all in the card's head, or under "No class has demand." where
+    none has. Then a table of the
+    classes ($programs, paged by the API's cursor, $cursor and $kept for the pager; null where the API
     refused, with $refusal then, shown above the rows), a row for each: the people interested, which
     opens them in the tab's panel, drawn disabled where the person may not call listSessionRequests; the days and the times that suit most of them, each with its count (DemandWords); the
     holders whose certification it refreshes are due or expired, as "Certifications expiring" and only
     while the setting that counts them is on ($expiring, ExpiringDemand); the places on the waiting lists;
     its open offers to teach, which opens the Offers tab narrowed to the program, drawn disabled where
     the person may not call listTeachingOffers; when it was last taught; its next class; its status, Unmet
-    demand with how many of its recent classes had a waitlist beside it; and Schedule a class,
+    demand with how many of its recent classes had a waitlist beside it, and Needs more instructors only
+    while Needs a teacher is set ($needsTeacherView); and Schedule a class,
     which opens the session form with the program chosen in a modal, drawn disabled where the person may not
     call createSession. A program's name leads to its page where $programLinks has its address,
     and the next class to its page where $classLinks has its (DemandLinks), and is plain words where
@@ -26,16 +30,23 @@
     @include('admin.demand.head')
 
     <x-tab-panel>
-        <x-list-bar :bar="$bar" label="Programs" class="mb-3" />
+        <x-list-bar :bar="$bar" label="Classes" class="mb-3" />
 
         <x-list-bar.results>
-            <x-card title="Demand" id="demandTitle" flush testid="demand">
+            <x-card title="Demand" id="demandTitle" flush testid="demand" :subtitle="$showAll !== null ? 'Classes with demand.' : null">
+                @if ($showAll !== null && $refusal === null && $programs->items !== [])
+                    <x-slot:actions><x-button small :href="$showAll" :target="\App\Support\Admin\Lists\ListBar::TARGET" testid="demandShowAll">Show all</x-button></x-slot:actions>
+                @endif
                 @if ($refusal !== null)
                     <div class="card-body"><x-refusal :refusal="$refusal" /></div>
+                @elseif ($programs->items === [] && $showAll !== null)
+                    <x-empty icon="calendar-event" testid="noDemand">{{ $filtered ? 'No results.' : 'No class has demand.' }}
+                        <x-slot:action><x-button :href="$showAll" :target="\App\Support\Admin\Lists\ListBar::TARGET" testid="demandShowAll">Show all</x-button></x-slot:action>
+                    </x-empty>
                 @elseif ($programs->items === [])
-                    <x-empty icon="calendar-event" testid="noDemand">{{ $filtered ? 'No results.' : 'No programs yet.' }}</x-empty>
+                    <x-empty icon="calendar-event" testid="noDemand">{{ $filtered ? 'No results.' : 'No classes yet.' }}</x-empty>
                 @else
-                    <x-table label="The demand for each program" :headings="['Program', 'Interested', 'Days and times', ...($expiring ? [ExpiringDemand::LABEL] : []), 'Waitlist', 'Offers', 'Last taught', 'Next class', 'Status', 'Actions']" actions>
+                    <x-table label="The demand for each class" :headings="['Class', 'Interested', 'Days and times', ...($expiring ? [ExpiringDemand::LABEL] : []), 'Waitlist', 'Offers', 'Last taught', 'Next class', 'Status', 'Actions']" actions>
                         @foreach ($programs->items as $program)
                             <tr data-testid="demandRow">
                                 <td>
@@ -92,7 +103,7 @@
                                             @endif
                                         </div>
                                     @endforeach
-                                    @if ($program->needsMoreInstructors)
+                                    @if ($needsTeacherView && $program->needsMoreInstructors)
                                         <div><x-status tone="warning">{{ DemandWords::NEEDS_INSTRUCTORS }}</x-status></div>
                                     @endif
                                 </td>

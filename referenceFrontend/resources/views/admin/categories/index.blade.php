@@ -1,7 +1,7 @@
 {{--
     The categories of session (App\Http\Controllers\Admin\Categories\ListCategories, EVT-29):
-    $categories is a page of the API's list, by name, $cursor the page's cursor. New, Rename and Delete
-    are each drawn disabled where the person may not make its call (createCategory,
+    $categories is a page of the API's list, by name, $cursor the page's cursor. New, Rename, and Delete
+    in a row's More, are each drawn disabled where the person may not make its call (createCategory,
     changeCategory, retireCategory), and the list itself is public. New and Rename open their form's own page in a modal; Delete is an "are you sure" box
     that opens in place with script off. On a phone the table is a stack of blocks. The list is the part
     #categoriesList: New's and Rename's saves and Delete redraw it in place, Delete's refusal drawn at its
@@ -36,13 +36,15 @@
                         <td>
                             <div class="btn-list">
                                 <x-button small :href="route('admin.categories.rename', ['categoryId' => $category->id])" modal target="categoriesList" testid="renameCategory" operation="changeCategory">Rename</x-button>
-                                <x-permitted-action operation="retireCategory" label="Delete" testid="retireCategory" small>
-                                    <x-confirm-action :id="'retire-'.$category->id" testid="retireCategory" label="Delete" :title="'Delete '.$category->name.'?'" confirm="Delete"
-                                                      :action="route('admin.categories.retire', ['categoryId' => $category->id])" method="delete" small target="categoriesList"
-                                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Categories\RetireCategory::FORM, $category->etag)">
-                                        <p>It is kept in the history and can no longer be used. Sessions in it keep it, and the calendar no longer offers it as a choice.</p>
-                                    </x-confirm-action>
-                                </x-permitted-action>
+                                <x-dropdown label="More" small align="end" :testid="'more-'.$category->id">
+                                    <x-permitted-action item operation="retireCategory" label="Delete" testid="retireCategory">
+                                        <x-confirm-action item :id="'retire-'.$category->id" testid="retireCategory" label="Delete" :title="'Delete '.$category->name.'?'" confirm="Delete"
+                                                          :action="route('admin.categories.retire', ['categoryId' => $category->id])" method="delete" target="categoriesList"
+                                                          :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Categories\RetireCategory::FORM, $category->etag)">
+                                            <p>It is kept in the history and can no longer be used. Sessions in it keep it, and the calendar no longer offers it as a choice.</p>
+                                        </x-confirm-action>
+                                    </x-permitted-action>
+                                </x-dropdown>
                             </div>
                         </td>
                     </tr>

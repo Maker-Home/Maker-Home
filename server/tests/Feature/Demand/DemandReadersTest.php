@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\Group;
  * Who reads the demand for a program (docs/design.md EVT-20, PRM-15, SEC-2): an admin who holds the
  * permission for every program reads it on every program, by the list and by the id; a person on a program's
  * list of instructors reads it on that program and no other, and only with a second factor live; a member
- * who reads the program, and a key without the permission, are given none. The two filters on demand are
+ * who reads the program, and a key without the permission, are given none. The three filters on demand are
  * taken only from a caller who holds the permission for every program, and refused to anyone else as a
  * missing permission is, and counted so; they are in the query, so the pages stay whole. A page of
  * programs costs the same statements whether its caller teaches one of them or ten. A person taken off a
@@ -107,7 +107,7 @@ final class DemandReadersTest extends DemandTestCase
         $this->assertArrayNotHasKey('demand', $this->read($program, $notLive));
     }
 
-    public function test_the_filters_keep_the_programs_that_need_a_teacher_or_are_unmet_demand_and_the_pages_stay_whole(): void
+    public function test_the_filters_keep_the_programs_that_need_a_teacher_are_unmet_demand_or_have_any_and_the_pages_stay_whole(): void
     {
         $needs = $this->demandProgram();
         foreach ([1, 2, 3] as $asking) {
@@ -126,6 +126,8 @@ final class DemandReadersTest extends DemandTestCase
         $this->assertSame([$unmet->public_id], $this->idsAmong($mine, 'unmetDemand=true', $admin));
         $this->assertSame([$needs->public_id, $quiet->public_id], $this->idsAmong($mine, 'unmetDemand=false', $admin));
         $this->assertSame([], $this->idsAmong($mine, 'needsTeacher=true&unmetDemand=true', $admin));
+        $this->assertSame([$needs->public_id, $unmet->public_id], $this->idsAmong($mine, 'hasDemand=true', $admin));
+        $this->assertSame([$quiet->public_id], $this->idsAmong($mine, 'hasDemand=false', $admin));
     }
 
     public function test_the_filters_are_refused_to_a_teacher_and_a_member_and_each_refusal_is_counted(): void
@@ -136,7 +138,7 @@ final class DemandReadersTest extends DemandTestCase
         [, $member] = $this->signedIn(person: $memberPerson);
 
         foreach ([$teacher, $member] as $as) {
-            foreach (['needsTeacher=true', 'unmetDemand=false'] as $filter) {
+            foreach (['needsTeacher=true', 'unmetDemand=false', 'hasDemand=true'] as $filter) {
                 $before = $this->refusalsCounted();
                 $refused = $this->callOperation('GET', '/api/v1/programs?'.$filter, headers: $as)->assertStatus(403)
                     ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsDemandView->value);

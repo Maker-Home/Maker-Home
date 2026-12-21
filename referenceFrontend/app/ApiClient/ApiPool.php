@@ -3322,6 +3322,7 @@ final class ApiPool
      * @param  bool|null  $scheduled  `true` for only the programs with a session coming, `false` for only those with none. Left out for both.
      * @param  bool|null  $needsTeacher  `true` for only the programs that need a teacher, `false` for only those that do not. Left out for both. Taken only from a caller who reads the demand for every program.
      * @param  bool|null  $unmetDemand  `true` for only the programs with unmet demand, `false` for only those without. Left out for both. Taken only from a caller who reads the demand for every program.
+     * @param  bool|null  $hasDemand  `true` for only the programs with any demand: an open request, a place on a waiting list or an open offer to teach, or a need of a teacher or unmet demand. `false` for only those with none. Left out for both. Taken only from a caller who reads the demand for every program.
      * @param  bool|null  $needsMoreInstructors  `true` for only the programs that need more instructors, `false` for only those that do not. Left out for both.
      * @param  string|null  $instructorId  Only the programs this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every program.
      * @param  string|null  $categoryId  Only the programs that name this category. A category that names nothing lists nothing.
@@ -3333,7 +3334,7 @@ final class ApiPool
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ProgramList>
      */
-    public function listPrograms(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?ProgramSort $sort = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listPrograms(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $hasDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?ProgramSort $sort = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -3347,6 +3348,9 @@ final class ApiPool
         }
         if ($unmetDemand !== null) {
             $query['unmetDemand'] = $unmetDemand ? 'true' : 'false';
+        }
+        if ($hasDemand !== null) {
+            $query['hasDemand'] = $hasDemand ? 'true' : 'false';
         }
         if ($needsMoreInstructors !== null) {
             $query['needsMoreInstructors'] = $needsMoreInstructors ? 'true' : 'false';
@@ -3438,6 +3442,7 @@ final class ApiPool
      * @param  bool|null  $scheduled  `true` for only the programs with a session coming, `false` for only those with none. Left out for both.
      * @param  bool|null  $needsTeacher  `true` for only the programs that need a teacher, `false` for only those that do not. Left out for both. Taken only from a caller who reads the demand for every program.
      * @param  bool|null  $unmetDemand  `true` for only the programs with unmet demand, `false` for only those without. Left out for both. Taken only from a caller who reads the demand for every program.
+     * @param  bool|null  $hasDemand  `true` for only the programs with any demand: an open request, a place on a waiting list or an open offer to teach, or a need of a teacher or unmet demand. `false` for only those with none. Left out for both. Taken only from a caller who reads the demand for every program.
      * @param  bool|null  $needsMoreInstructors  `true` for only the programs that need more instructors, `false` for only those that do not. Left out for both.
      * @param  string|null  $instructorId  Only the programs this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every program.
      * @param  string|null  $categoryId  Only the programs that name this category. A category that names nothing lists nothing.
@@ -3446,7 +3451,7 @@ final class ApiPool
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @return PendingCall<ListNeighbors>
      */
-    public function readProgramNeighbors(string $programId, ?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?ProgramSort $sort = null, ?bool $retired = null): PendingCall
+    public function readProgramNeighbors(string $programId, ?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $hasDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?ProgramSort $sort = null, ?bool $retired = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -3460,6 +3465,9 @@ final class ApiPool
         }
         if ($unmetDemand !== null) {
             $query['unmetDemand'] = $unmetDemand ? 'true' : 'false';
+        }
+        if ($hasDemand !== null) {
+            $query['hasDemand'] = $hasDemand ? 'true' : 'false';
         }
         if ($needsMoreInstructors !== null) {
             $query['needsMoreInstructors'] = $needsMoreInstructors ? 'true' : 'false';

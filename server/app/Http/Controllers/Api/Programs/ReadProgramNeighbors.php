@@ -58,8 +58,9 @@ final readonly class ReadProgramNeighbors
         $caller = Caller::of($request);
         $needsTeacher = $request->needsTeacher();
         $unmetDemand = $request->unmetDemand();
+        $hasDemand = $request->hasDemand();
         $instructorId = $request->instructorId();
-        $refused = $this->visibility->refusedFilter($caller, $needsTeacher !== null || $unmetDemand !== null, $instructorId);
+        $refused = $this->visibility->refusedFilter($caller, $needsTeacher !== null || $unmetDemand !== null || $hasDemand !== null, $instructorId);
         if ($refused !== null) {
             return $refused;
         }
@@ -70,7 +71,7 @@ final readonly class ReadProgramNeighbors
             return ListNeighbors::of(Neighbors::none());
         }
         $neighbors = $this->programs->neighbors(ProgramForAudience::programOf($programId), $this->visibility->audiencesOf($caller), $request->scheduled(), $needsTeacher, $unmetDemand,
-            $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort(), $request->retired(), $category?->key, $request->type());
+            $request->needsMoreInstructors(), $instructor?->id, $request->words(), $request->sort(), $request->retired(), $category?->key, $request->type(), $hasDemand);
 
         return ListNeighbors::of($neighbors->map(static fn (Program $program): ListNeighbor => new ListNeighbor($program->publicId(), $program->name)));
     }

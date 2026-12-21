@@ -5,7 +5,8 @@
     tool it is located at, with the piece's name beside it where a place holds more than one, and a piece
     located nowhere by its own name; one the server says cannot be unlocked now is drawn disabled with its
     few words. Opened for one piece ($fixed), that piece alone is offered and chosen. For is hours and
-    minutes, an hour to start. The form carries each piece's version tag, and the one chosen is sent. The
+    minutes, an hour to start. With no door or tool to unlock, the page says so and Unlock is drawn
+    disabled with the same sentence. The form carries each piece's version tag, and the one chosen is sent. The
     server asks the person to confirm it is them.
 --}}
 @php
@@ -14,11 +15,12 @@
     $chosen = (string) old('hardwareId', $fixed ?? ($open[0] ?? ''));
     $off = array_keys(array_filter($choices, static fn (array $choice): bool => $choice['off'] !== null));
     $hints = array_filter(array_map(static fn (array $choice): ?string => $choice['off'], $choices));
+    $nothing = 'There is no door or tool to unlock.';
 @endphp
 <x-layouts.admin title="Unlock" width="reading">
     <x-modal-page operation="unlockHardware" title="Unlock" id="unlockHardware" testid="unlockForm" save="Unlock" method="post"
                   :back="$fixed === null ? route('admin.home') : route('admin.hardware.show', ['hardwareId' => $fixed, ...\App\Support\Admin\Lists\OpenedFrom::kept(request())])"
-                  :action="route('admin.hardware.unlock', \App\Support\Admin\Lists\OpenedFrom::kept(request()))" :refusal="$refused">
+                  :action="route('admin.hardware.unlock', \App\Support\Admin\Lists\OpenedFrom::kept(request()))" :refusal="$refused" :save-disabled="$choices === [] ? $nothing : null">
         <x-slot:line>Up to 8 hours. Anyone can use it until then, and nobody is recorded. You may be asked to confirm it is you.</x-slot:line>
         @if ($fixed !== null)
             <input type="hidden" name="fixed" value="{{ $fixed }}">
@@ -28,7 +30,7 @@
             <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Hardware\Unlock::FORM, $choice['etag'], (string) $pieceId)" :of="(string) $pieceId" />
         @endforeach
         @if ($choices === [])
-            <p class="mb-3" data-testid="unlockNothing">There is no door or tool to unlock.</p>
+            <p class="mb-3" data-testid="unlockNothing">{{ $nothing }}</p>
         @else
             <x-choices class="mb-3" name="hardwareId" id="unlockChoice" label="Door or tool" required stacked :hide-label="false" :value="$chosen" testid="unlockChoice"
                        :choices="array_map(static fn (array $choice): string => $choice['label'], $choices)" :disabled-choices="$off" :hints="$hints"

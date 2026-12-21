@@ -66,6 +66,8 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
         foreach (['addPlace', 'takeOutOfService', 'retirePlace'] as $testid) {
             self::assertDrawnDisabled($tools, $testid);
+        }
+        foreach (['addPlace', 'takeOutOfService'] as $testid) {
             self::assertDrawnDisabled($areas, $testid);
         }
         $tools->assertDontSee('href="http://localhost/admin/tools/new"', false);
@@ -81,7 +83,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.area.returnToService', 'access.area.takeOutOfService', 'access.tool.returnToService', 'access.tool.takeOutOfService', 'system.role.view']);
         $address = ['lines' => ['1 Main Street'], 'city' => 'Springfield', 'region' => 'State', 'postalCode' => '00001', 'country' => 'US'];
         $this->api->respond('GET', '/api/v1/areas', 200, A::list([
-            self::area('room', 'Wood room', parent: 'wood', address: $address, addressFrom: ['id' => A::id('main'), 'etag' => '"reb265f673158133517c66a9bc393b3bf"', 'name' => 'Main building'], markFrom: ['id' => A::id('wood'), 'etag' => '"r1825b69abd6c32e96d5fe87cd2786a82"', 'name' => 'Wood shop']),
+            self::area('room', 'Wood room', parent: 'wood', address: ['lines' => ['2 Back Lane'], 'city' => 'Springfield', 'region' => 'State', 'postalCode' => '00001', 'country' => 'US'], markFrom: ['id' => A::id('wood'), 'etag' => '"r1825b69abd6c32e96d5fe87cd2786a82"', 'name' => 'Wood shop']),
             ['inService' => false, 'outOfServiceReason' => 'Dust collector off', 'outOfServiceSince' => self::moment()] + self::area('wood', 'Wood shop', parent: 'main', address: $address, addressFrom: ['id' => A::id('main'), 'etag' => '"reb265f673158133517c66a9bc393b3bf"', 'name' => 'Main building']),
             self::area('main', 'Main building', address: $address),
             self::area('class', 'Classroom', parent: 'main', address: $address, addressFrom: ['id' => A::id('main'), 'etag' => '"reb265f673158133517c66a9bc393b3bf"', 'name' => 'Main building']),
@@ -99,14 +101,30 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $page->assertSee('An area is a place that access is controlled to: a site, a building, a shop or a room.');
         $page->assertSeeInOrder(['Name', 'Address', 'Stewards', 'Status']);
         $page->assertSeeInOrder(['Main building', '1 Main Street, Springfield, State 00001, US', 'None. A system admin looks after it.', 'In service',
-            'Classroom', 'From Main building', 'None. A system admin looks after it.',
-            'Wood shop', 'From Main building', 'Sam Steward', 'Access stopped', 'Dust collector off', 'Allow access again',
-            'Wood room', 'From Main building', 'Sam Steward', 'From Wood shop', 'Access stopped', 'at Wood shop', 'Dust collector off', 'Stop access here',
+            'Classroom', 'None. A system admin looks after it.',
+            'Wood shop', 'Sam Steward', 'Access stopped', 'Dust collector off', 'Allow access again',
+            'Wood room', '2 Back Lane, Springfield, State 00001, US', 'Sam Steward', 'From Wood shop', 'Access stopped', 'at Wood shop', 'Dust collector off', 'Stop access here',
             'Shed', 'None', 'None. A system admin looks after it.']);
+        $this->assertSame(1, substr_count((string) $page->getContent(), '1 Main Street'), 'An area that takes the address of the area it is inside does not repeat it.');
+        $page->assertDontSee('From Main building')->assertDontSee('data-testid="noStewards"', false);
         $this->assertSame([0, 1, 1, 2, 0], array_map('intval', self::depths((string) $page->getContent())), 'Each area is drawn under the area it is inside, by name.');
         $page->assertSee('class="mh-inside-2"', false)->assertDontSee('Ada Admin');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="returnToService"'), 'Return to service is offered for a mark of the area\'s own alone.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/shops'));
+    }
+
+    public function test_the_areas_page_with_no_steward_anywhere_draws_one_line_in_place_of_the_stewards_column(): void
+    {
+        $this->signInHolding(['access.area.view', 'system.role.view']);
+        $this->api->respond('GET', '/api/v1/areas', 200, A::list([self::area('main', 'Main building'), self::area('wood', 'Wood shop', parent: 'main')]));
+        $this->api->respond('GET', '/api/v1/permissions/access.area.edit/holders', 200, A::list([
+            ['etag' => '"r6aad85f178c74ece10fb0f94b1ceea3e"', 'person' => A::personSummary('ada', 'Ada Admin'), 'roles' => [A::roleSummary('admin', 'System admin')], 'certifications' => [], 'limitedTo' => []],
+        ]));
+
+        $page = $this->get('/admin/areas')->assertOk();
+
+        $page->assertSee('data-testid="noStewards"', false)->assertSeeText('No stewards yet. A system admin looks after every area.');
+        $page->assertDontSee('data-testid="placeStewards"', false)->assertDontSeeText('Stewards:')->assertDontSeeText('None. A system admin looks after it.');
     }
 
     public function test_the_areas_page_offers_retired_from_the_start_and_asks_the_retired_ones_alone_where_it_is_set(): void

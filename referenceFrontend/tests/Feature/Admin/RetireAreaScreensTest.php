@@ -143,21 +143,16 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $this->assertSame([['moveTo' => A::id('annex')], ['moveTo' => A::id('annex')]], [$sent[0]['query'], $sent[1]['query']], 'Sent again with the area chosen.');
     }
 
-    public function test_the_areas_page_draws_delete_disabled_saying_what_is_lacking_for_an_area_whose_tools_or_hardware_may_not_be_moved(): void
+    public function test_the_areas_page_draws_no_delete_on_its_rows_and_asks_nothing_of_what_would_move(): void
     {
         $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit', 'access.tool.view', 'access.hardware.view', 'access.hardwareRelease.view']);
-        $wood = PlaceScreensTest::area('wood', 'Wood shop');
-        $shed = PlaceScreensTest::area('shed', 'Shed');
-        $room = PlaceScreensTest::area('room', 'Paint room');
-        $this->api->respond('GET', '/api/v1/areas', 200, A::list([$room, $shed, $wood]));
-        $this->api->respond('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('saw', 'Track saw', area: ['id' => A::id('wood'), 'etag' => '"r780ca3c4b272090fed6272e0296af927"', 'name' => 'Wood shop'])]));
-        $this->api->respond('GET', '/api/v1/hardware', 200, A::list([['location' => ['type' => 'area', 'id' => A::id('room'), 'etag' => '"r15ce9ab954e46e13734079096b387fcc"', 'name' => 'Paint room']] + self::piece('door', 'Room reader')]));
+        $this->api->respond('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('shed', 'Shed'), PlaceScreensTest::area('wood', 'Wood shop')]));
 
         $html = (string) $this->get('/admin/areas')->assertOk()->getContent();
 
-        preg_match_all('/<button type="button" [^>]*disabled(?:="")? title="([^"]*)" data-testid="retirePlace">/', $html, $disabled);
-        $this->assertSame(['You do not have permission to move the hardware in it.', 'You do not have permission to move the tools in it.'], $disabled[1], 'Paint room for its reader, Wood shop for its tool, by name.');
-        $this->assertStringContainsString('href="http://localhost/admin/areas/'.A::id('shed').'/delete"', $html, 'An area with nothing to move offers Delete.');
+        $this->assertStringNotContainsString('data-testid="retirePlace"', $html, 'Delete is under More on the area\'s own page.');
+        $this->assertStringContainsString('data-testid="takeOutOfService"', $html, 'Stop access here stays on the row.');
+        $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/tools'), ...$this->api->callsTo('GET', '/api/v1/hardware')]);
     }
 
     public function test_delete_is_drawn_disabled_for_a_person_who_may_not_manage_areas(): void

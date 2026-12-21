@@ -18,6 +18,20 @@ final readonly class AreaStewards
     public function __construct(public array $names) {}
 
     /**
+     * Whether any area has a steward of its own.
+     */
+    public function any(): bool
+    {
+        foreach ($this->names as $names) {
+            if ($names !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The stewards of an area: its own, otherwise those of the nearest area above with some.
      *
      * @param  PlaceShown  $area  The area.
