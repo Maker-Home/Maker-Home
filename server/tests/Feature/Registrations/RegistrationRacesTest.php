@@ -53,7 +53,7 @@ final class RegistrationRacesTest extends RegistrationsTestCase
 
         $sorted = $responses;
         sort($sorted);
-        $this->assertSame(['sessionFull', 'registered'], $sorted);
+        $this->assertSame(['registered', 'sessionFull'], $sorted);
         $winner = $responses[0] === 'registered' ? $first : $second;
         $loser = $responses[0] === 'registered' ? $second : $first;
         $this->assertSame($winner->id, $this->stored(Registration::class)->where('session_id', $session->id)->sole()->person_id);
@@ -94,7 +94,7 @@ final class RegistrationRacesTest extends RegistrationsTestCase
 
         $sorted = $responses;
         sort($sorted);
-        $this->assertSame(['sessionFull', 'registered'], $sorted);
+        $this->assertSame(['registered', 'sessionFull'], $sorted);
         $this->assertSame([$session->id => 2], $this->app->make(SeatsTaken::class)->of([$session->id]));
     }
 

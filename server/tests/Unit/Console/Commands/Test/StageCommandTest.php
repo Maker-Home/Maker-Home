@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Console\Commands\Test;
 
+use App\Console\Commands\Test\StageCommand;
 use App\Console\Front\E2e\BrowserStage;
 use App\Console\Front\E2e\StageRunFolder;
 use App\Console\Front\E2e\StageStatus;
@@ -67,6 +68,24 @@ final class StageCommandTest extends TestCase
 
         $this->assertNotNull($command);
         $this->assertTrue($command->isHidden());
+    }
+
+    public function test_its_workers_run_with_the_memory_production_gives_its_workers(): void
+    {
+        $production = (string) file_get_contents(dirname(base_path()).'/production/compose.yml');
+        preg_match_all('/^\s*command: (\[.*"queue:work".*\])$/m', $production, $found);
+        $commands = array_map(static fn (string $line): array => json_decode($line, true, 4, JSON_THROW_ON_ERROR), $found[1]);
+        $this->assertCount(2, $commands, 'Production runs a worker and a long worker.');
+
+        foreach ($commands as $command) {
+            $long = in_array('--queue=long', $command, true);
+            $stage = StageCommand::workerCommand('http://server.localhost:8000', $long);
+            foreach ($command as $part) {
+                if (str_starts_with($part, 'memory_limit=') || str_starts_with($part, '--memory=')) {
+                    $this->assertContains($part, $stage, ($long ? 'The long worker' : 'The worker').' runs with production\'s '.$part.'.');
+                }
+            }
+        }
     }
 
     #[\Override]

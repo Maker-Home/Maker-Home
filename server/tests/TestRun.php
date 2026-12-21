@@ -43,6 +43,9 @@ final class TestRun
     /** The prefix of a run kept with MH_TEST_KEEP. */
     public const string KEEP_PREFIX = 'mh_testkeep_';
 
+    /** The server's address in every run, whatever the machine's environment says. */
+    public const string SERVER_URL = 'https://server.localhost:8192';
+
     /** The prefix a run's directory has while it is made and locked, which the reaper never looks at. */
     private const string STARTING_PREFIX = 'mh_teststart_';
 
@@ -141,6 +144,10 @@ final class TestRun
             // development site's, writes the engine's collections.
             'MH_SEARCH_HOSTNAME' => '',
             'MH_SEARCH_KEY' => '',
+            // The server's own address and certificate are the run's, so no test leans on the machine's:
+            // a server reached by a name, which offers passkeys, and no certificate of its own.
+            'MH_SERVER_URL' => self::SERVER_URL,
+            'MH_SERVER_CERTIFICATE' => '',
             'LARAVEL_STORAGE_PATH' => $storage,
             'APP_SERVICES_CACHE' => $storage.'/bootstrapCache/services.php',
             'APP_PACKAGES_CACHE' => $storage.'/bootstrapCache/packages.php',

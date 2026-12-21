@@ -73,7 +73,7 @@ final class SessionPurchaseRacesTest extends SessionPurchasesTestCase
 
         $sorted = $responses;
         sort($sorted);
-        $this->assertSame(['sessionFull', 'held'], $sorted);
+        $this->assertSame(['held', 'sessionFull'], $sorted);
         $held = $this->stored(SessionPurchase::class)->where('session_id', $session->id)->sole();
         $this->assertSame(1, $this->stored(Purchase::class)->whereKey($held->purchase_id)->sole()->quantity, 'One purchase holds the one seat.');
     }

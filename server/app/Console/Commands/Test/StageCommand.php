@@ -88,6 +88,16 @@ final class StageCommand extends Command
     /** The signals that end the holder. */
     private const array SIGNALS = [SIGINT, SIGTERM, SIGHUP];
 
+    /**
+     * The memory production gives its worker (production/compose.yml): PHP's limit, and the use in
+     * megabytes past which Laravel's worker stops after a job. A worker that runs every type of job loads
+     * more of the code than PHP's default limit holds.
+     */
+    public const array WORKER_MEMORY = ['memory_limit=512M', 450];
+
+    /** The memory production gives its long worker, in the same two parts. */
+    public const array LONG_WORKER_MEMORY = ['memory_limit=1G', 900];
+
     /** @var list<StageProcess> The stage's running programs. */
     private array $running = [];
 
@@ -218,16 +228,11 @@ final class StageCommand extends Command
         }
 
         // Started before the frontend, so one that fails as it boots has had that long to show it.
-        $worker = StageProcess::start('the worker', [
-            'env', 'MH_SERVER_URL='.$this->url(self::SERVER_HOST, $server), FrontendEnvironment::ASK_REAUTHENTICATION,
-            PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'queue:work', '--sleep=1', '--queue=default,'.HookQueue::DELIVERIES.','.PaymentsQueue::PLUGIN_CALLS,
-        ], $app->basePath(), $run->temporaryDirectory.'/worker.out');
+        $serverUrl = $this->url(self::SERVER_HOST, $server);
+        $worker = StageProcess::start('the worker', self::workerCommand($serverUrl, false), $app->basePath(), $run->temporaryDirectory.'/worker.out');
         $this->running[] = $worker;
         // Long jobs, import runs among them, go by a queue connection of their own, with a worker of their own.
-        $this->running[] = StageProcess::start('the long worker', [
-            'env', 'MH_SERVER_URL='.$this->url(self::SERVER_HOST, $server), FrontendEnvironment::ASK_REAUTHENTICATION,
-            PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, 'artisan', 'queue:work', LongQueue::CONNECTION, '--sleep=1', '--queue='.LongQueue::CONNECTION,
-        ], $app->basePath(), $run->temporaryDirectory.'/longWorker.out');
+        $this->running[] = StageProcess::start('the long worker', self::workerCommand($serverUrl, true), $app->basePath(), $run->temporaryDirectory.'/longWorker.out');
 
         $frontend = $repository.'/referenceFrontend';
         if (! is_file(BuiltInServer::router($frontend))) {
@@ -470,6 +475,27 @@ final class StageCommand extends Command
     private function url(string $host, int $port): string
     {
         return 'http://'.$host.':'.$port;
+    }
+
+    /**
+     * The command line of one of the stage's workers: the job queue's queues, or the long queue alone,
+     * with the memory production gives that worker.
+     *
+     * @param  string  $serverUrl  The server's address, as the browser names it.
+     * @param  bool  $long  Whether it is the long worker.
+     * @return list<string>
+     */
+    public static function workerCommand(string $serverUrl, bool $long): array
+    {
+        [$limit, $stopAt] = $long ? self::LONG_WORKER_MEMORY : self::WORKER_MEMORY;
+        $queue = $long
+            ? [LongQueue::CONNECTION, '--queue='.LongQueue::CONNECTION]
+            : ['--queue=default,'.HookQueue::DELIVERIES.','.PaymentsQueue::PLUGIN_CALLS];
+
+        return [
+            'env', 'MH_SERVER_URL='.$serverUrl, FrontendEnvironment::ASK_REAUTHENTICATION,
+            PHP_BINARY, ...BuiltInServer::PHP_OPTIONS, '-d', $limit, 'artisan', 'queue:work', ...$queue, '--sleep=1', '--memory='.$stopAt,
+        ];
     }
 
     /**
