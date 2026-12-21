@@ -48,6 +48,8 @@ final readonly class FrontendEnvironment
             'MH_SOURCE_URL' => 'https://example.org/source',
             'MH_FRONT_ADDRESS_HEADER' => '',
             'MH_ASK_REAUTHENTICATION' => 'true',
+            // The development bar only covers what floats at the foot of a page; its own spec turns it on.
+            'MH_DEV_BAR' => 'off',
             'MH_FRONTEND_CONCURRENCY' => '4',
             'MH_LOG_WRITE' => 'file',
             'MH_LOG_FILE' => $temporaryDirectory.'/frontendLog',

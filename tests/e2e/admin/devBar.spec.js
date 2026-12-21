@@ -2,7 +2,8 @@
 // (docs/design.md D236, R571, section 5.4), on a desktop: a call of the list opens in the modal with its
 // request and its response, the token shown only as hidden (D275, R665); with script off the bar is a
 // plain table at the foot of the page and a call opens as a page of its own, with no Copy button; and
-// Preferences, opened from the account menu, turns it off and on again.
+// Preferences, opened from the account menu, turns it off and on again. The stage draws no bar until a
+// person turns it on, so each test first turns it on there.
 
 import { openPage } from '../helpers/pages.js';
 import { expect, test } from '../helpers/watch.js';
@@ -10,6 +11,16 @@ import { signInAsAdmin } from './adminSession.js';
 
 test.beforeEach(async ({ page, request }) => {
     await signInAsAdmin(page, request);
+    await openPage(page, '/admin');
+    await page.getByTestId('accountMenu').locator(':scope > summary').click();
+    await page.getByTestId('preferencesEntry').first().click();
+    // In the modal with script on, on a page of its own with script off.
+    await page.getByTestId('devBar-on').click();
+    await expect(page.getByTestId('devBar-on')).toHaveAttribute('aria-pressed', 'true');
+    const dialog = page.getByTestId('modalDialog');
+    if (await dialog.isVisible()) {
+        await dialog.getByTestId('modalClose').click();
+    }
 });
 
 test('a call of the list opens in the modal with its request and its response, and no credential', async ({ page }) => {

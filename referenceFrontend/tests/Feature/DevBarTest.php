@@ -37,8 +37,8 @@ use Tests\TestCase;
  * and no query value. The strip gives the page's time and the time the page waited for its calls, a
  * round once; each bar's hover gives the server's account of its time, the Page row adds them up, and a
  * legend names the colours. It is on from the start on a development
- * site and off on a production one, and drawn on either for a person who turned it on, and on neither for
- * one who turned it off; on either, each line opens its call, by its operation or its request. A renewal
+ * site and off on a production one, off on a development one whose environment turns it off from the
+ * start, and drawn on any for a person who turned it on, and on none for one who turned it off; on either, each line opens its call, by its operation or its request. A renewal
  * of the person's token is a line of its own, before the call that waited on it. A page for nobody signed in draws
  * none, and keeps nothing for the next page.
  */
@@ -311,6 +311,32 @@ final class DevBarTest extends TestCase
 
         $this->assertStringNotContainsString('data-mh-devbar', $html);
         $this->assertStringNotContainsString('devBar.js', $html);
+    }
+
+    public function test_a_development_site_whose_environment_turns_the_bar_off_draws_none_from_the_start(): void
+    {
+        $this->app->instance(EnvironmentName::class, EnvironmentName::Testing);
+        config([DevBarChoice::OFF_KEY => true]);
+        $this->signIn();
+        $this->withSession([DevBarChoice::CHECKED => true]);
+
+        $html = (string) $this->get('/aSignedInPage')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-mh-devbar', $html);
+        $this->assertStringNotContainsString('devBar.js', $html);
+        $this->assertStringContainsString('data-testid="sourceLink"', $html, 'The page itself was drawn.');
+    }
+
+    public function test_a_development_site_whose_environment_turns_the_bar_off_draws_it_for_a_person_who_turned_it_on(): void
+    {
+        $this->app->instance(EnvironmentName::class, EnvironmentName::Testing);
+        config([DevBarChoice::OFF_KEY => true]);
+        $this->signIn();
+        $this->withSession([DevBarChoice::CHECKED => true]);
+
+        $html = (string) $this->withCookie(DevBarChoice::COOKIE, DevBarChoice::ON)->get('/aSignedInPage')->assertOk()->getContent();
+
+        $this->assertSame(count($this->api->calls), substr_count(self::bar($html), 'data-testid="devBarCall"'));
     }
 
     public function test_a_page_for_nobody_signed_in_draws_no_bar_whatever_the_cookie_says_and_keeps_nothing_for_the_next(): void

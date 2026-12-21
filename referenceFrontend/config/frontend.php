@@ -21,6 +21,9 @@
  * - MH_ASK_REAUTHENTICATION: true where the server asks a reauthentication of the operations that
  *   declare one, so the dialog may be drawn ahead of its refusal; off where it is not set, by the project
  *   lead's word, for now (App\Services\Admin\Reauthentications).
+ * - MH_DEV_BAR: `off` where no person's development bar is drawn until they turn it on in Preferences,
+ *   whatever the environment's name, as the browser stage has it; anything else, or not set, leaves the
+ *   start to the environment (docs/design.md section 5.4; App\Services\DevBar\DevBarChoice).
  * - MH_FRONTEND_CONCURRENCY: the most calls to the API a request has in flight at once when it sends
  *   several reads together (App\ApiClient\ApiPool): a round is sent as one sliding window of this many,
  *   each of the rest going as soon as one is answered. The install works it out from the server's number
@@ -66,6 +69,7 @@ return [
     'front_scheme_header' => $read('MH_FRONT_SCHEME_HEADER'),
     'frontend_origins' => $read('MH_FRONTEND_ORIGINS'),
     'ask_reauthentication' => filter_var(env('MH_ASK_REAUTHENTICATION', false), FILTER_VALIDATE_BOOL),
+    'dev_bar_off_from_the_start' => $read('MH_DEV_BAR') === 'off',
     'web_server_limit_seconds' => 60,
     'request_deadline_seconds' => 50,
     'token_address_wait_seconds' => 35,

@@ -8,6 +8,7 @@ use App\Enums\EnvironmentName;
 use App\Services\AppData\FrontendAppData;
 use App\Services\SignIn\SignedInSession;
 use Illuminate\Container\Attributes\Scoped;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Cookie\QueueingFactory;
 use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
@@ -31,7 +32,8 @@ use Symfony\Component\HttpFoundation\Cookie;
  * note (App\Services\SignIn\SessionSignInStore). A read that could not be made notes nothing and is tried
  * on the next page. A value that is not `on` or `off`, in the cookie or the app data, is no choice. With
  * none, the bar is on on a development site and off everywhere else
- * ({@see EnvironmentName::drawsDevelopmentBarFromTheStart()}). The choice is a signed-in person's: a page drawn for
+ * ({@see EnvironmentName::drawsDevelopmentBarFromTheStart()}), and off on any site whose environment sets
+ * `MH_DEV_BAR` to `off` ({@see self::OFF_KEY}), as the browser stage does. The choice is a signed-in person's: a page drawn for
  * nobody signed in draws no bar, whatever the cookie says. One instance serves one request.
  */
 #[Scoped]
@@ -55,6 +57,9 @@ final class DevBarChoice
     /** The word kept for a bar not drawn. */
     public const string OFF = 'off';
 
+    /** The configuration key of whether the bar is off from the start, whatever the environment's name. */
+    public const string OFF_KEY = 'frontend.dev_bar_off_from_the_start';
+
     /** Whether the choice has been settled in this request. */
     private bool $settled = false;
 
@@ -68,6 +73,7 @@ final class DevBarChoice
      * @param  Request  $request  The request, for its cookie and its session.
      * @param  QueueingFactory  $cookies  Where a cookie is queued for the answer.
      * @param  ClockInterface  $clock  The time, for when the cookie runs out.
+     * @param  Repository  $config  Whether the bar is off from the start, `frontend.dev_bar_off_from_the_start`.
      */
     public function __construct(
         private readonly FrontendAppData $appData,
@@ -76,6 +82,7 @@ final class DevBarChoice
         private readonly Request $request,
         private readonly QueueingFactory $cookies,
         private readonly ClockInterface $clock,
+        private readonly Repository $config,
     ) {}
 
     /**
@@ -140,7 +147,8 @@ final class DevBarChoice
 
     /**
      * Whether the bar is drawn: the signed-in person's choice, the start where they have none, and never
-     * for nobody signed in.
+     * for nobody signed in. The start is off where the frontend's environment turns it off, and otherwise
+     * the environment's.
      */
     public function shown(): bool
     {
@@ -148,7 +156,7 @@ final class DevBarChoice
             return false;
         }
 
-        return $this->chosen() ?? $this->environment->drawsDevelopmentBarFromTheStart();
+        return $this->chosen() ?? ($this->config->get(self::OFF_KEY) !== true && $this->environment->drawsDevelopmentBarFromTheStart());
     }
 
     /**

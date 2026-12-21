@@ -13,6 +13,7 @@ use App\Services\SignIn\SignedInSession;
 use App\Support\FrontendWiring;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
+use Illuminate\Config\Repository;
 use Illuminate\Cookie\CookieJar;
 use Illuminate\Http\Request;
 use Illuminate\Session\ArraySessionHandler;
@@ -130,7 +131,7 @@ final class DevBarChoiceTest extends TestCase
         $request = Request::create('/', 'GET', [], $cookie === null ? [] : [DevBarChoice::COOKIE => $cookie]);
         $request->setLaravelSession($this->session);
 
-        return new DevBarChoice($appData, $signedInSession, $environment, $request, $this->cookies, new FixedClock($this->now));
+        return new DevBarChoice($appData, $signedInSession, $environment, $request, $this->cookies, new FixedClock($this->now), new Repository([]));
     }
 
     /**
