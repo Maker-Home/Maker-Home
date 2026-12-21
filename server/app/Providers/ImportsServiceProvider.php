@@ -39,6 +39,7 @@ use App\Services\Imports\ImportedMembersAsked;
 use App\Services\Imports\ImportedMembershipFreshness;
 use App\Services\Imports\ImportedMembershipRecords;
 use App\Services\Imports\ImportedMembersNotices;
+use App\Services\Imports\ImportedOrientation;
 use App\Services\Imports\ImportedPaymentDetails;
 use App\Services\Imports\ImportedProgramDescriptions;
 use App\Services\Imports\ImportedProgramReviews;
@@ -132,6 +133,7 @@ final class ImportsServiceProvider extends ServiceProvider
         $this->app->singleton(ImportedCategories::class);
         $this->app->singleton(ImportedLegacySubscriptions::class);
         $this->app->singleton(ImportedMembershipFreshness::class);
+        $this->app->singleton(ImportedOrientation::class);
         $this->app->singleton(ImportedPaymentDetails::class);
         $this->app->singleton(ImportedRecordsBrought::class);
         $this->app->singleton(ImportedRegistrations::class);

@@ -341,13 +341,12 @@ final class ImportProgramsTest extends ImportsTestCase
         $this->assertNotNull($this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $holder->id)->sole()->completion_took_effect_at, 'The completion stands.');
     }
 
-    public function test_a_class_none_of_whose_hosts_can_teach_it_is_brought_as_a_draft_and_published_by_the_run_that_first_finds_one(): void
+    public function test_a_class_with_no_registration_none_of_whose_hosts_can_teach_it_is_brought_as_a_draft_and_published_by_the_run_that_first_finds_one(): void
     {
         $source = $this->classSource();
         $title = 'Resin Casting '.$this->tail();
-        [, $attendee] = $this->host($source);
         $hostReference = 'pe-later-'.$this->tail();
-        $record = self::sessionRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $title, ImportFields::instructorField(0) => $hostReference, ...self::registration(0, 're-1', $attendee)]);
+        $record = self::sessionRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $title, ImportFields::instructorField(0) => $hostReference]);
         $this->held->hold($source->name(), $record);
 
         $first = $this->importFrom($source);
@@ -355,11 +354,10 @@ final class ImportProgramsTest extends ImportsTestCase
         $session = $this->broughtSession($source, 'ev-1');
         $program = $this->madeProgram($source, $title);
         $this->assertSame([$program->key, SessionState::Draft, []], [$session->program_id, $session->state(), $this->instructorKeys($session)]);
-        $this->assertSame(1, $this->stored(Registration::class)->where('session_id', $session->id)->count(), 'Its registrations are brought.');
         $this->assertContains(['events', 'ev-1', SessionImport::BROUGHT_AS_DRAFT, null], $this->differencesOf($first));
         $request = $this->waitingOn($this->stored(Program::class)->whereKey($program->key)->sole());
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $title, ImportFields::AUDIENCE => ImportFields::AUDIENCE_ADMINS, ImportFields::instructorField(0) => $hostReference, ...self::registration(0, 're-1', $attendee)]));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $title, ImportFields::AUDIENCE => ImportFields::AUDIENCE_ADMINS, ImportFields::instructorField(0) => $hostReference]));
 
         $second = $this->importFrom($source);
 
@@ -376,6 +374,73 @@ final class ImportProgramsTest extends ImportsTestCase
 
         $this->assertSame([SessionState::Published, [$host->id]], [$session->refresh()->state(), $this->instructorKeys($session)]);
         $this->assertSame(1, $this->scheduledNotices($request), 'Published, the class tells the person waiting on its program.');
+    }
+
+    public function test_a_class_the_source_holds_a_registration_for_is_published_with_no_instructor_over_or_not(): void
+    {
+        $source = $this->classSource();
+        $title = 'Kiln Firing '.$this->tail();
+        [, $attendee] = $this->host($source);
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(-5), [ImportFields::TITLE => $title, ImportFields::instructorField(0) => 'pe-nobody-'.$this->tail(), ...self::registration(0, 're-1', $attendee)]));
+
+        $run = $this->importFrom($source);
+
+        $session = $this->broughtSession($source, 'ev-1');
+        $this->assertSame([SessionState::Published, []], [$session->state(), $this->instructorKeys($session)], 'Published as the source shows it, with nobody named to teach it.');
+        $this->assertSame(1, $this->stored(Registration::class)->where('session_id', $session->id)->count(), 'Its registrations are brought.');
+        $this->assertContains(['events', 'ev-1', SessionImport::PUBLISHED_UNTAUGHT, null], $this->differencesOf($run));
+    }
+
+    public function test_a_draft_class_is_published_by_the_run_that_first_brings_a_registration_for_it(): void
+    {
+        $source = $this->classSource();
+        $title = 'Glass Fusing '.$this->tail();
+        [, $attendee] = $this->host($source);
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $title]));
+        $this->importFrom($source);
+        $session = $this->broughtSession($source, 'ev-1');
+        $this->assertSame(SessionState::Draft, $session->state());
+        $request = $this->waitingOn($this->stored(Program::class)->whereKey($session->program_id)->sole());
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $title, ...self::registration(0, 're-1', $attendee)]));
+
+        $this->importFrom($source);
+
+        $this->assertSame([SessionState::Published, []], [$session->refresh()->state(), $this->instructorKeys($session)]);
+        $this->assertSame(1, $this->scheduledNotices($request), 'Published, the class tells the person waiting on its program.');
+    }
+
+    public function test_the_one_off_publishes_each_imported_draft_class_that_holds_a_registration_once_and_its_dry_run_changes_nothing(): void
+    {
+        $source = $this->classSource();
+        [, $attendee] = $this->host($source);
+        $this->held->hold(
+            $source->name(),
+            self::sessionRecord('ev-1', $this->moment(-5), [ImportFields::TITLE => 'Lathe Basics '.$this->tail(), ImportFields::AUDIENCE => ImportFields::AUDIENCE_ADMINS, ...self::registration(0, 're-1', $attendee)]),
+            self::sessionRecord('ev-2', $this->moment(-5), [ImportFields::TITLE => 'Mill Basics '.$this->tail(), ImportFields::AUDIENCE => ImportFields::AUDIENCE_ADMINS]),
+        );
+        $this->importFrom($source);
+        $registered = $this->broughtSession($source, 'ev-1');
+        $empty = $this->broughtSession($source, 'ev-2');
+        $this->assertSame([SessionState::Draft, SessionState::Draft], [$registered->state(), $empty->state()]);
+        $admin = $this->people->person();
+
+        [$exit, $dry] = $this->runCommand('mh:oneoff:publish-registered-sessions');
+
+        $this->assertSame(0, $exit, $dry);
+        $this->assertStringContainsString($registered->public_id, $dry);
+        $this->assertStringNotContainsString($empty->public_id, $dry, 'A draft that holds no registration is not one to publish.');
+        $this->assertSame(SessionState::Draft, $registered->refresh()->state(), 'A dry run publishes nothing.');
+
+        $this->runCommand('mh:oneoff:publish-registered-sessions', ['--dry-run' => 'no', '--for' => $admin->public_id]);
+
+        $this->assertSame([SessionState::Published, SessionState::Draft], [$registered->refresh()->state(), $empty->refresh()->state()]);
+        $published = $registered->published_at;
+
+        [, $again] = $this->runCommand('mh:oneoff:publish-registered-sessions', ['--dry-run' => 'no', '--for' => $admin->public_id]);
+
+        $this->assertStringNotContainsString($registered->public_id, $again, 'A second run finds it published.');
+        $this->assertEquals($published, $registered->refresh()->published_at);
     }
 
     public function test_a_run_that_made_a_program_tells_each_holder_of_the_membership_role_with_the_count(): void

@@ -276,6 +276,25 @@ final readonly class ImportedRegistrations
     }
 
     /**
+     * Whether a session in full gives at least one registration that has an id and is not canceled at the
+     * source: people registered for it there, so the source published it.
+     *
+     * @param  ImportedRecord  $record  The session in full.
+     */
+    public function holdsAny(ImportedRecord $record): bool
+    {
+        $fields = $record->fields;
+        for ($index = 0; array_key_exists(ImportFields::registrationField($index, ImportFields::REGISTRATION_ID), $fields); $index++) {
+            if (ImportFields::text($fields, ImportFields::registrationField($index, ImportFields::REGISTRATION_ID)) !== null
+                && ($fields[ImportFields::registrationField($index, ImportFields::REGISTRATION_CANCELED)] ?? false) !== true) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The registrations a session in full gives, by the source's id for each, the first of each id kept, with
      * each one that cannot be read listed not placed.
      *

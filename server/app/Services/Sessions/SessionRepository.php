@@ -94,7 +94,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  *
  * An import run brings a session through {@see bring()} alone (MIG-6): the checks of a new session, and of
  * publishing it where it is brought published, made with its instructors and the import's own published
- * state whether it is over or not. Its work is the import's, so nothing is announced for it (MIG-22).
+ * state whether it is over or not. A draft it brought that the source holds registrations for is published
+ * by {@see publishBrought()}. Its work is the import's, so nothing is announced for it (MIG-22).
  */
 final readonly class SessionRepository
 {
@@ -206,7 +207,9 @@ final readonly class SessionRepository
      * at once where it is brought published, of a class or an event, whether it is over or not, since
      * a session of the past is the history its registrations are brought to. One brought published is held
      * to what publishing asks of it ({@see lacksToPublish()}), a session's instructor among it, so a class is
-     * published only with someone named to teach it (EVT-18). A refusal of any step writes nothing. A class
+     * published only with someone named to teach it (EVT-18), unless the source holds registrations for it: the
+     * source published it, people registered, and it is published as the source shows it. A refusal of any
+     * step writes nothing. A class
      * takes its program's access, but one brought published keeps no door unlocked (EVT-39). Only an import
      * run brings one.
      *
@@ -215,6 +218,7 @@ final readonly class SessionRepository
      * @param  SessionTimesInput  $times  Its start, its end and the areas it books.
      * @param  bool  $published  Whether it is brought published; a draft otherwise.
      * @param  list<Person>  $instructors  Who teaches it, each once, eight at most; for a class, people on its program's list of instructors; none for nobody.
+     * @param  bool  $registered  Whether the source holds registrations for it, so a class is published with nobody named to teach it.
      * @return Session|Refusal A refusal as {@see create()} gives one for its facts, place and times,
      *                         `sessionIncomplete`, as {@see publish()} gives it, for one brought published
      *                         that lacks what publishing it needs, or one {@see SessionInstructors::set()}
@@ -222,7 +226,7 @@ final readonly class SessionRepository
      *
      * @throws \LogicException When anyone but an import run acts.
      */
-    public function bring(SessionInput $input, SessionPlaceInput $place, SessionTimesInput $times, bool $published, array $instructors = []): Session|Refusal
+    public function bring(SessionInput $input, SessionPlaceInput $place, SessionTimesInput $times, bool $published, array $instructors = [], bool $registered = false): Session|Refusal
     {
         if ($this->actors->current()?->origin !== ActorOrigin::Import) {
             throw new \LogicException('Only an import run brings an event.');
@@ -250,7 +254,7 @@ final readonly class SessionRepository
         if ($published) {
             $missing = self::lacksToPublish(
                 true,
-                ! $program->isClass() || $instructors !== [],
+                ! $program->isClass() || $instructors !== [] || $registered,
                 $program->registration,
                 $program->whoCanCome->audience,
                 array_values(array_filter($program->pricingLevels, static fn (PricingLevelDetails $level): bool => ! $level->retired)),
@@ -653,7 +657,40 @@ final readonly class SessionRepository
      */
     public function publish(Session $session): Session|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($session): Session|Refusal {
+        return $this->published($session, false);
+    }
+
+    /**
+     * Publish a draft an import brought that the source holds registrations for (MIG-6), as {@see bring()}
+     * publishes one brought published: whether it is over or not, and a class whether or not anyone is named
+     * to teach it, since the source published it and people registered. Its work is the import's, so nothing
+     * is announced for it (MIG-22). One published already is answered as it stands. Only an import run, or a
+     * script acting as the import, publishes one so.
+     *
+     * @param  Session  $session  The session; it is given the stored values after the change.
+     * @return Session|Refusal A refusal as {@see publish()} gives one, but never `sessionEnded` and never for
+     *                         want of an instructor.
+     *
+     * @throws \LogicException When anyone but the import acts.
+     */
+    public function publishBrought(Session $session): Session|Refusal
+    {
+        if ($this->actors->current()?->origin !== ActorOrigin::Import) {
+            throw new \LogicException('Only an import run publishes a session as it brings one.');
+        }
+
+        return $this->published($session, true);
+    }
+
+    /**
+     * Publish a session, by {@see publish()} or {@see publishBrought()}.
+     *
+     * @param  Session  $session  The session; it is given the stored values after the change.
+     * @param  bool  $brought  Whether it is published as an import brings one: over or not, taught or not.
+     */
+    private function published(Session $session, bool $brought): Session|Refusal
+    {
+        return $this->connections->connection()->transaction(function () use ($session, $brought): Session|Refusal {
             $locked = self::lock($session);
             $state = $locked->state();
             if ($state === SessionState::Canceled) {
@@ -663,11 +700,11 @@ final readonly class SessionRepository
                 return self::privateNotPublished('A private event is never published.', 'private');
             }
             if ($state === SessionState::Draft) {
-                if ($this->isOver($locked)) {
+                if (! $brought && $this->isOver($locked)) {
                     return self::ended();
                 }
                 $rules = $this->rules->one($locked);
-                $taught = ! $rules->program->isClass() || ($this->instructors->of([$locked])[$locked->id] ?? []) !== [];
+                $taught = $brought || ! $rules->program->isClass() || ($this->instructors->of([$locked])[$locked->id] ?? []) !== [];
                 $missing = self::lacksToPublish($locked->place_type !== null, $taught, $rules->program->registration, $rules->whoCanCome->audience, $rules->offered());
                 if ($missing !== []) {
                     return self::incomplete($missing);

@@ -515,6 +515,7 @@ Scheduled jobs run on Laravel's scheduler, with two additions of this project's 
   mh oneoff grant-starting-certifications --tour=<id> --orientation=<id>  Grant every member the import brought, in good standing or in grace, the tour and orientation certifications, silently, once (docs/design.md MIG-24)
   mh oneoff refresh-imported-program-descriptions [--source=<plugin id>]  Give each program an import made the description of its newest event at the source, as Markdown, unless a person changed it since; --source names the source where several are in use (docs/design.md MIG-6). A one-off script
   mh oneoff ask-reviews-of-imported-classes  Have the sessions of each class an import made ask their attendees for a review, where one does not yet (docs/design.md EVT-47). A one-off script
+  mh oneoff publish-registered-sessions  Publish each class an import brought as a draft that nobody is named to teach and that holds a registration not canceled, as the import now publishes one, once (docs/design.md MIG-2). A one-off script, so a dry run unless told otherwise
   mh oneoff rewrite-public-ids           Give every public id not of `PublicId::LENGTH` characters a new one, once, in one transaction, and write the new id wherever a record was named by the old one, the audit trail's chain made again. It runs as a migration's work, writes no audit entry and takes no `--for`, and says each registered client's new id for its frontend's `MH_CLIENT_ID`. A one-off script, so a dry run unless told otherwise
   ```
 

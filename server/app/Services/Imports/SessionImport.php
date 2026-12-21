@@ -53,6 +53,7 @@ use App\Support\Sessions\SessionTimesInput;
 use App\Support\System\SystemSettings;
 use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\Query\Builder;
 
 /**
  * Brings a source's events as live sessions here (docs/design.md MIG-6, MIG-22, MIG-23, MIG-25, EVT-1, EVT-6,
@@ -75,10 +76,14 @@ use Illuminate\Database\ConnectionResolverInterface;
  * the program's link tells ({@see ProgramImport::follow()}); from then the program is left and listed so. A class keeps nothing of the source's description: no description, no note and no
  * picture is written on it, and nothing is listed for it, since a class has no text of its own (EVT-1) and
  * its note is the events role's word for that one class, which a copy of the program's text would only
- * repeat. A class needs an instructor from its program's list to be published (EVT-18, CERT-11), so one none
- * of whose hosts is on that list is brought as a draft with no instructor, with its registrations, and
- * listed so; the run that first finds one of its hosts on the list names them and publishes it where the
- * source publishes it, and one over by then stays a draft. A host not on the list is listed and not named. A
+ * repeat. A class the source gives with one or more registrations not canceled is published where the source
+ * shows it to everyone or to members, over or not, whether or not one of its hosts is on its program's list
+ * of instructors, since people registered for it there and the source published it; one none of whose hosts
+ * is on the list is published with no instructor and listed so. A class with no such registration needs an
+ * instructor from its program's list to be published (EVT-18, CERT-11), so one none of whose hosts is on
+ * that list is brought as a draft with no instructor and listed so; the run that first finds one of its hosts
+ * on the list names them and publishes it where the source publishes it, and one over by then stays a draft,
+ * unless the source by then holds a registration for it. A host not on the list is listed and not named. A
  * class is made with its hosts named and published where the source shows it to everyone or to members,
  * whether it is over or not, as an event of type Event is, in one call of the events part
  * ({@see SessionRepository::bring()}), so a refusal of any step writes nothing: a class of the past is the history
@@ -179,6 +184,9 @@ final readonly class SessionImport
 
     /** What the run lists of such a draft while none of its hosts can teach it yet, in place of any other line about its hosts. */
     public const string STILL_A_DRAFT = 'Still a draft: it needs an instructor.';
+
+    /** What the run lists of a class it publishes with no instructor, because people registered for it at the source. */
+    public const string PUBLISHED_UNTAUGHT = 'Published with no instructor: people registered for it at the source, and none of its hosts can teach it here.';
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each session is placed in. Its default connection is asked at each call.
@@ -480,8 +488,9 @@ final readonly class SessionImport
      * Make a session of its program, not linked yet, with its hosts named its instructors, from the program's
      * list for a class and from the roll for an event, and published where the source publishes it, over or
      * not, in one call of the sessions part and one transaction, so a refusal of any step writes nothing. A
-     * class none of whose hosts is on that list is brought as a draft with no instructor, listed so, which a
-     * later run publishes once one of its hosts can teach it ({@see change()}). Its registrations are brought
+     * class none of whose hosts is on that list is published with no instructor where the source holds a
+     * registration for it, and otherwise brought as a draft with no instructor, which a later run publishes
+     * once one of its hosts can teach it ({@see change()}); either is listed so. Its registrations are brought
      * in the same transaction ({@see ImportedRegistrations}).
      *
      * @param  int  $pluginId  The source's plugin record.
@@ -495,9 +504,10 @@ final readonly class SessionImport
     {
         $externalId = $record->externalId;
         [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $program, []);
-        $published = $wanted['published'] && ($people !== [] || ! $program->isClass());
+        $registered = $program->isClass() && $this->registrations->holdsAny($record);
+        $published = $wanted['published'] && ($people !== [] || ! $program->isClass() || $registered);
         if ($people === [] && $program->isClass()) {
-            $notes[] = self::BROUGHT_AS_DRAFT;
+            $notes[] = $published ? self::PUBLISHED_UNTAUGHT : self::BROUGHT_AS_DRAFT;
         }
         $connection = $this->connections->connection();
         $connection->beginTransaction();
@@ -508,6 +518,7 @@ final readonly class SessionImport
                 new SessionTimesInput($wanted['startsAt'], $wanted['endsAt']),
                 $published,
                 $people,
+                $registered,
             );
             if ($made instanceof Refusal) {
                 $connection->rollBack();
@@ -624,7 +635,8 @@ final readonly class SessionImport
      * before it is published, and is published where the source publishes it once one of them can teach it,
      * which tells the people waiting on its program. While none can, it is not published and one line says so
      * in place of every other about its hosts, whether the source publishes it or not; and one that is over stays a draft, since a session
-     * over is never published.
+     * over is never published. A class the source holds a registration for is published where the source
+     * publishes it, over or not and taught or not, as it would have been brought ({@see bringSession()}).
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ImportLink  $link  The session's link.
@@ -642,7 +654,12 @@ final readonly class SessionImport
         [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $program, $named);
         $wasPublished = $session->published_at !== null;
         $untaught = $program->isClass() && ! $wasPublished && $named === [];
-        if ($untaught && $people === []) {
+        $registered = $program->isClass() && $this->registrations->holdsAny($record);
+        if ($untaught && $registered && $wanted['published']) {
+            if ($people === []) {
+                $notes[] = self::PUBLISHED_UNTAUGHT;
+            }
+        } elseif ($untaught && $people === []) {
             $wanted['published'] = false;
             $notes = [self::STILL_A_DRAFT];
         } elseif ($untaught && $wanted['published'] && $this->repository->isOver($session)) {
@@ -672,10 +689,10 @@ final readonly class SessionImport
             } elseif ($untaught) {
                 // Its hosts are named first, since a session is published only with someone named to teach it (EVT-18).
                 $taught = $this->taught($session, $people, $named, $program, $notes);
-                $outcome = $taught instanceof Refusal ? $taught : $this->changed($session, $wanted);
+                $outcome = $taught instanceof Refusal ? $taught : $this->changed($session, $wanted, $registered);
                 $outcome = $outcome instanceof Refusal ? $outcome : ($outcome || $taught);
             } else {
-                $outcome = $this->changed($session, $wanted);
+                $outcome = $this->changed($session, $wanted, $registered);
             }
             if (! $outcome instanceof Refusal && $followed === true) {
                 $outcome = true;
@@ -776,9 +793,10 @@ final readonly class SessionImport
      *
      * @param  Session  $session  The linked session.
      * @param  Wanted  $wanted  What was read.
+     * @param  bool  $registered  Whether the source holds a registration for it, so it is published as an import brings one ({@see SessionRepository::publishBrought()}).
      * @return bool|Refusal Whether anything changed; the first refusal met.
      */
-    private function changed(Session $session, array $wanted): bool|Refusal
+    private function changed(Session $session, array $wanted, bool $registered): bool|Refusal
     {
         $published = $session->published_at !== null;
         if ($published && ! $wanted['published']) {
@@ -806,7 +824,7 @@ final readonly class SessionImport
             $any = true;
         }
         if (! $published && $wanted['published']) {
-            $done = $this->repository->publish($session);
+            $done = $registered ? $this->repository->publishBrought($session) : $this->repository->publish($session);
             if ($done instanceof Refusal) {
                 return $done;
             }
@@ -1088,6 +1106,51 @@ final readonly class SessionImport
         }
 
         return implode(' ', $words);
+    }
+
+    /**
+     * The drafts an import brought that the rule of publishing now publishes and that were brought before it
+     * did: each class linked to a source's event, not canceled, not private and not published, that nobody is
+     * named to teach and that holds a registration not canceled, in the order they were made. One with someone
+     * named to teach it is a draft for another reason, the source showing it to its admins alone, and is left.
+     *
+     * @return list<array{session: Session, program: string}> Each draft, with its program's name.
+     */
+    public function registeredDrafts(): array
+    {
+        $drafts = array_values(Session::query()
+            ->whereNull('sessions.canceled_at')
+            ->whereNull('sessions.published_at')
+            ->where('sessions.private', false)
+            ->whereIn('sessions.program_id', Program::query()->select('programs.id')->where('programs.type', ProgramType::ClassProgram->value))
+            ->whereExists(static fn (Builder $links): Builder => $links->selectRaw('1')->from('import_links')->whereColumn('import_links.session_id', 'sessions.id')->where('import_links.type', ImportLinkType::Event->value)->whereNull('import_links.ended_at'))
+            ->whereNotExists(static fn (Builder $taught): Builder => $taught->selectRaw('1')->from('session_instructors')->whereColumn('session_instructors.session_id', 'sessions.id'))
+            ->whereExists(static fn (Builder $seats): Builder => $seats->selectRaw('1')->from('registrations')->whereColumn('registrations.session_id', 'sessions.id')->whereNull('registrations.canceled_at'))
+            ->orderBy('sessions.id')
+            ->get()
+            ->all());
+        /** @var array<int, string> $names */
+        $names = Program::query()->whereKey(array_values(array_unique(array_map(static fn (Session $session): int => $session->program_id, $drafts))))->pluck('name', 'id')->all();
+
+        return array_map(static fn (Session $session): array => ['session' => $session, 'program' => $names[$session->program_id] ?? ''], $drafts);
+    }
+
+    /**
+     * Publish one of {@see registeredDrafts()} as a run publishes a class the source holds registrations for
+     * ({@see SessionRepository::publishBrought()}), and tell the people with an open request for its program,
+     * as a run that publishes a class does. It is called under an actor of the import.
+     *
+     * @param  Session  $session  The draft.
+     * @return Session|Refusal The session published; the sessions part's refusal, which changes nothing.
+     */
+    public function publishRegistered(Session $session): Session|Refusal
+    {
+        $done = $this->repository->publishBrought($session);
+        if (! $done instanceof Refusal) {
+            $this->tellRequests($done);
+        }
+
+        return $done;
     }
 
     /**
