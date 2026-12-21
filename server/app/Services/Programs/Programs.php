@@ -435,7 +435,7 @@ final readonly class Programs implements ProgramRepository
      *
      * @param  PageRequest  $page  The page asked for.
      * @param  ?list<ProgramAudience>  $audiences  Only the programs for these audiences; null for every one.
-     * @param  ?bool  $scheduled  Only the programs with a class coming, or only those with none; null for both.
+     * @param  ?bool  $scheduled  Only the programs with a session coming, or only those with none; null for both.
      * @param  ?bool  $needsTeacher  Only the programs that need a teacher, or only those that do not; null for both (EVT-18).
      * @param  ?bool  $unmetDemand  Only the programs with unmet demand, or only those without; null for both (REP-10).
      * @param  ?bool  $needsMoreInstructors  Only the programs that need more instructors, or only those that do not; null for both (EVT-41).
@@ -464,7 +464,7 @@ final readonly class Programs implements ProgramRepository
      * stepping through it keep to what the list does. Its order is {@see ordered()}'s.
      *
      * @param  ?list<ProgramAudience>  $audiences  Only the programs for these audiences; null for every one.
-     * @param  ?bool  $scheduled  Only the programs with a class coming, or only those with none; null for both.
+     * @param  ?bool  $scheduled  Only the programs with a session coming, or only those with none; null for both.
      * @param  ?bool  $needsTeacher  Only the programs that need a teacher, or only those that do not; null for both (EVT-18).
      * @param  ?bool  $unmetDemand  Only the programs with unmet demand, or only those without; null for both (REP-10).
      * @param  ?bool  $needsMoreInstructors  Only the programs that need more instructors, or only those that do not; null for both (EVT-41).
@@ -490,7 +490,7 @@ final readonly class Programs implements ProgramRepository
             $query->whereIn('audience', array_map(static fn (ProgramAudience $audience): string => $audience->value, $audiences));
         }
         if ($scheduled !== null) {
-            $coming = $this->sessionRequests->comingClasses()->whereColumn('sessions.program_id', 'programs.id');
+            $coming = $this->sessionRequests->comingSessions()->whereColumn('sessions.program_id', 'programs.id');
             $scheduled ? $query->whereExists($coming->toBase()) : $query->whereNotExists($coming->toBase());
         }
         $this->demand->narrow($query, $needsTeacher, $unmetDemand);
@@ -516,7 +516,7 @@ final readonly class Programs implements ProgramRepository
      *
      * @param  Program  $program  The program.
      * @param  ?list<ProgramAudience>  $audiences  Only the programs for these audiences; null for every one.
-     * @param  ?bool  $scheduled  Only the programs with a class coming, or only those with none; null for both.
+     * @param  ?bool  $scheduled  Only the programs with a session coming, or only those with none; null for both.
      * @param  ?bool  $needsTeacher  Only the programs that need a teacher, or only those that do not; null for both (EVT-18).
      * @param  ?bool  $unmetDemand  Only the programs with unmet demand, or only those without; null for both (REP-10).
      * @param  ?bool  $needsMoreInstructors  Only the programs that need more instructors, or only those that do not; null for both (EVT-41).
@@ -541,10 +541,10 @@ final readonly class Programs implements ProgramRepository
     /**
      * A query of programs in the order asked and then by row key, so the order is total.
      *
-     * An order by the last session (ADM-1) joins one derived table: the start of each program's last class
-     * that has started, as {@see SessionRequestReader::startedClasses()} reads them, a program with none
-     * standing at the earliest moment there is. It reads every class on record once, so its cost grows with
-     * the classes ever held and not with the page; an order by name adds nothing.
+     * An order by the last session (ADM-1) joins one derived table: the start of each program's last session
+     * that has started, as {@see SessionRequestReader::startedSessions()} reads them, a program with none
+     * standing at the earliest moment there is. It reads every session on record once, so its cost grows with
+     * the sessions ever held and not with the page; an order by name adds nothing.
      *
      * @param  Builder<Program>  $query  The programs, filtered.
      * @param  ProgramSort  $sort  The order.
@@ -553,7 +553,7 @@ final readonly class Programs implements ProgramRepository
     private function ordered(Builder $query, ProgramSort $sort): Builder
     {
         if ($sort->byLastSession()) {
-            $lastStarts = $this->sessionRequests->startedClasses()->toBase()->select('sessions.program_id')
+            $lastStarts = $this->sessionRequests->startedSessions()->toBase()->select('sessions.program_id')
                 ->selectRaw('max(sessions.starts_at) AS last_start')->groupBy('sessions.program_id');
             $query->select('programs.*')->leftJoinSub($lastStarts, 'last_classes', 'last_classes.program_id', '=', 'programs.id')
                 ->selectRaw("COALESCE(last_classes.last_start, '-infinity'::timestamptz) AS last_class_order");

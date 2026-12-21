@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands\Scheduling;
 
 use App\Listeners\Scheduling\RecordSchedulerRuns;
+use App\Services\Scheduling\BuiltInJobProcesses;
 use App\Services\Scheduling\BuiltInSchedule;
 use App\Services\Scheduling\ScheduledJobEvents;
 use Illuminate\Console\Attributes\Description;
@@ -22,7 +23,8 @@ use Illuminate\Contracts\Events\Dispatcher;
  * Runs one built-in job now, by hand, with the row every run gets (docs/design.md OPS-12, D163): what
  * `mh cron run-job` runs. Laravel's own `schedule:test` runs an event without the scheduled-task events
  * the run rows are written from ({@see RecordSchedulerRuns}); this fires them around the run, as a tick
- * does. A job a person scheduled is not run here: it runs at its time, or is scheduled once through the
+ * does. The tick runs every built-in job through it, each in a process of its own
+ * ({@see BuiltInJobProcesses}), so a job that dies takes only its own run with it. A job a person scheduled is not run here: it runs at its time, or is scheduled once through the
  * API.
  */
 #[Signature('mh:scheduling:run-job
@@ -31,6 +33,9 @@ use Illuminate\Contracts\Events\Dispatcher;
 #[Hidden]
 final class RunBuiltInJobCommand extends Command
 {
+    /** The command's name, as the tick's events name it. */
+    public const string NAME = 'mh:scheduling:run-job';
+
     /**
      * Run the job.
      *

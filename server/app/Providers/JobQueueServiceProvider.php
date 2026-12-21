@@ -13,6 +13,7 @@ use App\Services\JobQueue\JobQueueItemPathResolver;
 use App\Services\JobQueue\JobQueueItems;
 use App\Services\JobQueue\QueuePayloads;
 use App\Services\JobQueue\StuckJobWatch;
+use App\Services\Scheduling\StuckSchedulerRuns;
 use App\Services\Settings\StoredSettings;
 use App\Support\Api\PathRecords;
 use App\Support\Hooks\HookQueue;
@@ -43,7 +44,7 @@ use Illuminate\Support\ServiceProvider;
  * change part way ({@see StoredSettings::refresh()}); a worker acts as each job while it runs
  * ({@see ActAsQueuedJob}); a job that fails for good keeps its attempts, and its
  * failure as a person may read it, in its failed row ({@see CountedFailedJobs}). The watch on stuck jobs runs every minute in the scheduler, not
- * on the queue it watches, and only reports. `jobQueueItemId` is resolved here.
+ * on the queue it watches, and only reports; it also ends a scheduled run left running ({@see StuckSchedulerRuns}). `jobQueueItemId` is resolved here.
  */
 final class JobQueueServiceProvider extends ServiceProvider
 {
@@ -124,8 +125,10 @@ final class JobQueueServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->register('jobQueueItemId', fn (): PathRecordResolver => $this->app->make(JobQueueItemPathResolver::class));
 
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            // The same watch ends a scheduled run whose process ended before it did.
             $schedule->call(function (): void {
                 $this->app->make(StuckJobWatch::class)->check();
+                $this->app->make(StuckSchedulerRuns::class)->check();
             })->name('jobQueue.stuckJobWatch')->everyMinute()->withoutOverlapping();
         });
     }

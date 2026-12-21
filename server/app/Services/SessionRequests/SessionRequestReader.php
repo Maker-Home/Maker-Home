@@ -120,11 +120,35 @@ final readonly class SessionRequestReader
      */
     public function comingClassesOf(array $programKeys): array
     {
+        return $this->firstOf($this->comingClasses(), $programKeys);
+    }
+
+    /**
+     * The coming session of each of some programs, a class's or an event's, that starts first, in one
+     * statement; a program with none is left out (EVT-20).
+     *
+     * @param  list<int>  $programKeys  The programs' row keys.
+     * @return array<int, Session> By the programs' row keys.
+     */
+    public function comingSessionsOf(array $programKeys): array
+    {
+        return $this->firstOf($this->comingSessions(), $programKeys);
+    }
+
+    /**
+     * Of some coming sessions, the one of each program that starts first.
+     *
+     * @param  Builder<Session>  $coming  The coming sessions.
+     * @param  list<int>  $programKeys  The programs' row keys.
+     * @return array<int, Session> By the programs' row keys; a program with none is left out.
+     */
+    private function firstOf(Builder $coming, array $programKeys): array
+    {
         if ($programKeys === []) {
             return [];
         }
         $found = [];
-        foreach ($this->comingClasses()->whereIn('sessions.program_id', $programKeys)->selectRaw('distinct on (sessions.program_id) sessions.*')
+        foreach ($coming->whereIn('sessions.program_id', $programKeys)->selectRaw('distinct on (sessions.program_id) sessions.*')
             ->orderBy('sessions.program_id')->orderBy('sessions.starts_at')->orderBy('sessions.id')->get() as $session) {
             $found[(int) $session->program_id] = $session;
         }
@@ -140,10 +164,20 @@ final readonly class SessionRequestReader
      */
     public function comingClasses(): Builder
     {
+        return $this->ofClasses($this->comingSessions());
+    }
+
+    /**
+     * The coming sessions of any program, a class's or an event's: published, not canceled and not
+     * private, that have not started (EVT-20).
+     *
+     * @return Builder<Session>
+     */
+    public function comingSessions(): Builder
+    {
         $now = $this->days->now()->format(self::MOMENT_FORMAT);
 
-        return Session::query()->whereIn('sessions.program_id', Program::query()->select('id')->where('type', ProgramType::ClassProgram->value))->whereNotNull('sessions.published_at')->whereNull('sessions.canceled_at')->where('sessions.private', false)
-            ->where('sessions.starts_at', '>', $now);
+        return $this->shown()->where('sessions.starts_at', '>', $now);
     }
 
     /**
@@ -154,10 +188,41 @@ final readonly class SessionRequestReader
      */
     public function startedClasses(): Builder
     {
+        return $this->ofClasses($this->startedSessions());
+    }
+
+    /**
+     * The started sessions of any program, a class's or an event's: published, not canceled and not
+     * private, that have started (EVT-20).
+     *
+     * @return Builder<Session>
+     */
+    public function startedSessions(): Builder
+    {
         $now = $this->days->now()->format(self::MOMENT_FORMAT);
 
-        return Session::query()->whereIn('sessions.program_id', Program::query()->select('id')->where('type', ProgramType::ClassProgram->value))->whereNotNull('sessions.published_at')->whereNull('sessions.canceled_at')->where('sessions.private', false)
-            ->where('sessions.starts_at', '<=', $now);
+        return $this->shown()->where('sessions.starts_at', '<=', $now);
+    }
+
+    /**
+     * The sessions shown on a program: published, not canceled and not private.
+     *
+     * @return Builder<Session>
+     */
+    private function shown(): Builder
+    {
+        return Session::query()->whereNotNull('sessions.published_at')->whereNull('sessions.canceled_at')->where('sessions.private', false);
+    }
+
+    /**
+     * Some sessions narrowed to those of a program that is a class.
+     *
+     * @param  Builder<Session>  $sessions  The sessions.
+     * @return Builder<Session>
+     */
+    private function ofClasses(Builder $sessions): Builder
+    {
+        return $sessions->whereIn('sessions.program_id', Program::query()->select('id')->where('type', ProgramType::ClassProgram->value));
     }
 
     /**

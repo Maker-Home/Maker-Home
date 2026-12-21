@@ -252,7 +252,9 @@ final readonly class TypesenseSearchEngine implements SearchEngine
     /**
      * What the collection holds, from the export of each document's id and digest, in the byte order of
      * the ids, a page at a time. The engine exports in an order of its own, so each page reads the
-     * whole export; at the size the system's collections have that is a few megabytes at most.
+     * whole export; at the size the system's collections have that is a few megabytes at most. The export is
+     * read a line at a time, and only the ids after the one given are kept, so a page holds no more than
+     * the export's text and its own ids; a catch-up asks a whole window as one page ({@see SearchCopy}).
      *
      * @param  SearchCollection  $collection  The collection.
      * @param  ?string  $after  The last id of the page before.
@@ -273,7 +275,12 @@ final readonly class TypesenseSearchEngine implements SearchEngine
             return self::unavailable($response, 'export documents');
         }
         $digests = [];
-        foreach (self::lines($response->body) as $line) {
+        $body = $response->body;
+        for ($text = strtok($body, "\r\n"); $text !== false; $text = strtok("\r\n")) {
+            if (trim($text) === '') {
+                continue;
+            }
+            $line = self::decoded($text);
             $id = $line['id'] ?? null;
             if (is_string($id) && $id !== '' && ($after === null || strcmp($id, $after) > 0)) {
                 $digest = $line[self::DIGEST_FIELD] ?? null;

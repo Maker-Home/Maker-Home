@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Listeners\Scheduling;
 
 use App\Enums\Scheduling\Schedule;
+use App\Services\Scheduling\BuiltInJobProcesses;
 use App\Services\Scheduling\BuiltInSchedule;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Services\Scheduling\ScheduledJobRunner;
@@ -24,7 +25,8 @@ use Psr\Log\LoggerInterface;
  * Writes the scheduler's row for every run from Laravel's scheduled-task events (docs/design.md OPS-12,
  * D163): one instance per process, bound as a singleton, since a run's start and end are two events.
  *
- * A built-in job's run starts as its event starts and ends as it finishes or fails; one that runs in the
+ * In the tick each built-in job runs in a process of its own, which writes its row; the tick's event that
+ * starts that process writes none ({@see BuiltInJobProcesses}). A built-in job's run starts as its event starts and ends as it finishes or fails; one that runs in the
  * background is ended by the process that finishes it. A run that Laravel does not start because the run
  * before still holds its lock is one skipped row. A built-in run that ends with an error code is also
  * reported at error, so the fault reaches the system faults list. A job a person scheduled writes its own run row, in the
@@ -40,11 +42,13 @@ final class RecordSchedulerRuns
      * @param  SchedulerRuns  $runs  The run rows.
      * @param  ScheduledJobEvents  $rows  Tells a row's event from a built-in one.
      * @param  LoggerInterface  $log  Reports a run that ended with an error code.
+     * @param  BuiltInJobProcesses  $processes  Tells the tick's event that runs a built-in job in a process of its own, whose run that process records.
      */
     public function __construct(
         private readonly SchedulerRuns $runs,
         private readonly ScheduledJobEvents $rows,
         private readonly LoggerInterface $log,
+        private readonly BuiltInJobProcesses $processes,
     ) {
         $this->started = new \WeakMap;
     }
@@ -56,7 +60,7 @@ final class RecordSchedulerRuns
      */
     public function starting(ScheduledTaskStarting $event): void
     {
-        if ($this->rows->rowOf($event->task) !== null) {
+        if ($this->rows->rowOf($event->task) !== null || $this->processes->isPaired($event->task)) {
             return;
         }
         $this->started[$event->task] = $this->runs->start(BuiltInSchedule::keyOf($event->task));
@@ -109,7 +113,7 @@ final class RecordSchedulerRuns
     public function skipped(ScheduledTaskSkipped $event): void
     {
         $task = $event->task;
-        if ($event->reason !== ScheduledTaskSkipReason::ConditionNotMet || ! $task->withoutOverlapping || ! $task->mutex->exists($task)) {
+        if ($event->reason !== ScheduledTaskSkipReason::ConditionNotMet || ! $task->withoutOverlapping || $this->processes->isReplaced($task) || ! $task->mutex->exists($task)) {
             return;
         }
         if ($this->rows->rowOf($task) !== null) {

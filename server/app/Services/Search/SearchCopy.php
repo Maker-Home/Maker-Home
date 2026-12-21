@@ -9,11 +9,13 @@ use App\Contracts\Search\SearchEngine;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\SearchGroup;
+use App\Enums\Search\SearchConfigureResult;
 use App\Support\Refusal;
 use App\Support\Search\SearchCollection;
 use App\Support\Search\SearchCopyResult;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchSources;
+use Illuminate\Contracts\Cache\Repository as Cache;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -29,6 +31,12 @@ use Psr\Log\LoggerInterface;
  * hold a claim while they work, so a second run ends at once. {@see compare()} compares and writes
  * nothing.
  *
+ * Each group is walked in windows of ids in their byte order, the source's ids and the engine's side by
+ * side, so no run holds more than a window of either. A catch-up works one window of each group and keeps
+ * where it stopped, so a backlog is worked off over several runs and no run grows with it; the next run
+ * goes on from there, and one that reaches the end starts again from the first id. A rebuild and a
+ * comparison walk every window.
+ *
  * Where search is not set up nothing is kept: the catch-up fills the copy once it is.
  */
 final readonly class SearchCopy
@@ -39,17 +47,27 @@ final readonly class SearchCopy
     /** How many ids, documents or held documents are read or written at once. */
     public const int BATCH = 100;
 
+    /** How many ids of a group a window holds at most, of the source's and of the engine's each. */
+    public const int WINDOW = 5000;
+
+    /** Where a catch-up keeps the last id it compared in a group, followed by the group. */
+    private const string RESUME_KEY = 'search.catchUp.after.';
+
     /**
      * @param  SearchSources  $sources  What can be searched.
      * @param  SearchEngine  $engine  The search engine.
      * @param  NamedLock  $locks  The claim of a run.
      * @param  LoggerInterface  $log  Where a document the engine refused is noted.
+     * @param  Cache  $cache  Where a catch-up keeps the id it stopped at in each group.
+     * @param  int  $window  How many ids a window holds at most, from 1.
      */
     public function __construct(
         private SearchSources $sources,
         private SearchEngine $engine,
         private NamedLock $locks,
         private LoggerInterface $log,
+        private Cache $cache,
+        private int $window = self::WINDOW,
     ) {}
 
     /**
@@ -99,7 +117,8 @@ final readonly class SearchCopy
     }
 
     /**
-     * Bring each group's copy back in step with its records.
+     * Bring each group's copy a window further in step with its records, going on from where the last
+     * catch-up stopped; each outcome counts that window.
      *
      * @param  ?SearchGroup  $group  One group; null for every group that has a source.
      * @return list<SearchCopyResult>|Refusal|null Null when another run is at work, and nothing was done; a
@@ -108,7 +127,7 @@ final readonly class SearchCopy
      */
     public function catchUp(?SearchGroup $group = null): array|Refusal|null
     {
-        return $this->claimed(fn (SearchEngine $engine): array|Refusal => $this->run($engine, $group, true, false));
+        return $this->claimed(fn (SearchEngine $engine): array|Refusal => $this->run($engine, $group, true, false, true));
     }
 
     /**
@@ -119,7 +138,7 @@ final readonly class SearchCopy
      */
     public function rebuild(?SearchGroup $group = null): array|Refusal|null
     {
-        return $this->claimed(fn (SearchEngine $engine): array|Refusal => $this->run($engine, $group, true, true));
+        return $this->claimed(fn (SearchEngine $engine): array|Refusal => $this->run($engine, $group, true, true, false));
     }
 
     /**
@@ -150,7 +169,7 @@ final readonly class SearchCopy
     {
         $engine = $this->engine();
 
-        return $engine instanceof Refusal ? $engine : $this->run($engine, null, false, false);
+        return $engine instanceof Refusal ? $engine : $this->run($engine, null, false, false, false);
     }
 
     /**
@@ -204,16 +223,17 @@ final readonly class SearchCopy
      * @param  ?SearchGroup  $group  One group; null for every group.
      * @param  bool  $write  Whether to fit, write and remove, or only compare.
      * @param  bool  $everything  Whether to write every document, the same or not.
+     * @param  bool  $resume  Whether to work one window from where the last catch-up stopped, or every window.
      * @return list<SearchCopyResult>|Refusal
      */
-    private function run(SearchEngine $engine, ?SearchGroup $group, bool $write, bool $everything): array|Refusal
+    private function run(SearchEngine $engine, ?SearchGroup $group, bool $write, bool $everything, bool $resume): array|Refusal
     {
         $outcomes = [];
         foreach ($this->sources->all() as $source) {
             if ($group !== null && $source->group() !== $group) {
                 continue;
             }
-            $outcome = $this->runOne($engine, $source, $write, $everything);
+            $outcome = $this->runOne($engine, $source, $write, $everything, $resume);
             if ($outcome instanceof Refusal) {
                 return $outcome;
             }
@@ -224,14 +244,16 @@ final readonly class SearchCopy
     }
 
     /**
-     * Compare one group, and write where asked.
+     * Compare one group, and write where asked: one window from where the last catch-up stopped, or
+     * every window from the first.
      *
      * @param  SearchEngine  $engine  The engine.
      * @param  SearchSource  $source  The group's source.
      * @param  bool  $write  Whether to fit, write and remove.
      * @param  bool  $everything  Whether to write every document.
+     * @param  bool  $resume  Whether to work one window and keep where it stopped.
      */
-    private function runOne(SearchEngine $engine, SearchSource $source, bool $write, bool $everything): SearchCopyResult|Refusal
+    private function runOne(SearchEngine $engine, SearchSource $source, bool $write, bool $everything, bool $resume): SearchCopyResult|Refusal
     {
         $collection = $source->collection();
         $fit = null;
@@ -241,22 +263,73 @@ final readonly class SearchCopy
                 return $fit;
             }
         }
-        $held = $this->heldDigests($engine, $collection);
+        $key = self::RESUME_KEY.$source->group()->value;
+        $kept = $resume && $fit === SearchConfigureResult::Unchanged ? $this->cache->get($key) : null;
+        // A collection made again is empty, so the walk starts again from the first id.
+        $after = is_string($kept) ? $kept : null;
+        $total = new SearchCopyResult($source->group(), $fit, 0, 0, 0, 0, 0);
+        do {
+            $window = $this->window($engine, $source, $collection, $after, $write, $everything);
+            if ($window instanceof Refusal) {
+                return $window;
+            }
+            [$counts, $after] = $window;
+            $total = new SearchCopyResult($source->group(), $fit, $total->records + $counts->records, $total->held + $counts->held, $total->missing + $counts->missing,
+                $total->different + $counts->different, $total->extra + $counts->extra, $total->written + $counts->written, $total->removed + $counts->removed, $total->failed + $counts->failed);
+            if ($resume) {
+                $after === null ? $this->cache->forget($key) : $this->cache->forever($key, $after);
+            }
+        } while (! $resume && $after !== null);
+
+        return $total;
+    }
+
+    /**
+     * Compare one window of a group, and write where asked: the source's ids after an id and the engine's
+     * documents after it, up to the first id at which either side's window is full.
+     *
+     * @param  SearchEngine  $engine  The engine.
+     * @param  SearchSource  $source  The group's source.
+     * @param  SearchCollection  $collection  Its collection.
+     * @param  ?string  $after  The last id of the window before; null for the first.
+     * @param  bool  $write  Whether to write and remove.
+     * @param  bool  $everything  Whether to write every document.
+     * @return array{0: SearchCopyResult, 1: ?string}|Refusal The window's counts, and the last id it
+     *                                                        covers; null for a window that reached the end.
+     */
+    private function window(SearchEngine $engine, SearchSource $source, SearchCollection $collection, ?string $after, bool $write, bool $everything): array|Refusal
+    {
+        $ids = [];
+        $from = $after;
+        do {
+            $asked = min(self::BATCH, $this->window - count($ids));
+            $page = $source->listIds($from, $asked);
+            foreach ($page as $id) {
+                $ids[] = (string) $id;
+            }
+            $from = $page === [] ? $from : (string) $page[count($page) - 1];
+        } while (count($page) === $asked && count($ids) < $this->window);
+        $held = $this->heldDigests($engine, $collection, $after);
         if ($held instanceof Refusal) {
             return $held;
         }
+        $ends = [];
+        if (count($ids) >= $this->window) {
+            $ends[] = $ids[count($ids) - 1];
+        }
+        if (count($held) >= $this->window) {
+            $ends[] = (string) array_key_last($held);
+        }
+        usort($ends, strcmp(...));
+        $end = $ends[0] ?? null;
+        if ($end !== null) {
+            $ids = array_values(array_filter($ids, static fn (string $id): bool => strcmp($id, $end) <= 0));
+            $held = array_filter($held, static fn (int|string $id): bool => strcmp((string) $id, $end) <= 0, ARRAY_FILTER_USE_KEY);
+        }
+        $records = count($ids);
         $heldCount = count($held);
-        $ids = [];
-        $after = null;
-        do {
-            $page = $source->listIds($after, self::BATCH);
-            foreach ($page as $id) {
-                $ids[$id] = true;
-            }
-            $after = $page === [] ? null : $page[count($page) - 1];
-        } while (count($page) === self::BATCH);
         $missing = $different = $extra = $written = $removed = $failed = 0;
-        foreach (array_chunk(array_map(strval(...), array_keys($ids)), self::BATCH) as $batch) {
+        foreach (array_chunk($ids, self::BATCH) as $batch) {
             $documents = $source->getDocuments($batch);
             $toWrite = [];
             $given = [];
@@ -302,30 +375,32 @@ final readonly class SearchCopy
             $removed += $removedNow;
         }
 
-        return new SearchCopyResult($source->group(), $fit, count($ids), $heldCount, $missing, $different, $extra, $written, $removed, $failed);
+        return [new SearchCopyResult($source->group(), null, $records, $heldCount, $missing, $different, $extra, $written, $removed, $failed), $end];
     }
 
     /**
-     * The digest of every document a collection holds, by its id. A collection not fitted holds none.
+     * The digest of each document a collection holds after an id, by its id in byte order, a window at
+     * most. A collection not fitted holds none.
      *
      * @param  SearchEngine  $engine  The engine.
      * @param  SearchCollection  $collection  The collection.
+     * @param  ?string  $after  The last id before them; null for the first.
      * @return array<string, string>|Refusal A refusal with code `unavailable` when the engine cannot list now.
      */
-    private function heldDigests(SearchEngine $engine, SearchCollection $collection): array|Refusal
+    private function heldDigests(SearchEngine $engine, SearchCollection $collection, ?string $after): array|Refusal
     {
         $held = [];
-        $after = null;
         do {
-            $page = $engine->list($collection, $after, self::BATCH);
+            $asked = $this->window - count($held);
+            $page = $engine->list($collection, $after, $asked);
             if ($page instanceof Refusal) {
                 return $page->code === RefusalCode::NotFound ? [] : $page;
             }
             foreach ($page as $one) {
                 $held[$one->id] = $one->digest;
             }
-            $after = $page === [] ? null : $page[count($page) - 1]->id;
-        } while (count($page) === self::BATCH);
+            $after = $page === [] ? $after : $page[count($page) - 1]->id;
+        } while (count($page) === $asked && count($held) < $this->window);
 
         return $held;
     }

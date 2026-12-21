@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Console\Commands\Scheduling\RunBuiltInJobCommand;
 use App\Console\Commands\Scheduling\RunScheduledJobCommand;
 use App\Contracts\NamedLock;
 use App\Contracts\PathRecordResolver;
@@ -95,11 +96,11 @@ final class SystemServiceProvider extends ServiceProvider
 
     /**
      * The artisan commands whose process carries the alert: the worker, the scheduler, and the process
-     * of its own that runs a scheduled row or a migration's deferred steps.
+     * of its own that runs a scheduled row, a migration's deferred steps or a built-in job.
      *
      * @var list<string>
      */
-    public const array ALERTED_COMMANDS = ['queue:work', 'schedule:work', 'schedule:run', RunScheduledJobCommand::NAME];
+    public const array ALERTED_COMMANDS = ['queue:work', 'schedule:work', 'schedule:run', RunScheduledJobCommand::NAME, RunBuiltInJobCommand::NAME];
 
     /**
      * Whether a process carries the alert: a web process and an unattended command do, a person's command

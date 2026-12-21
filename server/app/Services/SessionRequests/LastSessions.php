@@ -8,15 +8,15 @@ use App\Http\Resources\SessionRequests\SessionSummary;
 use App\Models\Programs\Program;
 
 /**
- * The last session of each of some programs (docs/design.md EVT-17, EVT-20): of its started sessiones
- * ({@see SessionRequestReader::startedClasses()}), the one that started last, by its id, its
+ * The last session of each of some programs, a class or an event (docs/design.md EVT-17, EVT-20): of its
+ * started sessions ({@see SessionRequestReader::startedSessions()}), the one that started last, by its id, its
  * program's name and that start. It mirrors {@see NextSessions}, and a whole page of programs is read in one
  * statement whatever its length.
  */
 final readonly class LastSessions
 {
     /**
-     * @param  SessionRequestReader  $sessionRequests  Each program's started classes.
+     * @param  SessionRequestReader  $sessionRequests  Each program's started sessions.
      */
     public function __construct(
         private SessionRequestReader $sessionRequests,
@@ -35,7 +35,7 @@ final readonly class LastSessions
             return [];
         }
         $started = [];
-        foreach ($this->sessionRequests->startedClasses()->whereIn('sessions.program_id', $keys)
+        foreach ($this->sessionRequests->startedSessions()->whereIn('sessions.program_id', $keys)
             ->selectRaw('distinct on (sessions.program_id) sessions.*')
             ->orderBy('sessions.program_id')->orderByDesc('sessions.starts_at')->orderByDesc('sessions.id')->get() as $session) {
             $started[(int) $session->program_id] = $session;

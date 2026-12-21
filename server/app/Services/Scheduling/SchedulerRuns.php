@@ -26,8 +26,8 @@ use Psr\Log\LoggerInterface;
  *
  * A run starts as `running` with this process's host and id and ends as `succeeded` or `failed`, with the
  * error when it failed; a run that could not start because its run before was still going is one row,
- * `skipped`. A row left `running` by a process that died stays so: the row says what was last known, and
- * nothing repairs it. An error is kept as its writer described it, so no row value reaches it.
+ * `skipped`. A row left `running` by a process that died is ended as `failed` by the watch on stuck runs
+ * once it is past its limit ({@see StuckSchedulerRuns}). An error is kept as its writer described it, so no row value reaches it.
  *
  * Every run's start is also a log line at debug and its end one at info with its state, so the log
  * shows every scheduled job as it shows every request (LOG-1); a failure's error is in the row, and its
@@ -192,6 +192,26 @@ final readonly class SchedulerRuns
 
         /** @var Page<\stdClass>|Refusal */
         return $this->pager->page($query, $page);
+    }
+
+    /**
+     * The runs recorded as running now, oldest first; none while the table's migration is pending.
+     *
+     * @return list<array{id: int, job: string, scheduledJobId: ?string, startedAt: CarbonImmutable}>
+     */
+    public function running(): array
+    {
+        /** @var list<object{id: int|string, job: string, scheduled_job_id: ?string, started_at: string}> $rows */
+        $rows = $this->whilePending([], fn (): array => $this->store->table(WorkingTable::SchedulerRuns)
+            ->where('state', SchedulerRunStatus::Running->value)->orderBy('started_at')->orderBy('id')
+            ->get(['id', 'job', 'scheduled_job_id', 'started_at'])->all());
+
+        return array_map(static fn (object $row): array => [
+            'id' => (int) $row->id,
+            'job' => (string) $row->job,
+            'scheduledJobId' => $row->scheduled_job_id === null ? null : (string) $row->scheduled_job_id,
+            'startedAt' => CarbonImmutable::parse((string) $row->started_at),
+        ], $rows);
     }
 
     /**

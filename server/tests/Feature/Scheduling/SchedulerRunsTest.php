@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Scheduling;
 
+use App\Console\Commands\Scheduling\RunBuiltInJobCommand;
 use App\Jobs\Scheduling\PurgeSchedulerRuns;
+use App\Services\Scheduling\BuiltInJobProcesses;
 use App\Services\Scheduling\BuiltInSchedule;
 use App\Services\Scheduling\SchedulerRuns;
+use App\Services\Scheduling\StuckSchedulerRuns;
 use App\Support\PublicIdGenerator;
 use Illuminate\Console\Events\ScheduledBackgroundTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskFinished;
@@ -16,12 +19,16 @@ use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\Events\Dispatcher as Events;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Psr\Log\LoggerInterface;
+use Tests\Support\MemoryLogger;
 use Tests\TestCase;
 
 /**
  * The scheduler's row for every run (docs/design.md OPS-12, D163): written from Laravel's own events as
  * a tick runs each job, failed with the error a job threw, skipped when its run before still holds it,
- * ended by the process that finishes a background run, and purged after a week.
+ * ended by the process that finishes a background run, written in the tick by each built-in job's own
+ * process, ended as failed by the watch once a dead process left it running past its limit, and purged
+ * after a week.
  *
  * Each test ticks at a moment of its own, a day a year ahead, so the rows it reads are its own.
  *
@@ -147,6 +154,53 @@ final class SchedulerRunsTest extends TestCase
         $this->assertSame([0, 1, 1, 1], [$succeeded, $ran, $failed, $unknown], $output);
         $this->assertSame(['succeeded', null], $this->statusOf($key));
         $this->assertSame(['failed', 'The job broke by hand.'], $this->statusOf($key.'.fails'));
+    }
+
+    public function test_in_the_tick_a_built_in_job_runs_in_a_process_of_its_own_which_writes_its_row(): void
+    {
+        $key = 'testing.ownProcess.'.$this->app->make(PublicIdGenerator::class)->next()->value;
+        $schedule = $this->app->make(Schedule::class);
+        $ran = false;
+        $builtIn = $schedule->call(static function () use (&$ran): void {
+            $ran = true;
+        })->name($key)->dailyAt('03:00')->timezone('America/Chicago');
+
+        $this->app->make(BuiltInJobProcesses::class)->addTo($schedule);
+
+        $paired = array_values(array_filter($schedule->events(), static fn (object $event): bool => ($event->description ?? null) === BuiltInJobProcesses::DESCRIPTION_PREFIX.$key));
+        $this->assertCount(1, $paired);
+        $this->assertSame([false, '0 3 * * *', 'America/Chicago'], [$paired[0]->runInBackground, $paired[0]->expression, $paired[0]->timezone], 'Its process is waited for before the next job starts.');
+        $this->assertStringContainsString(RunBuiltInJobCommand::NAME, (string) $paired[0]->command);
+        $this->assertStringContainsString($key, (string) $paired[0]->command);
+        $this->assertSame([false, true], [$builtIn->filtersPass($this->app), $paired[0]->filtersPass($this->app)], 'The tick skips the job itself and starts its process.');
+        $this->app->make(Events::class)->dispatch(new ScheduledTaskStarting($paired[0]));
+        $this->assertSame(0, DB::table('scheduler_runs')->where('job', 'like', '%'.$key.'%')->count(), 'Starting the process writes no row.');
+        [$exit, $output] = $this->runCommand(RunBuiltInJobCommand::NAME, ['job' => $key]);
+        $this->assertSame(0, $exit, $output);
+        $this->assertTrue($ran);
+        $this->assertSame(['succeeded', null], $this->statusOf($key));
+    }
+
+    public function test_a_run_left_running_past_its_limit_is_ended_failed_by_the_watch_and_reported_once(): void
+    {
+        $log = new MemoryLogger;
+        $this->swap(LoggerInterface::class, $log);
+        $key = 'testing.died.'.$this->app->make(PublicIdGenerator::class)->next()->value;
+        $this->travelTo(now()->utc()->addYear()->addDays(4)->setTime(1, 0));
+        $this->app->make(SchedulerRuns::class)->start($key);
+        $reports = static fn (): int => count(array_filter($log->entries(), static fn (array $record): bool => $record['level'] === 'error' && ($record['context']['job'] ?? null) === $key));
+
+        $this->travel(StuckSchedulerRuns::DEFAULT_MINUTES - 1)->minutes();
+        $this->runCommand(RunBuiltInJobCommand::NAME, ['job' => 'jobQueue.stuckJobWatch']);
+        $early = [$this->statusOf($key)[0], $reports()];
+        $this->travel(2)->minutes();
+        $this->runCommand(RunBuiltInJobCommand::NAME, ['job' => 'jobQueue.stuckJobWatch']);
+        $this->runCommand(RunBuiltInJobCommand::NAME, ['job' => 'jobQueue.stuckJobWatch']);
+
+        $this->assertSame(['running', 0], $early);
+        $this->assertSame(['failed', StuckSchedulerRuns::ERROR], $this->statusOf($key));
+        $this->assertNotNull(DB::table('scheduler_runs')->where('job', $key)->value('ended_at'));
+        $this->assertSame(1, $reports(), 'Reported once.');
     }
 
     public function test_the_purge_removes_the_rows_of_runs_started_more_than_a_week_ago(): void

@@ -14,6 +14,7 @@ use App\Jobs\Scheduling\RunDeferredSteps;
 use App\Listeners\Scheduling\RecordSchedulerRuns;
 use App\Models\Scheduling\ScheduledJob as ScheduledJobRecord;
 use App\Services\Audit\AuditRecordNames;
+use App\Services\Scheduling\BuiltInJobProcesses;
 use App\Services\Scheduling\BuiltInSchedule;
 use App\Services\Scheduling\ScheduledDeferredSteps;
 use App\Services\Scheduling\ScheduledJobEvents;
@@ -22,6 +23,7 @@ use App\Services\Scheduling\ScheduledJobResources;
 use App\Services\Scheduling\ScheduledJobRunner;
 use App\Services\Scheduling\ScheduledJobs;
 use App\Services\Scheduling\SchedulerRuns;
+use App\Services\Scheduling\StuckSchedulerRuns;
 use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
@@ -45,7 +47,7 @@ use Illuminate\Support\ServiceProvider;
  * own; schedules the daily purge of run rows, which runs in the tick itself, so its run row is the
  * purge's own; adds every row of `scheduled_jobs` to the schedule each time it is built, in this
  * plugin's callback, so among the built-in jobs, each row in the background so that no row's run holds
- * up the jobs after it; resolves `scheduledJobId`; and binds the scheduler of a migration's deferred
+ * up the jobs after it; in the tick, runs each built-in job in a process of its own ({@see BuiltInJobProcesses}); resolves `scheduledJobId`; and binds the scheduler of a migration's deferred
  * steps, so that they run as a one-off scheduled job at the next tick.
  */
 final class SchedulingServiceProvider extends ServiceProvider
@@ -63,6 +65,9 @@ final class SchedulingServiceProvider extends ServiceProvider
         // Where the log is the container's output, a row's run in the background writes to the
         // container's own standard error, where that stream can be opened (it cannot on a host).
         $this->app->when(ScheduledJobEvents::class)->needs('$backgroundOutput')->give(static fn (): ?string => config('logging.default') === 'stdout' && is_writable(ScheduledJobEvents::CONTAINER_ERROR_STREAM) ? ScheduledJobEvents::CONTAINER_ERROR_STREAM : null);
+        $this->app->singleton(BuiltInJobProcesses::class);
+        $this->app->when(BuiltInJobProcesses::class)->needs('$processOutput')->give(static fn (): ?string => config('logging.default') === 'stdout' && is_writable(ScheduledJobEvents::CONTAINER_ERROR_STREAM) ? ScheduledJobEvents::CONTAINER_ERROR_STREAM : null);
+        $this->app->singleton(StuckSchedulerRuns::class);
         $this->app->singleton(ScheduledJobRunner::class);
         $this->app->singleton(RecordSchedulerRuns::class);
         $this->app->singleton(ProcessDetails::class, static function (): ProcessDetails {
@@ -105,6 +110,14 @@ final class SchedulingServiceProvider extends ServiceProvider
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $schedule->job(PurgeSchedulerRuns::class)->name(PurgeSchedulerRuns::key())->daily();
             $this->app->make(ScheduledJobEvents::class)->addTo($schedule);
+        });
+        // In the tick alone, once every part has added its jobs, each built-in job runs in a process of its own.
+        $this->app->booted(function (): void {
+            if ($this->app->runningConsoleCommand('schedule:run')) {
+                $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+                    $this->app->make(BuiltInJobProcesses::class)->addTo($schedule);
+                });
+            }
         });
     }
 }

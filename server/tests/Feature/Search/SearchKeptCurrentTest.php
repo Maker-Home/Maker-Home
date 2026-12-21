@@ -25,7 +25,7 @@ use Tests\Support\Search\FakeSearchEngine;
  * Keeping the engine's copy in step with the records (docs/design.md ADM-13, D212, AUD-1): a change
  * pushes one job in its own transaction, and the job, once the queue is drained, leaves the document a
  * rebuild would; a change rolled back pushes nothing, and where search is not set up nothing is pushed;
- * the catch-up converges an outage and a change of a collection's fields; a merged person's document is
+ * the catch-up converges an outage and a change of a collection's fields, a window a run; a merged person's document is
  * removed, and a rebuild writes none; and the commands say what they did.
  */
 final class SearchKeptCurrentTest extends SearchTestCase
@@ -112,6 +112,26 @@ final class SearchKeptCurrentTest extends SearchTestCase
         $this->assertSame(1, $people->written);
         $this->assertNotNull($this->engine->collection('testPeople')?->field('phone'));
         $this->assertNotNull($this->held($person->public_id));
+    }
+
+    public function test_a_catch_up_works_one_window_and_leaves_the_rest_to_the_next_run(): void
+    {
+        foreach (['Aster One', 'Aster Two', 'Aster Three'] as $name) {
+            $this->peopleSource->offer($this->people->person(name: $name));
+        }
+        $copy = $this->app->make(SearchCopy::class, ['window' => 2]);
+
+        $first = $copy->catchUp();
+        $this->assertIsArray($first);
+        $this->assertSame([2, 2], [$this->outcome($first, SearchGroup::People)->records, $this->outcome($first, SearchGroup::People)->written]);
+        $this->assertCount(2, $this->engine->documents('testPeople'), 'The first run leaves the third person to the next.');
+        $second = $copy->catchUp();
+        $this->assertIsArray($second);
+        $this->assertSame([1, 1], [$this->outcome($second, SearchGroup::People)->records, $this->outcome($second, SearchGroup::People)->written]);
+        $this->assertCount(3, $this->engine->documents('testPeople'));
+        $third = $copy->catchUp();
+        $this->assertIsArray($third);
+        $this->assertSame([2, 0], [$this->outcome($third, SearchGroup::People)->records, $this->outcome($third, SearchGroup::People)->written], 'At the end it starts again from the first id, and finds it in step.');
     }
 
     public function test_a_merge_removes_the_merged_person_s_document_and_a_rebuild_writes_none(): void

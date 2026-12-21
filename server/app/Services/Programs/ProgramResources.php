@@ -74,8 +74,8 @@ final readonly class ProgramResources
      * @param  CategoryRepository  $categories  The categories' names.
      * @param  SessionAccessPlaces  $places  What each program's classes' registrations open, each place by its summary.
      * @param  ProgramCertifications  $certifications  What each grants, refreshes and requires, and the certification it names for its teachers.
-     * @param  NextSessions  $next  Each one's next class.
-     * @param  LastSessions  $last  Each one's last class.
+     * @param  NextSessions  $next  Each one's next session.
+     * @param  LastSessions  $last  Each one's last session.
      * @param  ProgramAsks  $asks  What each is to the caller's own person.
      * @param  Authorizer  $permissions  Whether the caller reads or manages every program, or reads the demand for every one.
      * @param  Demand  $demand  The demand for each.
@@ -148,13 +148,17 @@ final readonly class ProgramResources
         $categories = $this->categories->getByKeys(array_values(array_unique(array_merge([], ...array_values($categoryKeys)))));
         $stored = $this->programs->accessOf($programs);
         $access = $this->places->getResources(array_map(static fn (Program $program): SessionAccess => $stored[$program->id], $programs));
+        // A class and an event give their last and next session alike.
         $next = $this->next->of($programs);
         $last = $this->last->of($programs);
+        $classKeys = array_map(static fn (Program $program): int => $program->id, array_values(array_filter($programs, static fn (Program $program): bool => $program->isClass())));
         // How many instructors each has counts only the people the caller may be shown by name, as the list of them does (CERT-11).
         $instructorsShown = $this->permissions->checkAllRecords($caller, Permission::EventsProgramInstructorView) === true;
         $instructorCounts = $instructorsShown ? $this->programInstructors->countsOf($programs, fn (array $people): array => $this->mentions->givenAmong($people, $caller)) : [];
         $needsMore = $this->needs->of($programs);
-        $yours = $this->asks->of($programs, $caller, $next, $this->instructing($programs, $caller));
+        // Asking for a session counts only a class's coming session, as asking does (EVT-17).
+        $classComing = array_filter($next, static fn (int $key): bool => in_array($key, $classKeys, true), ARRAY_FILTER_USE_KEY);
+        $yours = $this->asks->of($programs, $caller, $classComing, $this->instructing($programs, $caller));
         $taught = $this->demandShownFor($caller);
         $demand = $this->demand->of($taught === null ? $programs : array_values(array_filter($programs, static fn (Program $program): bool => in_array($program->id, $taught, true))));
         // What an instructor is paid is money's: a personal token its person narrowed shows it only where it was given money (API-18).

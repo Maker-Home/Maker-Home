@@ -57,8 +57,8 @@ final readonly class ProgramListReport implements ListReport, SortedReport, Whol
 
     /**
      * @param  Programs  $programs  The list's own query.
-     * @param  NextSessions  $next  Each program's next class, as the list gives it.
-     * @param  LastSessions  $last  Each program's last class, as the list gives it.
+     * @param  NextSessions  $next  Each program's next session, as the list gives it.
+     * @param  LastSessions  $last  Each program's last session, as the list gives it.
      * @param  Demand  $demand  Each program's demand, as the list gives it.
      * @param  PersonRepository  $people  The person a filter names.
      * @param  ListFilters  $filters  Checks the filters by the list's own rules.
@@ -100,7 +100,7 @@ final readonly class ProgramListReport implements ListReport, SortedReport, Whol
     #[\Override]
     public function description(): string
     {
-        return 'Every program not retired on file by the end of a day, with its prices, its length, its seats, when it was last offered and its next class. Each program\'s last and next class and its demand are shown as they are now, even for a past day.';
+        return 'Every program not retired on file by the end of a day, with its prices, its length, its seats, when it was last offered and its next session. Each program\'s last and next session and its demand are shown as they are now, even for a past day.';
     }
 
     /**
@@ -113,8 +113,8 @@ final readonly class ProgramListReport implements ListReport, SortedReport, Whol
     {
         return [
             new ReportNumber('Duration', 'How long a class of it runs, in minutes, a part of a minute counted as a whole one; empty where it is not set.'),
-            new ReportNumber('Last offered', 'When its last class that has started began; empty for a program never offered.'),
-            new ReportNumber('Next class', 'When its next class coming starts; empty for a program with none.'),
+            new ReportNumber('Last offered', 'When its last session that has started began, a class\'s or an event\'s; empty for a program never offered.'),
+            new ReportNumber('Next session', 'When its next session coming starts, a class\'s or an event\'s; empty for a program with none.'),
             new ReportNumber('Needs a teacher', 'Its demand has reached the number the setting says, and no class of it is coming.'),
             new ReportNumber('Unmet demand', 'Of its last classes, as many as the setting says began with a place still waiting.'),
         ];
@@ -169,7 +169,7 @@ final readonly class ProgramListReport implements ListReport, SortedReport, Whol
             new ReportColumn('durationMinutes', 'Duration', ReportColumnType::Integer),
             new ReportColumn('seats', 'Seats', ReportColumnType::Integer),
             new ReportColumn('lastSessionAt', 'Last offered', ReportColumnType::Text),
-            new ReportColumn('nextSessionAt', 'Next class', ReportColumnType::Text),
+            new ReportColumn('nextSessionAt', 'Next session', ReportColumnType::Text),
             new ReportColumn('needsTeacher', 'Needs a teacher', ReportColumnType::Boolean, shownWith: Permission::EventsDemandView),
             new ReportColumn('unmetDemand', 'Unmet demand', ReportColumnType::Boolean, shownWith: Permission::EventsDemandView),
         ];

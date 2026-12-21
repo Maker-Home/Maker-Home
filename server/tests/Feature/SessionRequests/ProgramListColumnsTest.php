@@ -15,7 +15,7 @@ use Illuminate\Testing\TestResponse;
 
 /**
  * The list of programs as its admins read it (docs/design.md ADM-1, EVT-17, EVT-20, CERT-11): each program's
- * last class, the started session that started last, passing over one canceled, private, not published or
+ * last session, the started session that started last, a class's and an event's alike, passing over one canceled, private, not published or
  * yet to come; how many instructors it has, counting only those the caller may be shown by name and left
  * out without the permission; the four orders, a program never offered standing as the oldest, across
  * pages; and a page of one program read in the statements of a page of many.
@@ -43,6 +43,33 @@ final class ProgramListColumnsTest extends SessionRequestsTestCase
         $listed = $this->pageOf($as, 'search='.urlencode($program->name));
         $this->assertSame($last->public_id, $listed[$program->id]['lastSession']['id'] ?? null);
         $this->callOperation('GET', '/api/v1/programs/'.$coming->id, headers: $as)->assertStatus(200)->assertJsonPath('lastSession', null);
+    }
+
+    public function test_an_event_gives_its_last_and_next_session_as_a_class_does(): void
+    {
+        [, $admin] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramEdit, Permission::EventsProgramView]);
+        $word = $this->unknownId()->value;
+        $class = $this->named('Lathe '.$word, $admin);
+        $free = ['amount' => 0, 'currency' => $this->money(0)->currency];
+        $event = (string) $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'event', 'name' => 'Game night '.$word, 'agreementsAsked' => false, 'pricingLevels' => [['memberPrice' => $free, 'nonmemberPrice' => $free]]], [...$admin, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])
+            ->assertStatus(201)->json('id');
+        $sessions = [];
+        foreach (['class' => $class->id, 'event' => $event] as $type => $id) {
+            $sessions[$type] = [
+                $this->sessions->event('Class', [$this->category], self::elsewhere(), $this->at(1), ['programId' => $id])->public_id,
+                $this->sessions->event('Class', [$this->category], self::elsewhere(), $this->at(9), ['programId' => $id])->public_id,
+            ];
+        }
+        $this->travel(5)->days();
+        [, $as] = $this->signedIn();
+
+        foreach (['class' => $class->id, 'event' => $event] as $type => $id) {
+            $read = $this->callOperation('GET', '/api/v1/programs/'.$id, headers: $as)->assertStatus(200);
+            $this->assertSame($sessions[$type], [$read->json('lastSession.id'), $read->json('nextSession.id')], 'The '.$type.' gives its last and next session.');
+            $listed = $this->pageOf($as, 'search='.$word);
+            $this->assertSame($sessions[$type], [$listed[$id]['lastSession']['id'] ?? null, $listed[$id]['nextSession']['id'] ?? null], 'The list gives the '.$type.'\'s too.');
+        }
+        $this->assertEqualsCanonicalizing([$class->id, $event], array_keys($this->pageOf($as, 'scheduled=true&search='.$word)), 'Both have a session coming.');
     }
 
     public function test_the_instructor_count_counts_every_instructor_and_is_left_out_without_the_permission(): void
