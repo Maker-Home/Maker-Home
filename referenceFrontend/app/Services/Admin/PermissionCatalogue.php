@@ -11,6 +11,7 @@ use App\ApiClient\Area;
 use App\ApiClient\BuiltInHolder;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Permission;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\PermissionList;
 use App\ApiClient\PermissionRows;
 use App\ApiClient\PersonPermission;
@@ -27,15 +28,15 @@ use Psr\Log\LoggerInterface;
  * The catalogue of permissions, whole, as `listPermissions` answers it (docs/design.md PRM-1, PRM-8), and
  * the grid every screen that shows or sets permissions draws it in: the permissions read from the API, and
  * the rows, the tags, the areas and the holders of built-in permissions as the generated client carries
- * them. No call reads the contract. The catalogue is a few hundred rows, so it is read in pages of the
- * largest size until the API says there are no more. A page that reads it with other things asks for the
+ * them. No call reads the contract. The catalogue caps the list, so its largest page holds every permission and it is
+ * read in one call; it reads on from a cursor only where the API gives one. A page that reads it with other things asks for the
  * first page of each list it draws ({@see askAll()}, {@see askRoles()}, {@see askGranted()}), which is then
  * sent with the page's other reads and read from that call; one instance serves the request.
  */
 #[Scoped]
 final class PermissionCatalogue
 {
-    /** The page asked for, as large as a list gives (SEC-48). */
+    /** The page asked for of the roles and of what a person holds, as large as a list gives (SEC-48). */
     private const int PAGE_SIZE = 200;
 
     /** The most pages read. */
@@ -63,7 +64,7 @@ final class PermissionCatalogue
      */
     public function askAll(): void
     {
-        $this->askedPermissions ??= $this->pool?->listPermissions(null, self::PAGE_SIZE);
+        $this->askedPermissions ??= $this->pool?->listPermissions(null, self::catalogueSize());
     }
 
     /**
@@ -97,7 +98,7 @@ final class PermissionCatalogue
         $permissions = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $page === 0 && $this->askedPermissions !== null ? $this->askedPermissions->answer() : $this->api->listPermissions($cursor, self::PAGE_SIZE);
+            $list = $page === 0 && $this->askedPermissions !== null ? $this->askedPermissions->answer() : $this->api->listPermissions($cursor, self::catalogueSize());
             if ($list instanceof Refusal) {
                 return $list;
             }
@@ -109,6 +110,14 @@ final class PermissionCatalogue
         }
 
         return $permissions;
+    }
+
+    /**
+     * How many permissions the catalogue holds, which is the largest page its list gives.
+     */
+    private static function catalogueSize(): int
+    {
+        return count(PermissionKey::cases());
     }
 
     /**

@@ -41,11 +41,7 @@ final class RegistrantsScreensTest extends SessionsScreenTestCase
             'GET /api/v1/sessions/EventEve include',
             'GET /api/v1/programs/ProgCo01',
             'GET /api/v1/sessionPublishers limit',
-            'GET /api/v1/sessions/EventEve/accessRecords limit,returnTotalSize',
-            'GET /api/v1/sessions/EventEve/purchases limit',
-            'GET /api/v1/sessions/EventEve/checkInTablets',
-            'GET /api/v1/sessions/EventEve/waitlistEntries limit',
-        ], $this->callsMade(), 'The first page of the registrations comes with the session.');
+        ], $this->callsMade(), 'The first page of the registrations, the holds, the check-in tablets, the waitlist and the access log come with the session.');
         $page->assertSeeInOrder(['Who is registered', 'Guests', 'To sign', 'Sample Member', 'Registered', '2', 'data-testid="registrantToSign" data-label="To sign">Nothing</td>', 'Second Person', 'Waiting for payment', 'data-testid="registrantToSign" data-label="To sign">Liability waiver, Laser safety rules</td>', 'Gone Person', 'Canceled', 'data-testid="registrantToSign" data-label="To sign">Nothing</td>'], false);
         self::assertControlDisabled($page, 'addRegistrant');
         self::assertControlDisabled($page, 'cancelRegistrant');
@@ -55,7 +51,7 @@ final class RegistrantsScreensTest extends SessionsScreenTestCase
             $this->scriptPage();
             $this->api->fallback('GET', '/api/v1/programs/'.self::PROGRAM.'/instructors', 200, A::list([['etag' => '"rb350c5b64119194441de0ba49c0900ca"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
         });
-        $this->assertSame('registrations', $this->api->callsTo('GET', '/api/v1/sessions/'.self::EVENT)[0]['query']['include'] ?? null, 'The first page of the registrations comes with the session.');
+        $this->assertSame('registrations,purchases,waitlistEntries,checkInTablets,accessRecords', $this->api->callsTo('GET', '/api/v1/sessions/'.self::EVENT)[0]['query']['include'] ?? null, 'The first page of each list the page draws comes with the session.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessions/'.self::EVENT.'/registrations'), 'No list is read for the first page.');
     }
 

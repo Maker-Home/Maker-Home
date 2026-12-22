@@ -154,7 +154,7 @@ final class SecurityTest extends PortalTestCase
         // The page's lists are read together, so the others are answered too.
         $this->scriptLists();
 
-        self::assertPortalPage($this->get('/portal/security')->assertSee('Too many requests just now.'), 429);
+        self::assertPortalPage($this->get('/portal/security')->assertSee('Too many requests. Wait 60 seconds and reload.'), 429);
     }
 
     public function test_signing_out_another_browser_and_revoking_a_token_act_in_place_and_draw_their_own_list_again(): void

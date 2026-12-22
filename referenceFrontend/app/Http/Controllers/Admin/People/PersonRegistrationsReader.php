@@ -23,8 +23,9 @@ use Illuminate\Http\Request;
  * the address carries. The first page of the registrations and of the no-shows comes with the person
  * ({@see PersonPageRecord}), as the includes `registrations` and `noShows`, named only for the first
  * page; once the person is read, a later page, where the address asks for one, is asked of its list where
- * the read offers its include, and the blocks are asked where it offers the no-shows. A card the caller may
- * not see is left out whole.
+ * the read offers its include. The blocks come with the person too, as the include `registrationBlocks`, and
+ * are read alone only where it offers the no-shows and did not give them. A card the caller may not see is left
+ * out whole.
  *
  * It is bound for the request, and opening it forgets what an earlier opening asked.
  */
@@ -54,8 +55,8 @@ final class PersonRegistrationsReader implements PooledReader
     /** @var ?PendingCall<PersonNoShowList> A later page of no-shows; null where it was not asked. */
     private ?PendingCall $noShows = null;
 
-    /** @var ?PendingCall<RegistrationBlockList> The blocks; null where they were not asked. */
-    private ?PendingCall $blocks = null;
+    /** @var PendingCall<RegistrationBlockList>|RegistrationBlockList|null The blocks, as the person's read gave them or read alone; null where they were not asked. */
+    private PendingCall|RegistrationBlockList|null $blocks = null;
 
     /**
      * @param  PersonPageRecord  $record  The person, read in the page's first round.
@@ -83,6 +84,7 @@ final class PersonRegistrationsReader implements PooledReader
         $this->record->include(...array_merge(
             $this->registrationsCursor === null ? [PersonInclude::Registrations] : [],
             $this->noShowsCursor === null ? [PersonInclude::NoShows] : [],
+            [PersonInclude::RegistrationBlocks],
         ));
     }
 
@@ -104,7 +106,8 @@ final class PersonRegistrationsReader implements PooledReader
         }
         if ($this->record->offers(PersonInclude::NoShows)) {
             $this->noShows = $this->noShowsCursor === null ? null : $this->pool->listPersonNoShows($person->id, $this->noShowsCursor, returnTotalSize: true);
-            $this->blocks = $this->history->askBlocks($person->id);
+            // The blocks come with the person, as its include, and are read alone where the read did not give them.
+            $this->blocks = $person->included->registrationBlocks ?? $this->history->askBlocks($person->id);
         }
     }
 

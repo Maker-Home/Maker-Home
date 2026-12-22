@@ -29,16 +29,12 @@ final class RolesOperationsTest extends PermissionsTestCase
     {
         $as = $this->signedIn($this->admin());
 
-        // The catalogue is longer than the longest page, so it is read as a client reads it: page after page.
-        $items = [];
-        $cursor = null;
-        do {
-            $page = $this->callOperation('GET', '/api/v1/permissions?limit=200'.($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
-            $items = [...$items, ...(array) $page->json('items')];
-            $cursor = $page->json('nextCursor');
-        } while (is_string($cursor) && count($items) <= count(Permission::cases()));
+        // The catalogue caps the list, so its largest page holds it whole, and a page larger than the catalogue is refused.
+        $page = $this->callOperation('GET', '/api/v1/permissions?limit='.count(Permission::cases()), headers: $as)->assertStatus(200);
+        $items = (array) $page->json('items');
+        $this->callOperation('GET', '/api/v1/permissions?limit='.(count(Permission::cases()) + 1), headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
-        $this->assertNull($cursor, 'The last page names no next.');
+        $this->assertNull($page->json('nextCursor'), 'One page holds the catalogue.');
         $this->assertSame(array_map(static fn (Permission $permission): string => $permission->value, Permission::cases()), array_column($items, 'key'));
         $globalAdmin = (array) $items[array_search(Permission::SystemGlobalAdmin, Permission::cases(), true)];
         $this->assertSame(['system.globalAdmin', 'system'], [$globalAdmin['key'], $globalAdmin['area']]);

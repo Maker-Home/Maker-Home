@@ -86,7 +86,7 @@ final class PersonViolationsSectionTest extends AdminTestCase
         $this->assertMatchesRegularExpression('#<a class="opacity-50" id="violationsTab" role="tab" aria-disabled="true" aria-selected="false" title="'.preg_quote(NoPermission::WORDS, '#').'" data-testid="sectionOff">Violations#', $html);
         $this->assertSame('', PersonPageAnswers::section($html, PersonSections::VIOLATIONS), 'No section is drawn for the tab.');
         $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/violations'));
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/violationSuspendAtPoints'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings'));
     }
 
     public function test_withdraw_from_a_row_sends_the_reason_with_the_tag_and_redraws_the_tabs_parts(): void

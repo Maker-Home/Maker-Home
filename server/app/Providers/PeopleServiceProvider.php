@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\AddressOnFile;
@@ -27,6 +28,7 @@ use App\Contracts\Search\SearchSource;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TaskListKey;
+use App\Enums\People\PersonInclude;
 use App\Enums\SettingGroup;
 use App\Http\Controllers\Api\People\ReadPersonNote;
 use App\Http\Resources\People\PersonNote as PersonNoteResource;
@@ -44,6 +46,7 @@ use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
 use App\Models\People\Suspension;
 use App\Services\Audit\AuditRecordNames;
+use App\Services\Includes\RecordIncludes;
 use App\Services\People\AffiliationNotices;
 use App\Services\People\AffiliationPathResolver;
 use App\Services\People\AffiliationReferenceHolder;
@@ -72,6 +75,7 @@ use App\Services\People\PersonListing;
 use App\Services\People\PersonListVisibility;
 use App\Services\People\PersonMergeResource;
 use App\Services\People\PersonMergeService;
+use App\Services\People\PersonNoteInclude;
 use App\Services\People\PersonNoteReferenceHolder;
 use App\Services\People\PersonNotes;
 use App\Services\People\PersonPathResolver;
@@ -137,6 +141,7 @@ final class PeopleServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
+        $this->app->singleton(PersonNoteInclude::class);
         $this->app->singleton(PersonRepository::class, PersonRecordService::class);
         $this->app->singleton(SignInAddressRepository::class, SignInAddressService::class);
         // Whether the import is in charge reads the sign-in pages, which read the sign-in address, so the
@@ -269,5 +274,6 @@ final class PeopleServiceProvider extends ServiceProvider
             $schedule->job(AnnounceAgeBandChanges::class)->name(AnnounceAgeBandChanges::key())->daily()
                 ->timezone($this->app->make(ScheduledJobEvents::class)->organizationTimeZone());
         });
+        $this->app->make(RecordIncludes::class)->add(PersonInclude::Note, fn (): RecordInclude => $this->app->make(PersonNoteInclude::class));
     }
 }

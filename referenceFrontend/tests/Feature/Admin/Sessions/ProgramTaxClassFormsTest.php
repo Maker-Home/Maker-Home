@@ -295,7 +295,7 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
         $this->get('/admin/sessions/'.self::EVENT)->assertOk();
 
         $this->assertSame(
-            [['readOrganization', 'readSession'], ['readProgram', 'listSessionAreas', 'listSessionPublishers', 'listSessionCheckInTablets'], ['readTaxTable']],
+            [['readOrganization', 'readSession'], ['readProgram', 'listSessionAreas', 'listSessionPublishers'], ['readTaxTable']],
             $this->api->sentTogether,
             'Once the session is read, what needs only the session goes together, and the table its program names a class from after the program.',
         );

@@ -620,7 +620,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
             'etag' => '"rd36b7b3110816836da70cca8c8386b79"', 'name' => $name, 'parent' => $parent === null ? null : ['id' => A::id($parent), 'etag' => '"ra47cf0e5b40af1b21ea8e9848e598129"', 'name' => ucfirst($parent)],
             'address' => $address, 'addressInheritedFrom' => $addressFrom,
             'inService' => $markFrom === null, 'outOfServiceReason' => $markFrom === null ? null : 'Dust collector off', 'outOfServiceSince' => $markFrom === null ? null : self::moment(), 'outOfServiceInheritedFrom' => $markFrom,
-            'retiredAt' => null, 'createdAt' => self::moment(), 'updatedAt' => self::moment(),
+            'retiredAt' => null, 'createdAt' => self::moment(), 'updatedAt' => self::moment(), 'requirements' => [],
         ];
     }
 

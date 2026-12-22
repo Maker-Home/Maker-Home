@@ -133,7 +133,7 @@ final class NotificationsTest extends PortalTestCase
         $this->api->respond('GET', $this->person().'/notificationPreferences', 429, A::refusal('overLimit', 'Too many requests just now. Try again in a minute.'));
         $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(true));
 
-        $this->get('/portal/notifications')->assertOk()->assertSeeText('Too many requests just now. Try again in a minute.')
+        $this->get('/portal/notifications')->assertOk()->assertSeeText('Too many requests. Wait 60 seconds and reload.')
             ->assertSeeText('You agreed to texts at 15555550100.')->assertSee('Withdraw your consent');
     }
 

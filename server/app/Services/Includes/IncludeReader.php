@@ -8,6 +8,7 @@ use App\Contracts\Authorizer;
 use App\Contracts\Includes\GrantedToSome;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Includes\RecordIncludeName;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -27,7 +28,8 @@ use Psr\Log\LoggerInterface;
  * scope or reauthentication itself.
  *
  * For every include of the read, in the order of its enum: the one permission function is asked for its
- * permission on the record. Held, it goes on. Held by a role whose powers are not live, it may be given
+ * permission on the record, by the question that stamps no use of a role (PRM-8): building the answer is no use, and the
+ * read's own check stamped the use that matters. Held, it goes on. Held by a role whose powers are not live, it may be given
  * and waits on the second factor. Otherwise it is left out of everything. One held that names a private class
  * of the person ({@see RecordInclude::getVisibilityClass()}) is left out of everything too where the caller is not shown
  * that class, as its list refuses that caller the person; the classes are asked once a call. A person's token that holds
@@ -86,7 +88,7 @@ final readonly class IncludeReader
             $name = $include->name();
             // An include whose list is public declares no permission: its read's own gate decides, and no scope is asked.
             $public = $include->permissions() === [];
-            $held = $public ? true : $this->permissions->checkRecord($caller, $include->permissions(), $record);
+            $held = $public ? true : $this->held($caller, $include, $record);
             if ($held instanceof Refusal) {
                 if ($held->code === RefusalCode::SecondFactorNeeded && TokenChoice::admits($caller, $include->permissions()[0], false, ...$include->scopes())) {
                     $includable[] = $name;
@@ -132,6 +134,21 @@ final readonly class IncludeReader
         }
 
         return new Included($values, $includable, $waiting);
+    }
+
+    /**
+     * Whether the caller holds an include's permission for the record, asked without stamping a role's use where the
+     * permission function can answer so (PRM-8).
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  RecordInclude  $include  The include, which declares a permission.
+     * @param  object  $record  The record.
+     */
+    private function held(Caller $caller, RecordInclude $include, object $record): true|Refusal
+    {
+        return $this->permissions instanceof RecordAuthorization
+            ? $this->permissions->checkRecordUnstamped($caller, $include->permissions(), $record)
+            : $this->permissions->checkRecord($caller, $include->permissions(), $record);
     }
 
     /**

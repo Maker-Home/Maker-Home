@@ -39,7 +39,7 @@ final readonly class AccessArea
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
      * @param  ?list<PlaceRequirement>  $certifications  The certifications attached to it, by name, each saying whether it marks it as required, then each one an area above marks as required, the nearest area first; at most ten of its own and ten from each area above. A person who holds one attached to it, or to anything inside it, may come in, and nobody without each required one. Given by the read alone.
-     * @param  ?list<AreaRequirement>  $requirements  What a person must have to be in it or to use anything inside it: its own, in order, then what each area above lists, the nearest first, each agreement and the ID check once. `from` names the area above it comes from. Given by the read alone.
+     * @param  list<AreaRequirement>  $requirements  What a person must have to be in it or to use anything inside it: its own, in order, then what each area above lists, the nearest first, each agreement and the ID check once. `from` names the area above it comes from. Given by the read and on each row of the list.
      * @param  ?list<PlaceAgeLine>  $ageLines  The line for every age band as the bands are set now, youngest first: its own, alone where it has none, and the line in force, the strictest of its own and of each area above it, since a line on an area holds for everything inside it, this one included. Given by the read alone.
      * @param  ?list<HoursPeriod>  $hours  Its own weekly hours, Monday first, then by the time each period opens; empty for every hour. Times are wall-clock in the organization's time zone, `24:00` is the end of the day, and a period past midnight is two. An area's hours hold for everything inside it, every area and tool there, beside the hours of the plan a person comes in on; a session's registration and a session pass keep to their session's window and never to an area's hours. Given by the read alone.
      * @param  ?list<AreaHoursAbove>  $hoursAbove  Each area above it that has hours of its own, the nearest first, with those hours, which hold for this area too. Empty where none above has hours. Given by the read alone. Derived.
@@ -61,8 +61,8 @@ final readonly class AccessArea
         public \DateTimeInterface $updatedAt,
         /** @var list<PlaceRequirement>|null The certifications attached to it, by name, each saying whether it marks it as required, then each one an area above marks as required, the nearest area first; at most ten of its own and ten from each area above. A person who holds one attached to it, or to anything inside it, may come in, and nobody without each required one. Given by the read alone. */
         #[ReadAlone] public ?array $certifications = null,
-        /** @var list<AreaRequirement>|null What a person must have to be in it or to use anything inside it: its own, in order, then what each area above lists, the nearest first, each agreement and the ID check once. `from` names the area above it comes from. Given by the read alone. */
-        #[ReadAlone] public ?array $requirements = null,
+        /** @var list<AreaRequirement> What a person must have to be in it or to use anything inside it: its own, in order, then what each area above lists, the nearest first, each agreement and the ID check once. `from` names the area above it comes from. Given by the read and on each row of the list. */
+        public array $requirements = [],
         /** @var list<PlaceAgeLine>|null The line for every age band as the bands are set now, youngest first: its own, alone where it has none, and the line in force, the strictest of its own and of each area above it, since a line on an area holds for everything inside it, this one included. Given by the read alone. */
         #[ReadAlone] public ?array $ageLines = null,
         /** @var list<HoursPeriod>|null Its own weekly hours, Monday first, then by the time each period opens; empty for every hour. Times are wall-clock in the organization's time zone, `24:00` is the end of the day, and a period past midnight is two. An area's hours hold for everything inside it, every area and tool there, beside the hours of the plan a person comes in on; a session's registration and a session pass keep to their session's window and never to an area's hours. Given by the read alone. */
@@ -77,14 +77,14 @@ final readonly class AccessArea
      * @param  AreaChain  $chain  The area and every area above it, the area first.
      * @param  ?list<Hardware>  $hardware  The hardware located at it; null for a row, or a caller who may not see it.
      * @param  ?list<PlaceRequirement>  $certifications  The certifications it requires; null for a row.
-     * @param  ?list<AreaRequirement>  $requirements  What a person must have to be in it; null for a row.
+     * @param  list<AreaRequirement>  $requirements  What a person must have to be in it.
      * @param  ?list<PlaceAgeLine>  $ageLines  Its line for every band; null for a row.
      * @param  ?list<HoursPeriod>  $hours  Its own hours; null for a row.
      * @param  ?list<AreaHoursAbove>  $hoursAbove  The hours of each area above it that has some, the nearest first; null for a row.
      *
      * @throws \LogicException When the chain is empty, which no area's is.
      */
-    public static function of(AreaChain $chain, ?array $hardware, ?array $certifications = null, ?array $requirements = null, ?array $ageLines = null, ?array $hours = null, ?array $hoursAbove = null): self
+    public static function of(AreaChain $chain, ?array $hardware, ?array $certifications = null, array $requirements = [], ?array $ageLines = null, ?array $hours = null, ?array $hoursAbove = null): self
     {
         $area = $chain->areas[0] ?? throw new \LogicException('An area is the first of its chain.');
         $holder = $chain->addressHolder();

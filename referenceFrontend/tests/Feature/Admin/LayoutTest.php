@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Services\Admin\OrganizationTime;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Dom\Element;
@@ -59,6 +60,29 @@ final class LayoutTest extends AdminScreenTestCase
         $page->assertSee('data-testid="organizationName"><img class="mh-header__logo" src="http://localhost/organization/logos/'.A::id('logo').'" alt="" width="320" height="80" data-testid="organizationLogo"><span class="mh-header__name">Sample organization</span></a>', false);
         $page->assertDontSee('mh-header__mark', false)->assertSee('<title>Roles · Sample organization</title>', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/organization'), 'The logo comes from the one read of the organization.');
+    }
+
+    public function test_a_load_over_the_rate_limit_keeps_the_kept_name_and_says_once_how_long_to_wait(): void
+    {
+        $this->signedIn();
+        $this->api->respondWithHeaders('GET', '/api/v1/organization', 429, A::refusal('overLimit', 'Too many attempts. Please wait a moment and try again.'), ['Retry-After' => '42']);
+        $this->api->respondWithHeaders('GET', '/api/v1/roles', 429, A::refusal('overLimit', 'Too many attempts. Please wait a moment and try again.'), ['Retry-After' => '17']);
+
+        $page = $this->withSession([OrganizationTime::KEPT => ['name' => 'A Workshop Of Its Own', 'timeZone' => 'UTC']])->get('/admin/roles');
+
+        $page->assertSee('<span class="mh-header__name">A Workshop Of Its Own</span>', false)->assertDontSee('<span class="mh-header__name">MakerHome</span>', false);
+        $page->assertSee('data-testid="overLimit"', false)->assertSeeText('Too many requests. Wait 42 seconds and reload.');
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="overLimit"'), 'The notice is said once.');
+        $page->assertDontSeeText('Too many attempts. Please wait a moment and try again.');
+    }
+
+    public function test_an_answer_of_the_organization_is_kept_for_a_load_over_the_rate_limit(): void
+    {
+        $this->signedIn();
+        $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
+
+        $this->get('/admin/roles')->assertOk()->assertSessionHas(OrganizationTime::KEPT, ['name' => 'Sample organization', 'timeZone' => 'UTC']);
     }
 
     public function test_where_the_api_does_not_answer_the_name_the_page_names_the_system(): void

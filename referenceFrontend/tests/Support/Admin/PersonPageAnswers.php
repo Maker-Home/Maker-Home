@@ -50,8 +50,7 @@ final class PersonPageAnswers
             [$person.'/requirements', 200, RequirementAnswers::list($personId, [], [])],
             [$person.'/note', 200, ['personId' => $personId, 'etag' => '"r6f1ed002ab5595859014ebf0951522d9"', 'text' => null, 'updatedAt' => null]],
             [$person.'/violations', 200, $empty],
-            ['/api/v1/settings/violationSuspendAtPoints', 200, ViolationAnswers::setting('violationSuspendAtPoints', 2)],
-            ['/api/v1/settings/violationEndAtPoints', 200, ViolationAnswers::setting('violationEndAtPoints', 3)],
+            ['/api/v1/settings', 200, [...$empty, 'items' => [ViolationAnswers::setting('violationSuspendAtPoints', 2), ViolationAnswers::setting('violationEndAtPoints', 3)]]],
         ];
     }
 

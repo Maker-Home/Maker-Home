@@ -284,9 +284,10 @@ final readonly class PracticeAnswerer
     }
 
     /**
-     * The class as readSession answers it, with each include the query names, every one of which the instructor
-     * is given (API-25): the roster with each person's check-in, their time entry, the walk-in codes and the
-     * signature requests, each the whole of its list, as one page holds the practice class's.
+     * The class as readSession answers it, with each include the query names that a teaching card reads, every
+     * one of which the instructor is given (API-25): the roster with each person's check-in, their time entry, the
+     * walk-in codes and the signature requests, each the whole of its list, as one page holds the practice class's.
+     * The includes of the session's admin page are none of the instructor's, so the practice class offers none.
      *
      * @param  Person  $instructor  Whose class.
      * @param  array<string, mixed>  $input  The query.
@@ -301,7 +302,8 @@ final readonly class PracticeAnswerer
         $named = explode(',', $input['include']);
         $total = ['returnTotalSize' => true];
         $values = [];
-        foreach (SessionInclude::cases() as $include) {
+        $given = [SessionInclude::Registrations, SessionInclude::TimeEntries, SessionInclude::WalkInCodes, SessionInclude::SignatureRequests];
+        foreach ($given as $include) {
             if (in_array($include->value, $named, true)) {
                 $values[$include->value] = match ($include) {
                     SessionInclude::Registrations => $this->registrants($instructor, $total),
@@ -312,7 +314,7 @@ final readonly class PracticeAnswerer
             }
         }
 
-        return $event->withIncluded(new Included($values, SessionInclude::cases(), []));
+        return $event->withIncluded(new Included($values, $given, []));
     }
 
     /**

@@ -42,6 +42,9 @@ final class TaskListsTest extends AdminTestCase
         // The clock stands still where it is, so a moment an answer carries and the same moment as the page
         // shows it, each built from now, fall in the same minute.
         $this->freezeTime();
+        // The list of task lists gives each one's settings where the person may read them; a test that scripts no
+        // list has every task list read alone.
+        $this->api->always('GET', '/api/v1/taskLists', 200, A::list([]));
     }
 
     public function test_a_task_lists_page_is_one_table_with_the_six_columns_and_an_item_about_a_person_draws_the_person_link_in_the_first_cell(): void

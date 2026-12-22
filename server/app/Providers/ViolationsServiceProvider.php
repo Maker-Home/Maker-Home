@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Activity\ActivitySource;
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
@@ -13,6 +14,7 @@ use App\Contracts\SettingsReader;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\TaskListKey;
+use App\Enums\People\PersonInclude;
 use App\Enums\SettingGroup;
 use App\Http\Controllers\Api\Violations\ReadViolation;
 use App\Http\Controllers\Api\Violations\ReadViolationType;
@@ -22,8 +24,10 @@ use App\Models\Violations\Violation;
 use App\Models\Violations\ViolationType;
 use App\Services\Activity\ActivitySources;
 use App\Services\Audit\AuditRecordNames;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\Violations\ViolationsReport;
+use App\Services\Violations\PersonViolationsInclude;
 use App\Services\Violations\ViolationActivitySource;
 use App\Services\Violations\ViolationAuthorization;
 use App\Services\Violations\ViolationFilePathResolver;
@@ -64,6 +68,7 @@ final class ViolationsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
+        $this->app->singleton(PersonViolationsInclude::class);
         $this->app->singleton(ViolationActivitySource::class);
         $this->app->singleton(ViolationResources::class);
         $this->app->singleton(ViolationFilePathResolver::class);
@@ -116,5 +121,6 @@ final class ViolationsServiceProvider extends ServiceProvider
         $checks->add(ViolationSettings::END_AT_POINTS, fn (string|int|bool|array $value): ?string => ViolationSettings::endProblem($value, fn (): int => $this->app->make(SettingsReader::class)->storedInteger(ViolationSettings::SUSPEND_AT_POINTS)));
         $checks->lockFirst(ViolationSettings::SUSPEND_AT_POINTS, ViolationSettings::THRESHOLDS_LOCK);
         $checks->lockFirst(ViolationSettings::END_AT_POINTS, ViolationSettings::THRESHOLDS_LOCK);
+        $this->app->make(RecordIncludes::class)->add(PersonInclude::Violations, fn (): RecordInclude => $this->app->make(PersonViolationsInclude::class));
     }
 }

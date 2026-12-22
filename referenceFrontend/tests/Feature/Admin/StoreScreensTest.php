@@ -638,7 +638,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/store/'.$toteId.'/units/new', [RespondToModal::HEADER => '1', 'Accept' => 'text/html'])->assertStatus(429);
 
         preg_match('#<main\b.*?</main>#s', (string) $form->getContent(), $main);
-        $this->assertStringContainsString('Too many attempts. Try again in a minute.', $main[0] ?? '', 'The refusal\'s words stand in the page\'s main part.');
+        $this->assertStringContainsString('Too many requests. Wait 60 seconds and reload.', $main[0] ?? '', 'The refusal\'s words stand in the page\'s main part.');
         $form->assertDontSee('data-mh-modal-body', false);
     }
 

@@ -35,11 +35,11 @@ final class ClassFormsTest extends SessionsScreenTestCase
         $page->assertSee('Every session of it reads these. Change them on the program.', false)->assertSee('name="guestLimit"', false);
         $page->assertDontSee('data-testid="ownPricesAndSeats"', false)->assertDontSee('name="pricingLevels[', false)->assertDontSee('name="seats"', false);
         $this->assertSame(
-            ['/api/v1/tokens/current', '/api/v1/sessions/'.self::EVENT, '/api/v1/programs/'.self::PROGRAM, '/api/v1/sessionAreas', '/api/v1/sessionPublishers', '/api/v1/sessions/'.self::EVENT.'/checkInTablets'],
+            ['/api/v1/tokens/current', '/api/v1/sessions/'.self::EVENT, '/api/v1/programs/'.self::PROGRAM, '/api/v1/sessionAreas', '/api/v1/sessionPublishers'],
             array_column($this->api->callsBesideTheOrganization(), 'path'),
             'The class\'s page reads its program once, and nothing about the session before the session.',
         );
-        $this->assertSame([['readOrganization', 'readSession'], ['readProgram', 'listSessionAreas', 'listSessionPublishers', 'listSessionCheckInTablets']], $this->api->sentTogether, 'The session with the organization; once the session is read, what its fields and its cards need goes together, in one round.');
+        $this->assertSame([['readOrganization', 'readSession'], ['readProgram', 'listSessionAreas', 'listSessionPublishers']], $this->api->sentTogether, 'The session with the organization; once the session is read, what its fields and its cards need goes together, in one round.');
     }
 
     public function test_a_class_draws_what_it_runs_at_from_its_own_read_with_which_level_is_sold_out(): void

@@ -137,7 +137,7 @@ final class VersionPdfTest extends PortalTestCase
         $fromElsewhere = $this->get(self::url(), ['Referer' => 'https://elsewhere.test'.$tablet]);
 
         foreach ([$fromTablet, $fromElsewhere] as $page) {
-            $page->assertStatus(429)->assertSee('Too many requests just now. Try again in a minute.');
+            $page->assertStatus(429)->assertSee('Too many requests. Wait 60 seconds and reload.');
             $html = (string) $page->getContent();
             $this->assertStringNotContainsString('mh-menu-button', $html, 'No menu.');
             $this->assertStringNotContainsString('data-testid="signInLink"', $html, 'No sign-in link.');

@@ -18,8 +18,9 @@ final readonly class PageRequest
 
     /**
      * @param  ?string  $cursor  The `nextCursor` or `previousCursor` of a page of the list; null for the first page.
-     * @param  int  $limit  The most items, from 1 to {@see MAXIMUM_LIMIT}.
+     * @param  int  $limit  The most items, from 1 to {@see MAXIMUM_LIMIT}, or to the largest the list declares.
      * @param  bool  $returnTotalSize  Whether the page carries the list's total; nothing is counted when it is not asked.
+     * @param  int  $largest  The most items the list's page may have: {@see MAXIMUM_LIMIT}, or the cap of the catalogue that caps its rows.
      *
      * @throws \InvalidArgumentException When the limit is outside that range; the form request refuses it first.
      */
@@ -27,9 +28,10 @@ final readonly class PageRequest
         public ?string $cursor = null,
         public int $limit = self::DEFAULT_LIMIT,
         public bool $returnTotalSize = false,
+        int $largest = self::MAXIMUM_LIMIT,
     ) {
-        if ($limit < 1 || $limit > self::MAXIMUM_LIMIT) {
-            throw new \InvalidArgumentException('A page holds from 1 to '.self::MAXIMUM_LIMIT.' items.');
+        if ($limit < 1 || $limit > $largest) {
+            throw new \InvalidArgumentException('A page holds from 1 to '.$largest.' items.');
         }
     }
 }

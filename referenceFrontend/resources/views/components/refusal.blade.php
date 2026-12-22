@@ -26,9 +26,13 @@
     its sentence is said in the shell's place for notices and stays until it is closed. A refusal that
     names no form is the page's notice's (<x-notices>), never drawn this way. A refusal drawn is noted
     (App\Support\Kit\PageNotices::drew()), so the page's notice does not say the same refusal again.
+
+    A refusal for a rate limit (`overLimit`) of a load whose calls were refused so says nothing of its own: the
+    page's notice says it once at the top, with how long to wait (App\Services\Api\OverLimitWait).
 --}}
 @props(['refusal', 'notice' => false])
 @php
+    $silent = $refusal->code === \App\ApiClient\RefusalCode::OverLimit->value && app(\App\Services\Api\OverLimitWait::class)->seconds() !== null;
     $lapsed = $refusal->code === \App\ApiClient\RefusalCode::SecondFactorNeeded->value;
     $wayOn = $lapsed ? app(\App\Services\Admin\Reauthentications::class)->wayOn($refusal, request()) : null;
     $namesPermission = $refusal->permission !== null && app(\App\Services\Admin\CurrentPerson::class)->hasRolePermission();
@@ -36,6 +40,7 @@
     $comeBackTo = $signInNeeded && request()->isMethod('GET') && ! \App\Support\SecretFields::inUrl(request()) ? request()->getPathInfo() : null;
     app(\App\Support\Kit\PageNotices::class)->drew($refusal);
 @endphp
+@unless ($silent)
 <div class="alert alert-danger" role="alert" data-testid="refusal" data-code="{{ $refusal->code }}"@if ($notice) data-mh-notice @endif>
     <div class="d-flex">
         <div class="me-2">
@@ -73,3 +78,4 @@
         </div>
     </div>
 </div>
+@endunless

@@ -52,12 +52,12 @@ final readonly class SessionHolds
      * @param  ?PendingCall<PurchaseList>  $asked  The holds, asked ({@see ask()}); null to read them here.
      * @return array{shown: bool, list: ?PurchaseList, refused: ?ShownRefusal}
      */
-    public function of(string $sessionId, ?PendingCall $asked = null): array
+    public function of(string $sessionId, PendingCall|PurchaseList|null $asked = null): array
     {
         if (! $this->person->mayCall('listSessionPurchases')) {
             return ['shown' => false, 'list' => null, 'refused' => null];
         }
-        $list = $asked !== null ? $asked->answer() : $this->pool->listSessionPurchases($sessionId, null, null, self::PAGE)->answer();
+        $list = $asked instanceof PurchaseList ? $asked : ($asked !== null ? $asked->answer() : $this->pool->listSessionPurchases($sessionId, null, null, self::PAGE)->answer());
 
         return [
             'shown' => true,

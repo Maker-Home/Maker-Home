@@ -191,7 +191,7 @@ final class HomeTest extends AdminTestCase
         $this->holding();
         $this->api->respond('GET', '/api/v1/taskLists', 429, self::refusal('overLimit', 'Too many calls just now. Wait a minute.'));
 
-        $this->get('/admin')->assertStatus(429)->assertSeeInOrder(['Needs Attention', 'Too many calls just now. Wait a minute.'])->assertDontSee('A developer message');
+        $this->get('/admin')->assertStatus(429)->assertSee('Too many requests. Wait 60 seconds and reload.')->assertSee('Needs Attention')->assertDontSee('Too many calls just now. Wait a minute.')->assertDontSee('A developer message');
     }
 
     public function test_a_refusal_of_the_task_lists_for_want_of_a_permission_draws_no_band(): void

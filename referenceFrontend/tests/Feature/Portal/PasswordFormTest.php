@@ -270,7 +270,7 @@ final class PasswordFormTest extends SignInSecurityTestCase
         $this->scriptSecurity();
         $this->api->respond('POST', '/api/v1/frontendReauthentications', 429, A::refusal('overLimit', 'Too many tries just now. Wait a minute.'));
 
-        self::assertPortalPage($this->get('/portal/security/password')->assertSee('Too many tries just now. Wait a minute.'), 429);
+        self::assertPortalPage($this->get('/portal/security/password')->assertSee('Too many requests. Wait 60 seconds and reload.'), 429);
     }
 
     public function test_a_failure_while_the_form_is_sent_is_the_plain_error_page_without_what_was_typed(): void

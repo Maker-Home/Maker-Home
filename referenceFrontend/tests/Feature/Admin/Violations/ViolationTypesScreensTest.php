@@ -34,8 +34,7 @@ final class ViolationTypesScreensTest extends AdminTestCase
     {
         $this->holding(...self::EVERY);
         $this->api->respond('GET', self::TYPES, 200, A::list([V::type('safety', 'Safety violation', ['points' => 2, 'usualConsequence' => 'A written warning']), V::type('mess', 'Left a mess', ['retiredAt' => self::at('-2 days'), 'personIsTold' => false])]));
-        $this->api->respond('GET', self::SUSPEND, 200, V::setting('violationSuspendAtPoints', 2));
-        $this->api->respond('GET', self::END, 200, V::setting('violationEndAtPoints', 3));
+        $this->api->respond('GET', '/api/v1/settings', 200, A::list([V::setting('violationSuspendAtPoints', 2), V::setting('violationEndAtPoints', 3)]));
 
         $page = $this->get('/admin/violation-types')->assertOk();
         $html = (string) $page->getContent();
@@ -66,7 +65,7 @@ final class ViolationTypesScreensTest extends AdminTestCase
             self::assertControlDisabled($page, $testid);
         }
         $this->assertStringContainsString(NoPermission::WORDS, InPlace::part((string) $page->getContent(), ListViolationTypes::THRESHOLDS));
-        $this->assertSame([], $this->api->callsTo('GET', self::SUSPEND), 'The thresholds are read only by a person who may read the settings.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings'), 'The thresholds are read only by a person who may read the settings.');
     }
 
     public function test_the_new_types_page_draws_create_disabled_for_one_who_may_not_make_types(): void

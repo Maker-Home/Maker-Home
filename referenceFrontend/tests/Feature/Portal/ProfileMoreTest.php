@@ -104,7 +104,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->api->respond('GET', $this->person().'/photo', 429, A::refusal('overLimit', 'Too many requests just now. Try again in a minute.'));
         $this->api->respond('GET', $this->person().'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
 
-        $this->get('/portal/profile')->assertOk()->assertSeeText('Too many requests just now. Try again in a minute.')->assertDontSee('No photo.');
+        $this->get('/portal/profile')->assertOk()->assertSeeText('Too many requests. Wait 60 seconds and reload.')->assertDontSee('No photo.');
         $this->get('/portal/profile')->assertOk()->assertSeeText('There is no such photo.')->assertDontSee('No photo.');
     }
 

@@ -101,12 +101,12 @@ final readonly class NoShowHistory
      * The person's no-shows as the page has them, and their blocks from what {@see self::askBlocks()} asked.
      *
      * @param  PersonNoShowList|ShownRefusal  $noShows  The page of no-shows, or its refusal fit to show.
-     * @param  PendingCall<RegistrationBlockList>  $blocks  The read of the blocks.
+     * @param  PendingCall<RegistrationBlockList>|RegistrationBlockList  $blocks  The read of the blocks, or the blocks as the person's read gave them.
      * @return array{noShows: PersonNoShowList|ShownRefusal, blocks: RegistrationBlockList|ShownRefusal}
      */
-    public function drawnWith(PersonNoShowList|ShownRefusal $noShows, PendingCall $blocks): array
+    public function drawnWith(PersonNoShowList|ShownRefusal $noShows, PendingCall|RegistrationBlockList $blocks): array
     {
-        $result = $blocks->answer();
+        $result = $blocks instanceof PendingCall ? $blocks->answer() : $blocks;
 
         return ['noShows' => $noShows, 'blocks' => $result instanceof Refusal ? $this->refusals->forPerson($result, 'listRegistrationBlocks') : $result];
     }

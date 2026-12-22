@@ -394,7 +394,7 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
 
         $log = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventAccessLog');
 
-        $this->assertSame(['limit' => '25', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LOG)[0]['query']);
+        $this->assertSame([], $this->api->callsTo('GET', self::LOG), 'The first page comes with the session, as its include.');
         $this->assertSame(2, substr_count($log, 'data-testid="accessLogRow"'));
         $this->assertLessThan(strpos($log, 'Laser engraver'), strpos($log, 'Greta Sample'), 'Newest first, as the server answers.');
         $this->assertMatchesRegularExpression('#data-testid="accessLogWhere"[^>]*>Main building</td>#', $log);
@@ -422,7 +422,7 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
         $this->assertStringContainsString('href="'.$next.'" rel="next" data-testid="nextPage" data-mh-target="eventAccessLog"', $first);
 
         $second = InPlace::part((string) $this->get($next, InPlace::read('eventAccessLog'))->assertOk()->getContent(), 'eventAccessLog');
-        $this->assertSame(['cursor' => 'NextCurs', 'limit' => '25', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LOG)[2]['query']);
+        $this->assertSame(['cursor' => 'NextCurs', 'limit' => '25', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LOG)[0]['query'], 'A later page is read of the list; the first comes with the session.');
         $this->assertStringContainsString('data-id="'.A::id('second').'"', $second);
     }
 
@@ -441,7 +441,8 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
     public function test_the_access_log_asks_the_admin_to_confirm_it_is_them_only_when_they_ask_for_it(): void
     {
         $this->managing();
-        $this->scriptPage();
+        // The session's read holds its access record back until the admin confirms it is them, as the server does.
+        $this->scriptPage([], ['includable' => ['accessRecords'], 'includeWaiting' => ['accessRecords']]);
         $this->api->respond('GET', self::LOG, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond('GET', self::LOG, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond('GET', self::LOG, 200, A::list([self::record('first', '-5 minutes')]));

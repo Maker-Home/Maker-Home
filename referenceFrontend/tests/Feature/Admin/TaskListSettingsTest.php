@@ -36,6 +36,15 @@ final class TaskListSettingsTest extends AdminTestCase
 
     private const string PLUGIN = 'PluginCh';
 
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The list of task lists gives each one's settings where the person may read them; a test that scripts no
+        // list has every task list read alone.
+        $this->api->always('GET', '/api/v1/taskLists', 200, A::list([]));
+    }
+
     public function test_a_manager_is_offered_every_task_lists_settings_from_the_menu_and_no_task_list_the_server_does_not_declare(): void
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
@@ -58,6 +67,21 @@ final class TaskListSettingsTest extends AdminTestCase
         }
         $page->assertDontSee('/admin/task-lists/'.self::UNDECLARED.'/settings', false)->assertDontSee('There is no such list.');
         self::assertNothingInline($page);
+    }
+
+    public function test_the_page_reads_every_task_list_in_one_call_where_the_list_gives_each_ones_settings(): void
+    {
+        $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
+        $this->api->respond('GET', '/api/v1/taskLists', 200, A::list(array_map(static fn (string $key): array => self::taskList([], 'none', [], $key), self::taskListKeys())));
+
+        $page = $this->get('/admin/task-lists')->assertOk();
+
+        foreach (self::taskListKeys() as $key) {
+            $page->assertSee('href="http://localhost/admin/task-lists/'.$key.'/settings"', false);
+        }
+        $reads = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->callsBesideTheOrganization());
+        $this->assertSame(['GET /api/v1/tokens/current', 'GET /api/v1/taskLists'], $reads, 'Who is calling and the one list beside the organization: no task list is read alone.');
+        $this->assertSame((string) count(TaskListKey::cases()), $this->api->callsTo('GET', '/api/v1/taskLists')[0]['query']['limit'] ?? null, 'One page holds the catalogue.');
     }
 
     public function test_a_task_list_the_server_refuses_at_the_records_is_not_listed(): void

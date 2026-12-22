@@ -48,7 +48,8 @@ final readonly class SessionWaitlist
         if ($session->registration !== SessionRegistration::Here || $session->seats?->limit === null || ! $this->person->mayCall('listSessionWaitlistEntries')) {
             return null;
         }
-        $list = $this->api->listSessionWaitlistEntries($session->id, null, null, self::PAGE);
+        // The places come with the session, as its include, and are read alone where its read did not give them.
+        $list = $session->included->waitlistEntries ?? $this->api->listSessionWaitlistEntries($session->id, null, null, self::PAGE);
         if ($list instanceof Refusal) {
             return $this->refusals->forPerson($list, 'listSessionWaitlistEntries');
         }

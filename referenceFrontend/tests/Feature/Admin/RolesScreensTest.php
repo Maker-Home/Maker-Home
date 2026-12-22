@@ -84,7 +84,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page->assertDontSee('name="levels', false)->assertDontSee('value="members.person.mine.view"', false);
         $page->assertSee('data-testid="rolePermissions-members-person-viewAside"><span class="badge bg-secondary-lt" data-testid="roleChip">Employee</span>', false);
         $page->assertSee('data-mh-perms-advanced', false);
-        $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/permissions')[0]['query']['limit']);
+        $this->assertSame((string) count(PermissionKey::cases()), $this->api->callsTo('GET', '/api/v1/permissions')[0]['query']['limit'], 'One page holds the catalogue.');
     }
 
     public function test_making_a_role_asks_for_a_reauthentication_and_then_sends_exactly_the_single_permissions_ticked(): void

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Api;
 
+use App\Contracts\Includes\KeptByFilter;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
@@ -674,7 +675,8 @@ final readonly class RouteWalk
      * What is wrong with the includes of the reads among some routes (R577, R578): only a GET of one
      * record, by its id or as `current`, or of the one part a record has (its path that record's and one segment more, answering no list),
      * takes `include`; a list include is continued by a list under its read's path, or for the read of a part
-     * under the path of the record that has it, that asks the same permission, reauthentication and scopes as
+     * under the path of the record that has it, or by a list of every record of its type that declares each filter the
+     * include names to keep it to the record ({@see KeptByFilter}), that asks the same permission, reauthentication and scopes as
      * the include; and the private classes of the person that list names are asked of the caller by the read
      * or by the include, which names none its list does not.
      *
@@ -695,6 +697,7 @@ final readonly class RouteWalk
             $byId[$declared->operationId] = $declared;
         }
         $findings = [];
+        $filters = null;
         foreach ($byId as $id => $declared) {
             $reads = in_array($id, $includes->reads(), true);
             if (! $reads && ! self::requestTakesInclude($declared->controller)) {
@@ -714,7 +717,10 @@ final readonly class RouteWalk
                     continue;
                 }
                 $list = $byId[$continuedBy] ?? null;
-                if ($list === null || $list->method !== 'GET' || ! str_starts_with($continuedBy, 'list') || ! str_starts_with($list->path, $under.'/')) {
+                // Or a list of every record of its type, which the include keeps to the record by filters it names and the list declares.
+                $kept = $include instanceof KeptByFilter ? $include->getListFilters() : [];
+                $filtered = $list !== null && $kept !== [] && preg_match('#^/?(api/v\d+/)?[A-Za-z]+$#', $list->path) === 1 && array_diff($kept, ($filters ??= $this->listFilters($routes))[$continuedBy]['declared'] ?? []) === [];
+                if ($list === null || $list->method !== 'GET' || ! str_starts_with($continuedBy, 'list') || (! str_starts_with($list->path, $under.'/') && ! $filtered)) {
                     $findings[] = "{$id}: its include {$name} is continued by {$continuedBy}, which is not a list under its path";
 
                     continue;

@@ -115,7 +115,7 @@ final readonly class ListSettings
         $settings = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $listed = $this->pool->listSettings($cursor, self::PAGE_SIZE)->answer();
+            $listed = $this->pool->listSettings(cursor: $cursor, limit: self::PAGE_SIZE)->answer();
             if (! $listed instanceof Settings) {
                 return $listed;
             }

@@ -107,7 +107,8 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/tools/'.A::id('laserTool').'"', false);
         $page->assertSee('href="http://localhost/admin/areas/'.A::id('wood').'"', false);
         $page->assertSeeInOrder(['Holders', 'Grant', 'Name', 'Status', 'Valid until', 'Last granted', 'Note', 'Ada Member', 'Current', 'Granted by hand', 'Cut a test piece &lt;b&gt;safely&lt;/b&gt;.', 'Bo Member', 'Revoked', 'Reason: Left it running.'], false);
-        $this->assertSame(['certificationId' => $id, 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/certificationHoldings')[0]['query']);
+        $this->assertSame('holdings', $this->api->callsTo('GET', '/api/v1/certifications/'.$id)[0]['query']['include'] ?? null, 'The holders\' first page comes with the certification.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/certificationHoldings'), 'No list of holders is read alone.');
         $page->assertSee('href="http://localhost/admin/certifications/'.$id.'/holders/new" data-mh-modal data-mh-target="'.ShowCertification::HOLDERS.'" data-testid="grantCertification"', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="revokeHolding"'), 'A holding revoked already is offered no Revoke.');
         $page->assertSee('href="http://localhost/admin/certification-holdings/'.A::id('ada').'/revoke?from=certification"', false);

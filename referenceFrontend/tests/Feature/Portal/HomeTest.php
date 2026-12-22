@@ -243,7 +243,7 @@ final class HomeTest extends PortalTestCase
         $response = $this->get('/portal');
 
         self::assertPortalPage($response);
-        $response->assertSee('Too many requests just now. Wait a minute.')->assertSee('data-testid="refusal"', false);
+        $response->assertSee('Too many requests. Wait 60 seconds and reload.')->assertDontSee('data-testid="refusal"', false)->assertDontSee('Too many requests just now. Wait a minute.');
         $response->assertDontSee('A developer\'s message the page never shows.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/memberships'));
     }

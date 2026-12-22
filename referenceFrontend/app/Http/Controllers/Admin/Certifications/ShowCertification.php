@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Certifications;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\CertificationInclude;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\AdminResponses;
@@ -113,10 +114,11 @@ final readonly class ShowCertification
         $asked = array_diff_key($request->query->all(), [ListUrl::FIELD => true, Stepping::AT => true]);
         $list = $this->lists->named(CertificationHoldingList::ROUTE, CertificationHoldingList::OPERATION);
         $query = null;
+        $view = null;
         $bar = null;
-        // Who is calling, alone; then the certification, its holders and what their bar reads, together with the organization.
+        // Who is calling, alone; then the certification, its holders' first page as its include where the holders are
+        // shown unfiltered from the start, and what their bar reads, together with the organization.
         $this->access->token();
-        $askedCertification = $this->pool->readCertification($certificationId);
         if ($this->access->mayCall('listCertificationHoldings')) {
             $query = $this->bars->shownOnly($list, ListReader::read($list, $asked, [CertificationHoldingList::PARAMETER => $certificationId]));
             $view = FormInput::query($request, ListDeclaration::VIEW);
@@ -125,6 +127,10 @@ final readonly class ShowCertification
             if ($mended !== null) {
                 return new RedirectResponse(self::withList($mended, $fromList), 303);
             }
+        }
+        $byInclude = $query !== null && $query->get('state') === null && $query->get(ListDeclaration::CURSOR) === null;
+        $askedCertification = $this->pool->readCertification($certificationId, $byInclude ? CertificationInclude::Holdings->value : null);
+        if ($query !== null) {
             $this->bars->ask($list, $query);
             $bar = $this->bars->bar($list, $query, $view, $fromList);
             if ($bar->openView !== $view) {
@@ -135,12 +141,14 @@ final readonly class ShowCertification
         if ($certification instanceof Refusal) {
             return $this->pages->refusedPage($certification, 'readCertification', 'Certification');
         }
-        // Once the certification is given, together: its holders, the neighbors and what its fields offer.
-        $askedHolders = $query === null ? null : $this->holdings->ask($query);
+        $included = $byInclude ? $certification->included?->holdings : null;
+        // Once the certification is given, together: its holders where its include did not give them, the
+        // neighbors and what its fields offer.
+        $askedHolders = $query === null || $included !== null ? null : $this->holdings->ask($query);
         $steps = $this->stepping->ask($request, CertificationList::ROUTE, CertificationList::OPERATION, $certificationId, 'admin.certifications.show', 'certificationId');
         $drawn = $this->screen->drawn($certification, $request);
         $this->pool->send();
-        $listed = $askedHolders?->answer();
+        $listed = $included ?? $askedHolders?->answer();
         $holders = $listed instanceof Refusal ? $this->refusals->forPerson($listed, 'listCertificationHoldings') : $listed;
         $deleted = $certification->retiredAt !== null;
 

@@ -4,15 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Tasks;
 
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
 use App\Support\Contract\Derived;
+use App\Support\Contract\ShownWith;
+use App\Support\PublicId;
 use App\Support\Tasks\TaskListInPath;
 use App\Support\Tasks\TasksSummary;
 
 /**
  * A task list as a worker's list gives it (docs/design.md QUE-1, QUE-3): its key, how many of its tasks the
- * caller is given now, and when the oldest of those began. The roles it is given to and where it posts are read by a manager with
- * readTaskList, and are not in a worker's list.
+ * caller is given now, and when the oldest of those began; and to a caller who may read the task lists' settings, the
+ * roles it is given to and where it posts, as readTaskList gives them, so a page of every task list's settings reads
+ * the list once.
  */
 final readonly class TaskListSummary
 {
@@ -21,12 +25,17 @@ final readonly class TaskListSummary
      * @param  int  $count  How many of its tasks the caller is given now: a task about a person the caller may not see is not counted. Derived.
      * @param  ?\DateTimeInterface  $oldestSince  When the fact of the oldest task the caller is given began. Null while the task list holds none for them. Derived.
      * @param  bool  $resolvable  Whether its tasks have no fact that changes, so a person resolves them (resolveTask) and each is a count of the repeats of one fault, with its title, count and newest occurrence. Every other task list's tasks leave when their fact changes.
+     * @param  ?list<PublicId>  $roleIds  The roles it is given to. Given only to a caller who may read the task lists' settings.
+     * @param  ?TaskListPosting  $posting  Where it posts. Given only to a caller who may read the task lists' settings.
      */
     public function __construct(
         public TaskListKey $key,
         #[Derived] public int $count,
         #[Derived] public ?\DateTimeInterface $oldestSince,
         public bool $resolvable,
+        /** @var list<PublicId>|null The roles it is given to. Given only to a caller who may read the task lists' settings. */
+        #[ShownWith(Permission::SystemTaskListView)] public ?array $roleIds = null,
+        #[ShownWith(Permission::SystemTaskListView)] public ?TaskListPosting $posting = null,
     ) {}
 
     /**
@@ -37,6 +46,6 @@ final readonly class TaskListSummary
      */
     public static function of(TaskListInPath $taskList, TasksSummary $summary): self
     {
-        return new self($taskList->declaration->key, $summary->count, $summary->oldestSince, $taskList->declaration->resolvable);
+        return new self($taskList->declaration->key, $summary->count, $summary->oldestSince, $taskList->declaration->resolvable, $taskList->roleIds, TaskListPosting::of($taskList->posting));
     }
 }

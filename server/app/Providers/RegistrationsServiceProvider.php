@@ -120,7 +120,9 @@ use App\Services\Registrations\RegistrationsReferenceHolder;
 use App\Services\Registrations\RegistrationTermsReader;
 use App\Services\Registrations\RosterAuthorization;
 use App\Services\Registrations\SentToPersonColumn;
+use App\Services\Registrations\SessionAccessRecordsInclude;
 use App\Services\Registrations\SessionAttendanceReader;
+use App\Services\Registrations\SessionCheckInTabletsInclude;
 use App\Services\Registrations\SessionHolds;
 use App\Services\Registrations\SessionPasses;
 use App\Services\Registrations\SessionPassNotices;
@@ -128,8 +130,10 @@ use App\Services\Registrations\SessionPassResolver;
 use App\Services\Registrations\SessionPassSentences;
 use App\Services\Registrations\SessionPurchaseNotices;
 use App\Services\Registrations\SessionPurchases;
+use App\Services\Registrations\SessionPurchasesInclude;
 use App\Services\Registrations\SessionPurchaseType;
 use App\Services\Registrations\SessionSignatureRequestsInclude;
+use App\Services\Registrations\SessionWaitlistEntriesInclude;
 use App\Services\Registrations\SignatureRequestEmails;
 use App\Services\Registrations\SignatureRequestLinks;
 use App\Services\Registrations\SignatureRequestNotices;
@@ -223,6 +227,10 @@ final class RegistrationsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
+        $this->app->singleton(SessionAccessRecordsInclude::class);
+        $this->app->singleton(SessionCheckInTabletsInclude::class);
+        $this->app->singleton(SessionWaitlistEntriesInclude::class);
+        $this->app->singleton(SessionPurchasesInclude::class);
         $this->app->singleton(SessionEndings::class);
         $this->app->singleton(SessionEnding::class, SessionEndings::class);
         $this->app->singleton(RegistrationDetails::class, RegistrationDetailsReader::class);
@@ -447,5 +455,9 @@ final class RegistrationsServiceProvider extends ServiceProvider
         foreach ([...RegistrationNotices::entries(), ...SessionPurchaseNotices::entries(), ...WaitlistNotices::entries(), ...SignatureRequestNotices::entries(), ...SessionPassNotices::entries(), ...AttendanceDueNotices::entries(), ...RegistrationMessageNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
+        $this->app->make(RecordIncludes::class)->add(SessionInclude::Purchases, fn (): RecordInclude => $this->app->make(SessionPurchasesInclude::class));
+        $this->app->make(RecordIncludes::class)->add(SessionInclude::WaitlistEntries, fn (): RecordInclude => $this->app->make(SessionWaitlistEntriesInclude::class));
+        $this->app->make(RecordIncludes::class)->add(SessionInclude::CheckInTablets, fn (): RecordInclude => $this->app->make(SessionCheckInTabletsInclude::class));
+        $this->app->make(RecordIncludes::class)->add(SessionInclude::AccessRecords, fn (): RecordInclude => $this->app->make(SessionAccessRecordsInclude::class));
     }
 }

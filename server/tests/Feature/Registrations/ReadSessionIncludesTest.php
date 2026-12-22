@@ -79,7 +79,7 @@ final class ReadSessionIncludesTest extends AttendanceTestCase
         $plain = $this->read($session, $as)->assertStatus(200);
         $response = $this->read($session, $as, $every)->assertStatus(200);
 
-        $this->assertSame(explode(',', $every), $response->json('includable'));
+        $this->assertSame([...explode(',', $every), 'checkInTablets'], $response->json('includable'), 'And the check-in tablets, which an instructor of the class points at it.');
         foreach (['registrations' => 50, 'timeEntries' => 10, 'walkInCodes' => 10, 'signatureRequests' => 50] as $name => $size) {
             $list = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/'.$name.'?returnTotalSize=true&limit='.$size, headers: $as)->assertStatus(200);
             $this->assertSame([$list->json('items'), $list->json('nextCursor'), $list->json('totalSize')], [$response->json('included.'.$name.'.items'), $response->json('included.'.$name.'.nextCursor'), $response->json('included.'.$name.'.totalSize')], "The {$name} are their list's first page.");

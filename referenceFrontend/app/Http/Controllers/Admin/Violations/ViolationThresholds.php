@@ -8,6 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\Setting;
+use App\ApiClient\SettingList;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
@@ -17,9 +18,9 @@ use Illuminate\Container\Attributes\Scoped;
 
 /**
  * The two thresholds of points (docs/design.md VIO-1, VIO-4, OPS-9), the settings `violationSuspendAtPoints`
- * and `violationEndAtPoints`, read together (readSetting) where the person may read the settings: the Violation
- * types page's Thresholds card, its form, and the Tally of a person's Violations tab draw them. For a person
- * who may not read the settings nothing is asked, and each is drawn as not shown.
+ * and `violationEndAtPoints`, read in one call (listSettings, by their keys) where the person may read the
+ * settings: the Violation types page's Thresholds card, its form, and the Tally of a person's Violations tab draw
+ * them. For a person who may not read the settings nothing is asked, and each is drawn as not shown.
  *
  * It is bound for the request, and asking it twice asks once.
  */
@@ -32,11 +33,8 @@ final class ViolationThresholds
     /** The setting of the ending threshold. */
     public const string END = 'violationEndAtPoints';
 
-    /** @var ?PendingCall<Setting> The suspension threshold asked; null until it is, or where the person may not read it. */
-    private ?PendingCall $suspend = null;
-
-    /** @var ?PendingCall<Setting> The ending threshold asked; null until it is, or where the person may not read it. */
-    private ?PendingCall $end = null;
+    /** @var ?PendingCall<SettingList> Both thresholds asked; null until they are, or where the person may not read them. */
+    private ?PendingCall $both = null;
 
     /** Whether the reads have been asked in this request. */
     private bool $asked = false;
@@ -53,7 +51,7 @@ final class ViolationThresholds
     ) {}
 
     /**
-     * Ask for both settings in the request's pool, once, where the person may read them.
+     * Ask for both settings in the request's pool, in one call, once, where the person may read them.
      */
     public function ask(): void
     {
@@ -61,9 +59,8 @@ final class ViolationThresholds
             return;
         }
         $this->asked = true;
-        if ($this->access->mayCall('readSetting')) {
-            $this->suspend = $this->pool->readSetting(self::SUSPEND);
-            $this->end = $this->pool->readSetting(self::END);
+        if ($this->access->mayCall('listSettings')) {
+            $this->both = $this->pool->listSettings(self::SUSPEND.','.self::END);
         }
     }
 
@@ -74,7 +71,7 @@ final class ViolationThresholds
     {
         $this->ask();
 
-        return $this->suspend !== null;
+        return $this->both !== null;
     }
 
     /**
@@ -84,7 +81,7 @@ final class ViolationThresholds
     {
         $this->ask();
 
-        return $this->getResult($this->suspend);
+        return $this->getResult(self::SUSPEND);
     }
 
     /**
@@ -94,7 +91,7 @@ final class ViolationThresholds
     {
         $this->ask();
 
-        return $this->getResult($this->end);
+        return $this->getResult(self::END);
     }
 
     /**
@@ -108,21 +105,30 @@ final class ViolationThresholds
     }
 
     /**
-     * One read's answer.
+     * One threshold, from the answer of the read of both.
      *
-     * @param  ?PendingCall<Setting>  $asked  The read asked; null where it was not.
+     * @param  string  $key  The threshold's setting.
+     * @return Setting|ShownRefusal|null Null where nothing was asked, or the answer holds no such setting.
      */
-    private function getResult(?PendingCall $asked): Setting|ShownRefusal|null
+    private function getResult(string $key): Setting|ShownRefusal|null
     {
-        if ($asked === null) {
+        if ($this->both === null) {
             return null;
         }
         try {
-            $result = $asked->answer();
+            $result = $this->both->answer();
         } catch (UnexpectedAnswer $failure) {
             $result = UnreadableResponse::of($failure);
         }
+        if ($result instanceof Refusal) {
+            return $this->refusals->forPerson($result, 'listSettings');
+        }
+        foreach ($result->items as $setting) {
+            if ($setting->key === $key) {
+                return $setting;
+            }
+        }
 
-        return $result instanceof Refusal ? $this->refusals->forPerson($result, 'readSetting') : $result;
+        return null;
     }
 }

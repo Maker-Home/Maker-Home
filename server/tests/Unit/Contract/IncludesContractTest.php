@@ -7,6 +7,7 @@ namespace Tests\Unit\Contract;
 use App\Contracts\Includes\RecordInclude;
 use App\Enums\Billing\AccountInclude;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Certifications\CertificationInclude;
 use App\Enums\Documents\DocumentInclude;
 use App\Enums\Items\ItemInclude;
 use App\Enums\People\PersonInclude;
@@ -19,9 +20,12 @@ use App\Services\AccessCards\AccessCardsInclude;
 use App\Services\Agreements\PersonAgreementsInclude;
 use App\Services\AppData\AppDataInclude;
 use App\Services\Badges\BadgeEnrollmentsInclude;
+use App\Services\Certifications\CertificationHoldingsInclude;
 use App\Services\Certifications\PersonCertificationHoldingsInclude;
+use App\Services\Certifications\PersonRequirementsInclude;
 use App\Services\Contract\ContractFiles;
 use App\Services\Contract\ContractGenerator;
+use App\Services\DirectorySyncs\ProgramDirectorySyncsInclude;
 use App\Services\Documents\DocumentVersionsInclude;
 use App\Services\IdentityChecks\PersonIdentityChecksInclude;
 use App\Services\Includes\RecordIncludes;
@@ -31,20 +35,27 @@ use App\Services\Items\PersonRecurringItemsInclude;
 use App\Services\Ledger\AccountInvoicesInclude;
 use App\Services\Ledger\AccountPaymentsInclude;
 use App\Services\NoShows\PersonNoShowsInclude;
+use App\Services\NoShows\PersonRegistrationBlocksInclude;
 use App\Services\Payments\AccountPaymentMethodsInclude;
 use App\Services\People\PersonAffiliationsInclude;
+use App\Services\People\PersonNoteInclude;
 use App\Services\Recovery\RecoveryCaseMessagesInclude;
 use App\Services\Recovery\RecoveryCaseNotesInclude;
 use App\Services\Registrations\PersonRegistrationsInclude;
 use App\Services\Registrations\PersonSignatureRequestsInclude;
 use App\Services\Registrations\RegistrationMessagesInclude;
 use App\Services\Registrations\RegistrationsInclude;
+use App\Services\Registrations\SessionAccessRecordsInclude;
+use App\Services\Registrations\SessionCheckInTabletsInclude;
+use App\Services\Registrations\SessionPurchasesInclude;
 use App\Services\Registrations\SessionSignatureRequestsInclude;
+use App\Services\Registrations\SessionWaitlistEntriesInclude;
 use App\Services\Registrations\WalkInCodesInclude;
 use App\Services\Sessions\ProgramSessionsInclude;
 use App\Services\SignIn\PersonalTokensInclude;
 use App\Services\SignIn\SignInSessionsInclude;
 use App\Services\TimeEntries\SessionTimeEntriesInclude;
+use App\Services\Violations\PersonViolationsInclude;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use Illuminate\Routing\Router;
@@ -69,7 +80,7 @@ final class IncludesContractTest extends TestCase
         $schemas = $contract['components']['schemas'] ?? [];
         $this->assertIsArray($schemas);
 
-        $this->assertSame(['messages', 'agreements', 'identityChecks', 'affiliations', 'accessCards', 'certificationHoldings', 'signatureRequests', 'recurringItems', 'signInSessions', 'personalTokens', 'badgeEnrollments', 'registrations', 'noShows'], array_keys($includable), 'In the order of the enum.');
+        $this->assertSame(['messages', 'agreements', 'identityChecks', 'affiliations', 'accessCards', 'certificationHoldings', 'signatureRequests', 'recurringItems', 'signInSessions', 'personalTokens', 'badgeEnrollments', 'registrations', 'noShows', 'note', 'violations', 'requirements', 'registrationBlocks'], array_keys($includable), 'In the order of the enum.');
         $this->assertSame(['type' => 'list', 'permission' => 'messages.message.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 11, 'size' => 10, 'listOperationId' => 'listPersonMessages'], $includable['messages']);
         $this->assertSame([
             'messages' => ['$ref' => '#/components/schemas/messageRecordList'],
@@ -85,7 +96,12 @@ final class IncludesContractTest extends TestCase
             'badgeEnrollments' => ['$ref' => '#/components/schemas/badgeEnrollmentList'],
             'registrations' => ['$ref' => '#/components/schemas/registrationList'],
             'noShows' => ['$ref' => '#/components/schemas/personNoShowList'],
-        ], $schemas['personIncluded']['properties'] ?? null, 'Each is its list\'s own answer.');
+            'note' => ['$ref' => '#/components/schemas/personNote'],
+            'violations' => ['$ref' => '#/components/schemas/violationList'],
+            'requirements' => ['$ref' => '#/components/schemas/personRequirementList'],
+            'registrationBlocks' => ['$ref' => '#/components/schemas/registrationBlockList'],
+        ], $schemas['personIncluded']['properties'] ?? null, 'Each is its list\'s own answer, or the note\'s own.');
+        $this->assertSame(['type' => 'object', 'permission' => 'members.personNote.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 1], $includable['note'], 'The note is one object.');
         $this->assertArrayNotHasKey('required', $schemas['personIncluded']);
         $person = $schemas['person'];
         $this->assertIsArray($person);
@@ -120,12 +136,13 @@ final class IncludesContractTest extends TestCase
         }
     }
 
-    public function test_the_reads_of_an_event_a_program_an_item_a_document_and_who_is_calling_carry_their_includes(): void
+    public function test_the_reads_of_an_event_a_program_a_certification_an_item_a_document_and_who_is_calling_carry_their_includes(): void
     {
         $contract = ContractFiles::read(dirname(__DIR__, 4).'/api/openapi.json');
         $reads = [
-            '/api/v1/sessions/{sessionId}' => ['sessionIncluded', ['registrations' => ['listSessionRegistrations', 50, 'registrantList'], 'timeEntries' => ['listSessionTimeEntries', 10, 'timeEntryList'], 'walkInCodes' => ['listWalkInCodes', 10, 'walkInCodeList'], 'signatureRequests' => ['listSessionSignatureRequests', 50, 'signatureRequestList']]],
-            '/api/v1/programs/{programId}' => ['programIncluded', ['sessions' => ['listProgramSessions', 20, 'sessionList']]],
+            '/api/v1/sessions/{sessionId}' => ['sessionIncluded', ['registrations' => ['listSessionRegistrations', 50, 'registrantList'], 'timeEntries' => ['listSessionTimeEntries', 10, 'timeEntryList'], 'walkInCodes' => ['listWalkInCodes', 10, 'walkInCodeList'], 'signatureRequests' => ['listSessionSignatureRequests', 50, 'signatureRequestList'], 'purchases' => ['listSessionPurchases', 50, 'purchaseList'], 'waitlistEntries' => ['listSessionWaitlistEntries', 100, 'waitlistEntryList'], 'checkInTablets' => ['listSessionCheckInTablets', 200, 'checkInTabletList'], 'accessRecords' => ['listSessionAccessRecords', 25, 'accessRecordList']]],
+            '/api/v1/programs/{programId}' => ['programIncluded', ['sessions' => ['listProgramSessions', 20, 'sessionList'], 'directorySyncs' => ['listDirectorySyncs', 50, 'directorySyncList']]],
+            '/api/v1/certifications/{certificationId}' => ['certificationIncluded', ['holdings' => ['listCertificationHoldings', 50, 'certificationHoldingList']]],
             '/api/v1/items/{itemId}' => ['itemIncluded', ['units' => ['listItemUnits', 50, 'itemUnitList'], 'waitlistEntries' => ['listItemWaitlistEntries', 200, 'itemWaitlistEntryList']]],
             '/api/v1/documents/{documentId}' => ['documentIncluded', ['versions' => ['listDocumentVersions', 50, 'documentVersionList']]],
         ];
@@ -193,10 +210,14 @@ final class IncludesContractTest extends TestCase
             'readPerson: the include badgeEnrollments of App\Enums\People\PersonInclude is added by no part',
             'readPerson: the include registrations of App\Enums\People\PersonInclude is added by no part',
             'readPerson: the include noShows of App\Enums\People\PersonInclude is added by no part',
+            'readPerson: the include note of App\Enums\People\PersonInclude is added by no part',
+            'readPerson: the include violations of App\Enums\People\PersonInclude is added by no part',
+            'readPerson: the include requirements of App\Enums\People\PersonInclude is added by no part',
+            'readPerson: the include registrationBlocks of App\Enums\People\PersonInclude is added by no part',
             'readPerson: the include messages is continued by listNothingAtAll, which is not among the operations written',
         ], array_values(array_filter($this->problems($includes), static fn (string $problem): bool => str_starts_with($problem, 'readPerson: '))));
         $this->assertNotSame([], array_filter($this->problems($includes), static fn (string $problem): bool => str_ends_with($problem, ': the include messages of readPerson is continued by listNothingAtAll, which is no operation that answers a body')), 'The person\'s schema of its includes cannot be written either.');
-        $this->assertSame(['readAccount: it takes include, and no include is added for it', 'readSession: it takes include, and no include is added for it', 'readDocument: it takes include, and no include is added for it', 'readItem: it takes include, and no include is added for it', 'readPerson: it takes include, and no include is added for it', 'readProgram: it takes include, and no include is added for it', 'readRecoveryCase: it takes include, and no include is added for it', 'readRegistration: it takes include, and no include is added for it', 'readCurrentToken: it takes include, and no include is added for it'], $this->problems(new RecordIncludes));
+        $this->assertSame(['readAccount: it takes include, and no include is added for it', 'readSession: it takes include, and no include is added for it', 'readCertification: it takes include, and no include is added for it', 'readDocument: it takes include, and no include is added for it', 'readItem: it takes include, and no include is added for it', 'readPerson: it takes include, and no include is added for it', 'readProgram: it takes include, and no include is added for it', 'readRecoveryCase: it takes include, and no include is added for it', 'readRegistration: it takes include, and no include is added for it', 'readCurrentToken: it takes include, and no include is added for it'], $this->problems(new RecordIncludes));
     }
 
     /**
@@ -212,10 +233,14 @@ final class IncludesContractTest extends TestCase
         $includes->add(PersonInclude::BadgeEnrollments, fn (): RecordInclude => $this->app->make(BadgeEnrollmentsInclude::class));
         $includes->add(PersonInclude::Registrations, fn (): RecordInclude => $this->app->make(PersonRegistrationsInclude::class));
         $includes->add(PersonInclude::NoShows, fn (): RecordInclude => $this->app->make(PersonNoShowsInclude::class));
+        $includes->add(PersonInclude::Note, fn (): RecordInclude => $this->app->make(PersonNoteInclude::class));
+        $includes->add(PersonInclude::Violations, fn (): RecordInclude => $this->app->make(PersonViolationsInclude::class));
+        $includes->add(PersonInclude::Requirements, fn (): RecordInclude => $this->app->make(PersonRequirementsInclude::class));
+        $includes->add(PersonInclude::RegistrationBlocks, fn (): RecordInclude => $this->app->make(PersonRegistrationBlocksInclude::class));
     }
 
     /**
-     * Add the includes of a session's, a program's, an item's and a document's reads, and of the read of who is calling, as their
+     * Add the includes of a session's, a program's, a certification's, an item's and a document's reads, and of the read of who is calling, as their
      * parts add them.
      *
      * @param  RecordIncludes  $includes  The includes.
@@ -226,7 +251,13 @@ final class IncludesContractTest extends TestCase
         $includes->add(SessionInclude::TimeEntries, fn (): RecordInclude => $this->app->make(SessionTimeEntriesInclude::class));
         $includes->add(SessionInclude::WalkInCodes, fn (): RecordInclude => $this->app->make(WalkInCodesInclude::class));
         $includes->add(SessionInclude::SignatureRequests, fn (): RecordInclude => $this->app->make(SessionSignatureRequestsInclude::class));
+        $includes->add(SessionInclude::Purchases, fn (): RecordInclude => $this->app->make(SessionPurchasesInclude::class));
+        $includes->add(SessionInclude::WaitlistEntries, fn (): RecordInclude => $this->app->make(SessionWaitlistEntriesInclude::class));
+        $includes->add(SessionInclude::CheckInTablets, fn (): RecordInclude => $this->app->make(SessionCheckInTabletsInclude::class));
+        $includes->add(SessionInclude::AccessRecords, fn (): RecordInclude => $this->app->make(SessionAccessRecordsInclude::class));
         $includes->add(ProgramInclude::Sessions, fn (): RecordInclude => $this->app->make(ProgramSessionsInclude::class));
+        $includes->add(ProgramInclude::DirectorySyncs, fn (): RecordInclude => $this->app->make(ProgramDirectorySyncsInclude::class));
+        $includes->add(CertificationInclude::Holdings, fn (): RecordInclude => $this->app->make(CertificationHoldingsInclude::class));
         $includes->add(ItemInclude::Units, fn (): RecordInclude => $this->app->make(ItemUnitsInclude::class));
         $includes->add(ItemInclude::WaitlistEntries, fn (): RecordInclude => $this->app->make(ItemWaitlistEntriesInclude::class));
         $includes->add(CurrentTokenInclude::AppData, fn (): RecordInclude => $this->app->make(AppDataInclude::class));

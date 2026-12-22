@@ -79,12 +79,12 @@ final readonly class SessionAccessLog
      *                                                                                                                  where the card is drawn disabled; `confirmFirst` where the server asks a reauthentication
      *                                                                                                                  before it gives the log.
      */
-    public function of(string $sessionId, Request $request, ?PendingCall $asked = null): RedirectResponse|array
+    public function of(string $sessionId, Request $request, PendingCall|AccessRecordList|null $asked = null): RedirectResponse|array
     {
         if (! $this->person->mayCall(self::OPERATION)) {
             return ['shown' => false, 'list' => null, 'refused' => null, 'confirmFirst' => false];
         }
-        $list = $asked !== null ? $asked->answer() : $this->pool->listSessionAccessRecords($sessionId, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE, returnTotalSize: true)->answer();
+        $list = $asked instanceof AccessRecordList ? $asked : ($asked !== null ? $asked->answer() : $this->pool->listSessionAccessRecords($sessionId, cursor: FormInput::query($request, self::CURSOR), limit: self::PAGE, returnTotalSize: true)->answer());
         if (! $list instanceof Refusal) {
             return ['shown' => true, 'list' => $list, 'refused' => null, 'confirmFirst' => false];
         }

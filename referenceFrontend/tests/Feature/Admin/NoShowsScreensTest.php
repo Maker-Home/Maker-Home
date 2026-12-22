@@ -456,7 +456,8 @@ final class NoShowsScreensTest extends SessionsScreenTestCase
         $page->assertSee('data-testid="personNoShows"', false);
         $page->assertSeeInOrder(['No-shows', 'Laser basics', 'Excuse', 'Welding basics', 'Blocks', 'Active', 'End block', 'Declined', 'The class was moved.']);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="endBlock"'));
-        $this->assertSame(['personId' => self::PERSON], $this->api->callsTo('GET', '/api/v1/registrationBlocks')[0]['query']);
+        $this->assertContains('registrationBlocks', explode(',', $this->api->callsTo('GET', '/api/v1/people/'.self::PERSON)[0]['query']['include'] ?? ''), 'The blocks come with the person, as their include.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/registrationBlocks'), 'No list of them is read alone.');
         $page->assertSee('name="personId" value="'.self::PERSON.'"', false);
 
         $this->api->forgetResponses();

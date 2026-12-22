@@ -56,7 +56,7 @@ final readonly class SettingList implements NeighborsRead
      */
     public function page(ListQuery $query): Settings|Refusal
     {
-        return $this->api->listSettings($query->get(ListDeclaration::CURSOR), returnTotalSize: true);
+        return $this->api->listSettings(cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true);
     }
 
     /**

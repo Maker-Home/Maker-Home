@@ -16,6 +16,7 @@ final readonly class ProgramIncluded
      */
     public function __construct(
         public ?SessionList $sessions,
+        public ?DirectorySyncList $directorySyncs,
     ) {}
 
     /**
@@ -29,6 +30,7 @@ final readonly class ProgramIncluded
     {
         return new self(
             sessions: ($data['sessions'] ?? null) === null ? null : SessionList::fromArray(Decode::asObject($data['sessions'] ?? null)),
+            directorySyncs: ($data['directorySyncs'] ?? null) === null ? null : DirectorySyncList::fromArray(Decode::asObject($data['directorySyncs'] ?? null)),
         );
     }
 
@@ -41,6 +43,7 @@ final readonly class ProgramIncluded
     {
         $fields = [];
         $fields['sessions'] = $this->sessions === null ? null : $this->sessions->toArray();
+        $fields['directorySyncs'] = $this->directorySyncs === null ? null : $this->directorySyncs->toArray();
 
         return $fields;
     }

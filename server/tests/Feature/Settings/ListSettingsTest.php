@@ -58,6 +58,17 @@ final class ListSettingsTest extends SystemTestCase
         $this->assertNull($values[$secret->name]);
     }
 
+    public function test_the_filter_by_key_lists_the_settings_of_those_keys_alone_in_name_order(): void
+    {
+        [, $as] = $this->person([Permission::SystemSettingView]);
+
+        $listed = $this->callOperation('GET', '/api/v1/settings?key='.SystemSettings::STORED_LOG_KEEP_DAYS.','.RateLimitSettings::SECURITY_EVENT_KEEP_DAYS.',noSuchSetting', headers: $as)->assertStatus(200);
+
+        $expected = [SystemSettings::STORED_LOG_KEEP_DAYS, RateLimitSettings::SECURITY_EVENT_KEEP_DAYS];
+        sort($expected, SORT_STRING);
+        $this->assertSame($expected, array_column((array) $listed->json('items'), 'key'), 'The keys named, in name order; a key no part declares names none.');
+    }
+
     public function test_each_setting_answers_the_group_its_part_declares_and_what_its_value_names(): void
     {
         [, $as] = $this->person([Permission::SystemSettingView]);

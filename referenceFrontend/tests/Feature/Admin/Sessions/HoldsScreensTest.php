@@ -31,7 +31,8 @@ final class HoldsScreensTest extends SessionsScreenTestCase
             $this->scriptPage();
             $this->api->fallback('GET', '/api/v1/programs/'.self::PROGRAM.'/instructors', 200, A::list([['etag' => '"r93ff465696a373a03886c80d6b9225e0"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
         });
-        $this->assertSame('50', $this->api->callsTo('GET', '/api/v1/sessions/'.self::EVENT.'/purchases')[0]['query']['limit']);
+        $this->assertContains('purchases', explode(',', $this->api->callsTo('GET', '/api/v1/sessions/'.self::EVENT)[0]['query']['include'] ?? ''), 'The holds come with the session, as its include.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessions/'.self::EVENT.'/purchases'), 'No list of them is read alone.');
     }
 
     public function test_an_admin_who_may_manage_registrations_lets_a_hold_go(): void

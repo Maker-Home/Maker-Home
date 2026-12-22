@@ -12288,12 +12288,17 @@ final readonly class ApiClient
      * `GET /api/v1/certifications/{certificationId}`, permission certifications.certification.view.
      *
      * @param  string  $certificationId  The certification's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `holdings`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readCertification(string $certificationId): Certification|Refusal
+    public function readCertification(string $certificationId, ?string $include = null): Certification|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/certifications/{certificationId}', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/certifications/{certificationId}', ['{certificationId}' => rawurlencode((string) $certificationId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -16439,7 +16444,6 @@ final readonly class ApiClient
      * `GET /api/v1/permissions`, permission system.role.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
@@ -18556,15 +18560,19 @@ final readonly class ApiClient
      *
      * `GET /api/v1/settings`, permission system.setting.view.
      *
+     * @param  string|null  $key  Only the settings of these keys, with a comma between, as `violationSuspendAtPoints,violationEndAtPoints`. A key no part declares names none. Left out for every setting.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listSettings(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SettingList|Refusal
+    public function listSettings(?string $key = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SettingList|Refusal
     {
         $query = [];
+        if ($key !== null) {
+            $query['key'] = $key;
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -18675,12 +18683,17 @@ final readonly class ApiClient
      * `GET /api/v1/settings/{settingKey}/neighbors`, permission system.setting.view.
      *
      * @param  string  $settingKey  The setting's key.
+     * @param  string|null  $key  Only the settings of these keys, with a comma between, as `violationSuspendAtPoints,violationEndAtPoints`. A key no part declares names none. Left out for every setting.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readSettingNeighbors(string $settingKey): ListNeighbors|Refusal
+    public function readSettingNeighbors(string $settingKey, ?string $key = null): ListNeighbors|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/settings/{settingKey}/neighbors', ['{settingKey}' => rawurlencode((string) $settingKey)]), [], null, []);
+        $query = [];
+        if ($key !== null) {
+            $query['key'] = $key;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/settings/{settingKey}/neighbors', ['{settingKey}' => rawurlencode((string) $settingKey)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\People;
 use App\ApiClient\ApiPool;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Person;
+use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
 use App\ApiClient\Violation;
 use App\ApiClient\ViolationList;
@@ -20,8 +21,9 @@ use Illuminate\Http\Request;
 
 /**
  * The cards of the Violations section of a person's page ({@see ShowPerson}, docs/design.md VIO-10, ADM-2): a
- * page of the person's violations, the newest that happened first (listPersonViolations), by the cursor the
- * address carries, and the two thresholds of points ({@see ViolationThresholds}), each asked once the person is
+ * page of the person's violations, the newest that happened first: the first page as the person's read gives
+ * it under its include `violations`, a later page by the cursor the address carries (listPersonViolations), and
+ * the two thresholds of points ({@see ViolationThresholds}), each asked once the person is
  * given and only where the section opens. The tally, how many count, the points and the threshold reached,
  * comes with the person's read (`violations`). The last review is the newest review on the violations of the
  * page.
@@ -61,8 +63,11 @@ final class PersonViolationsReader implements PooledReader
     /** @var ?PendingCall<ViolationList> The page of violations; null where it was not asked. */
     private ?PendingCall $violations = null;
 
-    /** @var ?PendingCall<ViolationList> The first page, which the Last review reads where a later page is shown; null where it was not asked. */
+    /** @var ?PendingCall<ViolationList> The first page, which the Last review reads where a later page is shown, read alone where the person's read did not give it; null where it was not asked. */
     private ?PendingCall $firstPage = null;
+
+    /** The first page as the person's read gave it under its include `violations`; null where it did not. */
+    private ?ViolationList $firstIncluded = null;
 
     /**
      * @param  PersonPageRecord  $record  The person, read in the page's first round.
@@ -88,6 +93,9 @@ final class PersonViolationsReader implements PooledReader
         $this->asked = false;
         $this->violations = null;
         $this->firstPage = null;
+        $this->firstIncluded = null;
+        // The first page comes with the person, as its include: the card's first page, and the Last review's.
+        $this->record->include(PersonInclude::Violations);
     }
 
     /**
@@ -101,9 +109,12 @@ final class PersonViolationsReader implements PooledReader
             return;
         }
         $this->asked = true;
-        $this->violations = $this->pool->listPersonViolations($person->id, cursor: $this->cursor, limit: self::PAGE, returnTotalSize: true);
+        $this->firstIncluded = $person->included?->violations;
+        if ($this->cursor !== null || $this->firstIncluded === null) {
+            $this->violations = $this->pool->listPersonViolations($person->id, cursor: $this->cursor, limit: self::PAGE, returnTotalSize: true);
+        }
         // The Last review reads the newest violations, whatever page the table shows.
-        if ($this->cursor !== null) {
+        if ($this->cursor !== null && $this->firstIncluded === null) {
             $this->firstPage = $this->pool->listPersonViolations($person->id, limit: self::PAGE);
         }
         $this->thresholds->ask();
@@ -118,10 +129,10 @@ final class PersonViolationsReader implements PooledReader
     public function shown(): array
     {
         $this->ask();
-        $list = $this->violations?->answer();
+        $list = $this->violations === null ? $this->firstIncluded : $this->violations->answer();
         $violations = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listPersonViolations') : $list;
         $lastReviewed = null;
-        $first = $this->firstPage === null ? $violations : $this->firstPage->answer();
+        $first = $this->cursor === null ? $violations : ($this->firstIncluded ?? $this->firstPage?->answer());
         foreach ($first instanceof ViolationList ? $first->items : [] as $violation) {
             if ($violation->review !== null && ($lastReviewed === null || $violation->review->reviewedAt > $lastReviewed->review?->reviewedAt)) {
                 $lastReviewed = $violation;

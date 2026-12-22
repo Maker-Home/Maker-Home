@@ -135,9 +135,13 @@ final class OnboardingProgramStepsTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/programs/'.A::id('orientation'), 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
         $this->api->respondWithFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
-        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $steps = InPlace::part($html, ShowOnboardingPerson::STEPS);
 
-        $this->assertMatchesRegularExpression('#data-testid="stepRefused">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="overLimit">.*Too many requests\. Try again in a minute\.#s', $steps);
+        $this->assertStringContainsString('data-testid="stepRefused"', $steps, 'The step stands where the program\'s fields would be.');
+        $this->assertStringNotContainsString('Too many requests. Try again in a minute.', $steps, 'A refusal for the rate limit says nothing of its own in the step.');
+        $this->assertSame(1, substr_count($html, 'data-testid="overLimit"'), 'The page says once at the top how long to wait.');
+        $this->assertStringContainsString('Too many requests. Wait 60 seconds and reload.', $html);
         $this->assertStringNotContainsString('data-testid="stepPhoto"', $steps, 'No field step of no program is drawn.');
         $this->assertStringNotContainsString('id="stepDateOfBirth"', $steps);
         $this->assertStringNotContainsString('id="stepGrant"', $steps);
@@ -154,9 +158,12 @@ final class OnboardingProgramStepsTest extends PortalTestCase
         $this->api->respondWithFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
         $this->api->respond('GET', '/api/v1/profileFields', 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
 
-        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $steps = InPlace::part($html, ShowOnboardingPerson::STEPS);
 
-        $this->assertMatchesRegularExpression('#id="stepEmergencyContact".*data-testid="stepRefused">.*Too many requests\. Try again in a minute\..*id="stepGrant"#s', $steps);
+        $this->assertMatchesRegularExpression('#id="stepEmergencyContact".*data-testid="stepRefused">.*id="stepGrant"#s', $steps, 'The step stands where the fields would be.');
+        $this->assertStringNotContainsString('Too many requests. Try again in a minute.', $steps, 'A refusal for the rate limit says nothing of its own in the step.');
+        $this->assertSame(1, substr_count($html, 'data-testid="overLimit"'), 'The page says once at the top how long to wait.');
         $this->assertStringNotContainsString('id="stepProfileFieldskills"', $steps);
     }
 

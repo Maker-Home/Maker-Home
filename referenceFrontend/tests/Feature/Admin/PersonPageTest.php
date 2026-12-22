@@ -51,18 +51,13 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/tokens/current',
             'GET /api/v1/organization',
             'GET /api/v1/people/'.self::OTHER,
-            'GET /api/v1/people/'.self::OTHER.'/note',
-            'GET /api/v1/people/'.self::OTHER.'/requirements',
             'GET /api/v1/people/'.self::OTHER.'/account',
             'GET /api/v1/people/'.self::OTHER.'/recoveryCases',
             'GET /api/v1/people/'.self::OTHER.'/creditPayoutOrders',
-            'GET /api/v1/registrationBlocks',
-            'GET /api/v1/people/'.self::OTHER.'/violations',
-            'GET /api/v1/settings/violationSuspendAtPoints',
-            'GET /api/v1/settings/violationEndAtPoints',
+            'GET /api/v1/settings',
             'GET /api/v1/people/'.self::OTHER.'/activity',
         ], $asked, 'No later page of the messages, chat services, people or audit entries are read when the page opens, and every list a card draws comes with the person or the account.');
-        $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,registrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,note,recurringItems,requirements,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,registrations,noShows,registrationBlocks,violations'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
     }
 
@@ -379,7 +374,7 @@ final class PersonPageTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,registrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
+        $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,registrations,noShows,registrationBlocks,violations'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON], array_column($this->api->calls, 'path'), 'The messages come with the person, and the chat services are read by the form, not the page.');
         $page->assertSeeInOrder(['data-testid="sectionMessages"', 'data-testid="messages"'], false);
         $page->assertSeeInOrder(['data-testid="messages"', 'From', 'Message', 'Channel', 'Sent', 'Status', 'System', 'Membership lapsed', 'Test', 'Email', 'Sent', 'System', 'Membership renewed', 'Chat message', 'Failed'], false);

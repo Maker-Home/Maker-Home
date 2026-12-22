@@ -1,6 +1,6 @@
 {{--
     Every task list's settings, listed (App\Http\Controllers\Admin\TaskLists\ListTaskListSettings, QUE-3, QUE-4):
-    $taskLists holds each catalogue key's task list as readTaskList answered it, or its refusal fit to show. Each
+    $taskLists holds each catalogue key's task list as listTaskLists or readTaskList answered it, or its refusal fit to show. Each
     task list is shown by its name, which leads to its tasks, with how many tasks wait for the person, how
     many roles handle it and what it sends to chat; Settings opens its settings in a modal over this page
     (a page of its own with script off), whose save closes into this list redrawn in place

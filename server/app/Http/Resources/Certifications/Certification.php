@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Certifications;
 
+use App\Contracts\Includes\RecordIncludeName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Certifications\CertificationInclude;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Permissions\GrantedWithin;
@@ -14,8 +16,10 @@ use App\Http\Resources\Requirements\Requirement;
 use App\Models\Certifications\Certification as CertificationRecord;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
+use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
+use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
@@ -48,6 +52,9 @@ final readonly class Certification
      * @param  list<Requirement>  $requirements  What a person must have before it is granted to them, in the order shown: an agreement signed, an ID check on record, or a credential; empty for none.
      * @param  ?CertificationRequiredBy  $requiredBy  The tools, the areas and the programs that require it, those the caller may see. Given by the read alone.
      * @param  ?list<Reference>  $instructorPrograms  The programs not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every program, as a program gives its own instructor certification; null for anyone else, and in every write's answer.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<CertificationInclude>  $includable  Every include this caller may be given for this certification, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
+     * @param  ?list<CertificationInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
      */
     public function __construct(
         public PublicId $id,
@@ -74,7 +81,38 @@ final readonly class Certification
         #[ReadAlone] #[Derived] public ?CertificationRequiredBy $requiredBy = null,
         /** @var ?list<Reference> The programs not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every program, as a program gives its own instructor certification; null for anyone else, and in every write's answer. */
         #[ReadAlone] #[Derived] #[References('program')] public ?array $instructorPrograms = null,
+        /** @var array<string, object> */
+        #[IncludeDependent(CertificationInclude::class)] public ?array $included = null,
+        /** @var list<CertificationInclude> */
+        #[IncludeDependent(CertificationInclude::class)] public ?array $includable = null,
+        /** @var list<CertificationInclude> */
+        #[IncludeDependent(CertificationInclude::class)] public ?array $includeWaiting = null,
     ) {}
+
+    /**
+     * The certification with what its read gives beside it for the includes named.
+     *
+     * @param  Included  $included  What the reader of includes gave.
+     */
+    public function withIncluded(Included $included): self
+    {
+        return clone ($this, [
+            'included' => $included->values,
+            'includable' => self::recordIncludes($included->includable),
+            'includeWaiting' => self::recordIncludes($included->waiting),
+        ]);
+    }
+
+    /**
+     * The includes of a certification among some names, in their order.
+     *
+     * @param  list<RecordIncludeName>  $names  The names.
+     * @return list<CertificationInclude>
+     */
+    private static function recordIncludes(array $names): array
+    {
+        return array_values(array_filter($names, static fn (RecordIncludeName $name): bool => $name instanceof CertificationInclude));
+    }
 
     /**
      * The answer for a certification.

@@ -174,7 +174,10 @@ final readonly class ShowSession
             return $unopened;
         }
         $this->person->token();
-        $session = $this->pool->readSession($sessionId, SessionInclude::Registrations->value)->answer();
+        // The session with the parts its cards draw, each as an include of its read; a later page of the access
+        // record, where the address asks for one, is read of its own list.
+        $includes = [SessionInclude::Registrations, SessionInclude::Purchases, SessionInclude::WaitlistEntries, SessionInclude::CheckInTablets, ...(FormInput::query($request, SessionAccessLog::CURSOR) === null ? [SessionInclude::AccessRecords] : [])];
+        $session = $this->pool->readSession($sessionId, implode(',', array_map(static fn (SessionInclude $include): string => $include->value, $includes)))->answer();
         if ($session instanceof Refusal) {
             return $this->responses->refusedPage($session, 'readSession', 'Session');
         }
@@ -186,9 +189,9 @@ final readonly class ShowSession
         // The cards' reads need only the session too, so they go in the same round.
         $relationships = Relationships::toSession($session, $this->person->id());
         $askedRegistrants = $this->registrants->ask($sessionId, FormInput::query($request, SessionRegistrants::CURSOR), $relationships);
-        $askedAccessLog = $session->registration === SessionRegistration::Here ? $this->accessLog->ask($sessionId, $request) : null;
-        $askedHolds = $this->holds->ask($sessionId);
-        $askedTablets = $this->tablets->ask($sessionId);
+        $askedAccessLog = $session->registration === SessionRegistration::Here ? $session->included->accessRecords ?? $this->accessLog->ask($sessionId, $request) : null;
+        $askedHolds = $session->included->purchases ?? $this->holds->ask($sessionId);
+        $askedTablets = $session->included->checkInTablets ?? $this->tablets->ask($sessionId);
         $this->pool->send();
         $this->reader->askAfterProgram();
         $this->pool->send();

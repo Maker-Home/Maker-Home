@@ -62,9 +62,8 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#Chat: <a [^>]+>laser-old</a>.*Not yet.*Chat could not be reached\. Nothing was changed, and the next sync tries again\.#s', $card);
         $this->assertStringNotContainsString('data-testid="addProgramDirectorySync"', $card);
         $this->assertSame([], $this->api->callsTo('GET', self::SERVICES));
-        $call = $this->api->callsTo('GET', self::CHANNELS)[0];
-        $this->assertSame('completedProgram', $call['query']['set']);
-        $this->assertSame(A::id('program'), $call['query']['recordId']);
+        $this->assertContains('directorySyncs', explode(',', $this->api->callsTo('GET', '/api/v1/programs/'.A::id('program'))[0]['query']['include'] ?? ''), 'The program\'s syncs come with the program, as its include.');
+        $this->assertSame([], $this->api->callsTo('GET', self::CHANNELS), 'No list of them is read alone.');
     }
 
     public function test_the_card_reads_the_syncs_of_each_certification_s_holders_and_names_the_directory_each_follows(): void
@@ -76,8 +75,8 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
 
         $this->assertMatchesRegularExpression('#laser-cutting</a>.*data-testid="programDirectorySyncDirectory"[^>]*>Program directory: Laser cutting<.*laser-safety</a>.*data-testid="programDirectorySyncDirectory"[^>]*>Certification directory: Laser safety<#s', $card);
         $calls = $this->api->callsTo('GET', self::CHANNELS);
-        $this->assertSame(['completedProgram', A::id('program')], [$calls[0]['query']['set'], $calls[0]['query']['recordId']]);
-        $this->assertSame(['certificationHolders', A::id('safety')], [$calls[1]['query']['set'], $calls[1]['query']['recordId']]);
+        $this->assertCount(1, $calls, 'The program\'s own come with the program; each certification\'s holders\' are read of the list.');
+        $this->assertSame(['certificationHolders', A::id('safety')], [$calls[0]['query']['set'], $calls[0]['query']['recordId']]);
     }
 
     public function test_a_program_with_no_sync_says_so_and_offers_sync_to_the_one_service_with_its_directory_fixed(): void

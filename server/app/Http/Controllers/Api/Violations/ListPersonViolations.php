@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Violations;
 
-use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Violations\Violation;
 use App\Models\People\Person;
 use App\Services\Permissions\RecordPermissions;
-use App\Services\Violations\ViolationAuthorization;
-use App\Services\Violations\ViolationResources;
-use App\Services\Violations\Violations;
+use App\Services\Violations\PersonViolationsInclude;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -27,17 +25,9 @@ use App\Support\Refusal;
 final readonly class ListPersonViolations
 {
     /**
-     * @param  Violations  $violations  The violations.
-     * @param  ViolationAuthorization  $authorization  What a limited caller reaches.
-     * @param  Authorizer  $permissions  Whether the caller reaches the person as their own or a guardian.
-     * @param  ViolationResources  $resources  Each row.
+     * @param  PersonViolationsInclude  $include  The page, built as the include of the person's read builds it.
      */
-    public function __construct(
-        private Violations $violations,
-        private ViolationAuthorization $authorization,
-        private Authorizer $permissions,
-        private ViolationResources $resources,
-    ) {}
+    public function __construct(private PersonViolationsInclude $include) {}
 
     /**
      * One page of the person's violations.
@@ -49,20 +39,11 @@ final readonly class ListPersonViolations
      */
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
-        $caller = Caller::of($request);
-        $areaKeys = $this->authorization->areaKeys($caller, Permission::MembersViolationView);
-        $toldOnly = false;
-        if ($areaKeys !== null && $this->permissions->checkRecord($caller, Permission::MembersViolationMineView, $personId) === true) {
-            [$areaKeys, $toldOnly] = [null, true];
-        }
-        if ($areaKeys === []) {
+        $page = $this->include->page($personId, $request->page(), Caller::of($request));
+        if ($page instanceof Refusal && $page->code === RefusalCode::PermissionMissing) {
             return RecordPermissions::notPermitted($request, Permission::MembersViolationView);
         }
-        $page = $this->violations->pageOfPerson($personId, $request->page(), $toldOnly, $areaKeys);
-        if ($page instanceof Refusal) {
-            return $page;
-        }
 
-        return $page->withItems($this->resources->of($page->items));
+        return $page;
     }
 }

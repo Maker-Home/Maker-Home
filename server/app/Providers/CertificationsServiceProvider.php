@@ -17,6 +17,7 @@ use App\Contracts\Search\SearchSource;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\SearchGroup;
+use App\Enums\Certifications\CertificationInclude;
 use App\Enums\People\PersonInclude;
 use App\Http\Controllers\Api\Certifications\ReadCertification;
 use App\Http\Controllers\Api\Certifications\ReadCertificationHolding;
@@ -34,6 +35,7 @@ use App\Services\Audit\AuditRecordNames;
 use App\Services\Certifications\CarriedPermissionGrants;
 use App\Services\Certifications\CertificationActivitySource;
 use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\CertificationHoldingsInclude;
 use App\Services\Certifications\CertificationLimits;
 use App\Services\Certifications\CertificationList;
 use App\Services\Certifications\CertificationMoments;
@@ -58,6 +60,8 @@ use App\Services\Certifications\OnboardingReads;
 use App\Services\Certifications\PermissionsChangedToSystemAdmins;
 use App\Services\Certifications\PermissionsColumns;
 use App\Services\Certifications\PersonCertificationHoldingsInclude;
+use App\Services\Certifications\PersonRequirementsInclude;
+use App\Services\Certifications\PersonRequirementsReader;
 use App\Services\Certifications\RequirementOverrides;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Programs\Programs;
@@ -105,6 +109,7 @@ final class CertificationsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
+        $this->app->singleton(PersonRequirementsInclude::class);
         $this->app->singleton(CertificationRepository::class, HandGrants::class);
         $this->app->singleton(ClassCertifications::class, ClassGrants::class);
         $this->app->singleton(GrantedCertifications::class, GrantedCertificationReader::class);
@@ -139,6 +144,8 @@ final class CertificationsServiceProvider extends ServiceProvider
         $this->app->singleton(OnboardingReads::class);
         $this->app->singleton(PermissionsChangedToSystemAdmins::class);
         $this->app->singleton(PersonCertificationHoldingsInclude::class);
+        $this->app->singleton(CertificationHoldingsInclude::class);
+        $this->app->singleton(PersonRequirementsReader::class);
         $this->app->singleton(RequirementOverrides::class);
         $this->app->singleton(Requirements::class);
         $this->app->singleton(RequirementsMet::class);
@@ -167,6 +174,7 @@ final class CertificationsServiceProvider extends ServiceProvider
         $this->app->make(GrantLimitRecords::class)->add(HoldingLimitType::Program, fn (string $id): bool => $this->app->make(Programs::class)->record($id) !== null);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(CertificationReferenceHolder::class));
         $this->app->make(RecordIncludes::class)->add(PersonInclude::CertificationHoldings, fn (): RecordInclude => $this->app->make(PersonCertificationHoldingsInclude::class));
+        $this->app->make(RecordIncludes::class)->add(CertificationInclude::Holdings, fn (): RecordInclude => $this->app->make(CertificationHoldingsInclude::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Certification, fn (): ActivitySource => $this->app->make(CertificationActivitySource::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Certifications, fn (): SearchSource => $this->app->make(CertificationsSearchSource::class));
         $catalogue = $this->app->make(NotificationCatalogue::class);
@@ -178,5 +186,6 @@ final class CertificationsServiceProvider extends ServiceProvider
             $schedule->job(AnnounceCertificationMoments::class)->name(AnnounceCertificationMoments::key())->dailyAt('09:00')
                 ->timezone($this->app->make(ScheduledJobEvents::class)->organizationTimeZone());
         });
+        $this->app->make(RecordIncludes::class)->add(PersonInclude::Requirements, fn (): RecordInclude => $this->app->make(PersonRequirementsInclude::class));
     }
 }

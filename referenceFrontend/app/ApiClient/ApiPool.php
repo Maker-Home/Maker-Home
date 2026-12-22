@@ -5117,11 +5117,17 @@ final class ApiPool
      * `GET /api/v1/certifications/{certificationId}`, permission certifications.certification.view.
      *
      * @param  string  $certificationId  The certification's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `holdings`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<Certification>
      */
-    public function readCertification(string $certificationId): PendingCall
+    public function readCertification(string $certificationId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readCertification', strtr('/api/v1/certifications/{certificationId}', ['{certificationId}' => rawurlencode((string) $certificationId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readCertification', strtr('/api/v1/certifications/{certificationId}', ['{certificationId}' => rawurlencode((string) $certificationId)]), $query, [],
             static fn (Response $response): Certification => Certification::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -6861,7 +6867,6 @@ final class ApiPool
      * `GET /api/v1/permissions`, permission system.role.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PermissionList>
      */
@@ -7986,14 +7991,18 @@ final class ApiPool
      *
      * `GET /api/v1/settings`, permission system.setting.view.
      *
+     * @param  string|null  $key  Only the settings of these keys, with a comma between, as `violationSuspendAtPoints,violationEndAtPoints`. A key no part declares names none. Left out for every setting.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<SettingList>
      */
-    public function listSettings(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listSettings(?string $key = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
+        if ($key !== null) {
+            $query['key'] = $key;
+        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -8028,11 +8037,17 @@ final class ApiPool
      * `GET /api/v1/settings/{settingKey}/neighbors`, permission system.setting.view.
      *
      * @param  string  $settingKey  The setting's key.
+     * @param  string|null  $key  Only the settings of these keys, with a comma between, as `violationSuspendAtPoints,violationEndAtPoints`. A key no part declares names none. Left out for every setting.
      * @return PendingCall<ListNeighbors>
      */
-    public function readSettingNeighbors(string $settingKey): PendingCall
+    public function readSettingNeighbors(string $settingKey, ?string $key = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readSettingNeighbors', strtr('/api/v1/settings/{settingKey}/neighbors', ['{settingKey}' => rawurlencode((string) $settingKey)]), [], [],
+        $query = [];
+        if ($key !== null) {
+            $query['key'] = $key;
+        }
+
+        return $this->waiting[] = new PendingCall('readSettingNeighbors', strtr('/api/v1/settings/{settingKey}/neighbors', ['{settingKey}' => rawurlencode((string) $settingKey)]), $query, [],
             static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 

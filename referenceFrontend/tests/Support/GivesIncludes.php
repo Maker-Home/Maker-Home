@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\ApiClient\AccountInclude;
+use App\ApiClient\CertificationInclude;
 use App\ApiClient\DocumentInclude;
 use App\ApiClient\ItemInclude;
 use App\ApiClient\PersonInclude;
@@ -14,7 +15,8 @@ use App\ApiClient\SessionInclude;
 /**
  * A test transport's read of a person, of a payer's account, of a session, of a program, of an item or of a document that names
  * includes, answered as the server answers it (docs/design.md API-25): each include named is the first page of its
- * list, the list under the record's path (the person's, for an account) that bears its name, as the test scripted that list's answer, given beside the record under
+ * list, the list under the record's path (the person's, for an account) that bears its name, or for a list of every
+ * record of its type the list kept to the record, as the test scripted that list's answer, given beside the record under
  * `included` and offered in `includable`; an include whose list the test scripted no answer for, or
  * refused as not found or not permitted, is left out, as the server leaves out one the caller may not be
  * given; one whose list the test scripted as failing otherwise is offered and not given, as the server
@@ -28,7 +30,14 @@ use App\ApiClient\SessionInclude;
 trait GivesIncludes
 {
     /** The reads whose includes are lists under the record's path: a person, the account a payer has, a session, a program, an item and a document. */
-    private const string READS_WITH_INCLUDES = '#^(/api/v1/(people|sessions|programs|items|documents)/[A-Za-z0-9]+)(/account)?$#';
+    private const string READS_WITH_INCLUDES = '#^(/api/v1/(people|sessions|programs|items|documents|certifications)/[A-Za-z0-9]+)(/account)?$#';
+
+    /** The includes whose list is one of every record of its type, kept to the record by a filter: the list's path, by the read's part and the include's name. */
+    private const array LISTS_OF_EVERY_RECORD = [
+        'people registrationBlocks' => '/api/v1/registrationBlocks',
+        'programs directorySyncs' => '/api/v1/directorySyncs',
+        'certifications holdings' => '/api/v1/certificationHoldings',
+    ];
 
     /**
      * The answer to a read with each include it names given as the server gives it.
@@ -60,6 +69,7 @@ trait GivesIncludes
             $matched[2] === 'programs' => ProgramInclude::cases(),
             $matched[2] === 'items' => ItemInclude::cases(),
             $matched[2] === 'documents' => DocumentInclude::cases(),
+            $matched[2] === 'certifications' => CertificationInclude::cases(),
             default => PersonInclude::cases(),
         };
         $every = array_map(static fn (\BackedEnum $include): string => (string) $include->value, $cases);
@@ -67,7 +77,7 @@ trait GivesIncludes
             if (array_key_exists($name, $included) || in_array($name, $includable, true) || in_array($name, $waiting, true)) {
                 continue;
             }
-            $path = $matched[1].'/'.$name;
+            $path = self::LISTS_OF_EVERY_RECORD[$matched[2].' '.$name] ?? $matched[1].'/'.$name;
             $list = in_array($name, $named, true) ? $this->takeResponse('GET', $path) : $this->peekResponse('GET', $path);
             if ($list === null || in_array($list[0], [403, 404], true)) {
                 continue;

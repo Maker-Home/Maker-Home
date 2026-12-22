@@ -70,6 +70,21 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid="certificationHolders"', $form, 'The holders stand after the form.');
     }
 
+    public function test_the_page_reads_the_certification_with_its_holders_and_no_area_alone(): void
+    {
+        $this->signInHolding([...self::KEEPER, 'certifications.certificationHolding.view', 'access.area.view']);
+        $this->script(self::certification());
+
+        $this->get('/admin/certifications/'.self::id())->assertOk();
+
+        $this->assertSame('holdings', $this->api->callsTo('GET', '/api/v1/certifications/'.self::id())[0]['query']['include'] ?? null, 'The holders\' first page comes with the certification.');
+        $this->assertSame(
+            ['/api/v1/tokens/current', '/api/v1/certifications/'.self::id(), '/api/v1/savedViews', '/api/v1/areas', '/api/v1/documents', '/api/v1/permissions', '/api/v1/documents'],
+            array_column($this->api->callsBesideTheOrganization(), 'path'),
+            'No list of holders, no area read alone, and the catalogue in one page: beside the frame, the certification, the holders\' saved views, the areas with what each requires, the agreements and the documents its form offers, and the catalogue.',
+        );
+    }
+
     public function test_the_form_asks_of_renewal_only_while_it_expires_and_of_each_way_only_while_it_is_ticked(): void
     {
         $this->signInHolding(self::KEEPER);

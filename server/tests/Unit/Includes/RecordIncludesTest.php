@@ -84,11 +84,11 @@ final class RecordIncludesTest extends TestCase
         $this->assertCount(1, $object->of('listPeople'), 'An object with its resource and no size is made.');
     }
 
-    public function test_the_application_adds_a_persons_fourteen_includes_and_an_accounts_three(): void
+    public function test_the_application_adds_a_persons_seventeen_includes_and_an_accounts_three(): void
     {
         $includes = $this->app->make(RecordIncludes::class);
 
-        $this->assertSame(['messages', 'agreements', 'identityChecks', 'affiliations', 'accessCards', 'certificationHoldings', 'signatureRequests', 'recurringItems', 'signInSessions', 'personalTokens', 'badgeEnrollments', 'registrations', 'noShows'], array_map(static fn (RecordInclude $include): string => (string) $include->name()->value, $includes->of('readPerson')));
+        $this->assertSame(['messages', 'agreements', 'identityChecks', 'affiliations', 'accessCards', 'certificationHoldings', 'signatureRequests', 'recurringItems', 'signInSessions', 'personalTokens', 'badgeEnrollments', 'registrations', 'noShows', 'note', 'violations', 'requirements', 'registrationBlocks'], array_map(static fn (RecordInclude $include): string => (string) $include->name()->value, $includes->of('readPerson')));
         $this->assertSame(['paymentMethods', 'invoices', 'payments'], array_map(static fn (RecordInclude $include): string => (string) $include->name()->value, $includes->of('readAccount')));
     }
 

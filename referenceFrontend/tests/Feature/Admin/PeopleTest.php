@@ -448,7 +448,7 @@ final class PeopleTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/households/HouseHou'), 'The household comes with the person\'s record.');
         $this->assertSame([], $this->api->callsTo('GET', $person.'/memberships'), 'So do the memberships not ended.');
         $this->assertSame([], $this->api->callsTo('GET', $person.'/roleGrants'), 'So do the roles they hold.');
-        $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,registrations,noShows'], $this->api->callsTo('GET', $person)[0]['query'], 'The messages come with the person, for the Messages section.');
+        $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,requirements,certificationHoldings,accessCards,badgeEnrollments,registrations,noShows,registrationBlocks,violations'], $this->api->callsTo('GET', $person)[0]['query'], 'The messages come with the person, for the Messages section.');
         $page->assertSeeInOrder(['data-testid="sectionMessages"', 'data-testid="messages"', 'This could not be read just now.'], false)->assertDontSee('Contact details');
         self::assertNothingInline($page);
     }

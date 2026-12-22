@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Roles;
 
 use App\Enums\Catalogue\Permission as PermissionKey;
 use App\Enums\Catalogue\Relationship;
-use App\Http\Requests\PagedListRequest;
+use App\Http\Requests\Roles\ListPermissionsRequest;
 use App\Http\Resources\Roles\BuiltInPermissionHolder;
 use App\Http\Resources\Roles\Permission;
 use App\Http\Resources\Roles\PermissionList;
@@ -35,10 +35,10 @@ final readonly class ListPermissions
     /**
      * One page of the catalogue.
      *
-     * @param  PagedListRequest  $request  The page.
+     * @param  ListPermissionsRequest  $request  The page, as large as the catalogue.
      * @return PermissionList|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function __invoke(PagedListRequest $request): PermissionList|Refusal
+    public function __invoke(ListPermissionsRequest $request): PermissionList|Refusal
     {
         $entries = $this->entries->all();
         $rows = [];

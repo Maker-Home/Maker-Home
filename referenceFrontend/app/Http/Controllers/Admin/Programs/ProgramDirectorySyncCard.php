@@ -50,18 +50,19 @@ final readonly class ProgramDirectorySyncCard
     ) {}
 
     /**
-     * The program's syncs, added to the request's pool, as {@see of()} reads them: the completers' first,
-     * then each certification's holders'; null where the person may not list syncs.
+     * The program's syncs, as {@see of()} reads them: the completers' first, as the program's read gave them
+     * under its include `directorySyncs`, or added to the request's pool where it did not, then each
+     * certification's holders', added to the pool; null where the person may not list syncs.
      *
      * @param  Program  $program  The program.
-     * @return ?list<PendingCall<DirectorySyncList>>
+     * @return ?list<PendingCall<DirectorySyncList>|DirectorySyncList>
      */
     public function ask(Program $program): ?array
     {
         if (! $this->access->mayCall('listDirectorySyncs')) {
             return null;
         }
-        $asked = [$this->pool->listDirectorySyncs(PeopleSetKey::CompletedProgram, $program->id, limit: self::MOST)];
+        $asked = [$program->included->directorySyncs ?? $this->pool->listDirectorySyncs(PeopleSetKey::CompletedProgram, $program->id, limit: self::MOST)];
         foreach ($program->grantedCertifications ?? [] as $certification) {
             $asked[] = $this->pool->listDirectorySyncs(PeopleSetKey::CertificationHolders, $certification->id, limit: self::MOST);
         }
@@ -73,7 +74,7 @@ final readonly class ProgramDirectorySyncCard
      * The card's facts.
      *
      * @param  Program  $program  The program.
-     * @param  ?list<PendingCall<DirectorySyncList>>  $asked  The program's syncs, asked ({@see ask()}); null to read them here.
+     * @param  ?list<PendingCall<DirectorySyncList>|DirectorySyncList>  $asked  The program's syncs, asked ({@see ask()}); null to read them here.
      * @return array{list: list<DirectorySync>|ShownRefusal|null, services: list<DirectorySyncTransport>}
      */
     public function of(Program $program, ?array $asked = null): array
@@ -84,7 +85,7 @@ final readonly class ProgramDirectorySyncCard
         if ($asked !== null) {
             $list = [];
             foreach ($asked as $call) {
-                $listed = $call->answer();
+                $listed = $call instanceof PendingCall ? $call->answer() : $call;
                 if ($listed instanceof Refusal) {
                     $list = $this->refusals->forPerson($listed, 'listDirectorySyncs');
 

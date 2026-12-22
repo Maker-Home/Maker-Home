@@ -953,6 +953,22 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertSame([], array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => str_starts_with((string) $call['path'], '/api/v1/settings/')), 'No setting is read to draw the program.');
     }
 
+    public function test_the_programs_page_reads_its_completers_syncs_with_the_program_as_its_include(): void
+    {
+        $this->signInHolding([self::VIEW, 'messages.directorySync.view']);
+        $this->api->respond('GET', $this->programPath('members'), 200, self::program('members'));
+        $this->api->fallback('GET', $this->programPath('members').'/sessions', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/directorySyncs', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/directorySyncTransports', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass()], 'lineTypes' => []]);
+
+        $this->get('/admin/programs/'.A::id('members'))->assertOk();
+
+        $this->assertSame('sessions,directorySyncs', $this->api->callsTo('GET', $this->programPath('members'))[0]['query']['include'] ?? null);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/directorySyncs'), 'The completers\' syncs come with the program, and no list of them is read alone.');
+        $this->assertSame(['/api/v1/tokens/current', $this->programPath('members'), $this->programPath('members').'/instructors', '/api/v1/rosterTypes', '/api/v1/profileFields', '/api/v1/documents', '/api/v1/sessions', '/api/v1/directorySyncTransports'], array_column($this->api->callsBesideTheOrganization(), 'path'), 'Beside the frame, the program with its parts, and what its cards and its form draw.');
+    }
+
     public function test_the_deadlines_table_is_drawn_disabled_whole_with_the_kits_words_for_a_person_who_may_not_change_the_program(): void
     {
         $this->signInHolding([self::VIEW]);

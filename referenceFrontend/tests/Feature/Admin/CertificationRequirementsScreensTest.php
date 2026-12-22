@@ -210,10 +210,10 @@ final class CertificationRequirementsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([
             A::agreement('lift', 1, ['title' => 'Lifting rules']), A::agreement('yard', 2, ['title' => 'Yard rules']), A::agreement('building', 1, ['title' => 'Building rules']),
         ]));
-        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building')]));
-        $this->api->fallback('GET', '/api/v1/areas/'.A::id('main'), 200, ['hardware' => [], 'certifications' => [], 'requirements' => [
+        // Each row of the list of areas carries what the area requires, so no area is read alone.
+        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([['requirements' => [
             ['type' => 'agreement', 'document' => $building['document'], 'from' => null], ['type' => 'agreement', 'document' => $yard['document'], 'from' => null], ['type' => 'identityCheck', 'document' => null, 'from' => null],
-        ]] + PlaceScreensTest::area('main', 'Main building'));
+        ]] + PlaceScreensTest::area('main', 'Main building')]));
         $this->api->fallback('GET', '/api/v1/certificationHoldings', 200, A::list([]));
     }
 

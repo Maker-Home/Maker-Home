@@ -12,14 +12,22 @@
     button to sign in again) stays in the page as it is.
 
     `drawn` is a refusal the box draws beside its own form, which is then not said again here.
+
+    Where a call of this load was refused for a rate limit (App\Services\Api\OverLimitWait, SEC-48), one line
+    says so first, with how long to wait, and every refusal of that code in the page says nothing of its own
+    (<x-refusal>), so the page keeps its header and shows the one line.
 --}}
 @props(['drawn' => null])
 @php
     $said = app(\App\Support\Kit\PageNotices::class)->take($drawn);
+    $overLimit = app(\App\Services\Api\OverLimitWait::class)->sentence();
 @endphp
+@if ($overLimit !== null)
+    <div class="alert alert-warning" role="alert" data-mh-notice data-testid="overLimit">{{ $overLimit }}</div>
+@endif
 @if ($said !== null && $said['done'] !== null)
     <div class="alert alert-success" role="status" data-mh-notice data-testid="done">{{ $said['done'] }}</div>
 @endif
-@if ($said !== null && $said['refusal'] !== null)
+@if ($said !== null && $said['refusal'] !== null && ($overLimit === null || $said['refusal']->code !== \App\ApiClient\RefusalCode::OverLimit->value))
     <x-refusal :refusal="$said['refusal']" notice />
 @endif

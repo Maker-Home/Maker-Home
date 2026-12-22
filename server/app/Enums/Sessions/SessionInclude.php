@@ -25,6 +25,18 @@ enum SessionInclude: string implements RecordIncludeName
     /** The session's signature requests, newest first, fifty to a page, as listSessionSignatureRequests lists them. */
     case SignatureRequests = 'signatureRequests';
 
+    /** The open purchases holding seats at the session, fifty to a page, as listSessionPurchases lists them. */
+    case Purchases = 'purchases';
+
+    /** The places on the session's waitlist, by joining, in every state, a hundred to a page, as listSessionWaitlistEntries lists them. */
+    case WaitlistEntries = 'waitlistEntries';
+
+    /** Every check-in tablet the session's page may point at it, as listSessionCheckInTablets lists them, which it does not page. */
+    case CheckInTablets = 'checkInTablets';
+
+    /** The session's access record, newest first, twenty-five to a page, as listSessionAccessRecords lists it: it asks a recent reauthentication. */
+    case AccessRecords = 'accessRecords';
+
     /**
      * The read of an event.
      */

@@ -91,8 +91,8 @@ final class PersonOverviewReader implements PooledReader
     /** @var ?PendingCall<ImportRun> The run a refresh started; null where it was not asked. */
     private ?PendingCall $refreshRun = null;
 
-    /** @var ?PendingCall<PersonRequirementList> What entering requires, read as the onboarding tool reads it; null where it was not asked. */
-    private ?PendingCall $entering = null;
+    /** What entering requires, as the person's read gave it under its include `requirements`, the onboarding tool's read; null where it did not. */
+    private ?PersonRequirementList $includedEntering = null;
 
     /** @var array<string, PendingCall<Program>> The program of each coming registration, by the program's id. */
     private array $comingPrograms = [];
@@ -132,12 +132,16 @@ final class PersonOverviewReader implements PooledReader
         $this->tokensCursor = FormInput::query($request, PersonSignIns::TOKENS_CURSOR);
         $this->refreshRunId = FormInput::query($request, ShowPerson::REFRESH_RUN);
         $this->asked = false;
-        $this->memberships = $this->photo = $this->privatePhoto = $this->refreshRun = $this->entering = null;
+        $this->memberships = $this->photo = $this->privatePhoto = $this->refreshRun = null;
         $this->comingPrograms = [];
         $this->photoShown = $this->privatePhotoShown = false;
         $this->askedSignIns = null;
         $this->askedPowers = null;
+        $this->includedEntering = null;
         $this->record->include(PersonInclude::RecurringItems);
+        if ($this->access->mayCall('listPersonRequirements')) {
+            $this->record->include(PersonInclude::Requirements);
+        }
         if (PersonSignIns::revocableBy($this->access, $personId)) {
             $this->record->include(...array_merge(
                 $this->sessionsCursor === null ? [PersonInclude::SignInSessions] : [],
@@ -175,7 +179,9 @@ final class PersonOverviewReader implements PooledReader
             $this->refreshRun = $this->pool->readPersonImportRefresh($person->id, $this->refreshRunId);
         }
         if ($person->included?->certificationHoldings !== null && $this->access->mayCall('listPersonRequirements')) {
-            $this->entering = $this->pool->listPersonRequirements($person->id);
+            // What entering requires comes with the person, as its include; where the read holds it back, the
+            // line is left out, as a refused read of it leaves it out.
+            $this->includedEntering = $person->included->requirements;
             // readProgram is public; what this card draws of a program is read for a holder of what readProgramNeighbors asks, the permission to read every program.
             if ($this->access->mayCall('readProgramNeighbors')) {
                 foreach (self::coming($person) as $registration) {
@@ -201,7 +207,7 @@ final class PersonOverviewReader implements PooledReader
     {
         $this->ask();
         $person = $this->record->person();
-        $entering = $this->entering?->answer();
+        $entering = $this->includedEntering;
         if (! $person instanceof Person || ! $entering instanceof PersonRequirementList || $entering->certifications === [] || $person->included?->certificationHoldings === null) {
             return null;
         }

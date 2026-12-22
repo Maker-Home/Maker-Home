@@ -38,13 +38,13 @@ final class PersonPageRoundsTest extends AdminTestCase
     private const string RUN = 'RunRunRu';
 
     /** The includes the person is read with, in the order the page names them. */
-    private const string INCLUDES = 'agreements,identityChecks,affiliations,messages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,registrations,noShows';
+    private const string INCLUDES = 'agreements,identityChecks,affiliations,messages,note,recurringItems,requirements,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,registrations,noShows,registrationBlocks,violations';
 
-    /** The Details section's read that needs only the person: the note admins keep on them. */
-    private const array DETAILS = ['readPersonNote'];
+    /** The Details section's reads that need only the person: none, the note admins keep on them comes with the person. */
+    private const array DETAILS = [];
 
     /** The rounds of the Overview's reads of a person whose record says there is something on every card. */
-    private const array OVERVIEW = ['listPersonMemberships', 'readPersonPhoto', 'readPersonPrivatePhoto', 'readCertification', 'listRoles', 'readPersonImportRefresh', 'listPersonRequirements'];
+    private const array OVERVIEW = ['listPersonMemberships', 'readPersonPhoto', 'readPersonPrivatePhoto', 'readCertification', 'listRoles', 'readPersonImportRefresh'];
 
     /** Billing's reads that need only the person: the account with its includes, the cases, and the credit paid out. */
     private const array BILLING = ['readAccount', 'listPersonRecoveryCases', 'listPersonCreditPayoutOrders'];
@@ -61,17 +61,17 @@ final class PersonPageRoundsTest extends AdminTestCase
         'GET /api/v1/people/'.self::ME.'/recoveryCases returnTotalSize',
     ];
 
-    /** The reads of the Registrations section when it opens: the blocks, beside the no-shows that come with the person. */
-    private const array REGISTRATIONS = ['listRegistrationBlocks'];
+    /** The reads of the Registrations section when it opens: none, the blocks and the no-shows come with the person. */
+    private const array REGISTRATIONS = [];
 
-    /** The reads of the Violations section when it opens: the person's violations and the two thresholds. */
-    private const array VIOLATIONS = ['listPersonViolations', 'readSetting', 'readSetting'];
+    /** The reads of the Violations section when it opens: the two thresholds, in one call; the violations come with the person. */
+    private const array VIOLATIONS = ['listSettings'];
 
     /** The reads of the Access section where the address asks for a later page of each card. */
     private const array ACCESS_LATER = ['listAccessCards', 'listBadgeEnrollments'];
 
     /** The reads of the Registrations section where the address asks for a later page of each card. */
-    private const array REGISTRATIONS_LATER = ['listPersonRegistrations', 'listPersonNoShows', 'listRegistrationBlocks'];
+    private const array REGISTRATIONS_LATER = ['listPersonRegistrations', 'listPersonNoShows'];
 
     public function test_the_page_reads_the_person_then_every_sections_reads_together_then_what_waits_on_them(): void
     {
@@ -84,21 +84,16 @@ final class PersonPageRoundsTest extends AdminTestCase
             'GET /api/v1/tokens/current include',
             'GET /api/v1/organization',
             'GET '.self::PERSON.' include',
-            'GET '.self::PERSON.'/note',
             'GET '.self::PERSON.'/memberships returnTotalSize',
             'GET '.self::PERSON.'/photo',
             'GET '.self::PERSON.'/privatePhoto',
             'GET /api/v1/certifications/'.A::id('guide'),
             'GET /api/v1/roles limit',
             'GET '.self::PERSON.'/importRefreshes/'.self::RUN,
-            'GET '.self::PERSON.'/requirements',
             'GET '.self::PERSON.'/account include',
             'GET '.self::PERSON.'/recoveryCases returnTotalSize',
             'GET '.self::PERSON.'/creditPayoutOrders returnTotalSize',
-            'GET /api/v1/registrationBlocks personId',
-            'GET '.self::PERSON.'/violations limit,returnTotalSize',
-            'GET /api/v1/settings/violationSuspendAtPoints',
-            'GET /api/v1/settings/violationEndAtPoints',
+            'GET /api/v1/settings key',
             'GET '.self::PERSON.'/messages cursor,limit,returnTotalSize',
             'GET '.self::PERSON.'/activity limit,returnTotalSize',
             'GET '.self::PERSON.'/neighbors',
@@ -116,7 +111,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->assertSame('paymentMethods,invoices,payments', $this->api->callsTo('GET', self::PERSON.'/account')[0]['query']['include']);
     }
 
-    public function test_opened_alone_the_page_makes_fourteen_calls(): void
+    public function test_opened_alone_the_page_makes_nine_calls(): void
     {
         $this->holding(...PermissionKey::cases());
         $this->answerOtherSections(self::OTHER);
@@ -130,17 +125,12 @@ final class PersonPageRoundsTest extends AdminTestCase
             'GET /api/v1/organization',
             'GET '.self::PERSON.' include',
             'GET /api/v1/profileFields limit',
-            'GET '.self::PERSON.'/note',
-            'GET '.self::PERSON.'/requirements',
             'GET '.self::PERSON.'/account include',
             'GET '.self::PERSON.'/recoveryCases returnTotalSize',
             'GET '.self::PERSON.'/creditPayoutOrders returnTotalSize',
-            'GET /api/v1/registrationBlocks personId',
-            'GET '.self::PERSON.'/violations limit,returnTotalSize',
-            'GET /api/v1/settings/violationSuspendAtPoints',
-            'GET /api/v1/settings/violationEndAtPoints',
+            'GET /api/v1/settings key',
             'GET '.self::PERSON.'/activity limit,returnTotalSize',
-        ], $this->made(), 'Who is calling, the organization, the person, the fields, the note, what entering requires, the account, the cases, the credit paid out, the blocks, the violations with the two thresholds and the activity.');
+        ], $this->made(), 'Who is calling, the organization, the person with its note, violations, blocks and what entering requires, the fields, the account, the cases, the credit paid out, the two thresholds in one call and the activity.');
     }
 
     /**
@@ -265,7 +255,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->get(self::PAGE.'?signInsCursor=two&tokensCursor=two')->assertOk();
 
         $this->assertSame([], [...$this->api->callsTo('GET', self::PERSON.'/signInSessions'), ...$this->api->callsTo('GET', self::PERSON.'/personalTokens'), ...$this->api->callsTo('GET', self::PERSON.'/recurringItems')]);
-        $this->assertSame([...self::DETAILS, 'listPersonRequirements', 'readAccount'], array_slice($this->api->sentTogether[1], 0, 3), 'No private photo is on record, so none is read.');
+        $this->assertSame([...self::DETAILS, 'readAccount'], array_slice($this->api->sentTogether[1], 0, 1), 'No private photo is on record, so none is read.');
     }
 
     public function test_the_access_section_leaves_out_the_card_the_persons_read_does_not_offer(): void

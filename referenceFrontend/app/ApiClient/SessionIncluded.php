@@ -19,6 +19,10 @@ final readonly class SessionIncluded
         public ?TimeEntryList $timeEntries,
         public ?WalkInCodeList $walkInCodes,
         public ?SignatureRequestList $signatureRequests,
+        public ?PurchaseList $purchases,
+        public ?WaitlistEntryList $waitlistEntries,
+        public ?CheckInTabletList $checkInTablets,
+        public ?AccessRecordList $accessRecords,
     ) {}
 
     /**
@@ -35,6 +39,10 @@ final readonly class SessionIncluded
             timeEntries: ($data['timeEntries'] ?? null) === null ? null : TimeEntryList::fromArray(Decode::asObject($data['timeEntries'] ?? null)),
             walkInCodes: ($data['walkInCodes'] ?? null) === null ? null : WalkInCodeList::fromArray(Decode::asObject($data['walkInCodes'] ?? null)),
             signatureRequests: ($data['signatureRequests'] ?? null) === null ? null : SignatureRequestList::fromArray(Decode::asObject($data['signatureRequests'] ?? null)),
+            purchases: ($data['purchases'] ?? null) === null ? null : PurchaseList::fromArray(Decode::asObject($data['purchases'] ?? null)),
+            waitlistEntries: ($data['waitlistEntries'] ?? null) === null ? null : WaitlistEntryList::fromArray(Decode::asObject($data['waitlistEntries'] ?? null)),
+            checkInTablets: ($data['checkInTablets'] ?? null) === null ? null : CheckInTabletList::fromArray(Decode::asObject($data['checkInTablets'] ?? null)),
+            accessRecords: ($data['accessRecords'] ?? null) === null ? null : AccessRecordList::fromArray(Decode::asObject($data['accessRecords'] ?? null)),
         );
     }
 
@@ -50,6 +58,10 @@ final readonly class SessionIncluded
         $fields['timeEntries'] = $this->timeEntries === null ? null : $this->timeEntries->toArray();
         $fields['walkInCodes'] = $this->walkInCodes === null ? null : $this->walkInCodes->toArray();
         $fields['signatureRequests'] = $this->signatureRequests === null ? null : $this->signatureRequests->toArray();
+        $fields['purchases'] = $this->purchases === null ? null : $this->purchases->toArray();
+        $fields['waitlistEntries'] = $this->waitlistEntries === null ? null : $this->waitlistEntries->toArray();
+        $fields['checkInTablets'] = $this->checkInTablets === null ? null : $this->checkInTablets->toArray();
+        $fields['accessRecords'] = $this->accessRecords === null ? null : $this->accessRecords->toArray();
 
         return $fields;
     }

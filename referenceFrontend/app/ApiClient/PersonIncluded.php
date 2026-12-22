@@ -28,6 +28,10 @@ final readonly class PersonIncluded
         public ?BadgeEnrollmentList $badgeEnrollments,
         public ?RegistrationList $registrations,
         public ?PersonNoShowList $noShows,
+        public ?PersonNote $note,
+        public ?ViolationList $violations,
+        public ?PersonRequirementList $requirements,
+        public ?RegistrationBlockList $registrationBlocks,
     ) {}
 
     /**
@@ -53,6 +57,10 @@ final readonly class PersonIncluded
             badgeEnrollments: ($data['badgeEnrollments'] ?? null) === null ? null : BadgeEnrollmentList::fromArray(Decode::asObject($data['badgeEnrollments'] ?? null)),
             registrations: ($data['registrations'] ?? null) === null ? null : RegistrationList::fromArray(Decode::asObject($data['registrations'] ?? null)),
             noShows: ($data['noShows'] ?? null) === null ? null : PersonNoShowList::fromArray(Decode::asObject($data['noShows'] ?? null)),
+            note: ($data['note'] ?? null) === null ? null : PersonNote::fromArray(Decode::asObject($data['note'] ?? null)),
+            violations: ($data['violations'] ?? null) === null ? null : ViolationList::fromArray(Decode::asObject($data['violations'] ?? null)),
+            requirements: ($data['requirements'] ?? null) === null ? null : PersonRequirementList::fromArray(Decode::asObject($data['requirements'] ?? null)),
+            registrationBlocks: ($data['registrationBlocks'] ?? null) === null ? null : RegistrationBlockList::fromArray(Decode::asObject($data['registrationBlocks'] ?? null)),
         );
     }
 
@@ -77,6 +85,10 @@ final readonly class PersonIncluded
         $fields['badgeEnrollments'] = $this->badgeEnrollments === null ? null : $this->badgeEnrollments->toArray();
         $fields['registrations'] = $this->registrations === null ? null : $this->registrations->toArray();
         $fields['noShows'] = $this->noShows === null ? null : $this->noShows->toArray();
+        $fields['note'] = $this->note === null ? null : $this->note->toArray();
+        $fields['violations'] = $this->violations === null ? null : $this->violations->toArray();
+        $fields['requirements'] = $this->requirements === null ? null : $this->requirements->toArray();
+        $fields['registrationBlocks'] = $this->registrationBlocks === null ? null : $this->registrationBlocks->toArray();
 
         return $fields;
     }

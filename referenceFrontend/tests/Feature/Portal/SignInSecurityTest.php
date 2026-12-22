@@ -233,7 +233,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->scriptSecurity();
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 429, A::refusal('overLimit', 'Too many requests just now.'));
 
-        self::assertPortalPage($this->get('/portal/security/sign-in')->assertSee('Too many requests just now.'), 429);
+        self::assertPortalPage($this->get('/portal/security/sign-in')->assertSee('Too many requests. Wait 60 seconds and reload.'), 429);
     }
 
     public function test_a_refused_add_is_drawn_at_the_top_of_the_card_of_second_factors(): void

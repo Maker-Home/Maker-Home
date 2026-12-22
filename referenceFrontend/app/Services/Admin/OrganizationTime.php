@@ -14,6 +14,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\UnexpectedAnswer;
 use App\Contracts\PooledReader;
 use App\Support\Api\ShownRefusal;
+use Illuminate\Contracts\Session\Session;
 
 /**
  * The organization as every page shows it: its name, its logo, and its time zone, in which every moment is shown
@@ -30,6 +31,10 @@ use App\Support\Api\ShownRefusal;
  * not happen and is refused, never moved on silently. One in the hour the clocks repeat happens twice and
  * is read as the first; a form that shows a stored moment and is sent back unchanged keeps that moment
  * ({@see fromFieldKeeping()}), so saving it does not move it an hour.
+ *
+ * Each answer's name and zone are kept in the browser's session. Where readOrganization is refused for a rate
+ * limit (`overLimit`), the name and the zone kept from the last answer stand in, so the page keeps its header and
+ * its moments while the shell says once how long to wait (App\Services\Api\OverLimitWait).
  *
  * Every page asks for the organization in the request's pool before its controller runs
  * ({@see askForTheShell()}, App\Http\Middleware\AskShellReads), so it goes in the page's first round; a
@@ -56,6 +61,9 @@ final class OrganizationTime implements PooledReader
     /** The forms a typed moment takes, as a `datetime-local` field sends it, to the minute or the second, each with how it is written back. */
     private const array TYPED_FORMATS = ['!Y-m-d\TH:i' => 'Y-m-d\TH:i', '!Y-m-d\TH:i:s' => 'Y-m-d\TH:i:s'];
 
+    /** The key in the browser's session of the name and the zone of the last answer. */
+    public const string KEPT = 'organizationKept';
+
     /** Whether readOrganization was asked in this request. */
     private bool $asked = false;
 
@@ -71,12 +79,16 @@ final class OrganizationTime implements PooledReader
     /** @var ?\Closure(): mixed What is read before the organization is first answered; null for nothing ({@see readsAfter()}). */
     private ?\Closure $first = null;
 
+    /** @var ?array{name: string, timeZone: string} The name and the zone kept from the last answer, standing in where readOrganization was refused for a rate limit; null otherwise. */
+    private ?array $kept = null;
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  ?ApiPool  $pool  The request's reads sent together; null for one made by hand over a client of
      *                          its own, which reads alone.
+     * @param  ?Session  $session  The browser's session, where each answer's name and zone are kept; null for none.
      */
-    public function __construct(private readonly ApiClient $api, private readonly ?ApiPool $pool = null) {}
+    public function __construct(private readonly ApiClient $api, private readonly ?ApiPool $pool = null, private readonly ?Session $session = null) {}
 
     /**
      * Ask for the organization in the request's pool, once, where it has not been read and there is a pool;
@@ -129,12 +141,38 @@ final class OrganizationTime implements PooledReader
             try {
                 $result = $this->pending !== null ? $this->getResult($this->pending) : $this->api->readOrganization();
                 $this->organization = $result instanceof Refusal ? null : $result;
+                $this->keep($result);
             } catch (UnexpectedAnswer) {
                 $this->organization = null;
             }
         }
 
         return $this->organization;
+    }
+
+    /**
+     * Keep an answer's name and zone in the browser's session, or, for a refusal for a rate limit, take those
+     * kept from the last answer to stand in.
+     *
+     * @param  Organization|Refusal  $result  What readOrganization answered.
+     */
+    private function keep(Organization|Refusal $result): void
+    {
+        if ($this->session === null) {
+            return;
+        }
+        if ($result instanceof Organization) {
+            $kept = ['name' => $result->name, 'timeZone' => $result->timeZone];
+            if ($this->session->get(self::KEPT) !== $kept) {
+                $this->session->put(self::KEPT, $kept);
+            }
+
+            return;
+        }
+        $kept = $this->session->get(self::KEPT);
+        if ($result->error->code === RefusalCode::OverLimit->value && is_array($kept) && is_string($kept['name'] ?? null) && is_string($kept['timeZone'] ?? null)) {
+            $this->kept = ['name' => $kept['name'], 'timeZone' => $kept['timeZone']];
+        }
     }
 
     /**
@@ -159,7 +197,7 @@ final class OrganizationTime implements PooledReader
      */
     public function name(): string
     {
-        $name = $this->organization()?->name;
+        $name = $this->organization()->name ?? $this->kept['name'] ?? null;
 
         return $name !== null && trim($name) !== '' ? $name : self::NO_NAME;
     }
@@ -327,7 +365,7 @@ final class OrganizationTime implements PooledReader
      */
     private function knownZone(): ?\DateTimeZone
     {
-        $zone = $this->organization()?->timeZone;
+        $zone = $this->organization()->timeZone ?? $this->kept['timeZone'] ?? null;
 
         return $zone !== null && in_array($zone, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true) ? new \DateTimeZone($zone) : null;
     }

@@ -101,14 +101,18 @@ final readonly class SettingsStore
     }
 
     /**
-     * One page of every declared setting, in name order.
+     * One page of every declared setting, or of those of some keys, in name order.
      *
      * @param  PageRequest  $page  The page asked for.
+     * @param  ?list<string>  $keys  Only the settings of these keys; null for every one. A key no part declares names none.
      * @return Page<SettingView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(PageRequest $page): Page|Refusal
+    public function page(PageRequest $page, ?array $keys = null): Page|Refusal
     {
         $declarations = $this->listed();
+        if ($keys !== null) {
+            $declarations = array_intersect_key($declarations, array_flip($keys));
+        }
         $sliced = $this->pager->slice(array_map(strval(...), array_keys($declarations)), $page, static fn (string $name): string => $name, boundTo: 'settings');
         if ($sliced instanceof Refusal) {
             return $sliced;
@@ -125,11 +129,14 @@ final readonly class SettingsStore
      * by its name alone.
      *
      * @param  SettingDeclaration  $declaration  The setting.
+     * @param  ?list<string>  $keys  Only the settings of these keys, as the list's filter keeps them; null for every one.
      * @return Neighbors<SettingDeclaration>
      */
-    public function neighbors(SettingDeclaration $declaration): Neighbors
+    public function neighbors(SettingDeclaration $declaration, ?array $keys = null): Neighbors
     {
-        return $this->pager->heldNeighbors(array_values($this->listed()), $declaration->name, static fn (SettingDeclaration $one): string => $one->name);
+        $listed = $this->listed();
+
+        return $this->pager->heldNeighbors(array_values($keys === null ? $listed : array_intersect_key($listed, array_flip($keys))), $declaration->name, static fn (SettingDeclaration $one): string => $one->name);
     }
 
     /**

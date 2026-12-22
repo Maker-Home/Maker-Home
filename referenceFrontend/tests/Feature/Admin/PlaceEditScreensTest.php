@@ -165,7 +165,8 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
     public function test_hours_changed_alone_ask_the_reauthentication_before_anything_saves_and_are_sent_whole_with_the_tag_drawn(): void
     {
         $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
-        $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]));
+        // The area asks an ID check of its own, so the form carries its requirements as the browser sends them.
+        $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]), ['requirements' => [['type' => 'identityCheck', 'document' => null, 'from' => null]]]);
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());
         $input = [...$form, 'hours' => [0 => self::period('monday', '09:00', '21:00'), 1 => self::period('monday', '', '')]];
 
@@ -512,7 +513,8 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
     public function test_age_rules_and_hours_changed_together_ask_one_dialog_and_each_goes_once_after_it(): void
     {
         $this->signInHolding(['access.area.view', 'access.area.create', 'access.area.delete', 'access.area.edit']);
-        $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]));
+        // The area asks an ID check of its own, so the form carries its requirements as the browser sends them.
+        $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]), ['requirements' => [['type' => 'identityCheck', 'document' => null, 'from' => null]]]);
         $this->api->respond('PUT', '/api/v1/areas/'.self::wood().'/hours', 200, ['etag' => self::TAG_TWO] + self::area() + self::hours([self::period('monday', '09:00', '17:00')]));
         $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood())->assertOk()->getContent());
 
@@ -559,10 +561,11 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
      * Script the sample area as its read answers it, with these lines and hours, and the areas to choose from.
      *
      * @param  array<string, mixed>  $extra  The fields beside the area's own, its age lines and hours among them.
+     * @param  array<string, mixed>  $own  Fields of the area answered in place of its own, as what it requires; none for the sample as it is.
      */
-    private function scriptArea(array $extra): void
+    private function scriptArea(array $extra, array $own = []): void
     {
-        $this->api->fallback('GET', '/api/v1/areas/'.self::wood(), 200, self::area() + $extra);
+        $this->api->fallback('GET', '/api/v1/areas/'.self::wood(), 200, $own + self::area() + $extra);
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([self::area()]));
     }
 

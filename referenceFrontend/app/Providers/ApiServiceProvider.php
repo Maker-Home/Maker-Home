@@ -13,6 +13,8 @@ use App\Services\Api\ApiCallStarts;
 use App\Services\Api\CallerAddress;
 use App\Services\Api\HttpApiTransport;
 use App\Services\Api\KeptApiCalls;
+use App\Services\Api\OverLimitTransport;
+use App\Services\Api\OverLimitWait;
 use App\Services\Api\RecordingApiTransport;
 use App\Services\Api\RequestDeadline;
 use App\Support\FrontendWiring;
@@ -77,14 +79,14 @@ final class ApiServiceProvider extends ServiceProvider
 
     /**
      * The transport the client and the pool reach the API through: through the recorder of the
-     * development bar.
+     * development bar, and the note of a refusal for a rate limit, which the page shell says once.
      *
      * @param  Application  $app  The application.
      * @param  ApiTransport  $transport  The transport that makes the calls.
      */
     private static function recorded(Application $app, ApiTransport $transport): ApiTransport
     {
-        return new RecordingApiTransport($transport, $app->make(ApiCallLog::class), $app->make(ApiCallStarts::class));
+        return new RecordingApiTransport(new OverLimitTransport($transport, $app->make(OverLimitWait::class)), $app->make(ApiCallLog::class), $app->make(ApiCallStarts::class));
     }
 
     /**

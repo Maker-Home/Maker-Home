@@ -42,6 +42,7 @@ use App\Services\NoShows\NoShowsTable;
 use App\Services\NoShows\NoShowsTaskList;
 use App\Services\NoShows\PersonNoShowHistory;
 use App\Services\NoShows\PersonNoShowsInclude;
+use App\Services\NoShows\PersonRegistrationBlocksInclude;
 use App\Services\NoShows\RegistrationBlockDecisions;
 use App\Services\NoShows\RegistrationBlockEndAnnouncements;
 use App\Services\NoShows\RegistrationBlockNotices;
@@ -89,6 +90,7 @@ final class NoShowsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
+        $this->app->singleton(PersonRegistrationBlocksInclude::class);
         $this->app->singleton(NoShowsTable::class);
         $this->app->singleton(NoShowAppealsTable::class);
         $this->app->singleton(NoShows::class, NoShowLadder::class);
@@ -160,5 +162,6 @@ final class NoShowsServiceProvider extends ServiceProvider
             $schedule->job(AnnounceRegistrationBlocksEnded::class)->name(AnnounceRegistrationBlocksEnded::key())->daily()
                 ->timezone($this->app->make(ScheduledJobEvents::class)->organizationTimeZone());
         });
+        $this->app->make(RecordIncludes::class)->add(PersonInclude::RegistrationBlocks, fn (): RecordInclude => $this->app->make(PersonRegistrationBlocksInclude::class));
     }
 }

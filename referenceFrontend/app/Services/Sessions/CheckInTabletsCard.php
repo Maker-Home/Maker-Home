@@ -101,10 +101,11 @@ final readonly class CheckInTabletsCard
      * @param  ?PendingCall<CheckInTabletList>  $asked  The tablets, asked ({@see ask()}); null to read them here.
      * @return array{pointRefused: bool, refused: ?ShownRefusal, pressRefused: ?ShownRefusal, tablets: list<array{id: string, name: string, location: ?string, status: ?string, pointedHere: bool, available: bool, point: ?string, release: ?string, refusal: ?ShownRefusal}>}
      */
-    public function of(string $sessionId, string $routes, ?PendingCall $asked = null): array
+    public function of(string $sessionId, string $routes, PendingCall|CheckInTabletList|null $asked = null): array
     {
         $faults = FormFaults::fromSession($this->session);
-        $read = ($asked ?? $this->ask($sessionId))->answer();
+        $asked ??= $this->ask($sessionId);
+        $read = $asked instanceof CheckInTabletList ? $asked : $asked->answer();
         if ($read instanceof Refusal) {
             $shown = $this->refusals->forPerson($read, 'listSessionCheckInTablets');
             $refusedPointing = in_array($shown->knownCode(), self::REFUSED_POINTING, true);

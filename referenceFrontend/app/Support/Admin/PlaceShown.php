@@ -54,7 +54,7 @@ final readonly class PlaceShown
      * @param  ?int  $sessionSeconds  For a tool, how long a session runs, in seconds; null for an area.
      * @param  ?list<HoursPeriod>  $hours  For an area read alone, its own weekly hours, empty for every hour; null otherwise.
      * @param  ?list<AreaHoursAbove>  $hoursAbove  For an area read alone, each area above it that has hours, the nearest first, with those hours; null otherwise.
-     * @param  ?list<AreaRequirement>  $areaRequirements  For a tool or an area read alone, the agreements and the ID check asked there: an area's own first, then each from an area above, the nearest first; a tool's each from its area, the nearest first; null otherwise.
+     * @param  ?list<AreaRequirement>  $areaRequirements  For a tool read alone, or an area read alone or as a row of the list, the agreements and the ID check asked there: an area's own first, then each from an area above, the nearest first; a tool's each from its area, the nearest first; null otherwise.
      */
     public function __construct(
         public HardwareLocationType $type,

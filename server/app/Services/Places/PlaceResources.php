@@ -153,8 +153,7 @@ final readonly class PlaceResources
      * nearest first, or for a place in no area what every area at the top that is not retired lists, by the
      * area's row key; each agreement and the ID check once, each agreement at the version it stands at. The
      * rows are read as the access decision reads them ({@see AreaRequirements}), so a page and a door never
-     * disagree. Four statements at most: the lists, the agreements, their versions, and the areas at the top
-     * that list any, read only for a place in no area.
+     * disagree. Four statements at most ({@see listedOfEach()}).
      *
      * @param  AreaChain  $chain  The place's area and every area above it, nearest first; empty for a place in no area.
      * @param  ?int  $own  The row key of the area whose own rows name no area (`from` null): the area read; null for a tool, whose every row names one.
@@ -162,34 +161,62 @@ final readonly class PlaceResources
      */
     private function listed(AreaChain $chain, ?int $own): array
     {
-        $listed = $this->areaRequirements->ofChains([$chain])[0] ?? [];
-        $agreements = $this->lists->agreementsOf(array_map(static fn (AreaRequirement $each): Requirement => $each->requirement, $listed));
+        return $this->listedOfEach([$chain], [$own])[0];
+    }
+
+    /**
+     * What a person must have to be in each of some places, as {@see listed()} gives it for one, read for them
+     * all at once, so a page of areas carries it on each row: four statements at most, whatever the number of
+     * places: the lists, the agreements, their versions, and the areas the lists name that no chain holds.
+     *
+     * @param  list<AreaChain>  $chains  Each place's chain, nearest first.
+     * @param  list<?int>  $owns  For each, in the same order, the row key of the area whose own rows name no area.
+     * @return list<list<AreaRequirementResource>> In the order of the chains.
+     */
+    private function listedOfEach(array $chains, array $owns): array
+    {
+        $listedOfEach = $this->areaRequirements->ofChains($chains);
+        $all = [];
+        foreach ($chains as $index => $chain) {
+            foreach ($listedOfEach[$index] ?? [] as $each) {
+                $all[] = $each;
+            }
+        }
+        $agreements = $this->lists->agreementsOf(array_map(static fn (AreaRequirement $each): Requirement => $each->requirement, $all));
         $current = $this->versions->currentOf(array_values($agreements));
         $byKey = [];
-        foreach ($chain->areas as $each) {
-            $byKey[$each->id] = $each;
+        foreach ($chains as $chain) {
+            foreach ($chain->areas as $each) {
+                $byKey[$each->id] = $each;
+            }
         }
-        $missing = array_values(array_unique(array_filter(array_map(static fn (AreaRequirement $each): int => $each->areaKey, $listed), static fn (int $key): bool => ! isset($byKey[$key]))));
+        $missing = array_values(array_unique(array_filter(array_map(static fn (AreaRequirement $each): int => $each->areaKey, $all), static fn (int $key): bool => ! isset($byKey[$key]))));
         if ($missing !== []) {
             foreach (Area::query()->whereIn('id', $missing)->get()->all() as $each) {
                 $byKey[$each->id] = $each;
             }
         }
+        $answers = [];
+        foreach ($chains as $index => $chain) {
+            $own = $owns[$index] ?? null;
+            $answers[] = array_map(static function (AreaRequirement $each) use ($agreements, $current, $byKey, $own): AreaRequirementResource {
+                $agreement = $each->requirement->document_id === null ? null : $agreements[$each->requirement->document_id];
 
-        return array_map(static function (AreaRequirement $each) use ($agreements, $current, $byKey, $own): AreaRequirementResource {
-            $agreement = $each->requirement->document_id === null ? null : $agreements[$each->requirement->document_id];
+                return new AreaRequirementResource(
+                    $each->requirement->type,
+                    // A requirement names an agreement, never a link, so there is no address to give.
+                    $agreement === null ? null : DocumentSummary::of($agreement, $current[$agreement->id], false),
+                    $each->areaKey === $own ? null : Reference::ofAny($byKey[$each->areaKey] ?? null),
+                );
+            }, $listedOfEach[$index] ?? []);
+        }
 
-            return new AreaRequirementResource(
-                $each->requirement->type,
-                // A requirement names an agreement, never a link, so there is no address to give.
-                $agreement === null ? null : DocumentSummary::of($agreement, $current[$agreement->id], false),
-                $each->areaKey === $own ? null : Reference::ofAny($byKey[$each->areaKey] ?? null),
-            );
-        }, $listed);
+        return $answers;
     }
 
     /**
-     * The rows of some areas, in their order.
+     * The rows of some areas, in their order, each with what a person must have to be in it, read for the page
+     * at once.
      *
      * @param  list<Area>  $areas  The areas, saved.
      * @return list<AccessArea>
@@ -197,8 +224,10 @@ final readonly class PlaceResources
     public function areaRows(array $areas): array
     {
         $above = Area::above($areas);
+        $chains = array_map(static fn (Area $area): AreaChain => AreaChain::of($area, $above), $areas);
+        $listed = $areas === [] ? [] : $this->listedOfEach($chains, array_map(static fn (Area $area): int => $area->id, $areas));
 
-        return array_map(static fn (Area $area): AccessArea => AccessArea::of(AreaChain::of($area, $above), null), $areas);
+        return array_map(static fn (Area $area, AreaChain $chain, array $requirements): AccessArea => AccessArea::of($chain, null, requirements: $requirements), $areas, $chains, $listed);
     }
 
     /**

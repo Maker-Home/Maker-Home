@@ -135,7 +135,8 @@ final readonly class ShowProgram
             return $unopened;
         }
         $this->access->token();
-        $program = $this->pool->readProgram($programId, ProgramInclude::Sessions->value)->answer();
+        $includes = [ProgramInclude::Sessions->value, ...($this->access->mayCall('listDirectorySyncs') ? [ProgramInclude::DirectorySyncs->value] : [])];
+        $program = $this->pool->readProgram($programId, implode(',', $includes))->answer();
         if ($program instanceof Refusal) {
             return $this->pages->refusedPage($program, 'readProgram', 'Program');
         }

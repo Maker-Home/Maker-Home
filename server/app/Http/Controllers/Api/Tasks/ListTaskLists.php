@@ -22,9 +22,9 @@ use App\Support\Tasks\TaskListInPath;
  * QUE-3, D155, R106): the home of a role, which draws a card for each task list that holds something. A task list
  * is listed when the permission function says the caller reaches it, which it does through a role the task list
  * is given to; any other task list is left out, as though it did not exist. Each count, and the oldest, is of
- * the tasks the caller is given. A worker's list carries neither a task list's roles nor where it posts, which
- * a manager reads with readTaskList. The task lists are in the catalogue's order, held whole and paged by the
- * shared pager.
+ * the tasks the caller is given. Each row carries a task list's roles and where it posts only to a caller who may
+ * read the task lists' settings, as readTaskList gives them. The task lists are in the catalogue's order, held
+ * whole and paged by the shared pager; the catalogue holds fewer than a page of the default size, so one page holds them all.
  */
 final readonly class ListTaskLists
 {

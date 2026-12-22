@@ -96,7 +96,7 @@ final class ApiDocumentationScreenTest extends AdminScreenTestCase
         $response = $this->get('/admin/api-documentation/openapi.json');
 
         self::assertAdminPage($response, 429);
-        $response->assertSee('Too many requests. Try again in a minute.');
+        $response->assertSee('Too many requests. Wait 60 seconds and reload.');
     }
 
     public function test_a_browser_nobody_is_signed_in_through_is_sent_to_sign_in_from_both_addresses(): void

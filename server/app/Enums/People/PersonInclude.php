@@ -9,7 +9,7 @@ use App\Contracts\Includes\RecordIncludeName;
 /**
  * The includes of a person's read (docs/design.md API-25, R577): what a caller may ask for by name in
  * `include`, answered beside the person under `included`. Each is the first page of a list that has an
- * operation of its own, which goes on from the page's `nextCursor`.
+ * operation of its own, which goes on from the page's `nextCursor`, but for the note, one object given whole.
  */
 enum PersonInclude: string implements RecordIncludeName
 {
@@ -51,6 +51,18 @@ enum PersonInclude: string implements RecordIncludeName
 
     /** The person's no-shows, the newest session first, fifty to a page, as listPersonNoShows lists them. */
     case NoShows = 'noShows';
+
+    /** The admins' note about the person, one object, as readPersonNote reads it. */
+    case Note = 'note';
+
+    /** The person's violations, newest first, twenty-five to a page, as listPersonViolations lists them. */
+    case Violations = 'violations';
+
+    /** What the certifications the onboarding tool grants on entering require of the person, and whether they meet each, as listPersonRequirements answers it naming no certification. */
+    case Requirements = 'requirements';
+
+    /** The person's registration blocks, of every status, fifty to a page, as listRegistrationBlocks lists them with the person as its filter. */
+    case RegistrationBlocks = 'registrationBlocks';
 
     /**
      * The person's read.

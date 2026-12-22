@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\People;
 use App\ApiClient\ApiPool;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Person;
+use App\ApiClient\PersonInclude;
 use App\ApiClient\PersonNote;
 use App\ApiClient\ProfileField;
 use App\ApiClient\ProfileFieldList;
@@ -83,7 +84,10 @@ final class PersonDetailsReader implements PooledReader
     /** @var ?PendingCall<ProfileFieldList> The fields the organization defines; null where it was not asked. */
     private ?PendingCall $fields = null;
 
-    /** @var ?PendingCall<PersonNote> The note on the person; null where it was not asked. */
+    /** The note on the person as the person's read gave it under its include `note`; null where it did not. */
+    private ?PersonNote $includedNote = null;
+
+    /** @var ?PendingCall<PersonNote> The note on the person, read alone where the person's read did not give it; null where it was not asked. */
     private ?PendingCall $note = null;
 
     /**
@@ -111,11 +115,15 @@ final class PersonDetailsReader implements PooledReader
         $this->asked = false;
         $this->fields = null;
         $this->note = null;
+        $this->includedNote = null;
+        if ($this->access->mayCall('readPersonNote')) {
+            $this->record->include(PersonInclude::Note);
+        }
     }
 
     /**
      * Ask, once, for the fields the organization defines, where the person was read and the read gave any
-     * class of their values, and for the note on the person, where the caller may read it.
+     * class of their values, and for the note on the person, where the caller may read it and the person's read did not give it.
      */
     #[\Override]
     public function ask(): void
@@ -128,7 +136,8 @@ final class PersonDetailsReader implements PooledReader
         if (array_filter(self::given($person), static fn (?array $values): bool => $values !== null) !== []) {
             $this->fields = $this->pool->listProfileFields(null, self::FIELDS_READ);
         }
-        if ($this->access->mayCall('readPersonNote')) {
+        $this->includedNote = $person->included?->note;
+        if ($this->includedNote === null && $this->access->mayCall('readPersonNote')) {
             $this->note = $this->pool->readPersonNote($person->id);
         }
     }
@@ -174,7 +183,7 @@ final class PersonDetailsReader implements PooledReader
      */
     private function noteShown(Request $request): array
     {
-        $result = $this->note?->answer();
+        $result = $this->includedNote ?? $this->note?->answer();
         $note = $result instanceof Refusal ? $this->refusals->forPerson($result, 'readPersonNote') : $result;
         $kept = RecordTags::keptFromSending($request, ChangePerson::FORM);
         $drawn = $kept ? $request->old(PersonInput::DRAWN.'.'.self::NOTE) : ($note instanceof PersonNote ? $note->text : null);

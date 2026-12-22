@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\Programs\ProgramInclude;
 use App\Enums\SettingGroup;
 use App\Http\Controllers\Api\DirectorySyncs\ReadDirectorySync;
 use App\Http\Resources\DirectorySyncs\DirectorySync as DirectorySyncResource;
@@ -21,6 +23,8 @@ use App\Services\DirectorySyncs\DirectorySyncResources;
 use App\Services\DirectorySyncs\DirectorySyncRuns;
 use App\Services\DirectorySyncs\DirectorySyncs;
 use App\Services\DirectorySyncs\DirectorySyncsReferenceHolder;
+use App\Services\DirectorySyncs\ProgramDirectorySyncsInclude;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Integrations\PluginDependents;
 use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
@@ -55,6 +59,7 @@ final class DirectorySyncsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
+        $this->app->singleton(ProgramDirectorySyncsInclude::class);
         $this->app->singleton(ChatChannelListing::class);
         $this->app->singleton(DirectorySyncResources::class);
         $this->app->singleton(DirectorySyncMarks::class);
@@ -98,5 +103,6 @@ final class DirectorySyncsServiceProvider extends ServiceProvider
 
             return $count === 0 ? null : "It has {$count} directory syncs; stop syncing them first.";
         });
+        $this->app->make(RecordIncludes::class)->add(ProgramInclude::DirectorySyncs, fn (): RecordInclude => $this->app->make(ProgramDirectorySyncsInclude::class));
     }
 }

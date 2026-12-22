@@ -16,6 +16,9 @@ enum ProgramInclude: string implements RecordIncludeName
     /** The program's coming sessions, from today, the soonest first, twenty to a page, as listProgramSessions lists them. */
     case Sessions = 'sessions';
 
+    /** The chat channels synced with the people who completed the program, by the channel's name, fifty to a page, as listDirectorySyncs lists them with the set completedProgram and the program as its filters. */
+    case DirectorySyncs = 'directorySyncs';
+
     /**
      * The read of a program.
      */
