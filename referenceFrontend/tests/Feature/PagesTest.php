@@ -69,8 +69,8 @@ final class PagesTest extends TestCase
     {
         if ($signedIn) {
             $this->signIn();
-        } elseif (str_starts_with($path, '/components')) {
-            $this->organizationForTheKit();
+        } else {
+            $this->organizationAlone();
         }
 
         $response = $this->get($path);
@@ -82,7 +82,8 @@ final class PagesTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/<script(?![^>]*\ssrc=)[^>]*>/i', $html, 'No inline script.');
         $this->assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');
         $this->assertDoesNotMatchRegularExpression('/<style\b/i', $html, 'No style element.');
-        $this->assertDoesNotMatchRegularExpression('/(src|href)="(https?:)?\/\/(?!source\.mh\.test\/|localhost[\/"])/i', $html, 'Nothing from another host.');
+        // A link may lead to another host, as the calendar feed's leads to the server; nothing is loaded from one.
+        $this->assertDoesNotMatchRegularExpression('/<(script|link|img|iframe|source|video|audio)\b[^>]*\s(src|href)="(https?:)?\/\/(?!source\.mh\.test\/|localhost[\/"])/i', $html, 'Nothing loaded from another host.');
         $this->assertMatchesRegularExpression('#<link rel="stylesheet" href="/assets/vendor/tabler/tabler\.min\.css\?v=\d+">#', $html);
         $this->assertMatchesRegularExpression('#<script src="/assets/vendor/tabler/tabler\.min\.js\?v=\d+" defer></script>#', $html);
         $this->assertMatchesRegularExpression('#<script src="/assets/sendOnce\.js\?v=\d+" defer></script>#', $html, 'Every form of every page is sent once.');
@@ -116,8 +117,8 @@ final class PagesTest extends TestCase
     {
         if ($signedIn) {
             $this->signIn();
-        } elseif (str_starts_with($path, '/components')) {
-            $this->organizationForTheKit();
+        } else {
+            $this->organizationAlone();
         }
 
         $html = (string) $this->get($path)->assertOk()->getContent();
@@ -208,6 +209,7 @@ final class PagesTest extends TestCase
 
     public function test_a_signed_in_persons_pages_are_theirs_alone_and_a_visitors_are_as_made(): void
     {
+        $this->organizationAlone();
         $this->get('/')->assertHeader('Cache-Control', 'max-age=60, private');
 
         $this->signIn();
@@ -306,6 +308,7 @@ final class PagesTest extends TestCase
 
     public function test_each_face_has_its_own_layout_and_navigation(): void
     {
+        $this->organizationAlone();
         $this->get('/')->assertOk()->assertSee('data-testid="publicNavigation"', false)->assertSee('Sign in');
 
         $this->signIn();
@@ -332,7 +335,7 @@ final class PagesTest extends TestCase
 
     public function test_the_component_page_shows_each_component_in_the_reference_layout(): void
     {
-        $this->organizationForTheKit();
+        $this->organizationAlone();
         foreach (['forms' => ['referenceNavigation', 'buttons', 'form', 'modal', 'refusal'], 'telling' => ['referenceNavigation', 'alerts'], 'lists' => ['referenceNavigation', 'x-table']] as $group => $testIds) {
             $response = $this->get('/components/'.$group)->assertOk();
             foreach ($testIds as $testId) {
@@ -429,11 +432,18 @@ final class PagesTest extends TestCase
     }
 
     /**
-     * Answer the organization, whose currency the kit's samples are priced in, and nothing else.
+     * Answer what a visitor's page reads: the organization, which every page's shell reads for its name
+     * and the kit's samples for their currency, and the home's empty lists; nothing else.
      */
-    private function organizationForTheKit(): void
+    private function organizationAlone(): void
     {
-        $this->app->instance(ApiTransport::class, (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization()));
+        $this->app->instance(ApiTransport::class, (new ScriptedApi)
+            ->always('GET', '/api/v1/organization', 200, A::organization())
+            ->always('GET', '/api/v1/categories', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
+            ->always('GET', '/api/v1/announcements', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
+            ->always('GET', '/api/v1/sessions', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
+            ->always('GET', '/api/v1/areaBusyTimes', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
+            ->always('GET', '/api/v1/mailingLists', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]));
     }
 
     /**

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\ApiClient\ApiTransport;
 use App\Support\Admin\FormFaults;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\Combobox;
 use App\Support\Kit\NoPermission;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
@@ -93,6 +96,8 @@ final class KitComboboxTest extends TestCase
 
     public function test_the_sample_page_shows_a_line_of_pills_that_picks_several_and_a_search_that_draws_its_results_in_place(): void
     {
+        // The page's shell reads the organization for its name, and the samples for their currency.
+        $this->app->instance(ApiTransport::class, (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization()));
         $page = (string) $this->get('/components/combobox')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#id="kitCategories-find" data-mh-combobox [^>]*data-mh-combobox-before="rows" data-mh-combobox-picks="many"#', $page);
