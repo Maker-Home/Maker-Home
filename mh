@@ -5,13 +5,14 @@
  * mh, the MakerHome command line. `mh help` lists the commands; `mh` on a terminal shows a menu.
  *
  * This file is only the entry point: it loads the server's autoloader without booting Laravel, puts the
- * front together and runs it (server/app/Console/Front/). Everything but `mh update` and `mh test` is an
- * artisan command, which the front runs where the server's PHP runs.
+ * front together and runs it (server/app/Console/Front/). Everything but `mh update`, `mh test` and
+ * `mh changelog` is an artisan command, which the front runs where the server's PHP runs.
  */
 
 declare(strict_types=1);
 
 use App\Console\Front\BrowserTestsAudit;
+use App\Console\Front\ChangelogCommand;
 use App\Console\Front\CommandCatalogue;
 use App\Console\Front\Front;
 use App\Console\Front\KeptAudits;
@@ -74,6 +75,7 @@ $front = new Front(
         ($environment['XDG_RUNTIME_DIR'] ?? '') !== '' ? $environment['XDG_RUNTIME_DIR'] : (function_exists('posix_geteuid') ? '/run/user/'.posix_geteuid() : ''),
     ),
     new TestCommand($workplace, $host, $terminal, $browserTests),
+    new ChangelogCommand($workplace, $processes, $terminal, new CarbonClock),
     $host,
     $terminal,
     new BrowserTestsAudit($workplace, $processes, $host, new KeptAudits(__DIR__, new CarbonClock)),

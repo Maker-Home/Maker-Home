@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Console\Front;
 
 use App\Console\Front\BrowserTestsAudit;
+use App\Console\Front\ChangelogCommand;
 use App\Console\Front\CommandCatalogue;
 use App\Console\Front\Front;
 use App\Console\Front\KeptAudits;
@@ -155,6 +156,7 @@ final class BrowserTestsAuditTest extends TestCase
             new Menu(new ScriptedPrompter([])),
             new UpdateCommand($workplace, $processes, $terminal, new MockClock),
             new TestCommand($workplace, $host, $terminal, null),
+            new ChangelogCommand($workplace, $processes, $terminal, new MockClock),
             $host,
             $terminal,
             new BrowserTestsAudit($workplace, $processes, $host, new KeptAudits($this->checkout, new MockClock)),

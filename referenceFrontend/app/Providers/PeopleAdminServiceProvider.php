@@ -39,8 +39,8 @@ use Illuminate\View\View as BladeView;
 final class PeopleAdminServiceProvider extends ServiceProvider
 {
     /**
-     * Add the list of people to the menu and to the registered lists, finding and adding a person to the
-     * home's shortcuts, and the members in good standing to its numbers, with those in their grace period
+     * Add the list of people to the menu and to the registered lists, adding a person to the home's
+     * shortcuts, and the members in good standing to its numbers, with those in their grace period
      * under them.
      */
     #[\Override]
@@ -62,7 +62,6 @@ final class PeopleAdminServiceProvider extends ServiceProvider
             $lists->add(PersonMessagesList::declaration());
         });
         $this->callAfterResolving(HomeShortcuts::class, static function (HomeShortcuts $shortcuts): void {
-            $shortcuts->add(new HomeShortcut('Find a person', 'admin.people.index', 10, 'listPeople', 'search'));
             $shortcuts->add(new HomeShortcut('Add a person', 'admin.people.create', 20, 'createPerson', 'user'));
         });
         $this->callAfterResolving(HomeNumbers::class, static function (HomeNumbers $numbers): void {

@@ -9,7 +9,8 @@ namespace App\Console\Front;
  *
  * It runs without booting Laravel. `mh a b [arguments]` runs the artisan command `mh:a:b` where the
  * server's PHP runs ({@see Workplace}); `mh cron tick|list|run-job` runs the scheduler's own commands.
- * The front itself handles only the two commands that drive containers, `mh update` and `mh test`. With
+ * The front itself handles the two commands that drive containers, `mh update` and `mh test`, and
+ * `mh changelog`, which needs the host's git ({@see ChangelogCommand}). With
  * no arguments on a terminal it shows a menu built from artisan's own list ({@see CommandCatalogue});
  * off a terminal, or with `help`, it prints the help. A group named without its command asks for one on
  * a terminal and lists the group's commands otherwise. A person who chooses "back" returns to the menu.
@@ -27,6 +28,7 @@ final readonly class Front
      * @param  Menu  $menu  The menu.
      * @param  UpdateCommand  $update  `mh update`.
      * @param  TestCommand  $test  `mh test`.
+     * @param  ChangelogCommand  $changelog  `mh changelog`.
      * @param  HostDetails  $host  Whether a person is at the terminal.
      * @param  Terminal  $terminal  Where the front writes.
      * @param  BrowserTestsAudit  $browserTestsAudit  The npm half of the check of the dependencies.
@@ -37,6 +39,7 @@ final readonly class Front
         private Menu $menu,
         private UpdateCommand $update,
         private TestCommand $test,
+        private ChangelogCommand $changelog,
         private HostDetails $host,
         private Terminal $terminal,
         private BrowserTestsAudit $browserTestsAudit,
@@ -96,6 +99,9 @@ final readonly class Front
         }
         if ($first === 'test') {
             return $this->test->run(array_slice($arguments, 1));
+        }
+        if ($first === 'changelog') {
+            return $this->changelog->run(array_slice($arguments, 1));
         }
 
         $resolved = $this->catalogue->resolve($arguments);

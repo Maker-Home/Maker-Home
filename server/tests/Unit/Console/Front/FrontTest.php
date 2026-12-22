@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Console\Front;
 
 use App\Console\Front\BrowserTestsAudit;
+use App\Console\Front\ChangelogCommand;
 use App\Console\Front\CommandCatalogue;
 use App\Console\Front\Front;
 use App\Console\Front\KeptAudits;
@@ -200,6 +201,7 @@ final class FrontTest extends TestCase
             new Menu(new ScriptedPrompter([])),
             new UpdateCommand($workplace, $this->processes, $this->terminal->terminal, new MockClock('2030-06-01 12:00:00', 'UTC')),
             new TestCommand($workplace, $host, $this->terminal->terminal, null),
+            new ChangelogCommand($workplace, $this->processes, $this->terminal->terminal, new MockClock('2030-06-01 12:00:00', 'UTC')),
             $host,
             $this->terminal->terminal,
             new BrowserTestsAudit($workplace, $this->processes, $host, new KeptAudits($checkout, new MockClock)),
@@ -236,6 +238,7 @@ final class FrontTest extends TestCase
             new Menu($prompter ?? new ScriptedPrompter([])),
             new UpdateCommand($workplace, $this->processes, $terminal, new MockClock('2030-06-01 12:00:00', 'UTC')),
             new TestCommand($workplace, $host, $terminal, null),
+            new ChangelogCommand($workplace, $this->processes, $terminal, new MockClock('2030-06-01 12:00:00', 'UTC')),
             $host,
             $terminal,
             new BrowserTestsAudit($workplace, $this->processes, $host, new KeptAudits($checkout, new MockClock)),

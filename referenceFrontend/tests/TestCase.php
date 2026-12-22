@@ -10,12 +10,14 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\AppData\FrontendAppData;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Addresses\Addresses;
+use App\Support\Admin\Home\Changelog;
 use App\Support\FrontendWiring;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as LaravelTestCase;
 use Illuminate\Routing\Router;
 use Illuminate\Testing\TestResponse;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeApiTransport;
@@ -121,6 +123,8 @@ abstract class TestCase extends LaravelTestCase
                 $app->make(LoggerInterface::class),
             );
         });
+        // The checkout's own changelog, which mh changelog writes, is never read by a test.
+        $app->bind(Changelog::class, static fn (Application $app): Changelog => new Changelog(sys_get_temp_dir().'/noChangelog.json', $app->make(ClockInterface::class), $app->make(LoggerInterface::class)));
 
         return $app;
     }

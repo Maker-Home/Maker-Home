@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Home;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\Metric;
 use App\ApiClient\MetricList;
 use App\ApiClient\OrganizationDetail;
 use App\ApiClient\PendingCall;
@@ -18,6 +17,8 @@ use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\Home\Changelog;
+use App\Support\Admin\Home\ChangelogDay;
 use App\Support\Admin\Home\HomeCard;
 use App\Support\Admin\Home\HomeNumber;
 use App\Support\Admin\Home\HomeNumbers;
@@ -34,7 +35,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /admin`: the admin's home, in three bands (docs/design.md QUE-1, D262, R582). Under the head,
+ * `GET /admin`: the admin's home, in four bands (docs/design.md QUE-1, D262, R582). Under the head,
  * which says the day and how many things need attention, come the shortcuts, every one registered
  * ({@see HomeShortcuts}): a link each, drawn disabled where the person may not make the call its page
  * reads by, as the read of who is calling answers (docs/codingStandards.md, Pages). Then, under the heading
@@ -44,10 +45,11 @@ use Psr\Clock\ClockInterface;
  * marked `yours`, read as
  * one page of the largest size), in the list's order, with when its oldest began. With no card the band
  * is not drawn, and the head says nothing needs attention. Last the numbers to watch, a tile for each
- * metric listMetrics gives of the tiles whose operations the person may call ({@see HomeNumbers}), with
- * what each number means.
+ * metric listMetrics gives of the tiles whose operations the person may call ({@see HomeNumbers}). Then
+ * What's new: the changes of the last days marked as news, a heading for each day, read from the band's
+ * one file ({@see Changelog}), and not drawn where it holds none.
  *
- * So the page makes four calls at most: the frame's reads of who is calling and of the organization, the
+ * So the page makes four calls at most, and none for What's new: the frame's reads of who is calling and of the organization, the
  * task lists and the metrics, and the metrics are not asked where the person may see none. A refusal for
  * want of a permission draws no band; any other is shown in its band in the API's words, and a refusal of
  * the task lists answers the page with that refusal's status ({@see AdminResponses::statusOf()}). A task list key
@@ -72,6 +74,7 @@ final readonly class ShowHome
      * @param  RefusalsForPeople  $refusals  Makes a refusal fit to show.
      * @param  HomeShortcuts  $shortcuts  The shortcuts.
      * @param  HomeNumbers  $numbers  The tiles of the numbers to watch.
+     * @param  Changelog  $changelog  What's new, from its file.
      * @param  ClockInterface  $clock  The time now.
      * @param  UrlGenerator  $urls  Makes the addresses the page leads to.
      * @param  Factory  $views  Blade.
@@ -83,6 +86,7 @@ final readonly class ShowHome
         private RefusalsForPeople $refusals,
         private HomeShortcuts $shortcuts,
         private HomeNumbers $numbers,
+        private Changelog $changelog,
         private ClockInterface $clock,
         private UrlGenerator $urls,
         private Factory $views,
@@ -103,7 +107,7 @@ final readonly class ShowHome
 
         $setUp = $this->setUpCard();
         [$taskListCards, $taskListsRefusal] = $this->taskListCards($now, $taskLists);
-        [$tiles, $definitions, $numbersRefusal] = $this->tiles($numbers, $metrics);
+        [$tiles, $numbersRefusal] = $this->tiles($numbers, $metrics);
 
         return new Response($this->views->make('admin.home.index', [
             'weekday' => $now->format('l'),
@@ -111,8 +115,8 @@ final readonly class ShowHome
             'cards' => $setUp === null ? $taskListCards : [$setUp, ...$taskListCards],
             'taskListsRefusal' => $taskListsRefusal,
             'tiles' => $tiles,
-            'definitions' => $definitions,
             'numbersRefusal' => $numbersRefusal,
+            'whatsNew' => array_map(fn (ChangelogDay $day): array => ['day' => $this->organization->showDay(new \DateTimeImmutable($day->day, $this->organization->zone())), 'entries' => $day->entries], $this->changelog->days()),
         ])->render(), $taskListsRefusal === null ? 200 : AdminResponses::statusOf($taskListsRefusal));
     }
 
@@ -229,23 +233,21 @@ final readonly class ShowHome
      *
      * @param  list<HomeNumber>  $numbers  The tiles the person may be shown.
      * @param  ?PendingCall<MetricList>  $asked  Their metrics, asked; null where none was.
-     * @return array{0: list<HomeTile>, 1: list<Metric>, 2: ?ShownRefusal} The tiles, the metrics given
-     *                                                                     with what each means, and the
-     *                                                                     refusal to show in the band.
+     * @return array{0: list<HomeTile>, 1: ?ShownRefusal} The tiles, and the refusal to show in the band.
      */
     private function tiles(array $numbers, ?PendingCall $asked): array
     {
         if ($asked === null) {
-            return [[], [], null];
+            return [[], null];
         }
         $metrics = $asked->answer();
         if ($metrics instanceof Refusal) {
             $shown = $this->refusals->forPerson($metrics, 'listMetrics');
 
-            return [[], [], $metrics->error->code === RefusalCode::PermissionMissing->value ? null : $shown];
+            return [[], $metrics->error->code === RefusalCode::PermissionMissing->value ? null : $shown];
         }
 
-        return [$this->tilesOf($numbers, $metrics), $metrics->items, null];
+        return [$this->tilesOf($numbers, $metrics), null];
     }
 
     /**

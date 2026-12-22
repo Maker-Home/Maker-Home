@@ -8,7 +8,7 @@ namespace App\Console\Front;
  * The menu `mh` shows when it is run with no arguments on a terminal: a group, then one of its commands,
  * with a way back in the second list and a way out in the first.
  *
- * The groups are the front's own two (`update`, `test`) and every group in artisan's list, so a command
+ * The groups are the front's own (`update`, `changelog`, `test`) and every group in artisan's list, so a command
  * added to the server shows here with nothing else changed.
  */
 final readonly class Menu
@@ -20,6 +20,7 @@ final readonly class Menu
     /** The front's own commands, as words after `mh`, to their description. */
     public const array FRONT_COMMANDS = [
         'update' => 'Pull the code, install the packages, migrate and restart; in production, stop the door only for a migration, the scheduler and the workers too with --stop-workers, and back up with --backup',
+        'changelog' => 'Write the admin home\'s What\'s new from the commits of the last thirty days that carry a Changelog trailer or note',
         'test phpunit' => 'Both PHPUnit suites; --coverage adds a coverage report',
         'test phpunit unit' => 'The unit suite',
         'test phpunit integration' => 'The integration suite, against a database of its own',

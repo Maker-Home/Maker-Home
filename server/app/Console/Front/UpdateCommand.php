@@ -90,7 +90,10 @@ use Psr\Clock\ClockInterface;
  * of Amazon's kit run by name; then each running app finds its packages again (`artisan
  * package:discover`, since each keeps its own manifest). Then, in production wherever it runs, each
  * app's routes and compiled views are built (`route:cache`, `view:cache`), before the migrations, with
- * the server's compiled catalogue beside its routes; never its configuration ({@see CACHES}).
+ * the server's compiled catalogue beside its routes; never its configuration ({@see CACHES}). Once the
+ * new code serves, and before every service is brought up, the frontend's changelog is written from git
+ * on the host, with the notes of the remote the pull reads fetched first; a failure of either is said
+ * and fails nothing ({@see writeChangelog()}).
  *
  * Production's PHP code cache looks at a file's time once a minute (production/opcache.ini), so the two
  * PHP-FPMs serve the new code, routes and views within a minute of their writing, with no restart. A
@@ -220,6 +223,9 @@ final readonly class UpdateCommand
 
     /** The connector's service. */
     private const string CONNECTOR_SERVICE = 'mh-tunnel';
+
+    /** The git notes the fetch takes beside the code, which mark a commit as news (docs/codingStandards.md, Git). */
+    private const string NOTES = '+refs/notes/*:refs/notes/*';
 
     /** How an unfinished line of the record ends. */
     private const string UNFINISHED = '; unfinished';
@@ -396,7 +402,7 @@ final readonly class UpdateCommand
     private function updateProduction(string $ranBy, bool $backupAsked, bool $stopWorkers): int
     {
         $host = $this->workplace->productionHost;
-        $refused = $this->refusalBeforeAnything();
+        [$refused, $remote] = $this->refusalBeforeAnything();
         if ($refused !== null) {
             $this->terminal->error($refused);
 
@@ -565,6 +571,7 @@ final readonly class UpdateCommand
                     return $this->failedAfterPull('queue:restart failed; restart the workers manually.', $left, $stopped);
                 }
             }
+            $this->writeChangelog($remote);
             $this->terminal->line('Bringing every service up on the new code.');
             // The number compose.yml sets is brought back where docker compose could not say how many there were.
             $scale = $workers > 0 ? ['--scale', self::WORKER_SERVICE.'='.$workers] : [];
@@ -586,8 +593,11 @@ final readonly class UpdateCommand
                     return ExitCode::Error->value;
                 }
             }
-        } elseif (! $this->restartWorkers()) {
-            return $this->failedAfterPull('queue:restart failed; restart the workers manually.', $left, []);
+        } else {
+            if (! $this->restartWorkers()) {
+                return $this->failedAfterPull('queue:restart failed; restart the workers manually.', $left, []);
+            }
+            $this->writeChangelog($remote);
         }
         $this->recordFinished($reached);
         $this->terminal->line("Update complete. The version left is {$left}; production/README.md says how to go back to it.");
@@ -899,23 +909,27 @@ final readonly class UpdateCommand
     /**
      * Why a production update would fail at a step that can be checked before anything is stopped: a
      * checkout that git can pull, on a branch with an upstream, and Go on a host whose checkout holds a Go
-     * program, which the update may build ({@see buildGoPrograms()}).
+     * program, which the update may build ({@see buildGoPrograms()}); and the remote the pull reads, whose
+     * notes the fetch fetches too.
      *
-     * @return ?string What to do instead; null when the update may go on.
+     * @return array{0: ?string, 1: string} What to do instead, null when the update may go on; and the remote.
      */
-    private function refusalBeforeAnything(): ?string
+    private function refusalBeforeAnything(): array
     {
         if ($this->processes->capture(['git', 'symbolic-ref', '-q', 'HEAD'], $this->workplace->root)->exitCode !== 0) {
-            return 'The checkout is on no branch, as going back leaves it, so git pull cannot work. Nothing was stopped or changed. Put the branch the host follows on the version running, git checkout -B <the branch the host follows> <the version running> (production/README.md, Going back), then run mh update again.';
+            return ['The checkout is on no branch, as going back leaves it, so git pull cannot work. Nothing was stopped or changed. Put the branch the host follows on the version running, git checkout -B <the branch the host follows> <the version running> (production/README.md, Going back), then run mh update again.', ''];
         }
-        if ($this->processes->capture(['git', 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'], $this->workplace->root)->exitCode !== 0) {
-            return 'The checkout\'s branch follows no upstream, so git pull cannot work. Nothing was stopped or changed. Set it, git branch --set-upstream-to=<the remote>/<its branch>, then run mh update again.';
+        $upstream = $this->processes->capture(['git', 'rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'], $this->workplace->root);
+        if ($upstream->exitCode !== 0) {
+            return ['The checkout\'s branch follows no upstream, so git pull cannot work. Nothing was stopped or changed. Set it, git branch --set-upstream-to=<the remote>/<its branch>, then run mh update again.', ''];
         }
+        // The upstream is written `<remote>/<branch>`, so the remote the pull reads is its first part.
+        $remote = explode('/', trim($upstream->output), 2)[0];
         if ($this->goFolders() !== [] && $this->processes->capture(['go', 'version'], $this->workplace->root)->exitCode !== 0) {
-            return 'Go is not installed on this host, and the update builds the Go programs with it. Nothing was stopped or changed. Install it with sudo apt-get install -y golang-go (production/README.md, step 14), then run mh update again.';
+            return ['Go is not installed on this host, and the update builds the Go programs with it. Nothing was stopped or changed. Install it with sudo apt-get install -y golang-go (production/README.md, step 14), then run mh update again.', $remote];
         }
 
-        return null;
+        return [null, $remote === '' ? 'origin' : $remote];
     }
 
     /**
@@ -969,6 +983,27 @@ final readonly class UpdateCommand
         }
 
         return null;
+    }
+
+    /**
+     * Write the frontend's changelog from git, here on the host, once the new code serves
+     * ({@see ChangelogCommand}), with the notes of the remote the pull reads fetched first, since a note
+     * marks as news a commit pushed before its Changelog line was written (docs/codingStandards.md, Git).
+     * Neither fails the update: a notes fetch that fails leaves the changes marked by a note alone out,
+     * and a changelog that cannot be written leaves the one before, each said.
+     *
+     * @param  string  $remote  The remote the pull reads.
+     */
+    private function writeChangelog(string $remote): void
+    {
+        $this->terminal->line("Writing the frontend's changelog.");
+        if ($this->processes->capture(['git', 'fetch', '--quiet', $remote, self::NOTES], $this->workplace->root)->exitCode !== 0) {
+            $this->terminal->line("The notes could not be fetched from {$remote}; What's new leaves out the changes a note alone marks.");
+        }
+        $unwritten = (new ChangelogCommand($this->workplace, $this->processes, $this->terminal, $this->clock))->write();
+        if ($unwritten !== null) {
+            $this->terminal->line($unwritten.' The admin home shows the one before; run mh changelog once it can be.');
+        }
     }
 
     /**

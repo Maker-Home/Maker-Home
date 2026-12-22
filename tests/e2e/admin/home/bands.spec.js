@@ -1,6 +1,6 @@
-// The admin's home in three bands (docs/design.md QUE-1, D262), at 360 pixels wide with the
-// accessibility check that openPage makes: first the shortcuts, then Needs Attention, which holds a card
-// while something waits, then the numbers to watch with what each means.
+// The admin's home (docs/design.md QUE-1, D262), at 360 pixels wide with the accessibility check that
+// openPage makes: first the shortcuts, then Needs Attention, which holds a card while something waits,
+// then the numbers to watch.
 
 import { runFixture } from '../../helpers/fixtures.js';
 import { openPage } from '../../helpers/pages.js';
@@ -13,7 +13,7 @@ const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 test.describe('on a phone', () => {
     test.use({ viewport: { width: 360, height: 740 } });
 
-    test('the three bands stand in their order, a card leads to its task list, and the numbers say what they mean', async ({ page, request }) => {
+    test('the bands stand in their order and a card leads to its task list', async ({ page, request }) => {
         await runFixture(request, 'adminScreens', 'minorWithoutGuardian', { name: ownWord('Young') });
         await signInAsAdmin(page, request, AS_ADMIN);
         await openPage(page, '/admin');
@@ -21,7 +21,7 @@ test.describe('on a phone', () => {
         const shortcuts = page.getByTestId('shortcuts');
         const needs = page.getByTestId('needsAttention');
         const numbers = page.getByTestId('numbers');
-        await expect(shortcuts.getByRole('link', { name: 'Find a person' })).toBeVisible();
+        await expect(shortcuts.getByRole('link', { name: 'Add a person' })).toBeVisible();
         await expect(needs.getByRole('heading', { name: /^Needs Attention/ })).toBeVisible();
         await expect(needs.getByTestId('need-guardianMissing').getByTestId('count')).toBeVisible();
         await expect(numbers.getByTestId('number-membersInGoodStanding')).toBeVisible();
@@ -32,9 +32,6 @@ test.describe('on a phone', () => {
         }
         expect(tops[0]).toBeLessThan(tops[1]);
         expect(tops[1]).toBeLessThan(tops[2]);
-
-        await numbers.getByText('What these numbers mean').click();
-        await expect(numbers.getByTestId('numberDefinitions').getByText('Members in good standing', { exact: true })).toBeVisible();
 
         await needs.getByTestId('need-guardianMissing').getByRole('link').click();
         await expect(page).toHaveURL(/\/admin\/task-lists\/guardianMissing$/);

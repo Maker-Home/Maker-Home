@@ -12,7 +12,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * disabled. A shortcut to a form opens it in a modal, as the form's own list does. It is a link and asks the API nothing. A shortcut to a list kept to today is given today's day, in the organization's time zone, for
  * the route's query.
  *
- *     new HomeShortcut('Find a person', 'admin.people.index', 10, 'listPeople', 'search')
+ *     new HomeShortcut('Add a person', 'admin.people.create', 20, 'createPerson', 'user')
  */
 final readonly class HomeShortcut
 {

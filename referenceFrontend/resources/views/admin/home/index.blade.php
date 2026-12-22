@@ -1,13 +1,15 @@
 {{--
-    The admin's home in three bands (App\Http\Controllers\Admin\Home\ShowHome, QUE-1, D262): the head,
+    The admin's home in four bands (App\Http\Controllers\Admin\Home\ShowHome, QUE-1, D262): the head,
     with the day and how many things need attention; the shortcuts ($shortcuts), every one registered, a
     link each, drawn disabled where the person may not make the call its page reads by (`operation`), one to a form opening it
     in a modal (`modal`), as the form's own list does, the band not drawn where
     none is registered; under the heading Needs Attention a card for each thing that waits for a person
     ($cards, App\Support\Admin\Home\HomeCard), not drawn where nothing waits; and the numbers to watch
-    ($tiles, App\Support\Admin\Home\HomeTile), a progress element under one that counts a part of a whole, with what each means ($definitions, the metrics listMetrics
-    gave), not drawn where there is none. $taskListsRefusal and $numbersRefusal are the API's refusals,
-    shown in their band; a refusal for want of a permission is none, and draws no band.
+    ($tiles, App\Support\Admin\Home\HomeTile), a progress element under one that counts a part of a whole,
+    not drawn where there is none; and What's new ($whatsNew), a heading for each day as the admin's pages
+    write one, then each change with its prefix as a badge (App\Support\Admin\Home\ChangelogEntry), not
+    drawn where there is none. $taskListsRefusal and $numbersRefusal are the API's refusals, shown in their
+    band; a refusal for want of a permission is none, and draws no band.
 --}}
 @php
     $need = count($cards);
@@ -58,16 +60,21 @@
                         <x-tile :href="$tile->href" :label="$tile->label" :figure="$tile->figure" :note="$tile->note" :progress="$tile->progress" :testid="'number-'.$tile->key" />
                     @endforeach
                 </x-tiles>
-                <details class="mt-3" data-testid="numberDefinitions">
-                    <summary>What these numbers mean</summary>
-                    <dl class="mt-2 mb-0">
-                        @foreach ($definitions as $metric)
-                            <dt>{{ $metric->name }}</dt>
-                            <dd>{{ $metric->definition }}</dd>
-                        @endforeach
-                    </dl>
-                </details>
             @endif
+        </section>
+    @endif
+
+    @if ($whatsNew !== [])
+        <section class="mb-4" aria-labelledby="whatsNewTitle" data-testid="whatsNew">
+            <h2 class="h3 mb-3" id="whatsNewTitle">What's new</h2>
+            @foreach ($whatsNew as $day)
+                <h3 class="h4 mt-3 mb-2">{{ $day['day'] }}</h3>
+                <ul class="list-unstyled mb-0">
+                    @foreach ($day['entries'] as $entry)
+                        <li class="mb-2" data-testid="whatsNewEntry"><x-status :tone="$entry->tone()" class="me-1">{{ $entry->type }}</x-status> {{ $entry->text }}</li>
+                    @endforeach
+                </ul>
+            @endforeach
         </section>
     @endif
 </x-layouts.admin>

@@ -5,6 +5,7 @@ Project map for MakerHome, the Tampa Hackerspace member system: where things are
 ## Git
 - Commit and push only when explicitly told to, in that moment. Approval covers that one action and does not carry forward. After finishing work, stop at the working tree and report.
 - Prefix commit messages `New: `, `Update: `, `Fixed: ` or `Dev: `.
+- A subject under 72 characters, the rest in the body. A new feature or a major fix carries a `Changelog:` trailer, which the admin home shows (`docs/codingStandards.md`, Git).
 
 ## What this is
 MakerHome is a member management system for Tampa Hackerspace that replaces Wild Apricot: the member roll, payments, certifications, access to doors and machines, classes and events, and messages. `docs/overview.md` is the plan in brief. Read it first.

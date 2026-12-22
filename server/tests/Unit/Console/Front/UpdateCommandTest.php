@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Console\Front;
 
+use App\Console\Front\ChangelogCommand;
 use App\Console\Front\ProcessOutput;
 use App\Console\Front\ProcessRunner;
 use App\Console\Front\UpdateCommand;
@@ -59,6 +60,9 @@ final class UpdateCommandTest extends TestCase
 
     /** What git is asked, at a light update's end, of the files whose change reloads the server's PHP. */
     private const string RELOADING = 'git diff --name-only '.self::LEFT.' '.self::REACHED.' -- server/composer.lock production/preload.php production/opcache.ini production/opcachePreload.ini';
+
+    /** What git is asked once the new code serves: the notes of the remote the pull reads, then the log the changelog is written from. */
+    private const array CHANGELOG = ['git fetch --quiet origin +refs/notes/*:refs/notes/*', 'git log --since=30.days --format=%x1e%h%x1f%ct%x1f%s%x1f%b%x1f%N'];
 
     /** A migration a pretend pull brings, as git diff names its file. */
     private const string MIGRATION = 'server/database/migrations/2030_06_01_000000_add_a_column.php';
@@ -138,6 +142,7 @@ final class UpdateCommandTest extends TestCase
             self::SERVER.' php -d memory_limit=1G artisan mh:stubs:waiting --once-whole',
             self::COMPOSE.' restart mh-server mh-frontend',
             self::SERVER.' php -d memory_limit=1G artisan queue:restart',
+            ...self::CHANGELOG,
             self::COMPOSE.' up -d --build --scale mh-worker=1',
         ], $processes->commandLines(), 'No container is asked which environment this is: the host\'s own file says. No backup is taken unasked. The scheduler and the workers run on, and the workers restart on the new code.');
         $this->assertStringContainsString('This update brings the database migrations 2030_06_01_000000_add_a_column, so it stops the door while it migrates; the scheduler and the workers keep running.', $terminal->output());
@@ -156,6 +161,7 @@ final class UpdateCommandTest extends TestCase
         $terminal = new MemoryTerminal;
 
         $this->assertSame(0, $this->update($processes, self::host([], '1000:1000'), $terminal, true)->run());
+        $this->assertFileExists($this->checkout.'/'.ChangelogCommand::FILE, 'The frontend\'s changelog is written from git.');
         $this->assertSame([
             'git symbolic-ref -q HEAD',
             'git rev-parse --abbrev-ref --symbolic-full-name @{u}',
@@ -180,6 +186,7 @@ final class UpdateCommandTest extends TestCase
             self::RELOADING,
             self::COMPOSE.' up -d mh-server mh-frontend',
             self::SERVER.' php -d memory_limit=1G artisan queue:restart',
+            ...self::CHANGELOG,
             self::COMPOSE.' up -d --build --scale mh-worker=1',
         ], $processes->commandLines(), 'No connector, door, scheduler or worker is stopped, nothing is migrated or restarted, and the server and the frontend are brought up only once the new code is ready, made again only where their image changed.');
         $this->assertStringContainsString('This update brings no database migration and finds none pending, so it stops nothing.', $terminal->output());
@@ -535,6 +542,7 @@ final class UpdateCommandTest extends TestCase
             'php -d memory_limit=1G artisan mh:plugins:waiting',
             'php -d memory_limit=1G artisan mh:stubs:waiting --once-whole',
             'php -d memory_limit=1G artisan queue:restart',
+            ...self::CHANGELOG,
         ], $again->commandLines(), 'Nothing here says whether the update before is still under way, so this one is an update of its own.');
         $this->assertStringStartsWith(self::NO_BACKUP."; abandoned\n", (string) file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE));
     }
@@ -671,6 +679,7 @@ final class UpdateCommandTest extends TestCase
             'php -d memory_limit=1G artisan mh:plugins:waiting',
             'php -d memory_limit=1G artisan mh:stubs:waiting --once-whole',
             'php -d memory_limit=1G artisan queue:restart',
+            ...self::CHANGELOG,
         ], $processes->commandLines());
     }
 

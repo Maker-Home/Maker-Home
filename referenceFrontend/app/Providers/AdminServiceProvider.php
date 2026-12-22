@@ -10,14 +10,18 @@ use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\Home\Changelog;
 use App\Support\Admin\Home\HomeNumbers;
 use App\Support\Admin\Home\HomeShortcuts;
 use App\Support\Admin\Lists\ListRegistry;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
+use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * The admin screens' frame: one menu for the application, which the admin layout is given in its groups
@@ -26,7 +30,9 @@ use Illuminate\View\View as BladeView;
  * its group, and adds its shortcuts and tiles to the home's ({@see HomeShortcuts}, {@see HomeNumbers})
  * the same way. The layout is also told who is signed in, for the account menu, and whether to draw the switch
  * to the member's pages. What every screen leans on is bound here: who is signed in and what they may do,
- * and the organization's name and clock, each asked of the API once a request.
+ * and the organization's name and clock, each asked of the API once a request; and the home's What's new
+ * band's one file, the checkout's `storage/app/changelog.json`, which `mh changelog` writes from git on the
+ * host, where the frontend reads it through its mounted folder.
  */
 final class AdminServiceProvider extends ServiceProvider
 {
@@ -43,6 +49,11 @@ final class AdminServiceProvider extends ServiceProvider
         $this->app->singleton(HomeNumbers::class);
         $this->app->scoped(CurrentPerson::class);
         $this->app->scoped(OrganizationTime::class);
+        $this->app->bind(Changelog::class, static fn (Application $app): Changelog => new Changelog(
+            $app->basePath('storage/app/changelog.json'),
+            $app->make(ClockInterface::class),
+            $app->make(LoggerInterface::class),
+        ));
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
             $menu->add((new AdminMenuEntry('Home', 'admin.home'))->in(AdminMenuGroup::Alone));
         });

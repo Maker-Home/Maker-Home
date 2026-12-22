@@ -11,7 +11,7 @@ use App\Support\Admin\AdminMenu;
  * menu is ({@see AdminMenu}): each area's service provider adds its own, and nobody edits the page.
  *
  *     $this->callAfterResolving(HomeShortcuts::class, static function (HomeShortcuts $shortcuts): void {
- *         $shortcuts->add(new HomeShortcut('Find a person', 'admin.people.index', 10, 'listPeople', 'search'));
+ *         $shortcuts->add(new HomeShortcut('Add a person', 'admin.people.create', 20, 'createPerson', 'user'));
  *     });
  *
  * One instance lives for the application. The home draws {@see all()}, every shortcut, and one whose
