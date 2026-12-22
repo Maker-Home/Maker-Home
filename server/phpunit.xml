@@ -74,7 +74,7 @@
     </source>
 
     <php>
-        <ini name="memory_limit" value="1G"/>
+        <ini name="memory_limit" value="2G"/>
         <env name="MH_CACHE_STORE" value="array" force="true"/>
         <env name="MH_SESSION_DRIVER" value="array" force="true"/>
         <env name="MH_ASK_REAUTHENTICATION" value="true" force="true"/>

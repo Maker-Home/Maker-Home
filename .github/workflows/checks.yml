@@ -93,6 +93,7 @@ jobs:
                 # The tests make many databases at once; see mh-db's shm_size in compose.yml.
                 options: >-
                     --shm-size=1g
+                    --tmpfs /var/lib/postgresql/data
                     --health-cmd "pg_isready -U makerhome -d makerhome"
                     --health-interval 5s
                     --health-timeout 5s
@@ -100,10 +101,23 @@ jobs:
         steps:
             - uses: actions/checkout@v7.0.1
             - uses: ./.github/actions/setUp
-            # The server's Feature suite, then the frontend's.
-            - run: ./mh test phpunit integration
+              with:
+                  postgresClient: "17"
+            # The server's Feature suite, then the frontend's, in four runs beside each other: the tests
+            # wait on the database more than on the processor, so the runner's four cores carry four.
+            - run: ./mh test phpunit integration --runs 4
             # The tests of more than two seconds each, which the suite's own run leaves out.
-            - run: ./mh test phpunit integration --group slow
+            - run: ./mh test phpunit integration --runs 4 --group slow
+            # Each run's own log, where the failures are written out in full.
+            - uses: actions/upload-artifact@v7.0.2
+              if: failure()
+              with:
+                  name: integrationRunLogs
+                  path: |
+                      server/storage/testing/runs
+                      referenceFrontend/storage/testing/runs
+                  if-no-files-found: ignore
+                  retention-days: 7
 
     races:
         name: Races
@@ -120,6 +134,7 @@ jobs:
                     - 5432:5432
                 options: >-
                     --shm-size=1g
+                    --tmpfs /var/lib/postgresql/data
                     --health-cmd "pg_isready -U makerhome -d makerhome"
                     --health-interval 5s
                     --health-timeout 5s
@@ -187,6 +202,7 @@ jobs:
                     - 5432:5432
                 options: >-
                     --shm-size=1g
+                    --tmpfs /var/lib/postgresql/data
                     --health-cmd "pg_isready -U makerhome -d makerhome"
                     --health-interval 5s
                     --health-timeout 5s
@@ -196,9 +212,10 @@ jobs:
             - uses: ./.github/actions/setUp
               with:
                   coverage: pcov
+                  postgresClient: "17"
             # Both apps' unit and integration suites, each app writing an HTML report and clover.xml in
             # its tests/coverage.
-            - run: ./mh test phpunit --coverage
+            - run: ./mh test phpunit --coverage --runs 4
             - uses: codecov/codecov-action@v5.5.5
               with:
                   token: ${{ secrets.CODECOV_TOKEN }}
