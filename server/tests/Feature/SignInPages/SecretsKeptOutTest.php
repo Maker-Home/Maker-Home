@@ -20,7 +20,7 @@ final class SecretsKeptOutTest extends SignInPagesTestCase
 
         $this->assertSame(1, preg_match('/^log_format makerHome \'([^\']*)\';$/m', $site, $format), 'The site has one log format.');
         $this->assertStringContainsString('"$request_method $uri"', $format[1] ?? '', 'The path alone is logged.');
-        $this->assertDoesNotMatchRegularExpression('/\$(?:request(?![_a-z])|request_uri|args|query_string)/', $format[1] ?? '', 'Neither the query string nor the whole request line, which carries it, is logged.');
+        $this->assertDoesNotMatchRegularExpression('/\$(?:request(?![_a-z])|request_uri|args|query_string)/', $format[1], 'Neither the query string nor the whole request line, which carries it, is logged.');
     }
 
     public function test_opening_a_link_keeps_its_secret_nowhere_in_the_browsers_session(): void

@@ -1,6 +1,7 @@
 # Dependabot opens a pull request each week for the actions the workflows pin, both apps' Composer
 # packages, the browser tests' npm packages and the Go programs' modules. Minor and patch updates come
-# grouped, one pull request per folder; a major update comes alone.
+# grouped, one pull request per folder; a major update comes alone. Its commits carry the prefix the
+# project's commits carry (docs/codingStandards.md, Git).
 version: 2
 updates:
     - package-ecosystem: github-actions
@@ -8,6 +9,8 @@ updates:
       schedule:
           interval: weekly
       open-pull-requests-limit: 5
+      commit-message:
+          prefix: "Update:"
       groups:
           minorAndPatch:
               update-types: [minor, patch]
@@ -16,6 +19,8 @@ updates:
       schedule:
           interval: weekly
       open-pull-requests-limit: 5
+      commit-message:
+          prefix: "Update:"
       groups:
           minorAndPatch:
               update-types: [minor, patch]
@@ -24,6 +29,8 @@ updates:
       schedule:
           interval: weekly
       open-pull-requests-limit: 5
+      commit-message:
+          prefix: "Update:"
       groups:
           minorAndPatch:
               update-types: [minor, patch]
@@ -32,6 +39,8 @@ updates:
       schedule:
           interval: weekly
       open-pull-requests-limit: 5
+      commit-message:
+          prefix: "Update:"
       groups:
           minorAndPatch:
               update-types: [minor, patch]
@@ -40,6 +49,8 @@ updates:
       schedule:
           interval: weekly
       open-pull-requests-limit: 5
+      commit-message:
+          prefix: "Update:"
       groups:
           minorAndPatch:
               update-types: [minor, patch]
@@ -48,6 +59,8 @@ updates:
       schedule:
           interval: weekly
       open-pull-requests-limit: 5
+      commit-message:
+          prefix: "Update:"
       groups:
           minorAndPatch:
               update-types: [minor, patch]
@@ -56,6 +69,8 @@ updates:
       schedule:
           interval: weekly
       open-pull-requests-limit: 5
+      commit-message:
+          prefix: "Update:"
       groups:
           minorAndPatch:
               update-types: [minor, patch]

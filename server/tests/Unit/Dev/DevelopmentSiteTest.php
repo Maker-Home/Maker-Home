@@ -84,7 +84,7 @@ final class DevelopmentSiteTest extends TestCase
         preg_match('/^x-serverEnvironment: &serverEnvironment\n((?:    .*\n)+)/m', $compose, $shared);
 
         $this->assertStringContainsString('    MH_SERVER_URL:', $shared[1] ?? '', 'The shared block was read.');
-        $this->assertStringNotContainsString('MH_DEV_SECOND_ADDRESS', $shared[1] ?? '');
+        $this->assertStringNotContainsString('MH_DEV_SECOND_ADDRESS', $shared[1]);
         $this->assertStringContainsString("            <<: *serverEnvironment\n", DevelopmentFiles::service($compose, 'mh-server'), 'The server keeps the whole shared block.');
         foreach (['mh-scheduler', 'mh-worker', 'mh-frontend'] as $service) {
             $this->assertStringNotContainsString('MH_DEV_SECOND_ADDRESS: "', DevelopmentFiles::service($compose, $service), $service.' is not given the variable.');

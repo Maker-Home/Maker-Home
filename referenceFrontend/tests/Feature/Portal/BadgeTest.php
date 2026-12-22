@@ -210,7 +210,7 @@ final class BadgeTest extends PortalTestCase
 
         $this->assertSame(1, preg_match('#<div class="mh-badge__notice mt-3" role="status" data-testid="badgeNotice">.*?</div>\s*<h1#s', $html, $notice), 'The line is among the notices, read aloud.');
         $this->assertStringContainsString('<p class="mb-0" data-mh-badge-network hidden>You are offline. Your badge still works.</p>', $notice[0] ?? '');
-        $this->assertStringContainsString('<p class="mb-0" data-mh-badge-install hidden>Add this site to your home screen to keep your badge: tap Share, then Add to Home Screen.</p>', $notice[0] ?? '');
+        $this->assertStringContainsString('<p class="mb-0" data-mh-badge-install hidden>Add this site to your home screen to keep your badge: tap Share, then Add to Home Screen.</p>', $notice[0]);
         $this->assertStringContainsString('network.hidden = !(shown && navigator.onLine === false);', $script, 'Shown only while a code is shown and the browser reports no network.');
         $this->assertStringContainsString("window.addEventListener('online', networkNotice);", $script);
         $this->assertStringContainsString("window.addEventListener('offline', networkNotice);", $script);

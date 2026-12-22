@@ -24,7 +24,7 @@ jobs:
         steps:
             - uses: actions/checkout@v7.0.1
             # PHP for mh itself, which loads the server's packages and so needs their version of PHP.
-            - uses: shivammathur/setup-php@2.40.0
+            - uses: shivammathur/setup-php@2.41.0
               with:
                   php-version: "8.5"
                   coverage: none

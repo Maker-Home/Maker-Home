@@ -290,7 +290,7 @@ services:
     # Production: none.
     mh-playwright:
         profiles: ["browserTests"]
-        image: mcr.microsoft.com/playwright:v1.58.2-noble
+        image: mcr.microsoft.com/playwright:v1.66.1-noble
         network_mode: "service:mh-server"
         # Signals reach Playwright, and its browsers are reaped, when a run is interrupted.
         init: true
