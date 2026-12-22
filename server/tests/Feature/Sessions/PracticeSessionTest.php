@@ -401,6 +401,13 @@ final class PracticeSessionTest extends InstructorSessionActsTestCase
     private function realClass(): array
     {
         $session = $this->aClass(3);
+        // The practice session states its three terms, so the real class states the same, as a class whose program states them does.
+        DB::transaction(static function () use ($session): void {
+            $session->registration_closes_hours_before = 0;
+            $session->cancel_hours_before = 24;
+            $session->cancellation_fee_percent = 0;
+            $session->save();
+        });
         $this->certificationOf($this->programOf($session));
         $teacher = $this->member(null);
         $this->teach($session, [$teacher]);

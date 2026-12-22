@@ -10,7 +10,6 @@ use App\Models\Registrations\Registration;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Registrations\RegistrationLinks;
 use App\Services\Sessions\SessionRepository;
-use App\Support\Sessions\SessionTermsSettings;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -53,18 +52,14 @@ final class CancelLinkedRegistrationsTest extends OnItsWayTestCase
 
     public function test_with_cancel_linked_a_chain_of_three_is_canceled_together_each_given_back_by_its_own_terms(): void
     {
-        $this->settings->set(SessionTermsSettings::CANCEL_HOURS_BEFORE, 24);
-        $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 60);
-        $first = $this->program(2500);
+        // Each class takes its program's terms: the later two a deadline a month before they start, so a cancel now is past it.
+        $first = $this->program(2500, cancelHoursBefore: 24, cancellationFeePercent: 60);
         $one = $this->grants($first);
-        $second = $this->program(2000, $one);
+        $second = $this->program(2000, $one, cancelHoursBefore: 24 * 30, cancellationFeePercent: 60);
         $two = $this->grants($second);
         $firstSession = $this->classOf($first, 3);
-        // The later sessiones take a deadline a month before they start, so a cancel now is past it.
-        $this->settings->set(SessionTermsSettings::CANCEL_HOURS_BEFORE, 24 * 30);
         $secondSession = $this->classOf($second, 10);
-        $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 100);
-        $thirdSession = $this->classOf($this->program(1500, $two), 17);
+        $thirdSession = $this->classOf($this->program(1500, $two, cancelHoursBefore: 24 * 30, cancellationFeePercent: 100), 17);
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
         foreach ([$firstSession, $secondSession, $thirdSession] as $session) {
@@ -114,14 +109,11 @@ final class CancelLinkedRegistrationsTest extends OnItsWayTestCase
 
     public function test_a_cancel_of_the_later_is_refused_naming_the_earlier_and_cancels_both_each_by_its_own_terms(): void
     {
-        $this->settings->set(SessionTermsSettings::CANCEL_HOURS_BEFORE, 24);
-        $first = $this->program(1000);
+        $first = $this->program(1000, cancelHoursBefore: 24, cancellationFeePercent: 0);
         $safety = $this->grants($first);
         $earlier = $this->classOf($first, 3);
-        // The later session takes a deadline a month before it starts, so a cancel now is past it.
-        $this->settings->set(SessionTermsSettings::CANCEL_HOURS_BEFORE, 24 * 30);
-        $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 60);
-        $later = $this->classOf($this->program(2000, $safety), 10);
+        // The later class takes its program's deadline a month before it starts, so a cancel now is past it.
+        $later = $this->classOf($this->program(2000, $safety, cancelHoursBefore: 24 * 30, cancellationFeePercent: 60), 10);
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
         foreach ([$earlier, $later] as $session) {

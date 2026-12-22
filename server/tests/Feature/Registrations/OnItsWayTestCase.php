@@ -39,14 +39,18 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
      * @param  int  $price  Its prices, in minor units; 0 for free.
      * @param  ?Certification  $requires  What it requires; null for nothing.
      * @param  ?int  $seats  Its seats, where the program's twelve are changed.
+     * @param  ?int  $cancelHoursBefore  The hours before a class starts until which a cancel gives back everything, which each class of it takes; null for the setting.
+     * @param  ?int  $cancellationFeePercent  The cancellation fee after that, in whole percent; null for the setting.
      */
-    protected function program(int $price = 0, ?Certification $requires = null, ?int $seats = null): ProgramDetails
+    protected function program(int $price = 0, ?Certification $requires = null, ?int $seats = null, ?int $cancelHoursBefore = null, ?int $cancellationFeePercent = null): ProgramDetails
     {
         $details = $this->ground->twoPriceProgram($this->money($price), $this->money($price), $this->money(0));
         $program = $this->programRecord($details);
-        if ($seats !== null) {
-            DB::transaction(static function () use ($program, $seats): void {
-                $program->seats = $seats;
+        if ($seats !== null || $cancelHoursBefore !== null || $cancellationFeePercent !== null) {
+            DB::transaction(static function () use ($program, $seats, $cancelHoursBefore, $cancellationFeePercent): void {
+                $program->seats = $seats ?? $program->seats;
+                $program->cancel_hours_before = $cancelHoursBefore;
+                $program->cancellation_fee_percent = $cancellationFeePercent;
                 $program->save();
             });
         }

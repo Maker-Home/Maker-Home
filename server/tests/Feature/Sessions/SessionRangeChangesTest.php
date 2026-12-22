@@ -177,7 +177,7 @@ final class SessionRangeChangesTest extends SessionsTestCase
         $this->callOperationFromRead('PATCH', $path, ['range' => 'allSessions'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PATCH', $path, ['registrationClosesHoursBefore' => 6, 'range' => 'thisAndFollowing'], $as)->assertStatus(200);
 
-        $this->assertSame([0, 6, 6], array_map(fn (Session $session): mixed => $this->fresh($session)->registration_closes_hours_before, $run));
+        $this->assertSame([null, 6, 6], array_map(fn (Session $session): mixed => $this->fresh($session)->registration_closes_hours_before, $run));
     }
 
     public function test_a_canceled_event_named_with_a_range_is_refused_and_changes_no_event(): void

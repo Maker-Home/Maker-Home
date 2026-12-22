@@ -4,24 +4,35 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IntegrationKeys;
 
+use App\Contracts\ActorContext;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\SettingsReader;
+use App\Enums\Integrations\PluginState;
 use App\Enums\People\SignInAddressResult;
 use App\Jobs\IntegrationKeys\SendKeySummaries;
 use App\Models\Notifications\Message;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\KeySummaries;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginFolders;
+use App\Services\Integrations\PluginRegistry;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Psr\Log\LoggerInterface;
+use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\NotYetNotifier;
+use Tests\Support\Integrations\TestPluginFolders;
+use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\StaticSettings;
 
 /**
@@ -30,7 +41,8 @@ use Tests\Support\StaticSettings;
  * secret the day before, each by its short id, with its name beside it for a confirmed address; once a
  * day, and not at all on a day with none. The day and the hour are the organization's, in its own zone; a
  * day not told by its end is told the day after; an admin a run cannot reach is handed it by a later run;
- * and an admin is handed only the days that ended after they held the role.
+ * and an admin is handed only the days that ended after they held the role. A transport that carries email
+ * is on, as a channel no transport carries is never offered (NTF-6).
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -47,6 +59,26 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         // Far ahead, on a day no other test makes a key on, and more days after the last test's than a run
         // looks back.
         $this->travelTo(CarbonImmutable::now('UTC')->addYears(40)->addDays((KeySummaries::DAYS_CAUGHT_UP + 3) * self::$started++)->startOfDay()->addHours(14));
+        $this->placeTransport();
+    }
+
+    /**
+     * Place an email transport of the test's own and put it in use, as an admin would.
+     */
+    private function placeTransport(): void
+    {
+        $folders = new TestPluginFolders;
+        $name = $folders->place(['class' => RecordingTransport::class, 'abilities' => ['carriesEmail'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
+        $this->swap(PluginFolders::class, new PluginFolders([$folders->root], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(PluginRegistry::class);
+        $installed = null;
+        foreach ($this->app->make(PluginRegistry::class)->installed() as $plugin) {
+            $installed = $plugin->name() === $name ? $plugin : $installed;
+        }
+        $this->assertNotNull($installed);
+        $administration = $this->app->make(PluginAdministration::class);
+        $changed = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $administration->changeState($installed, PluginState::InUse)));
+        $this->assertInstanceOf(InstalledPlugin::class, $changed);
     }
 
     #[Group('slow')]
