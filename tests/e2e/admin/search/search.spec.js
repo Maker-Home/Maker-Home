@@ -124,14 +124,17 @@ test('Down and Up keep the focus in the box, pass between groups and wrap, and E
     await expect(page).toHaveURL(/\/admin\/search\/plans\?search=sample$/);
 });
 
-test('at 360 pixels the magnifier opens the results page, and typing there draws the results in place', async ({ page, request }) => {
+test('at 360 pixels the magnifier opens the search bar under the header, whose Enter opens the results page, and typing there draws the results in place', async ({ page, request }) => {
     const asked = await answerThreeGroups(page);
     await page.setViewportSize({ width: NARROWEST, height: 740 });
     await signInAsAdmin(page, request, { path: '/admin' });
 
     await expect(page.getByTestId('searchBox')).toBeHidden();
-    await page.getByTestId('searchLink').click();
-    await expect(page).toHaveURL(/\/admin\/search$/);
+    await page.getByTestId('searchButton').click();
+    const barField = page.getByTestId('searchBar').getByRole('combobox', { name: 'Search' });
+    await expect(barField).toBeFocused();
+    await barField.press('Enter');
+    await expect(page).toHaveURL(/\/admin\/search(\?search=)?$/);
     const field = page.getByTestId('searchPageBox').getByRole('searchbox', { name: 'Search', exact: true });
     await expect(field).toBeFocused();
 

@@ -96,7 +96,7 @@ final class AdminSearchTest extends AdminScreenTestCase
         return $texts;
     }
 
-    public function test_every_admin_page_holds_the_box_which_sends_its_words_to_the_results_page_and_a_phone_its_link(): void
+    public function test_every_admin_page_holds_the_box_which_sends_its_words_to_the_results_page_and_the_bar_that_stands_for_it(): void
     {
         $this->signInHolding(['events.program.view']);
         $this->api->respond('GET', '/api/v1/categories', 200, A::list([]));
@@ -104,16 +104,18 @@ final class AdminSearchTest extends AdminScreenTestCase
         $page = $this->get('/admin/categories');
 
         self::assertAdminPage($page);
-        $page->assertSee('<div class="mh-search d-none d-md-block position-relative" data-testid="searchBox">', false);
+        $page->assertSee('<div class="mh-search mh-search--box" data-testid="searchBox">', false);
         $this->assertMatchesRegularExpression('#<div class="mh-combobox mh-combobox--float" id="headerSearch" data-mh-combobox data-mh-combobox-source="http://localhost/admin/search" data-mh-combobox-fewest="2"#', (string) $page->getContent(), 'The box is the kit\'s combobox, its list laid over the page.');
         $page->assertSee('<form method="get" action="http://localhost/admin/search" role="search" aria-label="Search" data-mh-search', false);
         $this->assertMatchesRegularExpression('#name="search" value=""\s+role="combobox"[^>]*placeholder="Search"#', (string) $page->getContent());
         $page->assertSee(SearchGroupWords::KEYS);
-        $page->assertSee('<a class="btn btn-outline-primary btn-icon d-md-none" href="http://localhost/admin/search" aria-label="Search" data-testid="searchLink">', false);
+        $page->assertSee('<details class="mh-search-bar" data-testid="searchBar">', false);
+        $page->assertSee('<summary class="btn btn-outline-primary btn-icon" aria-label="Search" data-testid="searchButton">', false);
+        $this->assertMatchesRegularExpression('#<div class="mh-search mh-search-bar__panel">\s*<div class="mh-combobox mh-combobox--float" id="barSearch" data-mh-combobox data-mh-combobox-source="http://localhost/admin/search" data-mh-combobox-fewest="2" data-mh-combobox-before="none" data-mh-combobox-picks="one"\s+data-mh-combobox-opens\s*>\s*<form method="get" action="http://localhost/admin/search" role="search" aria-label="Search" data-mh-search#', (string) $page->getContent(), 'The bar holds the same combobox, which opens the results page.');
         $this->assertMatchesRegularExpression('#<script src="/assets/search\.js\?v=\d+" defer></script>#', (string) $page->getContent());
     }
 
-    public function test_the_box_stands_after_the_brand_before_the_space_and_the_phones_magnifier_apart_before_the_account_menu(): void
+    public function test_the_box_stands_after_the_brand_before_the_space_and_the_bars_magnifier_apart_before_the_account_menu(): void
     {
         $this->signInHolding(['events.program.view']);
         $this->api->respond('GET', '/api/v1/categories', 200, A::list([]));
@@ -125,8 +127,8 @@ final class AdminSearchTest extends AdminScreenTestCase
         $this->assertNotFalse($at('class="mh-header__actions"'));
         $this->assertLessThan($at('data-testid="searchBox"'), $at('data-testid="organizationName"'));
         $this->assertLessThan($at('class="mh-header__space"'), $at('data-testid="searchBox"'));
-        $this->assertLessThan($at('data-testid="searchLink"'), $at('class="mh-header__space"'));
-        $this->assertLessThan($at('class="mh-header__actions"'), $at('data-testid="searchLink"'));
+        $this->assertLessThan($at('data-testid="searchBar"'), $at('class="mh-header__space"'));
+        $this->assertLessThan($at('class="mh-header__actions"'), $at('data-testid="searchBar"'));
         $this->assertMatchesRegularExpression('#<div class="input-icon mh-combobox__box">\s*<span class="input-icon-addon"><svg[^>]*>.*?</svg>\s*</span>\s*<input type="search" class="form-control" id="headerSearch-field"#s', $content, 'The magnifier stands inside the field at its start.');
         $this->assertStringContainsString('<div class="mh-combobox__list" id="headerSearch-list" role="listbox" aria-label="Search" data-mh-combobox-list></div>', $content);
     }

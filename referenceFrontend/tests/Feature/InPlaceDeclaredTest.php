@@ -49,7 +49,7 @@ use Tests\TestCase;
  * - Every combobox (<x-combobox>) names its source as a route of the frontend, `:source="route('…')"`,
  *   whose address a POST reaches in the same controller, which its script sends as a person types
  *   (public/assets/combobox.js), so a write at the same address never takes its typing.
- *   A kit part that draws one from its property (SOURCE_BY_PROPERTY: a line of pills, the header's box)
+ *   A kit part that draws one from its property (SOURCE_BY_PROPERTY: a line of pills, the header's box and its bar)
  *   is read where it is drawn, by `:search` or `:action`; a view several routes draw names route() of
  *   the route that drew it, and every one of them (SOURCES_BY_NAME) is held so.
  * - No script but parts.js and modal.js reads an answer as a document or writes markup as text
@@ -91,8 +91,8 @@ final class InPlaceDeclaredTest extends TestCase
     /** @var list<string> The views whose form or link is declared by the properties of the kit part each draws, read where the part is drawn. */
     private const array DRAWN_BY_PROPERTIES = ['resources/views/components/calendar/session.blade.php', 'resources/views/components/calendar/month.blade.php', 'resources/views/components/button.blade.php', 'resources/views/components/confirm-action.blade.php', 'resources/views/features/onboarding/onboarding/step.blade.php'];
 
-    /** @var list<string> The kit parts whose combobox takes its source from a property, read where the part is drawn: a line of pills by its `search`, the header's box by its `action`. */
-    private const array SOURCE_BY_PROPERTY = ['resources/views/components/pills-field.blade.php', 'resources/views/components/search-box.blade.php'];
+    /** @var list<string> The kit parts whose combobox takes its source from a property, read where the part is drawn: a line of pills by its `search`, the header's box and its bar by their `action`. */
+    private const array SOURCE_BY_PROPERTY = ['resources/views/components/pills-field.blade.php', 'resources/views/components/search-bar.blade.php', 'resources/views/components/search-box.blade.php'];
 
     /** @var array<string, list<string>> The views shared by several routes whose combobox names its source as route() of the route that drew it, with every route that draws each. */
     private const array SOURCES_BY_NAME = [
@@ -323,8 +323,8 @@ final class InPlaceDeclaredTest extends TestCase
         foreach ($this->views() as $path => $source) {
             $markup = self::markup($source);
             $named = self::SOURCES_BY_NAME[$path] ?? null;
-            foreach ([...self::tags($markup, 'x-combobox'), ...self::tags($markup, 'x-pills-field'), ...self::tags($markup, 'x-search-box')] as $tag) {
-                if (str_starts_with($tag, '<x-pills-field') || str_starts_with($tag, '<x-search-box')) {
+            foreach ([...self::tags($markup, 'x-combobox'), ...self::tags($markup, 'x-pills-field'), ...self::tags($markup, 'x-search-box'), ...self::tags($markup, 'x-search-bar')] as $tag) {
+                if (str_starts_with($tag, '<x-pills-field') || str_starts_with($tag, '<x-search-box') || str_starts_with($tag, '<x-search-bar')) {
                     $property = str_starts_with($tag, '<x-pills-field') ? 'search' : 'action';
                 } elseif (in_array($path, self::SOURCE_BY_PROPERTY, true)) {
                     continue;

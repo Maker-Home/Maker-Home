@@ -95,8 +95,9 @@
     Frontend components (<x-layouts.reference>).
 
     `search`, a slot, is the area's search box (<x-search-box>), drawn in the header after the brand and
-    the menu along the top, before the space. `searchLink`, a slot, is the magnifier that stands for it
-    on a phone (<x-feature::shell.search-link>), drawn apart from it, before `actions`.
+    the menu along the top, before the space. `searchBar`, a slot, is the magnifier that stands for it
+    below 77.5rem and opens the same search in a bar under the header (<x-search-bar>),
+    drawn apart from it, before `actions`.
 
     `lead`, a slot, is what leads the page, such as the headline block (<x-hero>): it is drawn first in
     the main region, flush under the header at the full width, and the page's own block follows it. A
@@ -124,7 +125,7 @@
     place: turned on, it is drawn as its plain list until the next page loads its stylesheet and script.
     For nobody signed in, and on a kiosk page, there is no such part.
 --}}
-@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => null, 'area' => 'public', 'width' => 'full', 'home' => null, 'heading' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null, 'searchLink' => null, 'kiosk' => false, 'kept' => false, 'organizationLogo' => null, 'canonical' => null, 'description' => null])
+@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => null, 'area' => 'public', 'width' => 'full', 'home' => null, 'heading' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null, 'searchBar' => null, 'kiosk' => false, 'kept' => false, 'organizationLogo' => null, 'canonical' => null, 'description' => null])
 @php
     if ($siteName === null) {
         try {
@@ -270,8 +271,8 @@
                     {{ $search }}
                 @endif
                 <span class="mh-header__space"></span>
-                @if ($searchLink !== null)
-                    {{ $searchLink }}
+                @if ($searchBar !== null)
+                    {{ $searchBar }}
                 @endif
                 @if ($actions !== null)
                     <div class="mh-header__actions">{{ $actions }}</div>

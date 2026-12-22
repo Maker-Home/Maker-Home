@@ -104,6 +104,10 @@
         <div class="mh-kit-sample"><x-search-box :action="route('kit.combobox')" /></div>
     </x-kit.part>
 
+    <x-kit.part tag="search-bar" :usage="['action' => 'the area\'s results page']" :pages="['Every admin and member page']">
+        <div class="mh-kit-sample position-relative"><x-search-bar :action="route('kit.combobox')" /></div>
+    </x-kit.part>
+
     <x-kit.part tag="filter-box" :usage="['for' => 'the id of what holds the items', 'action' => 'the page itself', 'label' => 'its name for a screen reader', 'placeholder' => 'what it searches', 'value' => 'the search sent', 'empty' => 'the line for no match', 'none' => 'whether nothing matched']" :pages="['Settings']">
         <div class="mh-kit-sample">
             <x-filter-box for="kitFilterItems" :action="$here" label="Search the sample rooms" placeholder="Search by name" empty="No room matches." />

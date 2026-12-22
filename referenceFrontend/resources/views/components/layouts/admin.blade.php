@@ -19,7 +19,7 @@
     App\Providers\AdminServiceProvider. `width` is the page's word for its width (App\Enums\PageWidth). The
     dialog that confirms it is you is drawn by the page shell.
 
-    The header holds the search box (<x-search-box>) and its magnifier for a phone (<x-feature::shell.search-link>), which sends its words to the admin area's results
+    The header holds the search box (<x-search-box>) and, where the box has no room, the magnifier that opens the same search in a bar under the header (<x-search-bar>), which sends its words to the admin area's results
     page, with assets/search.js, its key "/", ahead of the page's own `scripts`. On a phone it holds the
     badge button (<x-feature::badge.badge-button>), first on the right, which opens the badge's dialog
     (<x-feature::badge.badge-dialog>) over the page, drawn by the badge's script (public/assets/portal/badge.js) with the
@@ -38,9 +38,9 @@
     <x-slot:search>
         <x-search-box :action="route('admin.search')" />
     </x-slot:search>
-    <x-slot:searchLink>
-        <x-feature::shell.search-link :action="route('admin.search')" />
-    </x-slot:searchLink>
+    <x-slot:searchBar>
+        <x-search-bar :action="route('admin.search')" />
+    </x-slot:searchBar>
     <x-slot:menu>
         <x-menu variant="side" label="Admin screens" testid="adminNavigation">
             @if ($showsSwitch)

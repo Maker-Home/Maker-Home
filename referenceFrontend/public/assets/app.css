@@ -4225,11 +4225,49 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
 /* The search box in the header (<x-search-box>): after the brand and the menu, growing to 26rem and
    never narrower than 14rem, with the kit's magnifier inside the field at its start. It starts at its
    narrowest and takes the room the bar has left, so the menu and the brand keep their width until the
-   box can give no more. */
-.mh-search {
+   box can give no more. In the header it is drawn from 77.5rem, where the bar has room for it. */
+.mh-search--box {
+    position: relative;
     flex: 1000 0 14rem;
     max-width: 26rem;
     min-width: 14rem;
+}
+
+/* Below 77.5rem the header draws the magnifier in its place (<x-search-bar>): a <details>
+   whose summary is the button and whose panel is a bar the full width of the window directly under the
+   sticky header, holding the same combobox: its field as wide as the bar, its list under the field as
+   the box's is. */
+.mh-search-bar > summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.mh-search-bar > summary::-webkit-details-marker {
+    display: none;
+}
+
+.mh-search-bar__panel {
+    position: absolute;
+    top: calc(100% + 1px);
+    right: 0;
+    left: 0;
+    padding: 0.5rem var(--mh-gutter);
+    background: var(--tblr-bg-surface);
+    border-bottom: 1px solid var(--mh-line);
+    box-shadow: var(--tblr-box-shadow-dropdown);
+}
+
+/* In the header the box and the bar take turns at 77.5rem; a sample of the component page shows both. */
+@media (width < 77.5rem) {
+    .mh-header > .mh-search--box {
+        display: none;
+    }
+}
+
+@media (min-width: 77.5rem) {
+    .mh-header > .mh-search-bar {
+        display: none;
+    }
 }
 
 /* The kit's filter box (<x-filter-box>): the field and Search as wide as a long field, and the line for no

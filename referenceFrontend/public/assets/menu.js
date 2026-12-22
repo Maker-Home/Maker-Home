@@ -1,9 +1,11 @@
 // What a list that drops down does with script (docs/design.md SEC-18; the kit's dropdown button,
 // resources/views/components/dropdown.blade.php, and the site's menu, menu/group.blade.php). The kit's
-// dropdown button, which draws every menu that drops down from a button, and a group of the menu along the
-// top of a wide screen are each a <details> element, which opens and closes with script off; this only
-// closes one when it is left: on Escape, which gives the focus back to its button, on a press anywhere
-// outside it, and when another opens, and it keeps a dropdown button's list on the screen. A group down the side, or in the phone's sheet, opens in place and
+// dropdown button, which draws every menu that drops down from a button, a group of the menu along the
+// top of a wide screen and the header's search bar (components/search-bar.blade.php) are each a
+// <details> element, which opens and closes with script off; this only closes one when it is left: on
+// Escape, which gives the focus back to its button, on a press anywhere outside it, and when another
+// opens, and it keeps a dropdown button's list on the screen. The search bar takes the focus in its field
+// as it opens. A group down the side, or in the phone's sheet, opens in place and
 // stays open until the person closes it or opens another group of the same menu: one group is open at a
 // time, wherever the menu stands. Below the kit's small breakpoint a dropdown button's list is a sheet from the foot of
 // the screen, which the stylesheet draws: this adds Cancel at its foot while it is open, and closes it on a
@@ -13,8 +15,11 @@
 'use strict';
 
 (() => {
-    /** The lists that drop down: the kit's dropdown button always, a group of the top menu on a wide screen. */
-    const DROPPING = 'details.mh-dropdown, .mh-menu--top details.mh-menu__group';
+    /**
+     * The lists that drop down: the kit's dropdown button and the header's search bar always, a group of
+     * the top menu on a wide screen.
+     */
+    const DROPPING = 'details.mh-dropdown, details.mh-search-bar, .mh-menu--top details.mh-menu__group';
 
     /** The width from which the top menu stands in the header, as the stylesheet has it. */
     const WIDE = window.matchMedia('(min-width: 62rem)');
@@ -171,6 +176,9 @@
             addCancel(toggled);
         } else {
             fit(toggled);
+        }
+        if (toggled.classList.contains('mh-search-bar')) {
+            toggled.querySelector('input[type="search"]')?.focus();
         }
     }, true);
 

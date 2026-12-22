@@ -211,14 +211,14 @@ final class KitMarkupTest extends TestCase
      */
     private const array KIT = [
         'notice' => ['components/notices.blade.php'],
-        'button' => ['components/button.blade.php', 'components/chips.blade.php', 'components/dropdown.blade.php', 'components/dropdown/item.blade.php', 'components/popover/button.blade.php'],
+        'button' => ['components/button.blade.php', 'components/chips.blade.php', 'components/dropdown.blade.php', 'components/dropdown/item.blade.php', 'components/popover/button.blade.php', 'components/search-bar.blade.php'],
         'field' => ['components/choices.blade.php', 'components/choose-file.blade.php', 'components/field.blade.php', 'components/list-bar.blade.php', 'components/list-bar/choices.blade.php', 'components/search-box.blade.php', 'components/filter-box.blade.php', 'components/combobox.blade.php', 'components/time-before.blade.php'],
         'badge' => ['components/status.blade.php'],
         'alert' => ['components/alert.blade.php', 'components/refusal.blade.php', 'components/notices.blade.php'],
         'format' => [],
         'head' => [],
         'buttonPlace' => [],
-        'dropdown' => ['components/confirm-action.blade.php', 'components/dropdown.blade.php', 'components/menu/group.blade.php'],
+        'dropdown' => ['components/confirm-action.blade.php', 'components/dropdown.blade.php', 'components/menu/group.blade.php', 'components/search-bar.blade.php'],
     ];
 
     /** The folder of the views that draw the theme's own elements, with the theme's own markup: the theme's pages of the component pages. */

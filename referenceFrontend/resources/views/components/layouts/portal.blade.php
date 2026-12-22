@@ -33,7 +33,7 @@
     (public/assets/portal/install.js) shows it, with the parts that fit the browser, once on a phone and
     never in the installed portal. The badge screen's own line to add the site (POR-4) stands apart.
 
-    The header holds the search box (<x-search-box>) and its magnifier for a phone (<x-feature::shell.search-link>), which sends its words to the member's results page,
+    The header holds the search box (<x-search-box>) and, where the box has no room, the magnifier that opens the same search in a bar under the header (<x-search-bar>), which sends its words to the member's results page,
     with assets/search.js, its key "/".
 
     On a phone the header holds the badge button (<x-feature::badge.badge-button>), first on the right, on every page.
@@ -70,9 +70,9 @@
     <x-slot:search>
         <x-search-box :action="route('portal.search')" />
     </x-slot:search>
-    <x-slot:searchLink>
-        <x-feature::shell.search-link :action="route('portal.search')" />
-    </x-slot:searchLink>
+    <x-slot:searchBar>
+        <x-search-bar :action="route('portal.search')" />
+    </x-slot:searchBar>
     @if ($lead !== null)
         <x-slot:lead>{{ $lead }}</x-slot:lead>
     @endif

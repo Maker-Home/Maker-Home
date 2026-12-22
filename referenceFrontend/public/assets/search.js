@@ -1,8 +1,10 @@
 // The key "/" for the system's search (docs/design.md D212), on every page of the admin's and the
 // member's areas. Pressed outside a field, it puts the focus in the header's box (<x-search-box>, marked
-// data-mh-search), or, where that box is not shown, as on a phone, in the results page's own box (marked
-// data-mh-search-page). Both boxes are the kit's combobox (<x-combobox>), whose script,
-// public/assets/combobox.js, searches as a person types. It keeps nothing and talks to no address.
+// data-mh-search) where it is drawn, or else in the results page's own box (marked data-mh-search-page),
+// or else opens the header's search bar (components/search-bar.blade.php), which holds the same box
+// where the header has no room for it, and puts the focus in its field. Every box is the kit's combobox
+// (<x-combobox>), whose script, public/assets/combobox.js, searches as a person types. It keeps nothing
+// and talks to no address.
 'use strict';
 
 (() => {
@@ -28,6 +30,13 @@
         if (field !== null) {
             event.preventDefault();
             field.focus();
+            return;
+        }
+        const bar = document.querySelector('details.mh-search-bar');
+        if (bar instanceof HTMLDetailsElement && bar.getClientRects().length > 0) {
+            event.preventDefault();
+            bar.open = true;
+            bar.querySelector('input[type="search"]')?.focus();
         }
     });
 })();

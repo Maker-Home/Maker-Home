@@ -26,7 +26,8 @@ final class MemberSearchTest extends PortalTestCase
 
         $page->assertOk();
         $page->assertSee('action="http://localhost/portal/search" role="search" aria-label="Search" data-mh-search', false);
-        $page->assertSee('href="http://localhost/portal/search" aria-label="Search" data-testid="searchLink"', false);
+        $page->assertSee('<details class="mh-search-bar" data-testid="searchBar">', false);
+        $this->assertSame(2, preg_match_all('#action="http://localhost/portal/search" role="search" aria-label="Search" data-mh-search="#', (string) $page->getContent()), 'The box and the bar each send their words to the results page.');
         $this->assertMatchesRegularExpression('#<script src="/assets/search\.js\?v=\d+" defer></script>#', (string) $page->getContent());
         $page->assertSee('data-testid="portalNavigation"', false);
     }
