@@ -7,16 +7,17 @@ namespace Tests\Feature\Admin;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The admin's Plugin interfaces page (docs/design.md INT-19, ADM-20): drawn from listPluginInterfaces alone,
- * it shows how a plugin is written, what every plugin implements, the capabilities as a table and a card each,
- * the interfaces beside a capability, the objects a card each, which a signature's typed object leads to, and
- * what the core hands a plugin; it names no installed plugin; and a refused read is drawn in its place.
+ * The admin's Plugin interfaces pages (docs/design.md INT-19, ADM-20), drawn from listPluginInterfaces alone:
+ * the index shows how a plugin is written and lists every interface by its group, each leading to its own
+ * page; the page of an interface draws it alone, with a card each of the objects its methods name and those
+ * they hold, which a signature's typed object leads to, and an id the server does not have is not found;
+ * neither names an installed plugin; and a refused read is drawn in the page's place.
  */
 final class PluginInterfacesTest extends AdminScreenTestCase
 {
     private const string PATH = '/api/v1/pluginInterfaces';
 
-    public function test_the_page_draws_each_section_from_the_answer_in_order(): void
+    public function test_the_index_draws_each_section_and_leads_each_interface_to_its_page(): void
     {
         $this->signInHolding([]);
         $this->api->respond('GET', self::PATH, 200, self::answer());
@@ -26,38 +27,72 @@ final class PluginInterfacesTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('The PHP interfaces a plugin of the server implements, and what each supports: read this to write a plugin.');
         $page->assertSeeInOrder([
-            'data-testid="sectionLinks"', 'href="#writingPlugin"', 'href="#interface-paymentInterface"', 'href="#objects"',
+            'data-testid="sectionLinks"', 'href="#writingPlugin"', 'href="#capabilities"', 'href="#pluginContext"',
             'id="writingPlugin"', 'Read the interface.', '<code>name</code>', 'The plugin&#039;s name.', '<code>Psr\Clock\ClockInterface</code>',
-            'id="everyPlugin"', '<code>selfTest</code>',
-            'id="capabilities"', 'href="#interface-paymentInterface"', 'Payments', 'Takes payments.',
-            'id="interface-paymentInterface"', 'PaymentInterface, version 1', 'Tests\Support\Integrations\FakePaymentPlugin', 'PAY-1',
-            '<code>chargePaymentMethod</code>', '<code>chargesPaymentMethods</code>', '<code>invalidArgument, unavailable</code>',
-            '<code>reportsSettlements</code>', 'App\Contracts\Capabilities\SettlementReports',
-            'id="besideCapability"', 'the manifest&#039;s webhook',
-            'id="interface-webhookReceiver"', 'Version 3',
-            'id="objects"', 'id="object-PaymentCharge"', 'Result', 'id="object-PaymentChargeRequest"', 'Request', '<code>amount</code>', '<code>Money</code>', 'Yes',
-            'id="pluginContext"', 'id="interface-pluginContext"',
+            'id="everyPlugin"', 'href="http://localhost/admin/plugin-interfaces/pluginInterface"><code>PluginInterface</code>', 'Integrations', 'What every plugin is.',
+            'id="capabilities"', 'href="http://localhost/admin/plugin-interfaces/paymentInterface"><code>paymentInterface</code>', 'Payments', '<td data-label="Version">1</td>', 'Takes payments.',
+            'href="http://localhost/admin/plugin-interfaces/sessionPublisherInterface"><code>sessionPublisherInterface</code>',
+            'id="besideCapability"', 'href="http://localhost/admin/plugin-interfaces/webhookReceiver"><code>WebhookReceiver</code>', 'the manifest&#039;s webhook', '<td data-label="Version">3</td>',
+            'id="pluginContext"', 'href="http://localhost/admin/plugin-interfaces/pluginContext"><code>PluginContext</code>',
         ], false);
-        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="noAbilities"'), 'What every plugin implements and the session publisher, which have no abilities here, say so; the payment interface lists its own.');
+        $this->assertSame(5, substr_count((string) $page->getContent(), 'data-testid="interfaceRow"'));
+        $page->assertDontSee('Gives them back.');
+        $page->assertDontSee('<code>chargePaymentMethod</code>', false);
+        $page->assertDontSee('id="object-', false);
         $this->assertStringNotContainsString('style=', (string) $page->getContent());
     }
 
-    public function test_a_methods_typed_objects_link_to_their_cards(): void
+    public function test_the_page_of_an_interface_draws_it_alone_with_the_objects_it_names_and_those_they_hold(): void
     {
         $this->signInHolding([]);
         $this->api->respond('GET', self::PATH, 200, self::answer());
 
-        $page = $this->get('/admin/plugin-interfaces');
+        $page = $this->get('/admin/plugin-interfaces/paymentInterface');
 
+        self::assertAdminPage($page);
+        $page->assertSeeInOrder([
+            'href="http://localhost/admin/plugin-interfaces"', 'Plugin interfaces', '<h1 class="page-title">paymentInterface</h1>', 'PaymentInterface, version 1',
+            'id="interface-paymentInterface"', 'Tests\Support\Integrations\FakePaymentPlugin', 'PAY-1', 'Takes payments. Gives them back.', 'A second paragraph.',
+            '<code>chargePaymentMethod</code>', '<code>chargesPaymentMethods</code>', '<code>invalidArgument, unavailable</code>',
+            '<code>reportsSettlements</code>', 'App\Contracts\Capabilities\SettlementReports',
+            'id="objects"', 'id="object-PaymentCharge"', 'Result', 'id="object-PaymentChargeRequest"', 'Request', '<code>amount</code>', '<code>Money</code>', 'Yes',
+            'id="object-Money"', 'Value',
+        ], false);
         $page->assertSee('<code>(<a href="#object-PaymentChargeRequest">PaymentChargeRequest</a> $request): <a href="#object-PaymentCharge">PaymentCharge</a>|Refusal</code>', false);
+        $page->assertDontSee('id="object-Unnamed"', false);
+        $page->assertDontSee('<code>selfTest</code>', false);
+        $page->assertDontSee('id="writingPlugin"', false);
+        $this->assertStringNotContainsString('style=', (string) $page->getContent());
+    }
+
+    public function test_the_page_of_an_interface_that_is_no_capability_is_headed_by_its_class_and_version(): void
+    {
+        $this->signInHolding([]);
+        $this->api->respond('GET', self::PATH, 200, self::answer());
+
+        $page = $this->get('/admin/plugin-interfaces/webhookReceiver');
+
+        $page->assertOk()->assertSeeInOrder(['<h1 class="page-title">WebhookReceiver</h1>', 'Version 3', 'Receives calls.'], false);
+        $page->assertDontSee('id="objects"', false);
+    }
+
+    public function test_an_interface_the_server_does_not_have_is_not_found(): void
+    {
+        $this->signInHolding([]);
+        $this->api->respond('GET', self::PATH, 200, self::answer());
+
+        $this->get('/admin/plugin-interfaces/noSuchInterface')->assertNotFound();
     }
 
     public function test_the_page_names_no_installed_plugin(): void
     {
         $this->signInHolding([]);
         $this->api->respond('GET', self::PATH, 200, self::answer());
+        $this->api->respond('GET', self::PATH, 200, self::answer());
 
         $html = (string) $this->get('/admin/plugin-interfaces')->assertOk()->getContent();
+
+        $html .= (string) $this->get('/admin/plugin-interfaces/paymentInterface')->assertOk()->getContent();
 
         foreach (['Square', 'PayPal', 'Slack', 'Twilio'] as $plugin) {
             $this->assertStringNotContainsString($plugin, $html);
@@ -90,7 +125,8 @@ final class PluginInterfacesTest extends AdminScreenTestCase
 
     /**
      * The answer of listPluginInterfaces the tests script: what every plugin implements, two capabilities, the
-     * receiver and one thing the core hands a plugin, and the objects their methods name.
+     * receiver and one thing the core hands a plugin, the objects their methods name, one those hold and one
+     * nothing names.
      *
      * @return array<string, mixed>
      */
@@ -121,6 +157,8 @@ final class PluginInterfacesTest extends AdminScreenTestCase
             'objects' => [
                 $object('PaymentCharge', 'result', [$field('referenceId', 'string', 'The charge\'s reference.', true)]),
                 $object('PaymentChargeRequest', 'request', [$field('amount', 'Money', 'What to charge.', true)]),
+                $object('Money', 'value', [$field('cents', 'int', 'The amount in cents.', true)]),
+                $object('Unnamed', 'value', []),
             ],
             'manifestFields' => [['name' => 'name', 'summary' => 'The plugin\'s name.', 'required' => true]],
             'allowedServices' => ['Psr\\Clock\\ClockInterface'],

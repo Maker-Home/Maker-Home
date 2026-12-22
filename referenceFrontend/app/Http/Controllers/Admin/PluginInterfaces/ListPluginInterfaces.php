@@ -14,14 +14,18 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/plugin-interfaces`: the server's plugin interfaces (docs/design.md INT-19), for someone writing a
- * plugin, drawn from `listPluginInterfaces` alone: how a plugin is written, what every plugin implements,
- * each capability's interface, those a plugin implements beside its capability, the objects their methods
- * take and answer, and what the core hands a plugin. Every word on it but its headings and its first
- * paragraph is the server's. A refused read is drawn in the page's place.
+ * `GET /admin/plugin-interfaces`: the index of the server's plugin interfaces (docs/design.md INT-19), for
+ * someone writing a plugin, drawn from `listPluginInterfaces` alone: how a plugin is written, then what
+ * every plugin implements, the capabilities, those a plugin implements beside its capability and what the
+ * core hands a plugin, each a table whose rows lead to the interface's own page (ShowPluginInterface).
+ * Every word on it but its headings and its first paragraph is the server's. A refused read is drawn in the
+ * page's place.
  */
-final readonly class ShowPluginInterfaces
+final readonly class ListPluginInterfaces
 {
+    /** The page's title, which the page of one interface leads back to. */
+    public const string TITLE = 'Plugin interfaces';
+
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  Factory  $views  Blade.
@@ -43,9 +47,9 @@ final readonly class ShowPluginInterfaces
         $this->person->token();
         $answer = $this->pool->listPluginInterfaces()->answer();
         if (! $answer instanceof PluginInterfaceList) {
-            return $this->responses->unreadable($answer, 'listPluginInterfaces', 'Plugin interfaces');
+            return $this->responses->unreadable($answer, 'listPluginInterfaces', self::TITLE);
         }
 
-        return $this->views->make('admin.pluginInterfaces.show', ['interfaces' => $answer]);
+        return $this->views->make('admin.pluginInterfaces.index', ['interfaces' => $answer]);
     }
 }

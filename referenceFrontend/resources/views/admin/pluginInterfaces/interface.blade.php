@@ -1,8 +1,8 @@
 {{--
-    One plugin interface inside its card on the Plugin interfaces page (show.blade.php): its facts, its doc
-    comment whole, its methods with each typed object of a signature leading to the object's card, and its
-    abilities. `$item` is the interface as the server answers it, and `$level` its card's heading level. A column of the abilities a method needs is
-    drawn only where a method needs one.
+    One plugin interface inside its card on its own page (show.blade.php): its facts, its doc comment whole,
+    its methods with each typed object of a signature leading to the object's card on the page, and its
+    abilities. `$item` is the interface as the server answers it, and `$level` its card's heading level. A
+    column of the abilities a method needs is drawn only where a method needs one.
 --}}
 @php
     use App\Support\Admin\PluginInterfaceWords as W;

@@ -2080,7 +2080,7 @@ a.mh-icon-tile--badge:hover {
 
 /*
  * Between a phone and a wide desktop a table shrinks to fit its card, and leaves nothing out: its cells
- * are tighter and smaller, a heading or a status wraps between its words, and a cell marked `data-break`,
+ * are tighter and smaller, a status wraps between its words, and a cell marked `data-break`,
  * which holds one long string such as an email address, breaks inside it where it must. One that still
  * cannot fit scrolls inside its box (`wide`), never the page.
  */
@@ -2094,7 +2094,6 @@ a.mh-icon-tile--badge:hover {
         overflow-wrap: anywhere;
     }
 
-    .mh-table:not(.mh-table--scroll) > thead > tr > th,
     .mh-table:not(.mh-table--scroll) .badge {
         white-space: normal;
     }
@@ -2105,6 +2104,24 @@ a.mh-icon-tile--badge:hover {
 
     .mh-table.card-table:not(.mh-table--scroll) > :is(thead, tbody, tfoot) > tr > :last-child {
         padding-right: 1rem;
+    }
+}
+
+/*
+ * Where it is a table, a column shrinks to fit its card and its words wrap, its heading's among them,
+ * down to one minimum width,
+ * about the width of a long short word, so a cell never wraps word by word. Only once every column is at
+ * that minimum is the table wider than its card, and then a table of many columns (<x-table wide>)
+ * scrolls sideways inside its box, never the page. The actions keep their own width, and a cell marked
+ * `data-break`, which breaks inside its one long string, has no minimum.
+ */
+@media (min-width: 62rem) {
+    .mh-table:not(.mh-table--scroll) > :is(tbody, tfoot) > tr > :is(th, td):not([data-actions], [data-break]) {
+        min-width: 5em;
+    }
+
+    .mh-table:not(.mh-table--scroll) > thead > tr > th {
+        white-space: normal;
     }
 }
 

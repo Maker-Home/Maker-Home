@@ -14,7 +14,9 @@
     the audit trail): the table scrolls sideways inside its own box, which can be reached by the keyboard,
     and its first column stays in view. `wide` is for a table of many columns that still stacks on a phone
     (the list of people): from 62rem, where it is a table, it scrolls sideways inside the same box where it
-    is wider than its card, so the page never does. `label` names the table for a screen reader. `card`
+    is wider than its card, so the page never does. Where it is a table, a column shrinks and its words
+    wrap down to one minimum width, so a cell never wraps word by word; only once every column is at it
+    does a `wide` table scroll. `label` names the table for a screen reader. `card`
     drops the table's own frame inside a card. A `foot` slot is drawn as the table's <tfoot>, under every
     row, as a row of totals across the rows: the component gives its cells their headings as it gives the rows'
     (`data-label`), its first a heading of the row (`<th scope="row">`), so on a phone it stacks and pads as
@@ -29,7 +31,7 @@
 @if ($scroll || $wide)
     <div class="mh-table-box" tabindex="0" role="region" aria-label="{{ $label }}, which scrolls sideways {{ $scroll ? 'on a narrow screen' : 'where it is wider than the page' }}">
 @endif
-<table {{ $attributes->class(['table', 'table-vcenter', 'mh-table', 'card-table' => $card, 'mh-table--scroll' => $scroll]) }} @unless ($scroll) aria-label="{{ $label }}" @endunless>
+<table {{ $attributes->class(['table', 'table-vcenter', 'mh-table', 'card-table' => $card, 'mh-table--scroll' => $scroll, 'mh-table--wide' => $wide]) }} @unless ($scroll) aria-label="{{ $label }}" @endunless>
     @if ($caption !== null)
         <caption class="visually-hidden">{{ $caption }}</caption>
     @endif

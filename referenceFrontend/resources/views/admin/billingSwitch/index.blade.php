@@ -25,7 +25,9 @@
       (App\Support\Admin\RecordTags). After a refusal of that row's form the box is drawn open, with the
       server's words and the reason typed.
     Every form carries its own idempotency key where its operation takes one, and acts in place: each
-    redraws the list's results (ListBillerSwitches::ROWS). On a phone the table is a stack of blocks.
+    redraws the list's results (ListBillerSwitches::ROWS). The list shows fifty memberships a page, under the
+    kit's pager. Where it is a table its columns are not squeezed: it scrolls sideways inside its box (`wide`),
+    its actions set apart; on a phone it is a stack of blocks.
 --}}
 @use('App\ApiClient\MembershipBiller')
 @use('App\Enums\Tone')
@@ -63,7 +65,7 @@
                 @elseif ($switches->items === [])
                     <x-empty testid="noBillerSwitches">{{ $filtered ? 'No row fits these filters.' : 'No membership is billed at the source.' }}</x-empty>
                 @else
-                    <x-table label="Billing switch" :headings="['Member', 'Plan', 'Renews at the source', 'Paid through', 'Saved card', 'Last refreshed', 'Status', 'First charge', 'Actions']">
+                    <x-table label="Billing switch" :headings="['Member', 'Plan', 'Renews at the source', 'Paid through', 'Saved card', 'Last refreshed', 'Status', 'First charge', 'Actions']" actions wide>
                         @foreach ($switches->items as $row)
                             @php
                                 $membershipId = $row->membership->id;

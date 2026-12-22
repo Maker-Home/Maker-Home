@@ -30,6 +30,7 @@ use Tests\Support\InPlace;
  * you, and each control drawn disabled with its words for a person who may not use it. The Switch box
  * says only what the row answers (a day to come, a day passed, and to stop renewal invoices for a row
  * renewed by hand), each way has its own form and key, and the sentence after a press follows the answer.
+ * The list asks fifty a page and its pager leads on and back keeping the filters.
  * The line under the head says whether the automatic switch is on, with a link to its setting drawn disabled
  * for a person who may not change settings, and a switched row gives the reason it was switched.
  */
@@ -71,8 +72,22 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/invoices/'.A::id('kaiInvoice').'" data-testid="firstChargeInvoice"', false);
         $page->assertSee('href="http://localhost/admin/payments/'.A::id('kaiPayment').'" data-testid="sourcePayment"', false);
         $page->assertSee('href="http://localhost/admin/billing-switch?cursor=nextRows"', false);
-        $this->assertSame(['returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query'], 'It opens on every membership.');
+        $this->assertSame(['limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query'], 'It opens on every membership.');
         $page->assertDontSee('Wild Apricot');
+    }
+
+    public function test_the_list_pages_at_fifty_and_its_pager_leads_on_and_back_keeping_the_filters(): void
+    {
+        $this->signInHolding(['money.billerSwitch.view']);
+        $this->api->respond('GET', self::LIST, 200, ['totalSize' => 160, 'items' => [self::row('sam', 'Sample Member')], 'previousCursor' => 'firstRows', 'nextCursor' => 'thirdRows']);
+
+        $page = $this->get(self::PAGE.'?ready=yes&cursor=secondRows');
+
+        $this->assertSame(['ready' => 'true', 'cursor' => 'secondRows', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query']);
+        $page->assertSee('160 total');
+        $page->assertSee('href="http://localhost/admin/billing-switch?ready=yes&amp;cursor=thirdRows"', false);
+        $page->assertSee('href="http://localhost/admin/billing-switch?ready=yes&amp;cursor=firstRows"', false);
+        $page->assertSee('href="http://localhost/admin/billing-switch?ready=yes"', false);
     }
 
     public function test_a_person_who_may_not_open_the_records_reads_them_as_words(): void
@@ -121,7 +136,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
 
         $html = (string) $this->get(self::PAGE.'?billedBy=importSource&ready=no&sourceRenewal=unknown&sort=paidThrough')->assertOk()->getContent();
 
-        $this->assertSame(['billedBy' => 'importSource', 'ready' => 'false', 'sourceRenewal' => 'unknown', 'sort' => 'paidThrough', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query']);
+        $this->assertSame(['billedBy' => 'importSource', 'ready' => 'false', 'sourceRenewal' => 'unknown', 'sort' => 'paidThrough', 'limit' => '50', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query']);
         $this->assertStringContainsString('>Biller: At the source<', $html);
         $this->assertStringContainsString('>Ready: Not ready<', $html);
         $this->assertStringContainsString('>Renews at the source: Not said<', $html);

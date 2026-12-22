@@ -134,6 +134,7 @@ final class RecordPagesTest extends TestCase
         'admin/memberships/{membershipId}/plan/{planId}' => 'The review of a plan change: a step of a flow.',
         'admin/pages/{movedRest?}' => 'An address that moved: it draws no view.',
         'admin/people/{personId}/merges/{mergedPersonId}' => 'A merge: a step of a flow.',
+        'admin/plugin-interfaces/{pluginInterfaceId}' => 'A plugin interface: a page of reference read from the server\'s code, which nobody edits.',
         'admin/plugins/{pluginId}/runs/{importRunId}/links/{personId}' => 'The confirming of an import\'s link: a step of a flow.',
         'admin/task-lists/{taskListKey}' => 'A task list: a list.',
         'admin/reports/{reportKey}' => 'A report: a list.',

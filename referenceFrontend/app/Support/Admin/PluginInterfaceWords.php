@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\PluginInterface;
+use App\ApiClient\PluginMethod;
+use App\ApiClient\PluginObject;
+use App\ApiClient\PluginObjectField;
 use App\ApiClient\PluginObjectType;
 use App\ApiClient\ServerPart;
 use Illuminate\Support\HtmlString;
 
 /**
- * The words and the markup the Plugin interfaces page draws around what the server answers (docs/design.md
+ * The words and the markup the Plugin interfaces pages draw around what the server answers (docs/design.md
  * INT-19): the part of the server and the use of an object in plain words, a doc comment's paragraphs and
- * its first sentence, and a signature whose typed objects each lead to the object's card on the page.
+ * its first sentence, a signature whose typed objects each lead to the object's card on the page, and the
+ * objects the page of one interface draws.
  */
 final readonly class PluginInterfaceWords
 {
@@ -94,5 +99,44 @@ final readonly class PluginInterfaceWords
         }
 
         return new HtmlString('<code>'.$html.'</code>');
+    }
+
+    /**
+     * The objects the page of one interface draws, in the order the server gives them: each its methods
+     * take or answer, the interface itself where it is an object too, and each object those name in a
+     * field's type or a named constructor's signature, and so on.
+     *
+     * @param  PluginInterface  $item  The interface.
+     * @param  list<PluginObject>  $objects  Every object the server gives.
+     * @return list<PluginObject>
+     */
+    public static function objectsOf(PluginInterface $item, array $objects): array
+    {
+        $byName = [];
+        foreach ($objects as $object) {
+            $byName[$object->name] = $object;
+        }
+        $wanted = [$item->name => true];
+        foreach ($item->methods as $method) {
+            foreach ([...$method->takes, ...$method->answers] as $name) {
+                $wanted[$name] = true;
+            }
+        }
+        $waiting = array_keys($wanted);
+        while ($waiting !== []) {
+            $object = $byName[array_shift($waiting)] ?? null;
+            if ($object === null) {
+                continue;
+            }
+            $texts = [...array_map(static fn (PluginObjectField $field): string => $field->type, $object->fields), ...array_map(static fn (PluginMethod $method): string => $method->signature, $object->constructors)];
+            foreach (array_keys($byName) as $name) {
+                if (! isset($wanted[$name]) && preg_grep('/(?<![\w\\\\])'.preg_quote($name, '/').'(?!\w)/', $texts) !== []) {
+                    $wanted[$name] = true;
+                    $waiting[] = $name;
+                }
+            }
+        }
+
+        return array_values(array_filter($objects, static fn (PluginObject $object): bool => isset($wanted[$object->name])));
     }
 }

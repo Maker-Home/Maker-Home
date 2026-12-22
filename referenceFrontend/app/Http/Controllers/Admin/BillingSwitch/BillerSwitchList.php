@@ -20,7 +20,7 @@ use App\Support\Admin\Lists\ListQuery;
  * listBillerSwitches): Biller, Ready and Renews at the source, each shown from the start, and the order
  * Paid through. It has no search, no built-in views, no report and no stepping. The contract names no
  * permission on any filter. It asks the API for a page of the list with the query as the list's reader
- * kept it.
+ * kept it, fifty memberships a page.
  */
 final readonly class BillerSwitchList
 {
@@ -32,6 +32,9 @@ final readonly class BillerSwitchList
 
     /** The values of the Ready filter, as the address holds them, and what each says. */
     public const array READY = ['yes' => 'Ready', 'no' => 'Not ready'];
+
+    /** How many memberships a page of the list shows. */
+    public const int PAGE_SIZE = 50;
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
@@ -79,6 +82,7 @@ final readonly class BillerSwitchList
             sourceRenewal: SourceRenewal::tryFrom($query->get('sourceRenewal') ?? ''),
             sort: BillerSwitchSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
+            limit: self::PAGE_SIZE,
             returnTotalSize: true,
         )->answer();
     }

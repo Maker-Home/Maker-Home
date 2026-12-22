@@ -58,7 +58,7 @@ final class PeopleTest extends AdminTestCase
         $full = (string) $this->get('/admin/people')->assertOk()->getContent();
         $bare = (string) $this->get('/admin/people')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<table class="table table-vcenter mh-table card-table" data-testid="people"\s+aria-label="People"\s*>#', $full);
+        $this->assertMatchesRegularExpression('#<table class="table table-vcenter mh-table card-table mh-table--wide" data-testid="people"\s+aria-label="People"\s*>#', $full);
         $this->assertStringContainsString('<th scope="col">Display name</th>', $full);
         $this->assertStringContainsString('<th scope="col">Legal name</th>', $full);
         $this->assertStringContainsString('<td data-label="Legal name">Adaeze Sample-Legal</td>', $full, 'The legal name stands in its own column beside the display name.');
@@ -73,7 +73,7 @@ final class PeopleTest extends AdminTestCase
             $this->assertStringNotContainsString($absent, $bare, 'No column is drawn for a field the API answered for nobody on the page.');
         }
         $this->assertStringNotContainsString('table-responsive', $full, 'The table stacks on a phone and does not scroll sideways.');
-        $this->assertMatchesRegularExpression('#<div class="mh-table-box" tabindex="0" role="region" aria-label="People, which scrolls sideways where it is wider than the page">\s*<table class="table table-vcenter mh-table card-table"#', $full, 'Wider than its card, the table scrolls inside it, and the page does not.');
+        $this->assertMatchesRegularExpression('#<div class="mh-table-box" tabindex="0" role="region" aria-label="People, which scrolls sideways where it is wider than the page">\s*<table class="table table-vcenter mh-table card-table mh-table--wide"#', $full, 'Wider than its card, the table scrolls inside it, and the page does not.');
     }
 
     public function test_a_member_shows_their_plan_and_paid_through_day_and_a_person_with_no_membership_shows_neither(): void
