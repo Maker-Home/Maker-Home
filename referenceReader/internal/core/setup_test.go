@@ -96,7 +96,7 @@ func TestAKeyIsToldFromACredentialByItsForm(t *testing.T) {
 		"mb.v1.one":        aCredential,
 
 		goodKey + " https://members.example.org":            aKey,
-		goodKey + " https://198.51.100.20:8443/":               aKey,
+		goodKey + " https://198.51.100.20:8443/":            aKey,
 		goodKey + " ":                                       aBadKey,
 		goodKey + "  https://members.example.org":           aBadKey,
 		goodKey + "\thttps://members.example.org":           aBadKey,

@@ -258,7 +258,7 @@ func TestTheServersFingerprintMayBeFixedBesideItAsSixtyFourHexadecimalCharacters
 	}
 	for text, problem := range map[string]string{
 		`"server":"https://192.0.2.5","serverCertificateFingerprint":"` + pin[2:] + `"`: "serverCertificateFingerprint is 64 hexadecimal characters",
-		`"serverCertificateFingerprint":"` + pin + `"`:                                 "serverCertificateFingerprint is given only beside server",
+		`"serverCertificateFingerprint":"` + pin + `"`:                                  "serverCertificateFingerprint is given only beside server",
 	} {
 		if _, err := Read(write(t, `{`+text+`,"keyFile":"k","inputs":[{"type":"typedLines"}],"latch":{"type":"standIn"}}`)); err == nil || !strings.Contains(err.Error(), problem) {
 			t.Fatalf("%s was answered %v", problem, err)

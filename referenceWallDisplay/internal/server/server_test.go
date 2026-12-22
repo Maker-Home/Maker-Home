@@ -212,7 +212,7 @@ func TestReadKeyTakesTheKeyAloneOrWithTheServersAddress(t *testing.T) {
 	for line, want := range map[string]string{
 		typed:                                  "",
 		typed + " https://members.example.org": "https://members.example.org",
-		typed + " https://192.0.2.5:8443/":      "https://192.0.2.5:8443/",
+		typed + " https://192.0.2.5:8443/":     "https://192.0.2.5:8443/",
 		typed + " https://[2001:db8::1]:8443":  "https://[2001:db8::1]:8443",
 	} {
 		got, named, _, err := server.ReadKey(line)
@@ -337,7 +337,7 @@ func TestTheReportCarriesWhatTheBrowserShowsAndEachFaultBesideTheHooks(t *testin
 func TestAWebPageIsAWholeHttpsAddressWithAHostAndNoUser(t *testing.T) {
 	for text, good := range map[string]bool{
 		"https://example.org/news?day=1":      true,
-		"https://192.0.2.20:8443/board":        true,
+		"https://192.0.2.20:8443/board":       true,
 		"http://example.org/":                 false,
 		"https:///news":                       false,
 		"https://someone:secret@example.org/": false,
@@ -357,7 +357,7 @@ func TestReadKeyTakesTheFingerprintAfterTheAddressAndRefusesOneThatIsNot(t *test
 	for line, want := range map[string]string{
 		typed + " https://192.0.2.5 " + pin:                  pin,
 		typed + " https://192.0.2.5 " + strings.ToUpper(pin): pin,
-		typed + " https://members.example.org:8443/ " + pin: pin,
+		typed + " https://members.example.org:8443/ " + pin:  pin,
 	} {
 		got, named, read, err := server.ReadKey(line)
 		if err != nil || got != typed || named == "" || read != want {
