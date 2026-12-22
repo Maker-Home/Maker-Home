@@ -53,7 +53,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $this->api->respond('GET', self::CHANNELS, 200, A::list([
             self::channel('members', 'members', ['set' => 'goodStandingOrGrace', 'record' => null], private: true, syncedAt: A::MOMENT),
-            self::channel('plan', 'monthly', ['set' => 'onPlan', 'record' => ['id' => A::id('monthly'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec6"', 'name' => 'Monthly plan']], removesPeople: false, problem: 'Chat could not be reached. Nothing was changed, and the next sync tries again.'),
+            self::channel('plan', 'monthly', ['set' => 'onPlan', 'record' => ['id' => A::id('monthly'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec6"', 'name' => 'Monthly plan']], removesPeople: false, problem: 'Chat could not be reached, or did not answer as expected. Nothing was changed, and the next sync tries again.'),
             self::channel('gone', 'old-role', ['set' => 'roleHolders', 'record' => null]),
             self::channel('other', 'helpers', ['set' => 'instructors', 'record' => null]),
             self::channel('later', 'laser-class', ['set' => 'programRegistrants', 'record' => ['id' => A::id('laser'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec7"', 'name' => 'Laser cutting']]),
@@ -68,7 +68,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Directory sync', 'Keeps chat channels in sync with the directory, or a part of it.', 'Add a directory sync', 'Directory syncs']);
         $page->assertSeeInOrder(['Directory', 'Channel', 'Removes people', 'Last synced', 'Status', 'Actions']);
         $page->assertSeeInOrder(['Member directory', 'Chat: <a href="http://localhost/admin/directory-syncs/'.A::id('members').'?from=%2Fadmin%2Fdirectory-syncs" data-testid="directorySyncLink">members</a>', 'Private', 'Yes', '<time datetime="2030-01-15T09:30:00Z">', 'OK', 'Stop syncing'], false);
-        $page->assertSeeInOrder(['Plan directory: Monthly plan', 'monthly</a>', 'No', 'Not yet', 'Chat could not be reached. Nothing was changed, and the next sync tries again.']);
+        $page->assertSeeInOrder(['Plan directory: Monthly plan', 'monthly</a>', 'No', 'Not yet', 'Chat could not be reached, or did not answer as expected. Nothing was changed, and the next sync tries again.']);
         $page->assertSee('Role directory: No longer on record')->assertSee('Instructor directory')->assertSee('The people registered for one program: Laser cutting');
         $page->assertSee('href="http://localhost/admin/directory-syncs/new" data-testid="addDirectorySync"', false)->assertSee('cursor=nextPage', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="channelPrivate"'));

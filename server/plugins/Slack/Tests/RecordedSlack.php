@@ -101,6 +101,9 @@ final class RecordedSlack
      */
     public array $inviteRefused = [];
 
+    /** Whether a refused account is left unnamed in `errors`, as Slack leaves a person who is not in an Enterprise Grid organization. */
+    public bool $inviteRefusesUnnamed = false;
+
     /**
      * Each channel's members, by its id.
      *
@@ -440,7 +443,7 @@ final class RecordedSlack
         foreach (explode(',', (string) ($data['users'] ?? '')) as $user) {
             $refused = $this->inviteRefused[$user] ?? (in_array($user, $this->members[$channel], true) ? 'already_in_channel' : null);
             if ($refused !== null) {
-                $errors[] = ['user' => $user, 'ok' => false, 'error' => $refused];
+                $errors[] = ($this->inviteRefusesUnnamed ? [] : ['user' => $user]) + ['ok' => false, 'error' => $refused];
             } else {
                 $this->members[$channel][] = $user;
             }

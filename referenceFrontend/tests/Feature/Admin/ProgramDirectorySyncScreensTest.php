@@ -49,7 +49,7 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $this->scriptProgram([
             self::channel('laser', 'laser-cutting', private: true, syncedAt: A::MOMENT),
-            self::channel('stuck', 'laser-old', problem: 'Chat could not be reached. Nothing was changed, and the next sync tries again.'),
+            self::channel('stuck', 'laser-old', problem: 'Chat could not be reached, or did not answer as expected. Nothing was changed, and the next sync tries again.'),
         ]);
 
         $page = $this->get($this->page());
@@ -59,7 +59,7 @@ final class ProgramDirectorySyncScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('Synced program directory', $card);
         $this->assertStringContainsString('A channel follows the people who completed this program, or the holders of a certification it grants.', $card);
         $this->assertMatchesRegularExpression('#Chat: <a href="http://localhost/admin/directory-syncs/[A-Za-z0-9]+" data-testid="programDirectorySyncLink">laser-cutting</a>.*Private.*Program directory: Laser cutting.*<time datetime="2030-01-15T09:30:00Z">.*OK.*Stop syncing#s', $card);
-        $this->assertMatchesRegularExpression('#Chat: <a [^>]+>laser-old</a>.*Not yet.*Chat could not be reached\. Nothing was changed, and the next sync tries again\.#s', $card);
+        $this->assertMatchesRegularExpression('#Chat: <a [^>]+>laser-old</a>.*Not yet.*Chat could not be reached, or did not answer as expected\. Nothing was changed, and the next sync tries again\.#s', $card);
         $this->assertStringNotContainsString('data-testid="addProgramDirectorySync"', $card);
         $this->assertSame([], $this->api->callsTo('GET', self::SERVICES));
         $this->assertContains('directorySyncs', explode(',', $this->api->callsTo('GET', '/api/v1/programs/'.A::id('program'))[0]['query']['include'] ?? ''), 'The program\'s syncs come with the program, as its include.');

@@ -309,6 +309,20 @@ final class SlackChannelsTest extends TestCase
     }
 
     /**
+     * An account refused without being named refuses every account asked for, since which one is not said.
+     */
+    public function test_an_account_refused_without_being_named_refuses_every_account_asked_for(): void
+    {
+        $this->harness->slack->inviteRefused[RecordedSlack::OTHER_ACCOUNT] = 'org_user_not_in_team';
+        $this->harness->slack->inviteRefusesUnnamed = true;
+
+        $added = $this->harness->transport()->addMembers(RecordedSlack::CHANNEL, ['U0789THIRDX', RecordedSlack::OTHER_ACCOUNT]);
+
+        $this->assertInstanceOf(ChatChannelMembersAdded::class, $added);
+        $this->assertSame([[], ['U0789THIRDX', RecordedSlack::OTHER_ACCOUNT]], [$added->added, $added->notAllowed]);
+    }
+
+    /**
      * An addition of no account too many or one twice is a mistake of the caller.
      */
     public function test_an_addition_of_no_account_too_many_or_one_twice_is_a_mistake_of_the_caller(): void

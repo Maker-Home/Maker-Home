@@ -230,7 +230,9 @@ final readonly class SlackChannels
      * Add accounts to a channel by one `conversations.invite` with `force`, so Slack adds those it takes
      * and names each it refuses. An account already in the channel is added; one that is not an account's
      * id, or that Slack refuses there, is not allowed, and so is every account when Slack refuses the
-     * channel itself, the app not being a member of it among the reasons.
+     * channel itself, the app not being a member of it among the reasons. Slack sometimes refuses an
+     * account without naming it, as it does a person who is not in the organization of an Enterprise
+     * Grid workspace; then every account asked for is not allowed, since which one is not said.
      *
      * @param  SlackSettings  $settings  The plugin's settings, with the bot token.
      * @param  string  $place  The channel's id.
@@ -271,6 +273,9 @@ final readonly class SlackChannels
         foreach ($errors as $each) {
             $account = is_array($each) ? ($each['user'] ?? null) : null;
             $why = is_array($each) ? SlackApi::errorOf($each) : '';
+            if ($account === null && in_array($why, self::INVITE_ACCOUNT_NOT_ALLOWED, true)) {
+                return new ChatChannelMembersAdded([], $accounts);
+            }
             if (! is_string($account) || ! in_array($account, $ids, true)) {
                 return self::notAsDocumented('conversations.invite');
             }
