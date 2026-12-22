@@ -15,6 +15,7 @@ use App\Support\FrontendWiring;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as LaravelTestCase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Routing\Router;
 use Illuminate\Testing\TestResponse;
 use Psr\Clock\ClockInterface;
@@ -123,6 +124,8 @@ abstract class TestCase extends LaravelTestCase
                 $app->make(LoggerInterface::class),
             );
         });
+        // No test reaches a network: an outbound HTTP request that no test faked fails the test that sent it.
+        $app->make(Factory::class)->preventStrayRequests();
         // The checkout's own changelog, which mh changelog writes, is never read by a test.
         $app->bind(Changelog::class, static fn (Application $app): Changelog => new Changelog(sys_get_temp_dir().'/noChangelog.json', $app->make(ClockInterface::class), $app->make(LoggerInterface::class)));
 

@@ -54,6 +54,9 @@ final class CheckedOutboundHttpTransportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The one place a test sends a real request: to its own listener on the loopback, never past it,
+        // so the base's refusal of a request no test faked is lifted here alone.
+        $this->app->make(Factory::class)->allowStrayRequests();
         $this->settings = new StaticSettings([
             OutboundHttpSettings::TIMEOUT_SECONDS => 1,
             OutboundHttpSettings::MAX_BYTES => 2048,

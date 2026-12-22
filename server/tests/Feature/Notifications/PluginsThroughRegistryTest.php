@@ -77,6 +77,9 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The checked call is proven against the test's own listener on the loopback, never past it, so
+        // the base's refusal of a request no test faked is lifted here alone.
+        $this->app->make(Factory::class)->allowStrayRequests();
         $this->swap(PluginFolders::class, new PluginFolders([base_path('plugins'), base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->preferences = new ChosenPreferences;

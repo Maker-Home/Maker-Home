@@ -18,12 +18,14 @@ use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PlainHttp;
 use App\Support\Api\RecordTag;
 use App\Support\Contract\OutgoingWebhooks;
+use App\Support\Imports\ReadPause;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Testing\TestCase as LaravelTestCase;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Uri;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -31,6 +33,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Database\SharedRows;
 use Tests\Support\Database\TableCounts;
+use Tests\Support\Imports\RecordingReadPause;
 use Tests\Support\Ledger\LedgerLockOrderWatch;
 use Tests\Support\Notifications\AllNotificationsEnabled;
 use Tests\Support\People\FakeGravatarLookup;
@@ -307,6 +310,12 @@ abstract class TestCase extends LaravelTestCase
             $this->refreshApplication();
             $this->app->make(Kernel::class)->rerouteSymfonyCommandEvents();
         }
+
+        // No test reaches a network or waits on one: an outbound HTTP request that no test faked fails the
+        // test that sent it, and the wait before an import asks a busy source again records how long it was
+        // asked to wait and waits for nothing.
+        Http::preventStrayRequests();
+        $this->swap(ReadPause::class, new RecordingReadPause);
 
         // A test adds routes of its own, so its version tags read the routes the test has, where a request
         // reads the map generated from the application's ({@see RecordTag::fromMap()}); the committed map is
