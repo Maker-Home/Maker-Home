@@ -4242,6 +4242,13 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     cursor: pointer;
 }
 
+/* In the header the magnifier and the switch between the areas beside it stand the same height, and the
+   switch's pills fill it. */
+.mh-header > .mh-search-bar > summary.btn,
+.mh-header .mh-switch {
+    min-height: 2.375rem;
+}
+
 .mh-search-bar > summary::-webkit-details-marker {
     display: none;
 }
