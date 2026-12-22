@@ -17,6 +17,8 @@ use App\Support\Api\PathRecords;
 use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\ResponseWriter;
+use App\Support\Contract\ContractError;
+use App\Support\Contract\DescribedOperation;
 use App\Support\Contract\RespondsWithFileRange;
 use App\Support\PublicId;
 use Illuminate\Database\Eloquent\Model;
@@ -44,6 +46,14 @@ use Tests\Support\Api\ApiTestResponse;
  */
 abstract class ApiTestCase extends TestCase
 {
+    /**
+     * @var array<string, DescribedOperation> Each operation an answer was checked against, as the contract
+     *                                        writes it, by its method, path and controller, kept for the
+     *                                        life of the process: the code it is read from does not change
+     *                                        while the tests run, and reading it is most of a check's cost.
+     */
+    private static array $described = [];
+
     /**
      * Call an operation and check the answer against its declarations.
      *
@@ -439,6 +449,31 @@ abstract class ApiTestCase extends TestCase
     }
 
     /**
+     * Everything about an answer that its operation's contract does not allow, the operation described
+     * once a process.
+     *
+     * @param  Route  $route  The operation's route.
+     * @param  string  $controller  The operation's controller, which names the operation with the route.
+     * @param  int  $status  The answer's status.
+     * @param  string  $content  The answer's body as sent.
+     * @return list<string>
+     */
+    private function problemsAsDeclared(Route $route, string $controller, int $status, string $content): array
+    {
+        $check = $this->app->make(ResponseSchemaCheck::class);
+        $key = $route->methods()[0].' '.$route->uri().' '.$controller;
+        if (! isset(self::$described[$key])) {
+            try {
+                self::$described[$key] = $check->describe($route);
+            } catch (ContractError $error) {
+                return ['the operation cannot be written into the contract: '.implode('; ', $error->problems)];
+            }
+        }
+
+        return $check->problemsOf(self::$described[$key], $status, $content);
+    }
+
+    /**
      * Check one answer against what the operation it reached declares.
      *
      * @param  TestResponse<Response>  $response  The answer.
@@ -454,7 +489,7 @@ abstract class ApiTestCase extends TestCase
         $status = $response->getStatusCode();
         $content = $response->baseResponse instanceof StreamedResponse ? (string) $response->streamedContent() : (string) $response->getContent();
         if ($route instanceof Route && $declaration !== null) {
-            $this->assertSame([], $this->app->make(ResponseSchemaCheck::class)->problems($route, $status, $content), 'The answer is what its operation declares in the contract.');
+            $this->assertSame([], $this->problemsAsDeclared($route, $declaration->controller, $status, $content), 'The answer is what its operation declares in the contract.');
         }
         $decoded = str_starts_with($content, '{') ? json_decode($content, false) : null;
         $tag = $decoded instanceof \stdClass ? ($decoded->{RecordTag::FIELD} ?? null) : null;

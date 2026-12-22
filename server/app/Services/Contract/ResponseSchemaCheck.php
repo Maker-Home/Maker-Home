@@ -8,6 +8,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
+use App\Support\Contract\DescribedOperation;
 use App\Support\Contract\SchemaRegistry;
 use Illuminate\Routing\Route;
 
@@ -42,20 +43,49 @@ final readonly class ResponseSchemaCheck
      */
     public function problems(Route $route, int $status, string $content): array
     {
-        $registry = new SchemaRegistry(ContractFrame::SCHEMAS);
         try {
-            $operation = $this->describer->describe($route, $registry)['operation'];
+            $described = $this->describe($route);
         } catch (ContractError $error) {
             return ['the operation cannot be written into the contract: '.implode('; ', $error->problems)];
         }
-        $schemas = $registry->all();
+
+        return $this->problemsOf($described, $status, $content);
+    }
+
+    /**
+     * The operation as the contract writes it, read from the code. A caller that checks many answers of
+     * one operation keeps what this gives and asks {@see problemsOf()} with it.
+     *
+     * @param  Route  $route  The operation's route.
+     *
+     * @throws ContractError When the operation cannot be written into the contract.
+     */
+    public function describe(Route $route): DescribedOperation
+    {
+        $registry = new SchemaRegistry(ContractFrame::SCHEMAS);
+        $operation = $this->describer->describe($route, $registry)['operation'];
+
+        return new DescribedOperation($this->describer->label($route), $operation, $registry->all());
+    }
+
+    /**
+     * Everything about an answer that its operation, as described, does not allow.
+     *
+     * @param  DescribedOperation  $described  The operation as the contract writes it.
+     * @param  int  $status  The answer's status.
+     * @param  string  $content  The answer's body as sent.
+     * @return list<string>
+     */
+    public function problemsOf(DescribedOperation $described, int $status, string $content): array
+    {
+        $schemas = $described->schemas;
+        $label = $described->label;
         /** @var array<int|string, array<string, mixed>> $responses */
-        $responses = $operation['responses'];
+        $responses = $described->operation['responses'];
         $response = $responses[$status] ?? null;
         if (is_array($response) && isset($response['$ref'])) {
             $response = ContractFrame::responses()[substr((string) $response['$ref'], strlen('#/components/responses/'))] ?? null;
         }
-        $label = $this->describer->label($route);
 
         if ($status < 400) {
             if (! is_array($response)) {
