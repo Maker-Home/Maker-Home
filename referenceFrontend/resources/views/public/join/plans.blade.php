@@ -2,7 +2,7 @@
     The Become a member page (App\Http\Controllers\Public\Join\ShowPlans), top to bottom: the head, the
     kit's hero, whose title is the page's h1 and whose line says what joining asks, with signing only where
     it asks an agreement ($asksAgreements); What membership includes, the organization's reasons to join
-    ($reasons, App\Support\Join\ReasonToJoin), each with the check before it and a line's title bold, not
+    ($reasons, App\Support\Join\ReasonToJoin), each with the check before it and a line's title bold on a line of its own, not
     drawn where there is none; the plans, one card for each, all one height: its name, the badge of what a
     yearly plan saves ($savings, by the plan's id, App\Support\Join\YearlySaving), its price large and how
     often after it, who it covers, what it grants where it is limited (public.join.planLimits), when its
@@ -30,7 +30,7 @@
                 @foreach ($reasons as $reason)
                     <li class="col-sm-6 col-lg-3 d-flex gap-2" data-testid="joinReason">
                         <span class="text-success flex-shrink-0"><x-icon name="check" /></span>
-                        <span>@if ($reason->title !== null)<strong>{{ $reason->title }}</strong> @endif{{ $reason->words }}</span>
+                        <span>@if ($reason->title !== null)<strong class="d-block">{{ $reason->title }}</strong>@endif{{ $reason->words }}</span>
                     </li>
                 @endforeach
             </ul>

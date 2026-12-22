@@ -71,7 +71,7 @@ final class JoinStartTest extends JoinTestCase
 
         $this->assertInOrder($html, [
             'class="mh-hero"', '<p class="mh-eyebrow">Membership</p>', '<h1 class="mh-hero__title" id="heroTitle">Become a member</h1>',
-            '<h2 class="h2 mb-3" id="joinIncludes">What membership includes</h2>', 'icon-tabler-check', '<strong>Member prices</strong> Classes at the member price.', 'icon-tabler-check', 'A community of makers.',
+            '<h2 class="h2 mb-3" id="joinIncludes">What membership includes</h2>', 'icon-tabler-check', '<strong class="d-block">Member prices</strong>Classes at the member price.', 'icon-tabler-check', 'A community of makers.',
             '<h2 class="h2 mb-2" id="joinPlans">Plans</h2>', 'Every plan renews by itself until you cancel. A yearly plan costs less than twelve months of the monthly one.',
             'Sample monthly plan', '<span class="display-6 fw-bold">$50.00</span> <span class="text-secondary">a month</span>', 'icon-tabler-users', 'One adult',
             'data-testid="planDescription"', 'Come in whenever the space is open.</span>', 'Cancel any time.</span>', '>Choose Sample monthly plan</a>',

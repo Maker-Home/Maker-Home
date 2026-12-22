@@ -131,7 +131,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->respond('GET', '/api/v1/settings/demandCountsExpiring', 200, self::setting('demandCountsExpiring', false, type: 'boolean'));
 
         $reasons = $this->get('/admin/settings/organizationReasonsToJoin')->assertOk()
-            ->assertSeeTextInOrder(['Reasons to join', 'Shown to a person who is not signed in and opens something for members.', 'New value']);
+            ->assertSeeTextInOrder(['Reasons to join', 'Shown on the Become a member page under What membership includes, and to a person who is not signed in and opens something for members.', 'New value']);
         $reasons->assertSee("name=\"value\" rows=\"6\" autocomplete=\"off\" required aria-describedby=\"value-hint\">Tools for members.\nClasses &lt;b&gt;every&lt;/b&gt; week.</textarea>", false)
             ->assertDontSee('<b>every</b>', false);
         $about = $this->get('/admin/settings/organizationAboutTeaching')->assertOk()

@@ -94,7 +94,7 @@ final class SettingWords
         'legacyHardwareServerAddress' => 'Where legacy hardware reaches this server over plain HTTP, such as http://192.0.2.5:8193. It is sent to a legacy reader with its key.',
         'organizationAboutMembership' => 'Shown on the Become a member page, under How joining works.',
         'organizationAboutTeaching' => 'Shown on the Teaching page to a person who teaches nothing.',
-        'organizationReasonsToJoin' => 'Shown to a person who is not signed in and opens something for members.',
+        'organizationReasonsToJoin' => 'Shown on the Become a member page under What membership includes, and to a person who is not signed in and opens something for members.',
     ];
 
     /** @var array<string, array{0: string, 1: string}> The settings that name the transport a channel is sent by, by key: what is said while a plugin sends it, the plugin's name after it, and what is said while none does. */

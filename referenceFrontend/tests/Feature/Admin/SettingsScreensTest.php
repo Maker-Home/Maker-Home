@@ -190,7 +190,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $this->get('/admin/settings')->assertOk()
-            ->assertSeeTextInOrder(['Organization postal address', 'Reasons to join', 'Shown to a person who is not signed in and opens something for members.']);
+            ->assertSeeTextInOrder(['Organization postal address', 'Reasons to join', 'Shown on the Become a member page under What membership includes, and to a person who is not signed in and opens something for members.']);
     }
 
     public function test_every_page_is_read_and_the_settings_stand_in_the_menus_groups_under_a_search_by_name_and_key(): void
